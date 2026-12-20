@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/logic/LogicBlock.java
 
-// PORT-INCOMPLETE: drawConfigure/drawSelect (renderer), buildConfiguration/showEditDialog (UI), getCursor, `config(Character.class)` (`JObj` has no `Character`), `onConfigureBuildTapped`, `checkForceDark` darkening.
-
 //! Port notes: the building owns its `LExecutor` (the executor only holds a `Weak` to the building); variable lookups by name
 //! (`read`/`write` of another processor, possibly of itself while its own instruction runs) go through a snapshot of the
 //! variable list (`vars_snapshot`) so that they never need the executor's `RefCell` (borrowed while it runs).
@@ -109,8 +107,7 @@ impl LogicBlock {
     /// `accessible()`
     pub fn accessible_of(block: &dyn BlockT) -> bool {
         let state = Vars::state();
-        !block.privileged.get() || state.rules.editor || state.rules.allow_edit_world_processors
-        // PORT-INCOMPLETE: `state.playtestingMap != null`
+        !block.privileged.get() || state.rules.editor || state.playtesting_map.is_some() || state.rules.allow_edit_world_processors
     }
 
     /// `accessible()`
@@ -236,7 +233,8 @@ impl LogicBlock {
             }
         });
 
-        // PORT-INCOMPLETE: config(Character.class, ...) (iconTag)
+        // `config(Character.class, ...)` (iconTag) is not registered: `TypeIO` cannot write a `Character`, so the config can never be sent;
+        // `MapProcessorsDialog` sets `iconTag` directly.
 
         this.config(ConfigKind::Int, |build, value| {
             if !LogicBlock::accessible_of(build.block()) {
@@ -889,7 +887,27 @@ impl LogicBuild {
         });
 
         // draw tag over processor (world processor only)
-        // PORT-INCOMPLETE: the tag text (`Fonts.outline` with a GlyphLayout)
+        let tag = me.tag.borrow().clone();
+        if let Some(tag) = tag.filter(|t| !(Vars::renderer().pixelate.get() || !me.privileged() || t.is_empty())) {
+            use arc_core::graphics::g2d::{draw::Draw, glyph_layout::GlyphLayout};
+            use arc_core::scene::ui::layout::scl::Scl;
+            use arc_core::util::align::Align;
+            let font = crate::ui::fonts::Fonts::outline();
+            let mut l = GlyphLayout::new();
+            let ints = font.uses_integer_positions();
+            font.get_data().set_scale(1.0 / 4.0 / Scl::scl1());
+            font.set_use_integer_positions(false);
+
+            l.set_text_wrap(&font, &tag, &arc_core::graphics::color::Color::white, 90.0, Align::left, true);
+            let offset = 1.0;
+
+            Draw::color();
+            font.set_color_rgba(1.0, 1.0, 1.0, 0.5);
+            font.draw_wrap(&tag, this.x() - l.width / 2.0, this.y() + Vars::tilesize as f32 + 2.0 - offset, 90.0, Align::left, true);
+            font.set_use_integer_positions(ints);
+
+            font.get_data().set_scale(1.0);
+        }
 
         if me.icon_tag.get() != 0 {
             if let Some(name) = crate::ui::fonts::Fonts::unicode_to_name(me.icon_tag.get() as i32) {

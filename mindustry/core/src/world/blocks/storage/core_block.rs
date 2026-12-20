@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/storage/CoreBlock.java
 
-// PORT-INCOMPLETE: postInit(shownPlanets), `Musics.land` (landing music).
-
 #[allow(unused_imports)]
 use arc_core::math::interp::Interp;
 use arc_core::graphics::g2d::draw::Draw;
@@ -70,6 +68,7 @@ pub struct CoreBlock {
     pub land_duration: Cell<f32>,
     pub launch_sound_volume: Cell<f32>,
     pub land_sound_volume: Cell<f32>,
+    pub land_music: RefCell<std::sync::Arc<arc_core::audio::music::Music>>,
     pub launch_sound: RefCell<std::sync::Arc<arc_core::audio::sound::Sound>>,
     pub land_sound: RefCell<std::sync::Arc<arc_core::audio::sound::Sound>>,
     pub launch_effect: Cell<&'static dyn crate::entities::effect_class::EffectT>,
@@ -94,7 +93,18 @@ crate::impl_block!(CoreBlock, CoreBlock::BVT);
 impl CoreBlock {
     pub const VT: ContentVt = ContentVt {
         set_stats: Self::set_stats_vt,
- class_name: "mindustry.world.blocks.storage.CoreBlock", init: Self::init_content, ..StorageBlock::VT };
+ class_name: "mindustry.world.blocks.storage.CoreBlock",
+        init: Self::init_content,
+        post_init: |this| {
+            (StorageBlock::VT.post_init)(this);
+            let c = this.find_class::<CoreBlock>().expect("CoreBlock");
+            // sync shown planets with unit spawned
+            if let Some(u) = c.unit_type.get() {
+                let planets = c.shown_planets.borrow().clone();
+                u.unlockable_part().shown_planets.borrow_mut().extend(planets);
+            }
+        },
+        ..StorageBlock::VT };
     pub const BVT: BlockVt = BlockVt {
         set_bars: Self::set_bars_vt,
 
@@ -116,6 +126,7 @@ impl CoreBlock {
             land_duration: Cell::new(160.0),
             launch_sound_volume: Cell::new(1.0),
             land_sound_volume: Cell::new(1.0),
+            land_music: RefCell::new(crate::gen_::Musics::land()),
             launch_sound: RefCell::new(crate::gen_::Sounds::coreLaunch()),
             land_sound: RefCell::new(crate::gen_::Sounds::coreLand()),
             launch_effect: Cell::new(crate::content::fx::Fx::launch().this()),
@@ -1017,8 +1028,7 @@ impl CoreLaunch {
 
     /// `landMusic()`
     pub fn land_music(&self) -> Option<std::sync::Arc<arc_core::audio::music::Music>> {
-        // PORT-INCOMPLETE: `Musics.land` (the music is registered with the audio backend)
-        None
+        Some(self.me().outer.land_music.borrow().clone())
     }
 
     /// `drawLanding(float x, float y)`

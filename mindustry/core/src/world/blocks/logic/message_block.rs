@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/logic/MessageBlock.java
-
-// PORT-INCOMPLETE: drawSelect/buildConfiguration/updateTableAlign (UI, renderer).
+// PORT-INCOMPLETE: the mobile text input of `buildConfiguration` (`Core.input.getTextInput`).
 
 use std::cell::Cell;
 
@@ -137,6 +136,10 @@ impl MessageBuild {
         damage: Self::damage,
         can_pickup: |_| false,
         collide: |this, _| !this.block().privileged.get(),
+        draw_select: Self::draw_select,
+        should_show_configure: |this, _| MessageBlock::accessible_of(this.block()),
+        build_configuration: Self::build_configuration,
+        update_table_align: Self::update_table_align,
         config: |this| Some(JObj::Str(String::from_utf16_lossy(&Self::of(this).message.borrow()))),
         write: Self::write,
         read_revision: Self::read_revision,
@@ -166,6 +169,105 @@ impl MessageBuild {
 
     fn me(&self) -> Rc<dyn Buildingc> {
         self.building.self_ref.borrow().upgrade().expect("NullPointerException: building")
+    }
+
+    /// `drawSelect()`
+    pub fn draw_select(this: &dyn Buildingc) {
+        use arc_core::graphics::color::Color;
+        use arc_core::graphics::g2d::{draw::Draw, fill::Fill, glyph_layout::GlyphLayout};
+        use arc_core::scene::ui::layout::scl::Scl;
+        use arc_core::util::align::Align;
+        if Vars::renderer().pixelate.get() {
+            return;
+        }
+
+        let message = String::from_utf16_lossy(&Self::of(this).message.borrow());
+        let font = crate::ui::fonts::Fonts::outline();
+        let mut l = GlyphLayout::new();
+        let ints = font.uses_integer_positions();
+        font.get_data().set_scale(1.0 / 4.0 / Scl::scl1());
+        font.set_use_integer_positions(false);
+
+        let text = if message.is_empty() { format!("[lightgray]{}", arc_core::core::Core::bundle().get("empty")) } else { crate::core::ui::UI::format_icons(&message) };
+
+        l.set_text_wrap(&font, &text, &Color::white, 90.0, Align::left, true);
+        let offset = 1.0;
+        let ts = Vars::tilesize as f32;
+
+        Draw::color_rgba(0.0, 0.0, 0.0, 0.2);
+        Fill::rect(this.x(), this.y() - ts / 2.0 - l.height / 2.0 - offset, l.width + offset * 2.0, l.height + offset * 2.0);
+        Draw::color();
+        font.set_color(if message.is_empty() { &Color::lightGray } else { &Color::white });
+        font.draw_wrap(&text, this.x() - l.width / 2.0, this.y() - ts / 2.0 - offset, 90.0, Align::left, true);
+        font.set_use_integer_positions(ints);
+
+        font.get_data().set_scale(1.0);
+    }
+
+    /// `buildConfiguration(Table table)`
+    pub fn build_configuration(this: &dyn Buildingc, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        use arc_core::scene::element::ElementExt;
+        let Some(b) = this.rc_buildingc() else { return };
+        table
+            .button_icon_style_size(Some(crate::gen_::Icon::pencil()), crate::ui::styles::Styles::cleari(), 40.0, Rc::new(move || {
+                // PORT-INCOMPLETE: the mobile branch (`Core.input.getTextInput`)
+                let me = Self::of(&*b);
+                let (max_text_length, max_newlines) = (me.outer.max_text_length.get(), me.outer.max_newlines.get());
+                let message = String::from_utf16_lossy(&me.message.borrow());
+                let dialog = crate::ui::dialogs::base_dialog::BaseDialog::new("@editmessage");
+                dialog.set_fill_parent(false);
+                let a = arc_core::scene::ui::text_area::TextArea::new(Some(&message.replace('\r', "\n")));
+                dialog.cont.add(a.clone()).size_wh(380.0, 160.0);
+                a.set_filter(Some(Rc::new(move |text_field: &arc_core::scene::ui::text_field::TextField, c: u16| {
+                    if c == '\n' as u16 {
+                        let count = text_field.get_text_units().iter().filter(|&&u| u == '\n' as u16).count() as i32;
+                        return count < max_newlines;
+                    }
+                    true
+                })));
+                a.set_max_length(max_text_length);
+                dialog.cont.row();
+                let aw = Rc::downgrade(&a);
+                dialog
+                    .cont
+                    .label(Rc::new(move || format!("{} / {}", aw.upgrade().map_or(0, |a| a.get_text_units().len()), max_text_length)))
+                    .color(&arc_core::graphics::color::Color::lightGray);
+                let (b2, aw, dw) = (b.clone(), Rc::downgrade(&a), Rc::downgrade(&dialog));
+                dialog
+                    .buttons
+                    .button("@ok", Some(Rc::new(move || {
+                        if let Some(a) = aw.upgrade() {
+                            let text = a.get_text();
+                            if text.encode_utf16().collect::<Vec<_>>() != *Self::of(&*b2).message.borrow() {
+                                b2.configure(Some(JObj::Str(text)));
+                            }
+                        }
+                        if let Some(d) = dw.upgrade() {
+                            d.hide();
+                        }
+                    })))
+                    .size_wh(130.0, 60.0);
+                let (b3, dw) = (b.clone(), Rc::downgrade(&dialog));
+                dialog.update(Rc::new(move || {
+                    if !b3.tile().build().is_some_and(|x| Rc::ptr_eq(&x, &b3)) {
+                        if let Some(d) = dw.upgrade() {
+                            d.hide();
+                        }
+                    }
+                }));
+                dialog.close_on_back();
+                dialog.show();
+                b.deselect();
+            }))
+            .size(40.0);
+    }
+
+    /// `updateTableAlign(Table table)`
+    pub fn update_table_align(this: &dyn Buildingc, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        use arc_core::scene::element::ElementExt;
+        let pos = arc_core::core::Core::input().mouse_screen(this.x(), this.y() + (this.block().size.get() * Vars::tilesize) as f32 / 2.0 + 1.0);
+        let scene = arc_core::core::Core::scene();
+        table.set_position_align(pos.x - scene.margin_left.get(), pos.y - scene.margin_bottom.get(), arc_core::util::align::Align::bottom);
     }
 
     /// `sense(LAccess sensor)`

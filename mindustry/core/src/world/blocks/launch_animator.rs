@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/LaunchAnimator.java
 
-// PORT-INCOMPLETE: landMusic (Musics.land: the music is registered with the audio backend).
-
 /// `LaunchAnimator`
 pub trait LaunchAnimator {
     /// `drawLaunch()`
@@ -18,6 +16,11 @@ pub trait LaunchAnimator {
 
     /// `updateLaunch()`
     fn update_launch(&self);
+
+    /// `landMusic()`
+    fn land_music(&self) -> Option<std::sync::Arc<arc_core::audio::music::Music>> {
+        Some(crate::gen_::Musics::land())
+    }
 
     /// `launchDuration()`
     fn launch_duration(&self) -> f32;

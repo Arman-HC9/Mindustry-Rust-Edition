@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/payloads/PayloadConveyor.java
 
-// PORT-INCOMPLETE: payloadDraw/clipRegion (renderer), `NetServer.syncBuilding(this)` after a dump (server networking not ported).
-
 #[allow(unused_imports)]
 use arc_core::math::interp::Interp;
 #[allow(unused_imports)]

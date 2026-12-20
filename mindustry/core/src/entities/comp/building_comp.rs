@@ -2267,6 +2267,11 @@ impl BuildingComp {
         }
     }
 
+    /// `displayable()` (`Displayable`): whether the info of this building is shown when it is hovered.
+    pub fn displayable<E: Buildingc + ?Sized>(_this: &E) -> bool {
+        true
+    }
+
     /// Returns whether a hand cursor should be shown over this block.
     /// `getCursor()`
     pub fn get_cursor<E: Buildingc + ?Sized>(this: &E) -> arc_core::graphics_class::SystemCursor {
@@ -2337,9 +2342,18 @@ impl BuildingComp {
     }
 
     /// Deselects this building if it is the one whose configuration is open.
-    /// PORT-INCOMPLETE: `control.input.config` (BlockConfigFragment) is not ported: nothing is ever selected.
     /// `deselect()`
-    pub fn deselect<E: Buildingc + ?Sized>(_this: &E) {}
+    pub fn deselect<E: Buildingc + ?Sized>(this: &E) {
+        if Vars::headless() {
+            return;
+        }
+        if let Some(input) = Vars::control().input_opt() {
+            let selected = input.config.get_selected();
+            if selected.is_some_and(|s| std::ptr::eq(&*s as *const dyn Buildingc as *const (), this as *const E as *const ())) {
+                input.config.hide_config();
+            }
+        }
+    }
 
     /// the cap for item amount calculations, used when this block explodes.
     pub fn explosion_item_cap<E: Buildingc + ?Sized>(this: &E) -> i32 {

@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/payloads/BuildPayload.java
 
-// PORT-INCOMPLETE: `icon()` (fullIcon region).
-
 use std::any::Any;
 use std::rc::Rc;
 

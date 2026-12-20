@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/payloads/PayloadBlock.java
 
-// PORT-INCOMPLETE: findFactoryRegion (atlas regions), drawPayload (renderer).
-
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};

@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/logic/MemoryBlock.java
 
-// PORT-INCOMPLETE: MemoryBuild.displayable (UI).
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -104,6 +102,7 @@ impl MemoryBuild {
         // massive byte size means picking up causes sync issues
         can_pickup: |_| false,
         collide: |this, _| !this.block().privileged.get(),
+        displayable: |this| MemoryBlock::accessible_of(this.block()),
         damage: Self::damage,
         sense: Self::sense,
         version: |_| 1,

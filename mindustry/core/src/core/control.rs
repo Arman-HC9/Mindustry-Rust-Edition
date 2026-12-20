@@ -9,6 +9,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use arc_core::audio::audio_source::AudioSource;
 use arc_core::core::Core;
 use arc_core::scene::element::ElementExt as _;
 use arc_core::events::Events;
@@ -219,7 +220,15 @@ impl Control {
                 core_delay = launch.launch_duration();
                 // delay player respawn so animation can play.
                 player.set_death_timer(crate::entities::comp::player_comp::PlayerComp::deathDelay - launch.launch_duration());
-                // PORT-INCOMPLETE: the landing music (`core.landMusic()`, Musics.land)
+                // TODO this sounds pretty bad due to conflict
+                if Core::settings().get_int("musicvol") > 0 {
+                    // TODO what to do if another core with different music is already playing?
+                    if let Some(music) = launch.land_music() {
+                        music.stop();
+                        music.play();
+                        music.set_volume(Core::settings().get_int("musicvol") as f32 / 100.0);
+                    }
+                }
 
                 Vars::renderer().show_landing(launch);
             }

@@ -1238,7 +1238,7 @@ impl PlacementFragment {
             if hover_tile.in_map_area() {
                 // if the tile has a building, display it
                 if let Some(b) = hover_tile.build() {
-                    if !b.in_fog_to(player.team()) && b.in_map_area() {
+                    if b.displayable() && !b.in_fog_to(player.team()) && b.in_map_area() {
                         *s.next_flow_build.borrow_mut() = Some(b.clone());
                         return Some(Hovered::Building(b));
                     }
