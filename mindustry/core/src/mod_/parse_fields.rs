@@ -273,6 +273,16 @@ impl<T: FromJson> FromJson for Vec<T> {
     }
 }
 
+/// `EnumSet<T>`: an array of constant names; `null` is rejected like Java's null-field check.
+impl<T: FromJson + arc_core::rt::java::JavaEnum> FromJson for arc_core::struct_::enum_set::EnumSet<T> {
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
+        if v.is_null() {
+            return Err("RuntimeException: the field is missing! it cannot be null.".to_string());
+        }
+        Ok(arc_core::struct_::enum_set::EnumSet::of(&Vec::<T>::from_json(v, cx)?))
+    }
+}
+
 /// A map field kept as an ordered list of entries (`ObjectMap<K, V>`): `{name: value, ...}`, the keys being read like `K`.
 pub struct MapEntries<K, V>(pub Vec<(K, V)>);
 

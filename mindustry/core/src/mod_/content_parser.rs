@@ -239,7 +239,12 @@ impl ContentParser {
                         block = Made { obj: c, fields: crate::mod_::class_tables::fields_of(c).ok_or("ClassCastException: cannot reflect this block")? };
                     }
                 } else {
-                    block = self.make_block(&value.get_string_or("type", "Block").unwrap_or_default(), &format!("{mod_}-{name}"))?;
+                    // `resolve(type, allowPatching ? Block.class : null)`: without a default, an unknown type is an error
+                    let type_ = value.get_string_or("type", "Block").unwrap_or_default();
+                    if !self.allow_patching.get() && !class_map::BLOCK.iter().any(|(n, _)| *n == (if type_.chars().next().is_some_and(|c| c.is_lowercase()) { Strings::capitalize(&type_) } else { type_.clone() })) {
+                        return Err(format!("IllegalArgumentException: Type not found: {type_}"));
+                    }
+                    block = self.make_block(&type_, &format!("{mod_}-{name}"))?;
                 }
                 self.current_content.set(Some(block.obj));
                 let (obj, fields) = (block.obj, block.fields);

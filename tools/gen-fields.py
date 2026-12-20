@@ -81,6 +81,9 @@ def supported(t):
     m = re.fullmatch(r"(?:Option|Vec)<(.+)>", t)
     if m:
         return supported(m.group(1))
+    m = re.fullmatch(r"(?:Ref)?Cell<EnumSet<(\w+)>>", t) or re.fullmatch(r"EnumSet<(\w+)>", t)
+    if m and m.group(1) in ENUMS:
+        return True
     if t in PRIMS or t in ENUMS:
         return True
     m = re.fullmatch(r"&dyn(\w+)", t) or re.fullmatch(r"&\(dyn(\w+)\)", t)

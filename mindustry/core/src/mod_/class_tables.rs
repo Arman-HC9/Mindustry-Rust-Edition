@@ -540,6 +540,7 @@ impl FieldTable for crate::world::block::Block {
             "alwaysReplace" => self.always_replace.set_json(v, cx),
             "replaceable" => self.replaceable.set_json(v, cx),
             "group" => self.group.set_json(v, cx),
+            "flags" => self.flags.set_json(v, cx),
             "priority" => self.priority.set_json(v, cx),
             "unitCapModifier" => self.unit_cap_modifier.set_json(v, cx),
             "configurable" => self.configurable.set_json(v, cx),
@@ -6564,6 +6565,7 @@ impl FieldTable for crate::world::blocks::distribution::router::Router {
 impl FieldTable for crate::world::blocks::environment::rune_overlay::RuneOverlay {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
+            "letterRegions" => self.letter_regions.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
             _ => return None,
         })
