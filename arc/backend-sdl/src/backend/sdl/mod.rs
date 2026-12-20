@@ -9,3 +9,4 @@ pub mod sdl_graphics;
 pub mod sdl_input;
 pub mod sdl_keymap;
 pub mod sdl_scanmap;
+pub mod sdl_soloud;

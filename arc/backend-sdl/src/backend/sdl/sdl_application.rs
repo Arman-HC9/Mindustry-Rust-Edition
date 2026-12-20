@@ -125,6 +125,9 @@ impl SdlApplication {
         let input = SdlInput::new();
         Core::set_input(Box::new(input.clone()));
         Core::set_settings(Settings::new());
+        if !config.disable_audio && !arc_core::audio::soloud::Soloud::has_backend() {
+            arc_core::audio::soloud::Soloud::set_backend(Some(super::sdl_soloud::SdlSoloud::new()));
+        }
         Core::set_audio(Audio::new_enabled(!config.disable_audio));
         Self::init_icon(&config, window);
         Self::graphics().update_size(config.width, config.height);

@@ -7,6 +7,8 @@ license.workspace = true
 [dependencies]
 arc-core = { path = "../arc-core" }
 sdl2-sys.workspace = true
+libc.workspace = true
+symphonia = { version = "0.5", default-features = false, features = ["ogg", "vorbis", "mp3", "wav", "pcm"] }
 
 [lints]
 workspace = true
