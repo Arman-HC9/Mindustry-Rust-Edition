@@ -71,6 +71,7 @@ pub struct UI {
     pub listfrag: std::cell::RefCell<Option<Rc<crate::ui::fragments::player_list_fragment::PlayerListFragment>>>,
     pub join: std::cell::RefCell<Option<Rc<crate::ui::dialogs::join_dialog::JoinDialog>>>,
     pub schematics: std::cell::RefCell<Option<Rc<crate::ui::dialogs::schematics_dialog::SchematicsDialog>>>,
+    pub mods: std::cell::RefCell<Option<Rc<crate::ui::dialogs::mods_dialog::ModsDialog>>>,
     pub hints: std::cell::RefCell<Option<Rc<crate::ui::fragments::hints_fragment::HintsFragment>>>,
     pub planet: std::cell::RefCell<Option<Rc<crate::ui::dialogs::planet_dialog::PlanetDialog>>>,
     pub campaign_rules: std::cell::RefCell<Option<Rc<crate::ui::dialogs::campaign_rules_dialog::CampaignRulesDialog>>>,
@@ -146,6 +147,7 @@ impl UI {
         *self.listfrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::player_list_fragment::PlayerListFragment::new()));
         *self.join.borrow_mut() = Some(Rc::new(crate::ui::dialogs::join_dialog::JoinDialog::new()));
         *self.schematics.borrow_mut() = Some(Rc::new(crate::ui::dialogs::schematics_dialog::SchematicsDialog::new()));
+        *self.mods.borrow_mut() = Some(crate::ui::dialogs::mods_dialog::ModsDialog::new());
         *self.hints.borrow_mut() = Some(Rc::new(crate::ui::fragments::hints_fragment::HintsFragment::new()));
         *self.planet.borrow_mut() = Some(crate::ui::dialogs::planet_dialog::PlanetDialog::new());
         *self.campaign_rules.borrow_mut() = Some(Rc::new(crate::ui::dialogs::campaign_rules_dialog::CampaignRulesDialog::new()));

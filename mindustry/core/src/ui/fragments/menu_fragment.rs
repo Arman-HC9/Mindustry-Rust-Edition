@@ -1,7 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/MenuFragment.java
 
 // PORT-INCOMPLETE: the buttons of the dialogs that are not ported yet (campaign `ui.planet`, `ui.maps` (editor), `ui.mods`,
-// `ui.schematics`), `mods.hasContentErrors()`, the console fragment visibility, the BE control (`@be.check`), the Steam workshop.
+// `ui.schematics`), the console fragment visibility, the BE control (`@be.check`), the Steam workshop.
 
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -83,8 +83,11 @@ impl Default for MenuFragment {
 /// `checkPlay(Runnable run)`
 fn check_play(run: Rc<dyn Fn()>) -> Rc<dyn Fn()> {
     Rc::new(move || {
-        // PORT-INCOMPLETE: `!mods.hasContentErrors()`
-        run();
+        if !Vars::mods().has_content_errors() {
+            run();
+        } else {
+            Vars::ui().show_error_message("@mod.noerrorplay");
+        }
     })
 }
 
@@ -244,7 +247,7 @@ impl MenuFragment {
         let join = MobileButton::new(Icon::add(), "@joingame", Rc::new(|| Vars::ui().join.borrow().as_ref().unwrap().show()));
         let editor = MobileButton::new(Icon::terrain(), "@editor", check_play(Rc::new(|| Vars::ui().maps.borrow().as_ref().unwrap().show())));
         let tools = MobileButton::new(Icon::settings(), "@settings", Rc::new(|| Vars::ui().settings.borrow().as_ref().unwrap().show()));
-        let mods = MobileButton::new(Icon::book(), "@mods", Rc::new(|| {}) /* PORT-INCOMPLETE: ui.mods */);
+        let mods = MobileButton::new(Icon::book(), "@mods", Rc::new(|| Vars::ui().mods.borrow().as_ref().unwrap().show()));
         let exit = MobileButton::new(Icon::exit(), "@quit", Rc::new(|| Core::app().exit()));
         let about = MobileButton::new(Icon::info(), "@about.button", Rc::new(|| Vars::ui().about.borrow().as_ref().unwrap().dialog.show()));
 
@@ -333,7 +336,7 @@ impl MenuFragment {
                             ],
                         ),
                         MenuButton::new("@editor", Icon::terrain(), check_play(Rc::new(|| Vars::ui().maps.borrow().as_ref().unwrap().show()))),
-                        MenuButton::new("@mods", Icon::book(), Rc::new(|| {}) /* PORT-INCOMPLETE: ui.mods */),
+                        MenuButton::new("@mods", Icon::book(), Rc::new(|| Vars::ui().mods.borrow().as_ref().unwrap().show())),
                         MenuButton::new("@settings", Icon::settings(), Rc::new(|| Vars::ui().settings.borrow().as_ref().unwrap().show())),
                     ]);
                 }
