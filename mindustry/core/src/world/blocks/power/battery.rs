@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/power/Battery.java
 
-// PORT-INCOMPLETE: drawer (DrawBlock: DrawMulti, DrawDefault, DrawPower, DrawRegion) and the methods using it (init's checkDrawDefault, load, icons, getRegionsToOutline, BatteryBuild.draw/drawLight).
+// PORT-INCOMPLETE: getRegionsToOutline (the outline pass of the sprite packer is not ported).
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -39,8 +39,43 @@ crate::impl_content!(Battery, power_distributor, Battery::VT, unlockable);
 crate::impl_block!(Battery, Battery::BVT);
 
 impl Battery {
-    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.power.Battery", ..PowerDistributor::VT };
+    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.power.Battery", init: Self::init_battery, load: Self::load_battery, ..PowerDistributor::VT };
+
+    /// `init()`
+    pub fn init_battery(c: &dyn crate::ctype::content::ContentT) {
+        (PowerDistributor::VT.init)(c);
+        c.find_class::<Battery>().expect("ClassCastException: not a Battery").check_draw_default();
+    }
+
+    /// `checkDrawDefault()`
+    fn check_draw_default(&self) {
+        use crate::world::draw::{draw_default::DrawDefault, draw_multi::DrawMulti, draw_power::DrawPower, draw_region::DrawRegion};
+        if self.drawer.get().is_none() {
+            let power = DrawPower::new_part();
+            power.empty_light_color.set(self.empty_light_color.get());
+            power.full_light_color.set(self.full_light_color.get());
+            let power: &'static DrawPower = Box::leak(Box::new(power));
+            self.drawer.set(Some(DrawMulti::new_drawers(vec![DrawDefault::new(), power, DrawRegion::new_suffix("-top")])));
+        }
+    }
+
+    /// `load()`
+    pub fn load_battery(c: &dyn crate::ctype::content::ContentT) {
+        let b = c.find_class::<Battery>().expect("ClassCastException: not a Battery");
+        b.check_draw_default();
+        (PowerDistributor::VT.load)(c);
+        b.drawer.get().expect("NullPointerException: drawer").load(b.this());
+    }
+
+    /// `icons()`
+    pub fn icons_vt(this: &dyn BlockT) -> Vec<arc_core::graphics::g2d::texture_region::TextureRegion> {
+        let c: &dyn crate::ctype::content::ContentT = this;
+        let b = c.find_class::<Battery>().expect("ClassCastException: not a Battery");
+        b.drawer.get().expect("NullPointerException: drawer").final_icons(this)
+    }
+
     pub const BVT: BlockVt = BlockVt {
+        icons: Self::icons_vt,
         draw_plan_region: Self::dpr,
  build_type: Some(BatteryBuild::create), ..PowerDistributor::BVT };
 
@@ -89,6 +124,11 @@ crate::gen_::building::impl_building!(BatteryBuild, building, BatteryBuild::VT);
 
 impl BatteryBuild {
     pub const VT: BuildingVt = BuildingVt {
+        draw: |this| Self::of(this).outer.drawer.get().expect("NullPointerException: drawer").draw(this),
+        draw_light: |this| {
+            (Building::VT.draw_light)(this);
+            Self::of(this).outer.drawer.get().expect("NullPointerException: drawer").draw_light(this);
+        },
         warmup: Self::warmup,
         overwrote: Self::overwrote,
         status: Self::status,
@@ -105,6 +145,10 @@ impl BatteryBuild {
     /// `new BatteryBuild()` (inner class of `outer`)
     pub fn create(outer: &'static dyn BlockT) -> Rc<dyn Buildingc> {
         Building::new_rc(Self::new_part(outer))
+    }
+
+    fn of(this: &dyn Buildingc) -> &BatteryBuild {
+        this.find_class::<BatteryBuild>().expect("ClassCastException: not a BatteryBuild")
     }
 
     fn power_status(this: &dyn Buildingc) -> f32 {
