@@ -216,7 +216,17 @@ Update this section at the end of every session.
     `DataPatcher/DataAudioLoader/DataBundleLoader/DataImagePacker`, `Mods.loadAsync` (sprite repacking), `ModsDialog/ModBrowserDialog`. JAR mods are
     unsupported by decision.
   - **`graphics/LoadRenderer`**: the original animated loading screen (bloom `FxProcessor`, stencil panes, wireframe planet).
-- **Coverage**: 1206/1415 files (85.2 %); Arc 100 % (outside deferred targets). Still missing: mods (ContentParser, Scripts, Data*), `ConsoleFragment`,
-  `MobileInput`, `MapObjectivesDialog`/Canvas (needs annotations in `rt::reflect::Field`), `editor/data/*`, `TileableLogicDisplay`, `CanvasBlock`,
-  the audio mixer backend, crate `tools` (0/8), the remaining JUnit tests, Steam, and ~150 files whose `PORT-INCOMPLETE` header is stale or waits for
+- **Mods (stage B, done)**: `ContentParser` through generated field tables (`tools/gen-fields.py` → `mod_/class_tables.rs`, `parse_fields.rs`: `FieldTable`/`JsonSlot`/`FromJson`
+  replace Java reflection), QuickJS scripts (`mod_/scripts.rs`, rquickjs), the audio mixer (SDL + symphonia, `SoloudBackend`), `ConsoleFragment`, the data
+  loaders (`DataAudioLoader`, `DataBundleLoader`, `DataAssetCache`), `ModsDialog` (import from files/GitHub, updates, content viewer), `ModBrowserDialog`
+  (online list from `Vars::modJsonURLs`), `BeControl`. The repo is self-contained: `assets/`, `assets-raw/`, `resources/` are tracked, a clean clone builds
+  (`cargo build -p mindustry-desktop -p mindustry-server`).
+- **Misc client/gameplay (done)**: CanvasBlock + `CanvasEditDialog`, TileableLogicDisplay, colored blocks/overlays (`build_editor_config` hook), MessageBlock UI,
+  turret ammo consumers, TargetDummy, UnitAssembler display, cautious load + missing-assets dialog, mod maps, ambient/destroy sounds, bullets as
+  `Senseable/Settable` (`BulletComp::sense/set_prop`, called directly from `l_executor.rs`), player name/ping drawing.
+- **Map objectives UI (done)**: `editor/map_objectives_dialog.rs` + `map_objectives_canvas.rs`. Java registers `FieldInterpreter`s per `Class`/annotation: the port
+  dispatches on the reflected `Class` of the value and reads the annotations from the `annos_for(field name)` table (Rust fields have no annotations); arrays are
+  `DynList`s. Test hooks: `MINDUSTRY_TEST_SHOW=objectives` and `objedit` (+ `MINDUSTRY_TEST_OBJ=quad|text|timer`).
+- **Coverage**: 1251/1415 files (88.4 %); Arc 100 % (outside deferred targets). Still missing: `DataPatcher`/`DataImagePacker`, `editor/data/*`,
+  `MobileInput`, crate `tools` (0/8), the remaining JUnit tests, Steam, and ~150 files whose `PORT-INCOMPLETE` header is stale or waits for
   those subsystems (`python3 tools/method-audit.py <java dir>` gives the real missing methods).
