@@ -706,6 +706,9 @@ pub trait JavaEnum: Copy + PartialEq + 'static {
     fn ordinal(self) -> i32 {
         Self::ALL.iter().position(|v| *v == self).unwrap() as i32
     }
+
+    /// `name()`
+    fn java_name(self) -> &'static str;
 }
 
 /// Zero code points of the BMP Unicode decimal digit (Nd) ranges, each followed by 9 more digits.
@@ -907,6 +910,9 @@ macro_rules! java_enum {
             const ALL: &'static [$name] = &[$($name::$variant),*];
             fn ordinal(self) -> i32 {
                 self as i32
+            }
+            fn java_name(self) -> &'static str {
+                self.name()
             }
         }
 

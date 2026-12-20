@@ -77,7 +77,8 @@ pub fn launch_application(clear: bool) {
     // (`tree = new FileTree()` is created by Vars.init)
 
     ContentLoader::create_base_content();
-    // (mods.loadScripts(); content.createModContent(): no mods)
+    Vars::mods().load_scripts();
+    Vars::content().create_mod_content();
 
     Vars::set_logic(Logic::new());
     Vars::set_net_server(NetServer::new());

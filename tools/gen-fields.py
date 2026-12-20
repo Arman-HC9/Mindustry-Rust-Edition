@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""Generates `mindustry/core/src/mod_/class_tables.rs`: the reflection of the content classes used by `ContentParser`.
+
+Java's ContentParser sets fields by reflection (`Json.readFields`). The Rust structs keep the Java field names in snake_case, inside
+`Cell`/`RefCell`, and embed their superclass (`Deref`). For every struct that has a Java counterpart this script emits
+  - `impl FieldTable`: a `match` on the Java field name (taken from the Java source) calling `JsonSlot::set_json`, and the
+    superclass link (`parent`), so that `read_fields` walks the class hierarchy like `Json.getFields`;
+  - the factory table that replaces `ClassMap.classes` (simple name -> constructor), grouped by family.
+Usage (from mindustry-rs/): python3 tools/gen-fields.py [--report]
+"""
+import os, re, sys, collections
+
+RS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+P = os.path.dirname(RS)
+JAVA = os.path.join(P, "Mindustry-160.8/core/src/")
+SRC = os.path.join(RS, "mindustry/core/src/")
+OUT = os.path.join(SRC, "mod_/class_tables.rs")
+
+# Rust field types that cannot be set from JSON (runtime state, callbacks, graphics handles filled by load()).
+SKIP_TYPE = re.compile(r"fn\(|Box<dyn|Rc<dyn Fn|Rc<dyn crate::gen_::(Player|Unit|Building)c|Rc<Tile>|Rc<crate::world::tile::Tile>|Shader|Weak<|ThreadOwned|Mesh|FrameBuffer|Texture\b|Pixmap")
+SKIP_FIELD = {"minfo", "id", "stats", "outer", "removed"}
+
+
+SKIPPED = collections.defaultdict(list)
+ENUMS = {}  # short name -> rust path (java_enum! enums of arc-core and core)
+
+
+def scan_enums():
+    for base, prefix in ((os.path.join(RS, "arc/arc-core/src/"), "arc_core::"), (SRC, "crate::")):
+        for root, _, files in os.walk(base):
+            for f in files:
+                if not f.endswith(".rs"):
+                    continue
+                p = os.path.join(root, f)
+                t = open(p, encoding="utf-8").read()
+                if "java_enum!" not in t:
+                    continue
+                mod = prefix + os.path.relpath(p, base)[:-3].replace("/", "::")
+                for m in re.finditer(r"java_enum!\s*\{[^{}]*?\benum\s+(\w+)\s*\{", t, re.S):
+                    ENUMS.setdefault(m.group(1), mod + "::" + m.group(1))
+
+
+PRIMS = {"f32", "i32", "i16", "i64", "i8", "bool", "String", "Color", "Vec2", "Vec3", "TextureRegion", "Blending", "ItemStack", "LiquidStack", "PartProgress", "Attribute", "Attributes", "Rect"}
+REFS = {"BlockT", "LiquidT", "UnitTypeT", "EffectT", "BulletTypeT", "DrawBlockT", "DrawPartT", "AbilityT", "WeaponT", "ShootPatternT", "Interp", "UnlockableT"}
+STATIC_REFS = {"Item", "StatusEffect"}
+
+
+def norm(t):
+    t = t.replace("'static ", "").replace("'static", "")
+    t = re.sub(r"\b(?:[a-z_][a-z0-9_]*::)+", "", t)
+    return t.replace(" ", "")
+
+
+def supported(t):
+    t = norm(t)
+    m = re.fullmatch(r"(?:Option|Vec)<(.+)>", t)
+    if m:
+        return supported(m.group(1))
+    if t in PRIMS or t in ENUMS:
+        return True
+    m = re.fullmatch(r"&dyn(\w+)", t) or re.fullmatch(r"&\(dyn(\w+)\)", t)
+    if m and m.group(1) in REFS:
+        return True
+    m = re.fullmatch(r"&(\w+)", t)
+    if m and m.group(1) in STATIC_REFS:
+        return True
+    if t in ("Arc<Sound>",):
+        return True
+    return False
+
+
+def snake(n):
+    s = re.sub(r"(?<=[a-z0-9])([A-Z])", r"_\1", n)
+    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", s)
+    return s.lower()
+
+
+KEYWORDS = {"type", "struct", "mod", "async", "ref", "move", "box", "match", "loop", "fn", "static", "where", "use", "in", "as", "impl", "trait", "enum", "unsafe", "dyn", "abstract", "final", "override", "become", "do", "priv", "typeof", "unsized", "virtual", "yield", "try", "macro", "gen"}
+
+
+def rs_names(java_name):
+    n = snake(java_name)
+    return [n, n + "_"] if n in KEYWORDS or True else [n]
+
+
+# ---- Rust index: java path -> (rust file, text)
+def index_rust():
+    idx = {}
+    for root, _, files in os.walk(SRC):
+        for f in files:
+            if not f.endswith(".rs"):
+                continue
+            p = os.path.join(root, f)
+            with open(p, encoding="utf-8") as fh:
+                t = fh.read()
+            m = re.match(r"// port of: (\S+)", t)
+            if m:
+                idx[m.group(1)] = (p, t)
+    return idx
+
+
+def rust_module_path(p):
+    rel = os.path.relpath(p, SRC)[:-3].replace("/", "::")
+    return "crate::" + rel
+
+
+def parse_struct(text, name):
+    m = re.search(r"pub struct %s\s*(?:<[^>]*>)?\s*\{(.*?)\n\}" % name, text, re.S)
+    if not m:
+        return None
+    fields = []
+    for fm in re.finditer(r"^\s*pub (\w+): (.+?),\s*$", m.group(1), re.M):
+        fields.append((fm.group(1), fm.group(2).strip()))
+    return fields
+
+
+def deref_of(text, name):
+    m = re.search(r"impl std::ops::Deref for %s\s*\{\s*type Target = ([\w:<>]+);\s*fn deref\(&self\) -> &[\w:<>]+ \{\s*&self\.(\w+)\s*\}" % name, text, re.S)
+    return (m.group(1), m.group(2)) if m else None
+
+
+# ---- Java fields (own, non-static, non-transient)
+def java_fields(path, cls):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            src = fh.read()
+    except OSError:
+        return None
+    m = re.search(r"\b(?:class|interface|enum)\s+%s\b[^{]*\{" % cls, src)
+    if not m:
+        return None
+    i = m.end()
+    depth = 1
+    body = []
+    cur = []
+    # collect depth-1 text, dropping nested bodies, strings and comments
+    n = len(src)
+    in_str = None
+    while i < n and depth > 0:
+        c = src[i]
+        two = src[i:i + 2]
+        if in_str:
+            if c == "\\":
+                i += 2
+                continue
+            if c == in_str:
+                in_str = None
+            i += 1
+            continue
+        if two == "//":
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if two == "/*":
+            j = src.find("*/", i)
+            i = n if j < 0 else j + 2
+            continue
+        if c in "\"'":
+            in_str = c
+            i += 1
+            continue
+        if c == "{":
+            depth += 1
+            if depth == 2:
+                cur.append("{}")
+            i += 1
+            continue
+        if c == "}":
+            depth -= 1
+            i += 1
+            continue
+        if depth == 1:
+            cur.append(c)
+        i += 1
+    text = "".join(cur)
+    fields = []
+    for stmt in text.split(";"):
+        s = stmt.replace("{}", " ").strip()
+        s = re.sub(r"@\w+(\([^)]*\))?\s*", "", s)
+        if not s:
+            continue
+        # split the declarators at top-level commas (initializers may contain commas inside brackets)
+        while re.search(r"<[^<>]*>", s):
+            s = re.sub(r"<[^<>]*>", "", s)
+        pieces, depth, cur_p = [], 0, ""
+        for ch in s:
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            if ch == "," and depth == 0:
+                pieces.append(cur_p)
+                cur_p = ""
+            else:
+                cur_p += ch
+        pieces.append(cur_p)
+        first = pieces[0]
+        eq = first.find("=")
+        head = first if eq < 0 else first[:eq]
+        if "(" in head:
+            continue
+        mods = re.match(r"((?:(?:public|protected|private|static|final|transient|volatile)\s+)*)(.*)$", head.strip(), re.S)
+        modifiers, rest = mods.group(1), mods.group(2)
+        if "static" in modifiers or "transient" in modifiers:
+            continue
+        parts = rest.rsplit(None, 1)
+        if len(parts) != 2:
+            continue
+        names = [parts[1]]
+        for other in pieces[1:]:
+            o = other.split("=")[0].strip()
+            names.append(o)
+        for nm in names:
+            if re.fullmatch(r"[A-Za-z_]\w*", nm):
+                fields.append(nm)
+    return fields
+
+
+def classmap():
+    t = open(os.path.join(JAVA, "mindustry/mod/ClassMap.java")).read()
+    return re.findall(r'classes.put\("(\w+)", ([\w.]+)\.class\)', t)
+
+
+def main():
+    report = "--report" in sys.argv
+    scan_enums()
+    ridx = index_rust()
+    out = []
+    emitted = {}
+    tables = {}
+    # every ported Java file that declares a struct with the same name as the class
+    for jpath, (rp, text) in sorted(ridx.items()):
+        if "mindustry/core/src/mindustry/" not in jpath and "Mindustry-160.8/core/src/mindustry/" not in jpath:
+            continue
+        cls = os.path.basename(jpath)[:-5]
+        rel = os.path.relpath(rp, SRC)
+        if not re.match(r"(world/|type_/|ctype/|entities/(bullet|part|abilities|pattern|effect)|content/|game/objectives)", rel) and rel != "entities/effect_class.rs":
+            continue
+        fields = parse_struct(text, cls)
+        if fields is None:
+            continue
+        jf = java_fields(os.path.join(P, jpath), cls)
+        if jf is None:
+            continue
+        tables[cls] = (rp, text, fields, jf, jpath)
+
+    lines = []
+    ok_structs = {}
+    for cls, (rp, text, fields, jf, jpath) in sorted(tables.items()):
+        modpath = rust_module_path(rp)
+        arms = []
+        rf = {n: t for n, t in fields}
+        for jn in jf:
+            if jn in SKIP_FIELD:
+                continue
+            rn = None
+            for cand in (snake(jn), snake(jn) + "_"):
+                if cand in rf:
+                    rn = cand
+                    break
+            if rn is None:
+                continue
+            t = rf[rn]
+            if not (t.startswith("Cell<") or t.startswith("RefCell<")):
+                continue
+            if SKIP_TYPE.search(t) or not supported(re.sub(r"^(?:Ref)?Cell<(.*)>$", r"\1", t)):
+                SKIPPED[norm(t)].append(cls + "." + jn)
+                continue
+            arms.append((jn, rn))
+        d = deref_of(text, cls)
+        ok_structs[cls] = (modpath, arms, d)
+
+    # parents must exist as generated tables, otherwise the chain stops there
+    for cls, (modpath, arms, d) in sorted(ok_structs.items()):
+        parent = None
+        if d:
+            tgt = d[0].split("::")[-1]
+            if tgt in ok_structs:
+                parent = d[1]
+        lines.append(f"impl FieldTable for {modpath}::{cls} {{")
+        lines.append("    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {")
+        if arms:
+            lines.append("        Some(match name {")
+            for jn, rn in arms:
+                lines.append(f'            "{jn}" => self.{rn}.set_json(v, cx),')
+            lines.append("            _ => return None,")
+            lines.append("        })")
+        else:
+            lines.append("        let _ = (name, v, cx);")
+            lines.append("        None")
+        lines.append("    }")
+        if parent:
+            lines.append(f"    fn parent(&self) -> Option<&dyn FieldTable> {{ Some(&self.{parent}) }}")
+        lines.append('    fn class_name(&self) -> &\'static str { "%s" }' % cls)
+        lines.append("}")
+        lines.append("")
+
+    body = "\n".join(lines)
+    hdr = "// @generated by tools/gen-fields.py: do not edit.\n// port of: Mindustry-160.8/core/src/mindustry/mod/ClassMap.java (field tables of the content classes)\n\n#![allow(unused_imports, clippy::all)]\n\nuse arc_core::util::serialization::json_value::JsonValue;\n\nuse crate::mod_::parse_fields::{FieldTable, JsonSlot, ParseCx};\n\n"
+    # ---- factories (ClassMap.classes)
+    fam_root = {
+        "Block": ("block", "&'static dyn crate::ctype::content::ContentT", "name"),
+        "Item": ("item", "&'static dyn crate::ctype::content::ContentT", "name"),
+        "Liquid": ("liquid", "&'static dyn crate::ctype::content::ContentT", "name"),
+        "UnitType": ("unit", "&'static dyn crate::ctype::content::ContentT", "name"),
+        "StatusEffect": ("status", "&'static dyn crate::ctype::content::ContentT", "name"),
+        "Weather": ("weather", "&'static dyn crate::ctype::content::ContentT", "name"),
+        "BulletType": ("bullet", "&'static dyn crate::entities::bullet::bullet_type::BulletTypeT", "none"),
+        "DrawBlock": ("draw_block", "&'static dyn crate::world::draw::draw_block::DrawBlockT", "none"),
+        "DrawPart": ("draw_part", "&'static dyn crate::entities::part::draw_part::DrawPartT", "none"),
+        "Ability": ("ability", "&'static dyn crate::entities::abilities::ability::AbilityT", "none"),
+        "ShootPattern": ("shoot_pattern", "&'static dyn crate::entities::pattern::shoot_pattern::ShootPatternT", "none"),
+        "Weapon": ("weapon", "&'static dyn crate::type_::weapon::WeaponT", "none"),
+        "Effect": ("effect", "&'static dyn crate::entities::effect_class::EffectT", "none"),
+    }
+    entries = classmap()
+    sup = {}
+    jfq = {}
+    for n, fq in entries:
+        jfq[n] = fq
+        jp = os.path.join(JAVA, fq.replace(".", "/") + ".java")
+        if os.path.exists(jp):
+            m = re.search(r"\bclass " + n + r"(?:<[^>]*>)?\s+extends\s+(\w+)", open(jp, encoding="utf-8").read())
+            sup[n] = m.group(1) if m else None
+    def family(n):
+        seen = 0
+        while n and seen < 30:
+            if n in fam_root:
+                return n
+            n = sup.get(n)
+            seen += 1
+        return None
+    fams = collections.OrderedDict((v[0], []) for v in fam_root.values())
+    skipped = []
+    for n, fq in entries:
+        if n not in ok_structs or n not in tables:
+            continue
+        f = family(n)
+        if not f:
+            continue
+        key, ty, kind = fam_root[f]
+        rp, text, fields, jf, jpath = tables[n]
+        mp = rust_module_path(rp)
+        ctor = None
+        if kind == "name":
+            if re.search(r"pub fn new\(name: &str\) -> &'static", text):
+                ctor = "new(name)"
+        else:
+            if re.search(r"pub fn new\(\) -> &'static", text):
+                ctor = "new()"
+        if not ctor or re.search(r"pub struct %s\s*<" % n, text):
+            skipped.append(n)
+            continue
+        fams[key].append((n, mp, ctor, ty, kind))
+    fac = ["// @generated by tools/gen-fields.py: do not edit.", "// port of: Mindustry-160.8/core/src/mindustry/mod/ClassMap.java", "", "#![allow(unused_imports, clippy::all)]", "", "use crate::mod_::parse_fields::{FieldTable, Made};", ""]
+    for key, items in fams.items():
+        ty = next(v[1] for v in fam_root.values() if v[0] == key)
+        kind = next(v[2] for v in fam_root.values() if v[0] == key)
+        arg = "name: &str" if kind == "name" else ""
+        fac.append(f"/// The classes of the `{key}` family: simple name → constructor.")
+        fac.append(f"pub static {key.upper()}: &[(&str, fn({'&str' if kind == 'name' else ''}) -> Made<{ty}>)] = &[")
+        for n, mp, ctor, _, _ in items:
+            call = f"{mp}::{n}::{ctor}"
+            if kind == "name":
+                fac.append(f'    ("{n}", |name| {{ let o = {call}; Made {{ obj: o, fields: o }} }}),')
+            else:
+                fac.append(f'    ("{n}", || {{ let o = {call}; Made {{ obj: o, fields: o }} }}),')
+        fac.append("];")
+        fac.append("")
+    # content classes, deepest first: `Content.getClass()` of an existing content
+    def depth(c):
+        n = 0
+        while c in ok_structs and ok_structs[c][2]:
+            c = ok_structs[c][2][0].split("::")[-1]
+            n += 1
+        return n, c
+    content_classes = []
+    for c in ok_structs:
+        n, root = depth(c)
+        if root in ("Content", "MappableContent", "UnlockableContent") or c in ("Content", "MappableContent", "UnlockableContent"):
+            content_classes.append((n, c))
+    content_classes.sort(key=lambda x: (-x[0], x[1]))
+    fo = ["", "/// The field table of the most derived class of a content (`content.getClass()`).", "pub fn fields_of(c: &'static dyn crate::ctype::content::ContentT) -> Option<&'static dyn FieldTable> {"]
+    for n, c in content_classes:
+        if c in ("Content", "MappableContent", "UnlockableContent"):
+            continue
+        fo.append(f"    if let Some(o) = c.find_class::<{ok_structs[c][0]}::{c}>() {{ return Some(o); }}")
+    fo.append("    None")
+    fo.append("}")
+    body += "\n".join(fo) + "\n"
+    enums = ["", "// ---- `Json.readValue(Enum)`: the constants of every `java_enum!` enum", ""]
+    for n, path in sorted(ENUMS.items()):
+        enums.append(f'impl crate::mod_::parse_fields::FromJson for {path} {{ fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {{ crate::mod_::parse_fields::enum_from_json(v, "{n}") }} }}')
+    with open(OUT, "w", encoding="utf-8") as fh:
+        fh.write(hdr + body + "\n".join(enums) + "\n")
+    # AI controllers (`resolveController`): `new() -> Rc<Self>`
+    ai_entries = []
+    for n, fq in entries:
+        if not fq.startswith("mindustry.ai.types."):
+            continue
+        jpf = os.path.join("Mindustry-160.8/core/src/", fq.replace(".", "/") + ".java")
+        if jpf in ridx:
+            rp, text = ridx[jpf]
+            if re.search(r"pub fn new\(\) -> Rc<", text):
+                ai_entries.append((n, rust_module_path(rp)))
+    fac.append("/// The AI controllers (`ai/types`): simple name → constructor.")
+    fac.append("pub static AI: &[(&str, fn() -> std::rc::Rc<dyn crate::entities::units::unit_controller::UnitController>)] = &[")
+    for n, mp in ai_entries:
+        fac.append(f'    ("{n}", || {mp}::{n}::new()),')
+    fac.append("];")
+    fac.append("")
+    # interpolations by name (`field(Interp.class, data)`)
+    it = open(os.path.join(RS, "arc/arc-core/src/math/interp.rs"), encoding="utf-8").read()
+    fac.append("/// `Interp.<name>`")
+    fac.append("pub fn interp_by_name(name: &str) -> Option<&'static dyn arc_core::math::interp::Interp> {")
+    fac.append("    use arc_core::math::interp as i;")
+    fac.append("    Some(match name {")
+    for m in re.finditer(r"^pub static (\w+): ([^=]+?) =", it, re.M):
+        nm, ty = m.group(1), m.group(2)
+        ref = f"&*i::{nm}" if "LazyLock" in ty else f"&i::{nm}"
+        fac.append(f'        "{nm}" => {ref},')
+    fac.append("        _ => return None,")
+    fac.append("    })")
+    fac.append("}")
+    with open(os.path.join(SRC, "mod_/class_map.rs"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(fac))
+    n_arms = sum(len(a) for _, a, _ in ok_structs.values())
+    print(f"{len(ok_structs)} structs, {n_arms} fields; factories: " + ", ".join(f"{k}={len(v)}" for k, v in fams.items()))
+    if report:
+        print("no usable constructor:", ", ".join(skipped))
+        for t, fs in sorted(SKIPPED.items(), key=lambda x: -len(x[1]))[:60]:
+            print(len(fs), t, "e.g.", ", ".join(fs[:3]))
+
+
+if __name__ == "__main__":
+    main()
