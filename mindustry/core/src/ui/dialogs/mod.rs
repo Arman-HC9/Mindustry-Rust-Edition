@@ -27,6 +27,7 @@ pub mod load_dialog;
 pub mod loadout_dialog;
 pub mod map_list_dialog;
 pub mod map_play_dialog;
+pub mod mod_browser_dialog;
 pub mod mods_dialog;
 pub mod palette_dialog;
 pub mod paused_dialog;

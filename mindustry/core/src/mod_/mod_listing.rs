@@ -37,6 +37,38 @@ impl ModListing {
         ModListing { icon_hash: String::new(), ..Default::default() }
     }
 
+    /// Reads a listing of `mods.json` (the Java `Json` reads the fields by name).
+    pub fn from_jval(v: &arc_core::util::serialization::jval::Jval) -> ModListing {
+        let s = |name: &str| v.get(name).filter(|x| x.is_string()).map(|x| x.as_string());
+        let mut l = ModListing::new();
+        l.repo = s("repo");
+        l.name = s("name");
+        l.internal_name = s("internalName");
+        l.author = s("author");
+        l.last_updated = s("lastUpdated");
+        l.description = s("description");
+        l.min_game_version = s("minGameVersion");
+        l.version = s("version");
+        l.icon_hash = s("iconHash").unwrap_or_default();
+        l.has_scripts = v.get_bool("hasScripts", false);
+        l.has_java = v.get_bool("hasJava", false);
+        l.ios_compatible = v.get_bool("iosCompatible", false);
+        l.legacy_compatible = v.get_bool("legacyCompatible", false);
+        l.has_icon = v.get_bool("hasIcon", false);
+        l.stars = v.get_int("stars", 0);
+        if let Some(r) = v.get("releases").filter(|r| r.is_object()) {
+            let mut map = ArrayMap::new();
+            for (k, e) in r.as_object().entries() {
+                map.put(k.clone(), ModRelease { id: e.get_string_or("id", "").unwrap_or_default(), version: e.get_string_or("version", "").unwrap_or_default() });
+            }
+            l.releases = Some(map);
+        }
+        if let Some(t) = v.get("tags").filter(|t| t.is_array()) {
+            l.tags = t.as_array().iter().map(|x| x.as_string()).collect();
+        }
+        l
+    }
+
     /// @return the specific release that matches the current game version, or null if no specific match is found (i.e. /latest should be used)
     /// `getMatchingRelease()`
     pub fn get_matching_release(&self) -> Option<&ModRelease> {
