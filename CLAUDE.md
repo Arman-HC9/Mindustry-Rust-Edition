@@ -19,6 +19,7 @@ The Java reference is never modified; it also feeds the differential tests ("ora
   `java-reference` / `phase-N` tags no longer exist). The Java sources next to it are **not** part of the repository.
 - The Java reference must stay untouched: keep a pristine checkout of the upstream tags `v160.8` of Arc and Mindustry and, if in doubt, compare
   with `diff -r`. Never edit anything under `Arc-160.8/` or `Mindustry-160.8/`.
+- The remote is `origin` = `github.com/Arman-HC9/Mindustry-Rust-Edition` (private for now). Push (`git push`) after each commit so GitHub stays in sync.
 - One commit per ported sub-module (`arc-core: struct`). Every commit builds and its tests pass.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
