@@ -5,6 +5,8 @@ pub mod class_tables;
 pub mod content_parser;
 pub mod data;
 pub mod data_asset_cache;
+pub mod data_audio_loader;
+pub mod data_bundle_loader;
 pub mod data_image_packer;
 pub mod data_manager;
 pub mod mod_;

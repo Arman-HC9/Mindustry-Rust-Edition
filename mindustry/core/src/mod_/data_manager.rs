@@ -13,6 +13,8 @@ use crate::mod_::data::data_asset_type::DataAssetType;
 
 /// `DataManager`
 pub struct DataManager {
+    sound_loader: RefCell<crate::mod_::data_audio_loader::DataAudioLoader>,
+    bundle_loader: RefCell<crate::mod_::data_bundle_loader::DataBundleLoader>,
     assets: RefCell<Vec<Vec<DataAssetRef>>>,
     ordered_assets: RefCell<Vec<DataAssetRef>>,
     ordered_external_assets: RefCell<Vec<DataAssetRef>>,
@@ -28,6 +30,8 @@ impl DataManager {
     /// `DataManager()`
     pub fn new() -> DataManager {
         DataManager {
+            sound_loader: RefCell::new(crate::mod_::data_audio_loader::DataAudioLoader::new()),
+            bundle_loader: RefCell::new(crate::mod_::data_bundle_loader::DataBundleLoader::new()),
             assets: RefCell::new(vec![Vec::new(); DataAssetType::all().len()]),
             ordered_assets: RefCell::new(Vec::new()),
             ordered_external_assets: RefCell::new(Vec::new()),
@@ -47,14 +51,22 @@ impl DataManager {
             self.assets.borrow_mut()[t].push(asset);
         }
 
-        // PORT-INCOMPLETE: soundLoader/bundleLoader/packer/patcher.apply
+        self.sound_loader.borrow_mut().load(&self.get_sounds(), &self.get_music());
+        if !crate::vars::Vars::headless() {
+            self.bundle_loader.borrow_mut().load(&self.get_bundles());
+        }
+        // PORT-INCOMPLETE: packer.pack/patcher.apply
 
         self.rebuild_ordered_assets();
     }
 
     /// `unload()`
     pub fn unload(&self) {
-        // PORT-INCOMPLETE: patcher.unapply, bundleLoader/packer/soundLoader unload
+        if !crate::vars::Vars::headless() {
+            self.bundle_loader.borrow_mut().unload();
+        }
+        self.sound_loader.borrow_mut().unload();
+        // PORT-INCOMPLETE: patcher.unapply, packer unload
         for list in self.assets.borrow_mut().iter_mut() {
             list.clear();
         }
@@ -113,6 +125,18 @@ impl DataManager {
     /// `getAllExternalAssets()`
     pub fn get_all_external_assets(&self) -> Vec<DataAssetRef> {
         self.ordered_external_assets.borrow().clone()
+    }
+
+    /// `getAudioName(Fi file)`
+    pub fn get_audio_name(&self, file: Option<&arc_core::files::fi::Fi>) -> Option<String> {
+        file.and_then(|f| self.sound_loader.borrow().get_name(f))
+    }
+
+    /// `reloadAudio()`
+    pub fn reload_audio(&self) {
+        self.sound_loader.borrow_mut().unload();
+        self.sound_loader.borrow_mut().load(&self.get_sounds(), &self.get_music());
+        self.rebuild_ordered_assets();
     }
 
     /// `getAssets(DataAssetType type)`
