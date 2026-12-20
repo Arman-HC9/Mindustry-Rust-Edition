@@ -68,7 +68,7 @@ fn freetype_oracle() {
     Core::set_gl(Box::new(MockGL20));
     Core::set_graphics(Box::new(MockGraphics::new()));
     let mut out = Vec::new();
-    let file = Fi::new("../../../Mindustry-160.8/core/assets/fonts/font.woff");
+    let file = Fi::new("../../assets/fonts/font.woff");
     let generator = FreeTypeFontGenerator::new(&file);
     out.push(format!("scaleForPixelHeight {}", generator.scale_for_pixel_height(20)));
 

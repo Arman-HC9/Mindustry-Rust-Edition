@@ -6,7 +6,7 @@ Usage: tools/gen-resources.py [build]   (default build: 160.8)"""
 import os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSETS = os.path.join(os.path.dirname(ROOT), "Mindustry-160.8", "core", "assets")
+ASSETS = os.path.join(ROOT, "assets")
 OUT = os.path.join(ROOT, "resources")
 build = sys.argv[1] if len(sys.argv) > 1 else "160.8"
 

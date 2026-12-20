@@ -25,22 +25,21 @@ checked against the Java implementation with differential tests ("oracles", see 
 
 ## What you need
 
-This repository contains **only the Rust code**. The port reads the original game data in place and its tools use the original Java
-sources as the reference, so you also need the upstream sources of the same version, checked out **next to this folder**:
+The repository is **self-contained for building and playing**: it carries a copy of the game's data (`assets/`, `assets-raw/`, the
+generated sprite atlas in `resources/sprites`, the entity `annotations/` tables), taken unmodified from Mindustry v160.8 (GPL-3.0).
+
+Requirements: a recent stable Rust toolchain (edition 2024), a C compiler, and the development packages of `libSDL2` and `libfreetype`.
+
+The upstream **Java sources** are only needed for the porting tools (coverage report, the differential "oracle" tests, regenerating the
+sprite atlas): check out `Arc-160.8/` (tag `v160.8` of [Anuken/Arc](https://github.com/Anuken/Arc)) and `Mindustry-160.8/`
+(tag `v160.8` of [Anuken/Mindustry](https://github.com/Anuken/Mindustry)) **next to** this folder, plus a JDK 17+.
 
 ```
 some-folder/
-  Arc-160.8/          ← Arc at tag v160.8 (https://github.com/Anuken/Arc)
-  Mindustry-160.8/    ← Mindustry at tag v160.8 (https://github.com/Anuken/Mindustry)
-  mindustry-rs/       ← this repository
+  mindustry-rs/       ← this repository (build and play from here)
+  Arc-160.8/          ← only for the tools / oracles
+  Mindustry-160.8/    ← only for the tools / oracles
 ```
-
-Requirements: a recent stable Rust toolchain (edition 2024), a C compiler, the system `libSDL2` and `libfreetype` (development
-packages), and a JDK 17+ only for the oracles and the sprite pipeline.
-
-The game's sprite atlas is produced by Gradle in the upstream project and is not in its sources. Until the Rust sprite packer exists,
-generate it once with the original Java pipeline: `tools/java-sprites.sh --install` (the header of the script lists its prerequisites,
-`tools/java-gen.sh` and `tools/oracle.sh`).
 
 ## Build and run
 
@@ -58,6 +57,8 @@ cd mindustry/desktop && cargo run --bin mindustry-desktop
 ## Repository layout
 
 ```
+assets/, assets-raw/, resources/         game data (copied from Mindustry 160.8; resources/ = generated atlas, locales, version)
+annotations/                             entity class ids and field revisions read by the code generators
 arc/arc-core, arc/backend-*, arc/ext-*   port of Arc-160.8 (engine, SDL/headless backends, extensions)
 mindustry/macros                         code generators replacing Mindustry's Java annotation processors (entities, remote calls, assets…)
 mindustry/core                           port of Mindustry's `core` module (library `mindustry`)
@@ -85,4 +86,4 @@ files that are started. Please keep commits small (one ported sub-module each) a
 
 The Rust code is distributed under the **GNU GPL v3** (see `LICENSE`), like Mindustry. The parts derived from Arc, which is
 licensed under the **Apache License 2.0**, remain under that license as well (see `LICENSE-ARC-APACHE-2.0`); the combined work is
-distributed under the GPL v3. The game assets are those of Mindustry and keep their original license.
+distributed under the GPL v3. The game assets (`assets/`, `assets-raw/`, `resources/sprites`) are those of Mindustry and are covered by Mindustry's GPL-3.0 license.

@@ -50,7 +50,7 @@ fn filters_run_in_processor_chain() {
     Core::set_gl(Box::new(ShaderGL));
     Core::set_graphics(Box::new(MockGraphics::new()));
     Core::set_files(Arc::new(MockFiles::new()));
-    add_classpath_root(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Arc-160.8/extensions/fx/assets"));
+    add_classpath_root(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"));
 
     let mut fx = FxProcessor::new_size(64, 32);
     let filters = vec![

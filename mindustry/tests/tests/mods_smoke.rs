@@ -38,7 +38,7 @@ fn mods_smoke() {
     std::fs::create_dir_all(mods.join("alpha/content/sectors")).unwrap();
     std::fs::write(mods.join("alpha/content/sectors/test-zone.json"), r#"{"sector":221,"planet":"serpulo","captureWave":12,"difficulty":3,"rules":{"waveSpacing":1234}}"#).unwrap();
     std::fs::create_dir_all(mods.join("alpha/maps/serpulo")).unwrap();
-    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Mindustry-160.8/core/assets/maps/serpulo/groundZero.msav"), mods.join("alpha/maps/serpulo/alpha-mod-test-zone.msav")).unwrap();
+    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/maps/serpulo/groundZero.msav"), mods.join("alpha/maps/serpulo/alpha-mod-test-zone.msav")).unwrap();
     std::fs::create_dir_all(mods.join("alpha/content/teams")).unwrap();
     std::fs::write(mods.join("alpha/content/teams/red-team.json"), r#"{"team":"crux","name":"Red"}"#).unwrap();
     std::fs::create_dir_all(mods.join("alpha/scripts")).unwrap();

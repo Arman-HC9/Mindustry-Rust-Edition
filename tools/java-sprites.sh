@@ -19,8 +19,8 @@ T="$M/tools/src/mindustry/tools"
 javac -nowarn -cp "$CP" -d "$OUT/classes" "$T/ImagePacker.java" "$T/Generators.java" "$T/ImageTileGenerator.java" "$T/IconConverter.java" "$RS/oracle/java/SpriteFinish.java" 2>&1 | grep -v "^Note:" || true
 
 rm -rf "$W"; mkdir -p "$W/core/assets-raw" "$W/core/assets/icons" "$W/core/assets/sprites"
-cp -r "$M/core/assets-raw/sprites" "$W/core/assets-raw/sprites_out"
-cp "$M/core/assets/icons/icons.properties" "$W/core/assets/icons/"
+cp -r "$RS/assets-raw/sprites" "$W/core/assets-raw/sprites_out"
+cp "$RS/assets/icons/icons.properties" "$W/core/assets/icons/"
 mkdir -p "$W/core/assets-raw/sprites_out/generated"
 (cd "$W/core/assets-raw/sprites_out/generated" && java -Duser.language=en -Duser.country=US -cp "$OUT/classes:$CP" mindustry.tools.ImagePacker)
 # the rest of the `pack` task: icons move, antialiasing, packing

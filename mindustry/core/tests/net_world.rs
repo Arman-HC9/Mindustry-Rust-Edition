@@ -53,7 +53,7 @@ fn net_world() {
     Vars::set_asset_cache_directory(Some(Fi::new(dir.join("cache").to_str().unwrap())));
     Vars::set_custom_map_directory(Some(Fi::new(dir.join("maps").to_str().unwrap())));
 
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Mindustry-160.8/core/assets/maps/default");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/maps/default");
     let file = Fi::new(root.join("fortress.msav").to_str().unwrap());
     SaveIO::load(&file).unwrap_or_else(|e| panic!("load: {}", e.0));
 

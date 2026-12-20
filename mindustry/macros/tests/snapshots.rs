@@ -43,7 +43,7 @@ fn asset_snapshots_are_current() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let out = std::env::temp_dir().join(format!("mindustry-macros-assets-snap-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&out);
-    let env = ProcessingEnv::new(dir.join("../../../Mindustry-160.8"), out.clone(), Vec::new());
+    let env = ProcessingEnv::new(dir.join("../.."), out.clone(), Vec::new());
     AssetsProcess.process(&env).unwrap();
     let mut stale = Vec::new();
     for name in ["sounds", "musics", "tex", "iconc"] {

@@ -9,13 +9,13 @@ fn main() {
     println!("cargo:rustc-env=MINDUSTRY_RUSTC_VERSION={}", version.trim().trim_start_matches("rustc "));
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let src = manifest.join("src");
-    let root = manifest.join("../../../Mindustry-160.8");
+    let root = manifest.join("../..");
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("gen");
     println!("cargo:rerun-if-changed=src");
-    println!("cargo:rerun-if-changed={}", root.join("core/assets/sounds").display());
-    println!("cargo:rerun-if-changed={}", root.join("core/assets/music").display());
-    println!("cargo:rerun-if-changed={}", root.join("core/assets-raw/sprites/ui").display());
-    println!("cargo:rerun-if-changed={}", root.join("annotations/src/main/resources").display());
+    println!("cargo:rerun-if-changed={}", root.join("assets/sounds").display());
+    println!("cargo:rerun-if-changed={}", root.join("assets/music").display());
+    println!("cargo:rerun-if-changed={}", root.join("assets-raw/sprites/ui").display());
+    println!("cargo:rerun-if-changed={}", root.join("annotations").display());
     if let Err(e) = mindustry_macros::annotations::base_processor::run(&root, &src, &out) {
         panic!("code generation failed:\n{e}");
     }

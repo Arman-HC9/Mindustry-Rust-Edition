@@ -677,7 +677,7 @@ fn java_full_name(module: &str, name: &str) -> String {
 }
 
 fn read_class_ids(env: &ProcessingEnv) -> BTreeMap<String, i32> {
-    let path = env.root_directory.join("annotations/src/main/resources/classids.properties");
+    let path = env.root_directory.join("annotations/classids.properties");
     let mut out = BTreeMap::new();
     if let Ok(text) = std::fs::read_to_string(path) {
         for line in text.lines() {
@@ -1367,7 +1367,7 @@ fn gen_entity(model: &Model, d: &EntityDefinition, groups: &[GroupDef], declared
         if is_sync { fields.iter().copied().filter(|f| f.sync_field.is_some()).collect() } else { Vec::new() };
     synced.sort_by(|a, b| a.java_name.cmp(&b.java_name));
     let entity_io = if has_io {
-        Some(super::entity_io::EntityIo::new(&d.naming, &root.join("annotations/src/main/resources/revisions").join(&d.naming), fields.clone())?)
+        Some(super::entity_io::EntityIo::new(&d.naming, &root.join("annotations/revisions").join(&d.naming), fields.clone())?)
     } else {
         None
     };

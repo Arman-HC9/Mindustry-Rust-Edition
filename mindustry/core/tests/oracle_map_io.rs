@@ -48,7 +48,7 @@ fn oracle_map_io() {
     Vars::set_asset_cache_directory(Some(Fi::new(dir.join("cache").to_str().unwrap())));
     Vars::set_custom_map_directory(Some(Fi::new(dir.join("maps").to_str().unwrap())));
 
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Mindustry-160.8/core/assets/maps");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/maps");
     let golden: Vec<&str> = GOLDEN.lines().filter(|l| !l.contains('\u{1b}')).collect();
     let mut out = Vec::new();
     for name in ["serpulo/groundZero", "serpulo/frozenForest", "serpulo/atolls", "erekir/peaks", "default/moltenLake", "default/fork"] {

@@ -3,15 +3,17 @@
 ## Goal
 Rewrite **100 % of the Java code** of `Arc-160.8/` and `Mindustry-160.8/` in Rust, in this Cargo workspace (`mindustry-rs/`).
 **Never modify** anything that is not Java code (assets, gradle, native C/C++, fastlane…), nor the `.java` files themselves:
-they are the reference. The Rust binaries read the assets in place, from `Mindustry-160.8/core/assets`, etc.
+they are the reference. The Rust binaries read their data from this repository (`assets/`, `resources/`).
 The full plan is in `PORTING.md` (this folder): decisions, conventions, phases, verification.
 
 Fixed decisions: desktop (SDL) and server (headless) targets; android/ios deferred · JSON/HJSON mods kept, JS mods through
 rquickjs, JAR mods unsupported · **full binary compatibility** with Java (.msav, .msch, network, settings).
 
 ## Layout
-This folder is the Cargo workspace. The original Java sources (upstream tag `v160.8` of Arc and Mindustry) are expected **next to it**
-(the parent directory is the "project root"): `../Arc-160.8/` and `../Mindustry-160.8/`. The tools (`tools/*.py`, `tools/oracle.sh`, `tools/java-gen.sh`) resolve them from there.
+This folder is the Cargo workspace. The game data is **inside this repository**: `assets/` (= `core/assets` of Mindustry plus Arc's `vfxshaders`), `assets-raw/`,
+`annotations/` (class ids and revisions for the entity generator), `resources/` (generated atlas, locales, version), `arc/ext-filedialogs/csrc`,
+`mindustry/tests/resources`. The original Java sources (upstream tag `v160.8` of Arc and Mindustry) are only needed by the porting tools and
+oracles: they are expected **next to this folder** (the parent directory is the "project root"): `../Arc-160.8/` and `../Mindustry-160.8/`. The tools (`tools/*.py`, `tools/oracle.sh`, `tools/java-gen.sh`) resolve them from there.
 The Java reference is never modified; it also feeds the differential tests ("oracles").
 
 ## Git
@@ -185,7 +187,7 @@ Update this section at the end of every session.
     MessageBlock, SwitchBlock), `logic_fx`, the editor UI (LCanvas, statements `build_ui`, LogicDialog); **LogicScriptOracle** identical.
   - **Dedicated server runnable** (crate `mindustry/server`: `ServerLauncher`, `ServerControl`): `cargo run -p mindustry-server` (stdin = console:
     `host Fortress`, `runwave`, `status`, `exit`; commands `mods`, `mod`, `js`…). Files that Gradle generates in `core/assets` (`version.properties`,
-    `locales`, `basepartnames`) are produced by `tools/gen-resources.py` into `resources/`; the launchers register `Mindustry-160.8/core/assets` and
+    `locales`, `basepartnames`) are produced by `tools/gen-resources.py` into `resources/`; the launchers register `assets/` and
     `resources/` as classpath roots (`MINDUSTRY_ASSETS`/`MINDUSTRY_RESOURCES` override). Test `server_connect.rs`: starts the binary, hosts a map,
     connects with a minimal arcnet client and receives the world stream.
   - **Rendering**: `FloorRenderer`, `BlockRenderer`, `Renderer.draw` with its layers, `Floor`/`Block`/`Building` drawing, `UnitType`/`Weapon` drawing, all

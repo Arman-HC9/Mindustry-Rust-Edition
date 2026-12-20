@@ -55,7 +55,7 @@ impl SourceUnit {
 
 /// The processing environment shared by the processors.
 pub struct ProcessingEnv {
-    /// `rootDirectory`: the root of the Java project (`Mindustry-160.8`), whose assets and annotation resources are
+    /// `rootDirectory`: the root of this repository, whose `assets`, `assets-raw` and `annotations` folders (copies of the game's) are
     /// read in place.
     pub root_directory: PathBuf,
     /// Where generated modules are written.

@@ -101,7 +101,7 @@ fn w_center() -> (f32, f32) {
 }
 
 fn main() {
-    let assets = std::env::var("MINDUSTRY_ASSETS").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Mindustry-160.8/core/assets").to_string());
+    let assets = std::env::var("MINDUSTRY_ASSETS").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets").to_string());
     let resources = std::env::var("MINDUSTRY_RESOURCES").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources").to_string());
     arc_core::rt::jfile::add_classpath_root(assets);
     arc_core::rt::jfile::add_classpath_root(resources);

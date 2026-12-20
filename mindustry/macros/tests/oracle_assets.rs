@@ -8,7 +8,7 @@ use mindustry_macros::annotations::impl_::assets_process::AssetsProcess;
 const GOLDEN: &str = include_str!("../../../oracle/golden/AssetsGen.txt");
 
 fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../Mindustry-160.8")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 #[test]

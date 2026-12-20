@@ -86,16 +86,16 @@ impl AssetsProcess {
     /// Reads the assets under `root_directory` (`process` + `processUI` + `processSounds` without the code generation).
     pub fn model(root_directory: &Path, err: impl Fn(String)) -> Result<AssetModel, String> {
         let mut model = AssetModel {
-            sounds: process_sounds(&root_directory.join("core/assets/sounds"), &err)?,
-            musics: process_sounds(&root_directory.join("core/assets/music"), &err)?,
+            sounds: process_sounds(&root_directory.join("assets/sounds"), &err)?,
+            musics: process_sounds(&root_directory.join("assets/music"), &err)?,
             ..Default::default()
         };
 
         //UI
-        let resources = root_directory.join("core/assets-raw/sprites/ui");
-        let config = read(&root_directory.join("core/assets-raw/fontgen/config.json"))?;
+        let resources = root_directory.join("assets-raw/sprites/ui");
+        let config = read(&root_directory.join("assets-raw/fontgen/config.json"))?;
         let icons = Jval::read(&config);
-        let props_text = read(&root_directory.join("core/assets/icons/icons.properties"))?;
+        let props_text = read(&root_directory.join("assets/icons/icons.properties"))?;
         let mut tex_icons: ObjectMap<String, String> = ObjectMap::new();
         PropertiesUtils::load(&mut tex_icons, &props_text);
 

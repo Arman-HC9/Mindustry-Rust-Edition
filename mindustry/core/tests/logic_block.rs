@@ -16,7 +16,7 @@ use mindustry::world::blocks::logic::logic_block::{LogicBlock, LogicBuild};
 fn logic_block_round_trip() {
     Vars::set_headless(true);
     Core::set_files(std::sync::Arc::new(arc_core::mock::mock_files::MockFiles::new()));
-    arc_core::rt::jfile::add_classpath_root(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Mindustry-160.8/core/assets").to_string());
+    arc_core::rt::jfile::add_classpath_root(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets").to_string());
     Core::set_settings(Settings::new());
     Vars::set_content(ContentLoader::new());
     Vars::set_logic_vars(mindustry::logic::global_vars::GlobalVars::new());

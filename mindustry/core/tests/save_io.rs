@@ -58,7 +58,7 @@ fn save_io() {
     std::fs::create_dir_all(dir.join("cache")).unwrap();
     Vars::set_custom_map_directory(Some(Fi::new(dir.join("maps").to_str().unwrap())));
 
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Mindustry-160.8/core/assets/maps/serpulo");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/maps/serpulo");
     if let Ok(only) = std::env::var("SAVE_ONLY") {
         let file = Fi::new(&only);
         let r = SaveIO::load(&file);
@@ -91,7 +91,7 @@ fn save_io() {
     }
 
     // every map shipped with the game must load (all save versions present in the assets)
-    let maps = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Mindustry-160.8/core/assets/maps");
+    let maps = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/maps");
     let mut failures = Vec::new();
     let mut count = 0;
     // a sample by default (the whole set takes ~1 min in debug): SAVE_ALL=1 loads every map

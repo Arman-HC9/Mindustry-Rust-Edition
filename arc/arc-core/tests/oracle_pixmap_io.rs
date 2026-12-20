@@ -12,7 +12,7 @@ fn crc(p: &Pixmap) -> i64 {
 
 #[test]
 fn pixmap_io_matches_java() {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Mindustry-160.8/core/assets/");
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/");
     let mut out = Vec::new();
     for f in ["sprites/caustics.png", "cursors/ibeam.png", "sprites/error.png", "sprites/logo.png"] {
         let bytes = std::fs::read(format!("{root}{f}")).unwrap();

@@ -57,8 +57,8 @@ pub fn launch_application(clear: bool) {
     arc_core::util::log::Log::set_use_colors(false);
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     Core::set_files(Arc::new(arc_core::mock::mock_files::MockFiles::new()));
-    arc_core::rt::jfile::add_classpath_root(manifest.join("../../../Mindustry-160.8/core/assets").to_string_lossy().to_string());
-    arc_core::rt::jfile::add_classpath_root(manifest.join("../../../Mindustry-160.8/tests/src/test/resources").to_string_lossy().to_string());
+    arc_core::rt::jfile::add_classpath_root(manifest.join("../../assets").to_string_lossy().to_string());
+    arc_core::rt::jfile::add_classpath_root(manifest.join("resources").to_string_lossy().to_string());
     arc_core::rt::jfile::add_classpath_root(manifest.join("../../resources").to_string_lossy().to_string());
     Core::set_settings(Settings::new());
     Core::set_app(Box::new(arc_core::mock::mock_application::MockApplication::new()));
