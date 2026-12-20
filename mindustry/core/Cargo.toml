@@ -17,6 +17,7 @@ arc-ext-freetype = { path = "../../arc/ext-freetype" }
 arc-ext-flabel = { path = "../../arc/ext-flabel" }
 lz4_flex = { version = "0.11", default-features = false, features = ["safe-encode", "safe-decode"] }
 mindustry-attrs = { path = "../attrs" }
+rquickjs = "0.15.0"
 
 [build-dependencies]
 mindustry-macros = { path = "../macros" }

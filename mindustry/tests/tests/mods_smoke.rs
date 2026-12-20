@@ -41,6 +41,18 @@ fn mods_smoke() {
     std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Mindustry-160.8/core/assets/maps/serpulo/groundZero.msav"), mods.join("alpha/maps/serpulo/alpha-mod-test-zone.msav")).unwrap();
     std::fs::create_dir_all(mods.join("alpha/content/teams")).unwrap();
     std::fs::write(mods.join("alpha/content/teams/red-team.json"), r#"{"team":"crux","name":"Red"}"#).unwrap();
+    std::fs::create_dir_all(mods.join("alpha/scripts")).unwrap();
+    std::fs::write(
+        mods.join("alpha/scripts/main.js"),
+        r#"const util = require("util");
+print("hello from " + modName);
+Blocks.duo.health = 321;
+Items.copper.cost = 3.5;
+globalThis.__result = [Blocks.duo.health, Items.copper.name, Items.copper.hardness, Blocks.copperWall.name, util.twice(21), Vars.content.getByName(ContentType.item, "lead").name].join(",");
+Events.on(EventType.WorldLoadEvent, () => { Blocks.duo.health = 555; });"#,
+    )
+    .unwrap();
+    std::fs::write(mods.join("alpha/scripts/util.js"), "module.exports = { twice: x => x * 2 };").unwrap();
     std::fs::create_dir_all(mods.join("alpha/content/units")).unwrap();
     std::fs::write(
         mods.join("alpha/content/units/walker.json"),
@@ -146,5 +158,17 @@ fn mods_smoke() {
     assert!((rules.wave_spacing - 1234.0).abs() < 1e-6, "rules JSON applied: {}", rules.wave_spacing);
     let team = content.get_by_name(ContentType::team, Some("alpha-mod-red-team")).expect("mod team entry");
     assert_eq!(team.find_class::<mindustry::type_::team_entry::TeamEntry>().unwrap().team.name.borrow().as_str(), "crux");
+
+    // the script of the mod ran (QuickJS bindings): content fields written through the same tables as JSON mods
+    assert!(!Vars::mods().get_scripts().has_errored());
+    let duo = mindustry::content::blocks::Blocks::duo();
+    assert_eq!(duo.health.get(), 321);
+    assert!((mindustry::content::items::Items::copper().cost.get() - 3.5).abs() < 1e-6);
+    assert_eq!(Vars::mods().get_scripts().run_console("__result"), "321,copper,1,copper-wall,42,lead");
+    assert_eq!(Vars::mods().get_scripts().run_console("Blocks.duo.size + 1"), "2");
+    assert_eq!(Vars::mods().get_scripts().run_console("typeof nothing"), "undefined");
+    assert!(Vars::mods().get_scripts().run_console("nothing.x").contains("not defined"));
+    arc_core::events::Events::fire(&mindustry::game::event_type::WorldLoadEvent);
+    assert_eq!(duo.health.get(), 555, "Events.on handler ran");
 }
 

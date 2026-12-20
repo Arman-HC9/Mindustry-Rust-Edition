@@ -724,6 +724,11 @@ impl Mods {
         }
     }
 
+    /// The content parser (`ContentParser parser`).
+    pub fn content_parser(&self) -> &ContentParser {
+        &self.parser
+    }
+
     /// `getScripts()`
     pub fn get_scripts(&self) -> Rc<Scripts> {
         self.scripts.borrow_mut().get_or_insert_with(|| Rc::new(Scripts::new())).clone()
