@@ -42,6 +42,22 @@ impl Attribute {
         &REGISTRY.get().map
     }
 
+    /// `all.clone()` and `map.copy()` (the state the data patcher restores).
+    pub fn snapshot() -> (Vec<&'static Attribute>, ObjectMap<String, &'static Attribute>) {
+        Self::init_class();
+        let r = REGISTRY.get();
+        let mut map = ObjectMap::new();
+        map.put_all(&r.map);
+        (r.all.clone(), map)
+    }
+
+    /// `all = oldAttributes; map = oldAttributeMap`
+    pub fn restore(old: (Vec<&'static Attribute>, ObjectMap<String, &'static Attribute>)) {
+        let r = REGISTRY.get();
+        r.all = old.0;
+        r.map = old.1;
+    }
+
     fn init_class() {
         let _ = Attribute::heat();
     }

@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/DatabaseDialog.java
 
-// PORT-INCOMPLETE: the "patched" corner icon (`state.data.isPatched`: the data patcher is not ported), the tooltip of the entries.
+// PORT-INCOMPLETE: the tooltip of the entries.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -295,6 +295,14 @@ impl DatabaseDialog {
 
                             // banned cross and patched icon
                             let overlay = Stack::new(vec![]);
+                            if Vars::state().is_game() && Vars::state().data.is_patched(unlock) {
+                                let patched = Table::create();
+                                patched.right().bottom().set_touchable(Touchable::disabled);
+                                let mut c = Color::white;
+                                c.a = 0.5;
+                                patched.image(Some(Icon::fileSmall())).size(12.0).color(&c);
+                                overlay.add_child(patched);
+                            }
                             if Vars::state().is_game() && unlock.is_banned() {
                                 let cross = Image::new_drawable_color(Some(Icon::cancel()), &{
                                     let mut c = Color::scarlet;

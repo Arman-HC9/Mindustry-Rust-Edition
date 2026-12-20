@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ctype/Content.java
 
-// PORT-INCOMPLETE: ModContentInfo.asset (ContentAsset) and isPatchContent (DataPatcher.dpMod) wait for the data patcher; ContentVt gets unlocked/unlockedNow/locked with GameState and Net.
+// PORT-INCOMPLETE: ContentVt gets unlocked/unlockedNow/locked with GameState and Net.
 
 //! Base class for a content type that is loaded in `mindustry.core.ContentLoader`.
 //!
@@ -389,6 +389,8 @@ pub struct ModContentInfo {
     pub error: Option<String>,
     /// Base throwable that caused the error.
     pub base_error: Option<Throwable>,
+    /// The data patcher asset (`ContentAsset`) this content was loaded from, if any.
+    pub asset: Option<crate::mod_::data::data_asset::DataAssetRef>,
 }
 
 /// Java `public static T name;` fields of the content lists (`Items.copper`), assigned by their `load()`: each field

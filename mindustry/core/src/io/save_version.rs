@@ -772,8 +772,7 @@ pub trait SaveVersionT: SaveFileReaderT {
 
     /// `writeDataPatches(DataOutput stream, boolean forceEmbed)`
     fn write_data_patches(&self, stream: &mut dyn DataOutput, force_embed: bool) -> io::Result<()> {
-        // PORT-INCOMPLETE: DataPatcher.patchFormatVersion (the patcher is not ported); 0 until then
-        stream.write_int(0)?;
+        stream.write_int(crate::mod_::data_patcher::DataPatcher::patchFormatVersion)?;
 
         let assets = Vars::state().data.get_all_assets();
         stream.write_int(assets.len() as i32)?;

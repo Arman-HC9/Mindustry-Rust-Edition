@@ -9,6 +9,7 @@ pub mod data_audio_loader;
 pub mod data_bundle_loader;
 pub mod data_image_packer;
 pub mod data_manager;
+pub mod data_patcher;
 pub mod mod_;
 pub mod mod_class_loader;
 pub mod mod_listing;

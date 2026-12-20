@@ -1,9 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/mod/DataManager.java
 
-// PORT-INCOMPLETE: the patcher (DataPatcher: reloadContent/reloadPatches/apply/unapply/isPatched), the image packer
-// (DataImagePacker: reloadImages/addTexture/removeTexture/regenerateContentSprites), the audio loader (DataAudioLoader:
-// getAudioName/reloadAudio) and the bundle loader (DataBundleLoader) are not ported: `load` and `unload` only keep the asset
-// lists.
+// PORT-INCOMPLETE: the image packer (DataImagePacker: reloadImages/addTexture/removeTexture/regenerateContentSprites).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,6 +10,7 @@ use crate::mod_::data::data_asset_type::DataAssetType;
 
 /// `DataManager`
 pub struct DataManager {
+    patcher: crate::mod_::data_patcher::DataPatcher,
     sound_loader: RefCell<crate::mod_::data_audio_loader::DataAudioLoader>,
     bundle_loader: RefCell<crate::mod_::data_bundle_loader::DataBundleLoader>,
     assets: RefCell<Vec<Vec<DataAssetRef>>>,
@@ -30,6 +28,7 @@ impl DataManager {
     /// `DataManager()`
     pub fn new() -> DataManager {
         DataManager {
+            patcher: crate::mod_::data_patcher::DataPatcher::new(),
             sound_loader: RefCell::new(crate::mod_::data_audio_loader::DataAudioLoader::new()),
             bundle_loader: RefCell::new(crate::mod_::data_bundle_loader::DataBundleLoader::new()),
             assets: RefCell::new(vec![Vec::new(); DataAssetType::all().len()]),
@@ -55,7 +54,8 @@ impl DataManager {
         if !crate::vars::Vars::headless() {
             self.bundle_loader.borrow_mut().load(&self.get_bundles());
         }
-        // PORT-INCOMPLETE: packer.pack/patcher.apply
+        // PORT-INCOMPLETE: packer.pack
+        self.patcher.apply(&self.get_patches(), &self.get_content());
 
         self.rebuild_ordered_assets();
     }
@@ -66,12 +66,35 @@ impl DataManager {
             self.bundle_loader.borrow_mut().unload();
         }
         self.sound_loader.borrow_mut().unload();
-        // PORT-INCOMPLETE: patcher.unapply, packer unload
+        self.patcher.unapply();
+        // PORT-INCOMPLETE: packer unload
         for list in self.assets.borrow_mut().iter_mut() {
             list.clear();
         }
         self.ordered_assets.borrow_mut().clear();
         self.ordered_external_assets.borrow_mut().clear();
+    }
+
+    /// `reloadContent(boolean reloadArrays)`
+    pub fn reload_content(&self, reload_arrays: bool) {
+        self.patcher.apply_reload(&self.get_patches(), &self.get_content(), reload_arrays);
+
+        self.rebuild_ordered_assets();
+    }
+
+    /// `reloadPatches(Seq<PatchAsset> patches)`
+    pub fn reload_patches(&self, patches: Vec<DataAssetRef>) {
+        self.assets.borrow_mut()[DataAssetType::patch.ordinal() as usize] = patches.clone();
+
+        self.patcher.unapply();
+        self.patcher.apply(&patches, &self.get_content());
+
+        self.rebuild_ordered_assets();
+    }
+
+    /// `isPatched(Object content)`
+    pub fn is_patched(&self, content: &dyn crate::ctype::content::ContentT) -> bool {
+        self.patcher.is_patched(content)
     }
 
     /// `rebuildOrderedAssets()`

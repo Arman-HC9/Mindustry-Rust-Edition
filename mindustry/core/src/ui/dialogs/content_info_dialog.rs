@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/ContentInfoDialog.java
 
-// PORT-INCOMPLETE: `state.data.isPatched(content)` (the "patched" label: the data patcher is not ported), the `viewfields` wiki link (reflection class names).
+// PORT-INCOMPLETE: the `viewfields` wiki link (reflection class names).
 
 use std::rc::Rc;
 
@@ -80,7 +80,17 @@ impl ContentInfoDialog {
 
         table.row();
 
-        // PORT-INCOMPLETE: the "patched" label
+        if Vars::state().is_game() && Vars::state().data.is_patched(content) {
+            table
+                .table_cons(|t| {
+                    t.image(Some(crate::gen_::Icon::info())).color(&Pal::lightishGray);
+                    t.add_str("@database.patched").color(&Pal::lightishGray).pad_left(4.0);
+                })
+                .pad(4.0)
+                .left();
+
+            table.row();
+        }
 
         if let Some(description) = content.description.borrow().clone() {
             let any = !stat_map.is_empty() && stat_map.iter().any(|(_, m)| !m.is_empty());

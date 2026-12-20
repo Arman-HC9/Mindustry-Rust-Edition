@@ -1173,8 +1173,22 @@ impl Mods {
     pub fn load_mod_patches(&self) {
         for mod_ in self.ordered_mods() {
             if mod_.root.child("patches").exists() {
-                // PORT-INCOMPLETE: `new DataPatcher().apply(patches.map(f -> new PatchAsset(f.readString())), new Seq<>())` (DataPatcher)
-                Log::warn("Mod '@' has patches, which are not supported yet.", &[&mod_.meta.name.clone().unwrap_or_default()]);
+                let name = mod_.meta.name.clone().unwrap_or_default();
+                let r = arc_core::rt::throwable::try_catch(|| {
+                    let mut patches: Vec<Fi> = mod_.root.child("patches").find_all_by(|f| f.ext_equals("json") || f.ext_equals("hjson")).iter().cloned().collect();
+                    if !patches.is_empty() {
+                        // create a new patcher per mod so the fields don't get reset
+                        let patcher = crate::mod_::data_patcher::DataPatcher::new();
+                        patches.sort_by(|a, b| a.compare_to(b).cmp(&0));
+                        let assets: Vec<_> = patches.iter().map(|f| crate::mod_::data_manager::DataManager::wrap(crate::mod_::data::patch_asset::PatchAsset::new(&f.read_string()))).collect();
+                        patcher.apply(&assets, &[]);
+                        // the patcher must stay alive: its changes are never undone (like Java, where nothing references it)
+                        std::mem::forget(patcher);
+                    }
+                });
+                if let Err(e) = r {
+                    Log::err("Failed to apply patches from mod @: @", &[&name, &e.get_message().unwrap_or("null")]);
+                }
             }
         }
     }
