@@ -1,0 +1,19 @@
+[package]
+name = "arc-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libm.workspace = true
+sha2.workspace = true
+flate2.workspace = true
+libloading.workspace = true
+ureq.workspace = true
+png.workspace = true
+polling.workspace = true
+regex.workspace = true
+libc.workspace = true
+
+[lints]
+workspace = true

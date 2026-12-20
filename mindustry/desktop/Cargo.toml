@@ -1,0 +1,24 @@
+[package]
+name = "mindustry-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Port of Mindustry's desktop launcher (Mindustry-160.8/desktop/src/mindustry/desktop)"
+
+[lib]
+name = "mindustry_desktop"
+path = "src/lib.rs"
+
+[dependencies]
+arc-core = { path = "../../arc/arc-core" }
+arc-backend-sdl = { path = "../../arc/backend-sdl" }
+mindustry-core = { path = "../core" }
+arc-ext-filedialogs = { path = "../../arc/ext-filedialogs" }
+arc-ext-discord = { path = "../../arc/ext-discord" }
+
+[[bin]]
+name = "mindustry-desktop"
+path = "src/main.rs"
+
+[lints]
+workspace = true

@@ -1,0 +1,7 @@
+placed: core/1@10,10 cap5300 tot0 [vault@10,7 t1 linkedtrue tot0 sametrue] [container@6,10 t1 linkedfalse tot0 samefalse] [container@12,10 t1 linkedtrue tot0 sametrue]
+items: core/1@10,10 cap5300 tot5342 copper=1 lead=40 coal=5300 titanium=1 [vault@10,7 t1 linkedtrue tot5342 sametrue] [container@6,10 t1 linkedfalse tot30 samefalse] [container@12,10 t1 linkedtrue tot5342 sametrue]
+accept true true true max 1073741823 1073741823 300
+second container: core/1@10,10 cap5600 tot5342 copper=1 lead=40 coal=5300 titanium=1 [vault@10,7 t1 linkedtrue tot5342 sametrue] [container@6,10 t1 linkedfalse tot30 samefalse] [container@12,10 t1 linkedtrue tot5342 sametrue] [container@10,12 t1 linkedtrue tot5342 sametrue]
+removed container: core/1@10,10 cap5300 tot5342 copper=1 lead=40 coal=5300 titanium=1 [vault@10,7 t1 linkedtrue tot5342 sametrue] [container@6,10 t1 linkedfalse tot30 samefalse] [container@10,12 t1 linkedtrue tot5342 sametrue]
+rival: core/1@10,10 cap5300 tot5342 copper=1 lead=40 coal=5300 titanium=1 core/2@18,18 cap4000 tot0 [vault@10,7 t1 linkedtrue tot5342 sametrue] [container@6,10 t1 linkedfalse tot30 samefalse] [container@10,12 t1 linkedtrue tot5342 sametrue]
+removed core: core/2@18,18 cap4000 tot0 [vault@10,7 t1 linkedfalse tot1030 samefalse] [container@6,10 t1 linkedfalse tot30 samefalse] [container@10,12 t1 linkedfalse tot309 samefalse]

@@ -1,0 +1,79 @@
+label 0.0,0.0 31.0x8.0 pref 31.0x8.0 min 31.0x8.0
+textbutton 0.0,0.0 29.0x16.0 pref 29.0x16.0 min 29.0x16.0
+checkbox 0.0,0.0 25.0x8.0 pref 25.0x8.0 min 25.0x8.0
+imagebutton 0.0,0.0 30.0x30.0 pref 30.0x30.0 min 30.0x30.0
+stack 0.0,0.0 150.0x150.0 pref 7.0x8.0 min 7.0x8.0
+button 0.0,0.0 0.0x0.0 pref 22.0x11.0 min 22.0x11.0
+Label: AB ab 190.0,589.0 31.0x8.0 pref 31.0x8.0 min 31.0x8.0
+Label: ab ab ab ab ab ab ab 590.0,589.0 30.0x8.0 pref 11.0x116.0 min 0.0x116.0
+Label: lix
+AB 0.0,534.0 800.0x52.0 pref 24.0x52.0 min 24.0x52.0
+TextButton
+|  Label: Click 175.0,514.0 60.0x20.0 pref 29.0x16.0 min 29.0x16.0
+CheckBox
+|  Image
+|  Label: chk 593.0,520.0 25.0x8.0 pref 25.0x8.0 min 25.0x8.0
+ImageButton
+|  Image 190.0,484.0 30.0x30.0 pref 30.0x30.0 min 30.0x30.0
+Image 585.0,484.0 40.0x30.0 pref 16.0x8.0 min 0.0x0.0
+Stack
+|  Image
+|  Label: st 193.0,459.0 25.0x25.0 pref 7.0x8.0 min 7.0x8.0
+Button 594.0,466.0 22.0x11.0 pref 22.0x11.0 min 22.0x11.0
+Label: Click 4.0,4.0 52.0x12.0 pref 21.0x8.0 min 0.0x8.0
+Image 0.0,0.0 8.0x8.0 pref 8.0x8.0 min 0.0x0.0
+Image 9.0,8.0 12.0x14.0 pref 12.0x14.0 min 0.0x0.0
+wrap layout 131.0x8.0
+img image 0.0,5.0 40.0x20.0
+changed tb checked=true
+click TextButton
+|  Label: Click at 205.0,524.0 true true
+changed cb checked=true
+click CheckBox
+|  Image
+|  Label: chk at 605.5,524.0 true true
+changed cb checked=false
+click CheckBox
+|  Image
+|  Label: chk at 605.5,524.0 true true
+click Button at 605.0,471.5 true true
+plain checked false
+group false false false idx -1
+group false true false idx 1
+group false true false idx 1
+group false false true idx 2
+group false false false idx -1
+label text @missing.key
+Table
+|  Label: @missing.key
+|  Label: ab ab ab ab ab ab ab
+|  Label: lix
+AB
+|  TextButton
+|  |  Label: Click
+|  CheckBox
+|  |  Image
+|  |  Label: chk
+|  ImageButton
+|  |  Image
+|  Image
+|  Stack
+|  |  Image
+|  |  Label: st
+|  Button
+# draw
+V 288: 174.0 540.0 -1.7014117E38 0.0 0.140625 0.0 174.0 549.0 -1.7014117E38 0.0
+V 312: 590.0 592.0 -1.7014117E38 0.140625 0.171875 0.0 590.0 600.0 -1.7014117E38 0.140625
+V 168: 599.0 592.0 -1.7014117E38 0.5078125 0.171875 0.0 599.0 603.0 -1.7014117E38 0.5078125
+V 96: 778.0 468.0 -1.7014117E38 0.25 0.1875 0.0 778.0 490.0 -1.7014117E38 0.25
+V 24: 792.0 468.0 -1.7014117E38 0.9375 0.984375 0.0 792.0 484.0 -1.7014117E38 0.9375
+R 177.0 412.0 60.0 20.0 c=-1.7014117E38
+V 120: 195.0 420.0 -4.253659E37 0.0 0.140625 0.0 195.0 429.0 -4.253659E37 0.0
+R 595.0 418.0 8.0 8.0 c=-1.7014117E38
+V 72: 605.0 420.0 -1.7014117E38 0.0 0.140625 0.0 605.0 429.0 -1.7014117E38 0.0
+R 192.0 382.0 30.0 30.0 c=-1.7014117E38
+R 201.0 390.0 12.0 14.0 c=-1.7014117E38
+R 587.0 387.0 40.0 20.0 c=-1.7014117E38
+R 195.0 357.0 25.0 25.0 c=-1.7014117E38
+V 48: 193.0 368.0 -1.7014117E38 0.0 0.140625 0.0 193.0 377.0 -1.7014117E38 0.0
+R 596.0 364.0 22.0 11.0 c=-1.7014117E38

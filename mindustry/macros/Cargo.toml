@@ -1,0 +1,16 @@
+[package]
+name = "mindustry-macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Port of Mindustry's annotation processors (annotations/): code generators run by mindustry-core's build.rs over its Rust sources"
+
+[dependencies]
+arc-core = { path = "../../arc/arc-core" }
+syn = { version = "2", features = ["full", "extra-traits", "visit", "visit-mut"] }
+quote = "1"
+proc-macro2 = "1"
+prettyplease = "0.2"
+
+[lints]
+workspace = true

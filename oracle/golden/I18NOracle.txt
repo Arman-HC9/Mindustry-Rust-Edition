@@ -1,0 +1,266 @@
+b[] locale= chain=[]
+b[] greet has=true get=Hello {0}! or=Hello {0}! null=Hello {0}!
+b[] count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+b[] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[] only.base has=true get=base only or=base only null=base only
+b[] only.fr has=false get=???only.fr??? or=DEF null=null
+b[] only.ca has=false get=???only.ca??? or=DEF null=null
+b[] only.en has=false get=???only.en??? or=DEF null=null
+b[] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[] multi has=true get=first second or=first second null=first second
+b[] missing has=false get=???missing??? or=DEF null=null
+b[] float has=true get=value {0} or=value {0} null=value {0}
+b[] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[] fmt Hello Ana! | 3 items, 12,345.678 total | it's x and {literal}} | value 1.5 | 2 | 4 | -7 items, 10,000,000 total
+b[] pct 26% done
+b[] ffloat value 3.14 | value 2 | a-1,234,567
+b[] notnull error No key with name "missing" found!
+b[fr] locale=fr chain=[fr][]
+b[fr] greet has=true get=Bonjour {0} ! or=Bonjour {0} ! null=Bonjour {0} !
+b[fr] count has=true get={0} objets, {1,number} au total or={0} objets, {1,number} au total null={0} objets, {1,number} au total
+b[fr] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[fr] only.base has=true get=base only or=base only null=base only
+b[fr] only.fr has=true get=français or=français null=français
+b[fr] only.ca has=false get=???only.ca??? or=DEF null=null
+b[fr] only.en has=false get=???only.en??? or=DEF null=null
+b[fr] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[fr] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[fr] multi has=true get=first second or=first second null=first second
+b[fr] missing has=false get=???missing??? or=DEF null=null
+b[fr] float has=true get=valeur {0} or=valeur {0} null=valeur {0}
+b[fr] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[fr] fmt Bonjour Ana ! | 3 objets, 12 345,678 au total | it's x and {literal}} | valeur 1,5 | 2 | 4 | -7 objets, 10 000 000 au total
+b[fr] ffloat valeur 3.14 | valeur 2 | a-1 234 567
+b[fr] notnull error No key with name "missing" found!
+b[fr_CA] locale=fr_CA chain=[fr_CA][fr][]
+b[fr_CA] greet has=true get=Allo {0}! or=Allo {0}! null=Allo {0}!
+b[fr_CA] count has=true get={0} objets, {1,number} au total or={0} objets, {1,number} au total null={0} objets, {1,number} au total
+b[fr_CA] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[fr_CA] only.base has=true get=base only or=base only null=base only
+b[fr_CA] only.fr has=true get=français or=français null=français
+b[fr_CA] only.ca has=true get=québécois or=québécois null=québécois
+b[fr_CA] only.en has=false get=???only.en??? or=DEF null=null
+b[fr_CA] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[fr_CA] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[fr_CA] multi has=true get=first second or=first second null=first second
+b[fr_CA] missing has=false get=???missing??? or=DEF null=null
+b[fr_CA] float has=true get=valeur {0} or=valeur {0} null=valeur {0}
+b[fr_CA] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[fr_CA] fmt Allo Ana! | 3 objets, 12 345,678 au total | it's x and {literal}} | valeur 1,5 | 2 | 4 | -7 objets, 10 000 000 au total
+b[fr_CA] ffloat valeur 3.14 | valeur 2 | a-1 234 567
+b[fr_CA] notnull error No key with name "missing" found!
+b[fr_BE] locale=fr chain=[fr][]
+b[fr_BE] greet has=true get=Bonjour {0} ! or=Bonjour {0} ! null=Bonjour {0} !
+b[fr_BE] count has=true get={0} objets, {1,number} au total or={0} objets, {1,number} au total null={0} objets, {1,number} au total
+b[fr_BE] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[fr_BE] only.base has=true get=base only or=base only null=base only
+b[fr_BE] only.fr has=true get=français or=français null=français
+b[fr_BE] only.ca has=false get=???only.ca??? or=DEF null=null
+b[fr_BE] only.en has=false get=???only.en??? or=DEF null=null
+b[fr_BE] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[fr_BE] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[fr_BE] multi has=true get=first second or=first second null=first second
+b[fr_BE] missing has=false get=???missing??? or=DEF null=null
+b[fr_BE] float has=true get=valeur {0} or=valeur {0} null=valeur {0}
+b[fr_BE] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[fr_BE] fmt Bonjour Ana ! | 3 objets, 12 345,678 au total | it's x and {literal}} | valeur 1,5 | 2 | 4 | -7 objets, 10 000 000 au total
+b[fr_BE] ffloat valeur 3.14 | valeur 2 | a-1 234 567
+b[fr_BE] notnull error No key with name "missing" found!
+b[de_DE_POSIX] locale=de_DE_POSIX chain=[de_DE_POSIX][de][]
+b[de_DE_POSIX] greet has=true get=Hallo {0} (POSIX) or=Hallo {0} (POSIX) null=Hallo {0} (POSIX)
+b[de_DE_POSIX] count has=true get={0} Dinge, {1,number} gesamt or={0} Dinge, {1,number} gesamt null={0} Dinge, {1,number} gesamt
+b[de_DE_POSIX] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[de_DE_POSIX] only.base has=true get=base only or=base only null=base only
+b[de_DE_POSIX] only.fr has=false get=???only.fr??? or=DEF null=null
+b[de_DE_POSIX] only.ca has=false get=???only.ca??? or=DEF null=null
+b[de_DE_POSIX] only.en has=false get=???only.en??? or=DEF null=null
+b[de_DE_POSIX] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[de_DE_POSIX] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[de_DE_POSIX] multi has=true get=first second or=first second null=first second
+b[de_DE_POSIX] missing has=false get=???missing??? or=DEF null=null
+b[de_DE_POSIX] float has=true get=value {0} or=value {0} null=value {0}
+b[de_DE_POSIX] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[de_DE_POSIX] fmt Hallo Ana (POSIX) | 3 Dinge, 12.345,678 gesamt | it's x and {literal}} | value 1,5 | 2 | 4 | -7 Dinge, 10.000.000 gesamt
+b[de_DE_POSIX] ffloat value 3.14 | value 2 | a-1.234.567
+b[de_DE_POSIX] notnull error No key with name "missing" found!
+b[de_AT] locale=de chain=[de][]
+b[de_AT] greet has=true get=Grüß {0} or=Grüß {0} null=Grüß {0}
+b[de_AT] count has=true get={0} Dinge, {1,number} gesamt or={0} Dinge, {1,number} gesamt null={0} Dinge, {1,number} gesamt
+b[de_AT] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[de_AT] only.base has=true get=base only or=base only null=base only
+b[de_AT] only.fr has=false get=???only.fr??? or=DEF null=null
+b[de_AT] only.ca has=false get=???only.ca??? or=DEF null=null
+b[de_AT] only.en has=false get=???only.en??? or=DEF null=null
+b[de_AT] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[de_AT] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[de_AT] multi has=true get=first second or=first second null=first second
+b[de_AT] missing has=false get=???missing??? or=DEF null=null
+b[de_AT] float has=true get=value {0} or=value {0} null=value {0}
+b[de_AT] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[de_AT] fmt Grüß Ana | 3 Dinge, 12.345,678 gesamt | it's x and {literal}} | value 1,5 | 2 | 4 | -7 Dinge, 10.000.000 gesamt
+b[de_AT] ffloat value 3.14 | value 2 | a-1.234.567
+b[de_AT] notnull error No key with name "missing" found!
+b[id] locale=id chain=[id][]
+b[id] greet has=true get=Halo {0} or=Halo {0} null=Halo {0}
+b[id] count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+b[id] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[id] only.base has=true get=base only or=base only null=base only
+b[id] only.fr has=false get=???only.fr??? or=DEF null=null
+b[id] only.ca has=false get=???only.ca??? or=DEF null=null
+b[id] only.en has=false get=???only.en??? or=DEF null=null
+b[id] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[id] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[id] multi has=true get=first second or=first second null=first second
+b[id] missing has=false get=???missing??? or=DEF null=null
+b[id] float has=true get=value {0} or=value {0} null=value {0}
+b[id] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[id] fmt Halo Ana | 3 items, 12.345,678 total | it's x and {literal}} | value 1,5 | 2 | 4 | -7 items, 10.000.000 total
+b[id] ffloat value 3.14 | value 2 | a-1.234.567
+b[id] notnull error No key with name "missing" found!
+b[id_ID] locale=id chain=[id][]
+b[id_ID] greet has=true get=Halo {0} or=Halo {0} null=Halo {0}
+b[id_ID] count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+b[id_ID] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[id_ID] only.base has=true get=base only or=base only null=base only
+b[id_ID] only.fr has=false get=???only.fr??? or=DEF null=null
+b[id_ID] only.ca has=false get=???only.ca??? or=DEF null=null
+b[id_ID] only.en has=false get=???only.en??? or=DEF null=null
+b[id_ID] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[id_ID] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[id_ID] multi has=true get=first second or=first second null=first second
+b[id_ID] missing has=false get=???missing??? or=DEF null=null
+b[id_ID] float has=true get=value {0} or=value {0} null=value {0}
+b[id_ID] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[id_ID] fmt Halo Ana | 3 items, 12.345,678 total | it's x and {literal}} | value 1,5 | 2 | 4 | -7 items, 10.000.000 total
+b[id_ID] ffloat value 3.14 | value 2 | a-1.234.567
+b[id_ID] notnull error No key with name "missing" found!
+b[ja] locale=en chain=[en][]
+b[ja] greet has=true get=Hi {0} (en) or=Hi {0} (en) null=Hi {0} (en)
+b[ja] count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+b[ja] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[ja] only.base has=true get=base only or=base only null=base only
+b[ja] only.fr has=false get=???only.fr??? or=DEF null=null
+b[ja] only.ca has=false get=???only.ca??? or=DEF null=null
+b[ja] only.en has=true get=english or=english null=english
+b[ja] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[ja] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[ja] multi has=true get=first second or=first second null=first second
+b[ja] missing has=false get=???missing??? or=DEF null=null
+b[ja] float has=true get=value {0} or=value {0} null=value {0}
+b[ja] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[ja] fmt Hi Ana (en) | 3 items, 12,345.678 total | it's x and {literal}} | value 1.5 | 2 | 4 | -7 items, 10,000,000 total
+b[ja] pct 26% done
+b[ja] ffloat value 3.14 | value 2 | a-1,234,567
+b[ja] notnull error No key with name "missing" found!
+b[en_US] locale=en chain=[en][]
+b[en_US] greet has=true get=Hi {0} (en) or=Hi {0} (en) null=Hi {0} (en)
+b[en_US] count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+b[en_US] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[en_US] only.base has=true get=base only or=base only null=base only
+b[en_US] only.fr has=false get=???only.fr??? or=DEF null=null
+b[en_US] only.ca has=false get=???only.ca??? or=DEF null=null
+b[en_US] only.en has=true get=english or=english null=english
+b[en_US] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[en_US] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[en_US] multi has=true get=first second or=first second null=first second
+b[en_US] missing has=false get=???missing??? or=DEF null=null
+b[en_US] float has=true get=value {0} or=value {0} null=value {0}
+b[en_US] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[en_US] fmt Hi Ana (en) | 3 items, 12,345.678 total | it's x and {literal}} | value 1.5 | 2 | 4 | -7 items, 10,000,000 total
+b[en_US] pct 26% done
+b[en_US] ffloat value 3.14 | value 2 | a-1,234,567
+b[en_US] notnull error No key with name "missing" found!
+b[_CA] locale=en chain=[en][]
+b[_CA] greet has=true get=Hi {0} (en) or=Hi {0} (en) null=Hi {0} (en)
+b[_CA] count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+b[_CA] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[_CA] only.base has=true get=base only or=base only null=base only
+b[_CA] only.fr has=false get=???only.fr??? or=DEF null=null
+b[_CA] only.ca has=false get=???only.ca??? or=DEF null=null
+b[_CA] only.en has=true get=english or=english null=english
+b[_CA] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[_CA] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[_CA] multi has=true get=first second or=first second null=first second
+b[_CA] missing has=false get=???missing??? or=DEF null=null
+b[_CA] float has=true get=value {0} or=value {0} null=value {0}
+b[_CA] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[_CA] fmt Hi Ana (en) | 3 items, 12,345.678 total | it's x and {literal}} | value 1.5 | 2 | 4 | -7 items, 10,000,000 total
+b[_CA] pct 26% done
+b[_CA] ffloat value 3.14 | value 2 | a-1,234,567
+b[_CA] notnull error No key with name "missing" found!
+b[es__X] locale=en chain=[en][]
+b[es__X] greet has=true get=Hi {0} (en) or=Hi {0} (en) null=Hi {0} (en)
+b[es__X] count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+b[es__X] pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+b[es__X] only.base has=true get=base only or=base only null=base only
+b[es__X] only.fr has=false get=???only.fr??? or=DEF null=null
+b[es__X] only.ca has=false get=???only.ca??? or=DEF null=null
+b[es__X] only.en has=true get=english or=english null=english
+b[es__X] quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+b[es__X] unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+b[es__X] multi has=true get=first second or=first second null=first second
+b[es__X] missing has=false get=???missing??? or=DEF null=null
+b[es__X] float has=true get=value {0} or=value {0} null=value {0}
+b[es__X] int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+b[es__X] fmt Hi Ana (en) | 3 items, 12,345.678 total | it's x and {literal}} | value 1.5 | 2 | 4 | -7 items, 10,000,000 total
+b[es__X] pct 26% done
+b[es__X] ffloat value 3.14 | value 2 | a-1,234,567
+b[es__X] notnull error No key with name "missing" found!
+default locale=en chain=[en][]
+default greet has=true get=Hi {0} (en) or=Hi {0} (en) null=Hi {0} (en)
+default count has=true get={0} items, {1,number} total or={0} items, {1,number} total null={0} items, {1,number} total
+default pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+default only.base has=true get=base only or=base only null=base only
+default only.fr has=false get=???only.fr??? or=DEF null=null
+default only.ca has=false get=???only.ca??? or=DEF null=null
+default only.en has=true get=english or=english null=english
+default quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+default unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+default multi has=true get=first second or=first second null=first second
+default missing has=false get=???missing??? or=DEF null=null
+default float has=true get=value {0} or=value {0} null=value {0}
+default int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+default fmt Hi Ana (en) | 3 items, 12,345.678 total | it's x and {literal}} | value 1.5 | 2 | 4 | -7 items, 10,000,000 total
+default pct 26% done
+default ffloat value 3.14 | value 2 | a-1,234,567
+default notnull error No key with name "missing" found!
+simple-fr locale=fr chain=[fr][]
+simple-fr greet has=true get=Bonjour {0} ! or=Bonjour {0} ! null=Bonjour {0} !
+simple-fr count has=true get={0} objets, {1,number} au total or={0} objets, {1,number} au total null={0} objets, {1,number} au total
+simple-fr pct has=true get={0,number,percent} done or={0,number,percent} done null={0,number,percent} done
+simple-fr only.base has=true get=base only or=base only null=base only
+simple-fr only.fr has=true get=français or=français null=français
+simple-fr only.ca has=false get=???only.ca??? or=DEF null=null
+simple-fr only.en has=false get=???only.en??? or=DEF null=null
+simple-fr quote has=true get=it's {0} and {{literal}} or=it's {0} and {{literal}} null=it's {0} and {{literal}}
+simple-fr unicode has=true get=café ☃ / ñ or=café ☃ / ñ null=café ☃ / ñ
+simple-fr multi has=true get=first second or=first second null=first second
+simple-fr missing has=false get=???missing??? or=DEF null=null
+simple-fr float has=true get=valeur {0} or=valeur {0} null=valeur {0}
+simple-fr int has=true get={0,number,integer} or={0,number,integer} null={0,number,integer}
+simple-fr fmt error Unexpected ',' while parsing argument index
+simple-fr ffloat valeur 3.14 | valeur 2 | a-1234567
+simple-fr notnull error No key with name "missing" found!
+empty locale= chain=[]
+empty greet has=false get=???greet??? or=DEF null=null
+empty count has=false get=???count??? or=DEF null=null
+empty pct has=false get=???pct??? or=DEF null=null
+empty only.base has=false get=???only.base??? or=DEF null=null
+empty only.fr has=false get=???only.fr??? or=DEF null=null
+empty only.ca has=false get=???only.ca??? or=DEF null=null
+empty only.en has=false get=???only.en??? or=DEF null=null
+empty quote has=false get=???quote??? or=DEF null=null
+empty unicode has=false get=???unicode??? or=DEF null=null
+empty multi has=false get=???multi??? or=DEF null=null
+empty missing has=false get=???missing??? or=DEF null=null
+empty float has=false get=???float??? or=DEF null=null
+empty int has=false get=???int??? or=DEF null=null
+empty fmt ???greet??? | ???count??? | ???quote??? | ???float??? | ???int??? | ???int??? | ???count???
+empty pct ???pct???
+empty ffloat ???float??? | ???float??? | a-1234567
+empty notnull error No key with name "missing" found!
+missing Can't find bundle for base file handle oracle/data/i18n/nothing, locale fr
+debug XX français XX
+setprops Yo Bo {0} items, {1,number} total
+keys quote unicode multi greet pct only.base float count int

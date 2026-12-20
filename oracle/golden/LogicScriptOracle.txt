@@ -1,0 +1,132 @@
+# program 0
+round: set a 1|set b 2|op add c a b|op mul d c 2.5|print d|print "x"|print c|
+steps 7 counter 7 text 7.5x3
+@counter num 401c000000000000
+a num 3ff0000000000000
+b num 4000000000000000
+c num 4008000000000000
+d num 401e000000000000
+# program 1
+round: set i 0|op add i i 1|jump 1 lessThan i 10|print i|end|print 99|
+steps 23 counter 6 text 10
+@counter num 4018000000000000
+i num 4024000000000000
+# program 2
+round: set x 7|op mod y x 3|op pow z 2 10|op idiv w 17 5|op shl s 1 40|op not n 5 b|op angle q 3 4|op len r 3 4|op max m 3 9|op abs ab -4.5 b|op floor f 2.7 b|op round rr 2.5 b|op sqrt sq 2 b|op sin sn 30 b|op strictEqual se x 7|
+steps 15 counter 15 text 
+@counter num 402e000000000000
+x num 401c000000000000
+y num 3ff0000000000000
+z num 4090000000000000
+w num 4008000000000000
+s num 4270000000000000
+b obj null
+n num c018000000000000
+q num 404a90a440000000
+r num 4014000000000000
+m num 4022000000000000
+ab num 4012000000000000
+f num 4000000000000000
+rr num 4008000000000000
+sq num 3ff6a09e667f3bcd
+sn num 3fdfffffffffffff
+se num 3ff0000000000000
+# program 3
+round: set a 0x1f|set b 0b101|set c -0xff|set d %ff0000|set e %[red]|set f 1e3|set g 1.5e-2|set h 5ab|set i 999999999999999999999|set j .5|set k +3|
+steps 11 counter 11 text 
+@counter num 4026000000000000
+a num 403f000000000000
+b num 4014000000000000
+c num c06fe00000000000
+d num ff0000ff
+e num e55454ff
+f num 408f400000000000
+g num 3f8eb851eb851eb8
+5ab obj null
+h obj null
+999999999999999999999 obj null
+i obj null
+j num 3fe0000000000000
+k num 4008000000000000
+# program 4
+round: print "a\nb\"c\\d"|print "{0} and {1}"|format 5|format "abc"|format 2.5|print "tail"|
+steps 6 counter 6 text a\nb"c\d5 and abctail
+@counter num 4018000000000000
+# program 5
+round: set t "hello"|read c t 1|read d t 99|sensor n t @size|set a 1|set b null|select r equal a 1 10 20|select s lessThan a 0 10 20|op equal e b null|
+steps 9 counter 9 text 
+@counter num 4022000000000000
+t obj "hello"
+c num 4059400000000000
+d obj null
+n obj null
+@size obj null
+a num 3ff0000000000000
+b obj null
+r num 4024000000000000
+s num 4034000000000000
+e num 3ff0000000000000
+# program 6
+round: packcolor c 1 0.5 0 1|unpackcolor r g b a c|
+steps 2 counter 2 text 
+@counter num 4000000000000000
+c num ff7f00ff
+r num 3ff0000000000000
+g num 3fdfdfdfe0000000
+b num 0
+a num 3ff0000000000000
+# program 7
+round: wait 0|set a 1|wait 0.1|set b 2|stop|set c 3|
+steps 2 counter 1 text 
+@counter num 3ff0000000000000
+a obj null
+b obj null
+c obj null
+# program 8
+error RuntimeException: Invalid code. Undefined jump location: "nowhere". Make sure the jump label exists and is typed correctly.
+# program 9
+error RuntimeException: Invalid code. Missing closing quote " before end of file.
+# program 10
+round: set q 1|noop|
+steps 2 counter 2 text 
+@counter num 4000000000000000
+q num 3ff0000000000000
+# program 11
+round: op add x 1 2|jump 0 lessThan x 5|stop|
+steps 301 counter 0 text 
+@counter num 0
+x num 4008000000000000
+# program 12
+round: set cnt 0|op add cnt cnt 1|op mod m cnt 3|jump 5 notEqual m 0|print "fizz"|jump 1 lessThan cnt 8|printflush message1|
+steps 36 counter 7 text 
+@counter num 401c000000000000
+cnt num 4020000000000000
+m num 4000000000000000
+message1 obj null
+# program 13
+round: print 5|set z 3|
+steps 2 counter 2 text 5
+@counter num 4000000000000000
+z num 4008000000000000
+# program 14
+round: set a 5|set @counter 0|print a|
+steps 301 counter 0 text 
+@counter num 0
+a num 4014000000000000
+# program 15
+round: end|ubind @poly|ucontrol move 1 2 0 0 0|ucontrol within 1 2 3 r 0|radar enemy any any distance turret1 1 result|radar ally flying ground health turret2 0 r2|uradar enemy any any distance 0 1 r3|ulocate building core true @copper ox oy found b|ulocate ore core true @lead ox oy found b|noop|noop|noop|noop|noop|noop|noop|
+steps 1 counter 16 text 
+@counter num 4030000000000000
+@poly obj null
+r obj null
+turret1 obj null
+result obj null
+turret2 obj null
+r2 obj null
+r3 obj null
+@copper obj null
+ox obj null
+oy obj null
+found obj null
+b obj null
+@lead obj null

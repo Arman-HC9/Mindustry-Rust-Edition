@@ -1,0 +1,628 @@
+FieldIndex mask pos 4294967295
+FieldIndex mask costId 1095216660480
+FieldIndex mask team 280375465082880
+FieldIndex get 0 21474836480 0 5 0
+FieldIndex get 1 281371897495553 1 232 255
+FieldIndex get 2 94489280511 -1 21 0
+FieldIndex get 3 1099511627781 5 0 1
+FieldIndex get 4 281470681744360 1000 255 255
+FieldIndex get 5 5497681595669 123456789 0 5
+FieldIndex get 6 255093140094976 -2147483648 1 232
+FieldIndex get 7 24187108327423 2147483647 255 21
+FieldIndex set pos 0 21474836480 0
+FieldIndex set pos 1 21474836481 1
+FieldIndex set pos 2 -1 -1
+FieldIndex set pos 3 21474836485 5
+FieldIndex set pos 4 21474837480 1000
+FieldIndex set pos 5 21598293269 123456789
+FieldIndex set pos 6 -2147483648 -2147483648
+FieldIndex set pos 7 23622320127 2147483647
+FieldIndex set costId 0 0 0
+FieldIndex set costId 1 4294967296 1
+FieldIndex set costId 2 -4294967296 255
+FieldIndex set costId 3 21474836480 5
+FieldIndex set costId 4 4294967296000 232
+FieldIndex set costId 5 530242871224172544 21
+FieldIndex set costId 6 -9223372036854775808 0
+FieldIndex set costId 7 9223372032559808512 255
+FieldIndex set team 0 21474836480 0
+FieldIndex set team 1 1120986464256 1
+FieldIndex set team 2 -1078036791296 255
+FieldIndex set team 3 5519032975360 5
+FieldIndex set team 4 1099533102612480 232
+FieldIndex set team 5 6614966538896146432 21
+FieldIndex set team 6 21474836480 0
+FieldIndex set team 7 -1078036791296 255
+IntraEdge mask dir 255
+IntraEdge mask portal 65280
+IntraEdge mask cost 281474976645120
+IntraEdge get 0 140187732542720 0 5 f7f800000
+IntraEdge get 1 -549755754495 1 232 fff800000
+IntraEdge get 2 71167 255 21 f1
+IntraEdge get 3 5 5 0 f0
+IntraEdge get 4 -140737488289816 232 255 f80000000
+IntraEdge get 5 70093866270741 21 0 f3fc00000
+IntraEdge get 6 -70300024700672 0 1 fc0100000
+IntraEdge get 7 140462610513919 255 255 f7fc00000
+IntraEdge set dir 0 140187732542720 0
+IntraEdge set dir 1 140187732542721 1
+IntraEdge set dir 2 -1 255
+IntraEdge set dir 3 140187732542725 5
+IntraEdge set dir 4 140187732543464 232
+IntraEdge set dir 5 140187855998229 21
+IntraEdge set dir 6 -2147482368 0
+IntraEdge set dir 7 140189880025087 255
+IntraEdge set portal 0 140187732541440 0
+IntraEdge set portal 1 140187732541696 1
+IntraEdge set portal 2 -256 255
+IntraEdge set portal 3 140187732542720 5
+IntraEdge set portal 4 140187732797440 232
+IntraEdge set portal 5 140219337479424 21
+IntraEdge set portal 6 -549755813888 0
+IntraEdge set portal 7 140737488355072 255
+IntraEdge set cost 0 1280 f0
+IntraEdge set cost 1 -140737488354048 f80000000
+IntraEdge set cost 2 70093866272000 f3fc00000
+IntraEdge set cost 3 -70300024699648 fc0100000
+IntraEdge set cost 4 140462610449664 f7fc00000
+IntraEdge set cost 5 140462610449664 f7fc00000
+IntraEdge set cost 6 140187732542720 f7f800000
+IntraEdge set cost 7 -549755812608 fff800000
+IntraEdge set cost 8 66816 f1
+NodeIndex mask cluster 4194303
+NodeIndex mask dir 12582912
+NodeIndex mask portal -16777216
+NodeIndex get 0 4194304 0 1 0
+NodeIndex get 1 -16777215 1 0 255
+NodeIndex get 2 8388607 4194303 1 0
+NodeIndex get 3 16777221 5 0 1
+NodeIndex get 4 -4193304 1000 3 255
+NodeIndex get 5 85708053 1821973 0 5
+NodeIndex get 6 -398458880 0 1 232
+NodeIndex get 7 369098751 4194303 3 21
+NodeIndex set cluster 0 4194304 0
+NodeIndex set cluster 1 4194305 1
+NodeIndex set cluster 2 -1 4194303
+NodeIndex set cluster 3 4194309 5
+NodeIndex set cluster 4 4195304 1000
+NodeIndex set cluster 5 123456789 1821973
+NodeIndex set cluster 6 -2143289344 0
+NodeIndex set cluster 7 2147483647 4194303
+NodeIndex set dir 0 0 0
+NodeIndex set dir 1 4194304 1
+NodeIndex set dir 2 -4194304 3
+NodeIndex set dir 3 20971520 1
+NodeIndex set dir 4 -100663296 0
+NodeIndex set dir 5 1161822208 1
+NodeIndex set dir 6 0 0
+NodeIndex set dir 7 -4194304 3
+NodeIndex set portal 0 4194304 0
+NodeIndex set portal 1 20971520 1
+NodeIndex set portal 2 -12582912 255
+NodeIndex set portal 3 88080384 5
+NodeIndex set portal 4 -398458880 232
+NodeIndex set portal 5 356515840 21
+NodeIndex set portal 6 4194304 0
+NodeIndex set portal 7 -12582912 255
+PathTile mask health 255
+PathTile mask team 65280
+PathTile mask solid 65536
+PathTile mask liquid 131072
+PathTile mask legSolid 262144
+PathTile mask nearLiquid 524288
+PathTile mask nearGround 1048576
+PathTile mask nearSolid 2097152
+PathTile mask nearLegSolid 4194304
+PathTile mask deep 8388608
+PathTile mask damages 16777216
+PathTile mask allDeep 33554432
+PathTile mask nearDeep 67108864
+PathTile mask teamPassable 134217728
+PathTile get 0 1280 0 5 false false false false false false false false false false false false
+PathTile get 1 268429313 1 232 true true true true true true true true true true true true
+PathTile get 2 268375551 255 21 true true true true true true true true true true true true
+PathTile get 3 5 5 0 false false false false false false false false false false false false
+PathTile get 4 268435432 232 255 true true true true true true true true true true true true
+PathTile get 5 268369941 21 0 true true true true true true true true true true true true
+PathTile get 6 256 0 1 false false false false false false false false false false false false
+PathTile get 7 268435455 255 255 true true true true true true true true true true true true
+PathTile set health 0 1280 0
+PathTile set health 1 1281 1
+PathTile set health 2 -1 255
+PathTile set health 3 1285 5
+PathTile set health 4 2024 232
+PathTile set health 5 123456789 21
+PathTile set health 6 -2147482368 0
+PathTile set health 7 2147483647 255
+PathTile set team 0 0 0
+PathTile set team 1 256 1
+PathTile set team 2 -256 255
+PathTile set team 3 1280 5
+PathTile set team 4 256000 232
+PathTile set team 5 1540166912 21
+PathTile set team 6 0 0
+PathTile set team 7 -256 255
+PathTile set solid 0 1280 false
+PathTile set solid 1 66816 true
+PathTile set liquid 0 1280 false
+PathTile set liquid 1 132352 true
+PathTile set legSolid 0 1280 false
+PathTile set legSolid 1 263424 true
+PathTile set nearLiquid 0 1280 false
+PathTile set nearLiquid 1 525568 true
+PathTile set nearGround 0 1280 false
+PathTile set nearGround 1 1049856 true
+PathTile set nearSolid 0 1280 false
+PathTile set nearSolid 1 2098432 true
+PathTile set nearLegSolid 0 1280 false
+PathTile set nearLegSolid 1 4195584 true
+PathTile set deep 0 1280 false
+PathTile set deep 1 8389888 true
+PathTile set damages 0 1280 false
+PathTile set damages 1 16778496 true
+PathTile set allDeep 0 1280 false
+PathTile set allDeep 1 33555712 true
+PathTile set nearDeep 0 1280 false
+PathTile set nearDeep 1 67110144 true
+PathTile set teamPassable 0 1280 false
+PathTile set teamPassable 1 134219008 true
+TileOp mask x 16383
+TileOp mask y 268419072
+TileOp mask type 1879048192
+TileOp mask value 9223372034707292160
+TileOp get 0 2147565568 0 5 0 1
+TileOp get 1 9223372036602724353 1 1000 7 -1
+TileOp get 2 10792304639 16383 3349 0 5
+TileOp get 3 2147752083461 5 0 1 1000
+TileOp get 4 265121437759554536 1000 16383 7 123456789
+TileOp get 5 4611686019769568533 3349 0 5 -2147483648
+TileOp get 6 4611686016279920640 0 1 0 2147483647
+TileOp get 7 1610612735 16383 16383 5 0
+TileOp set x 0 2147565568 0
+TileOp set x 1 2147565569 1
+TileOp set x 2 -1 16383
+TileOp set x 3 2147565573 5
+TileOp set x 4 2147566568 1000
+TileOp set x 5 2270940437 3349
+TileOp set x 6 -2147401728 0
+TileOp set x 7 4294967295 16383
+TileOp set y 0 2147483648 0
+TileOp set y 1 2147500032 1
+TileOp set y 2 -16384 16383
+TileOp set y 3 2147565568 5
+TileOp set y 4 2163867648 1000
+TileOp set y 5 2022716030976 3349
+TileOp set y 6 -35182224605184 0
+TileOp set y 7 35184372072448 16383
+TileOp set type 0 2147565568 0
+TileOp set type 1 2416001024 1
+TileOp set type 2 -268353536 7
+TileOp set type 3 3489742848 5
+TileOp set type 4 268435537920 0
+TileOp set type 5 33140181599076352 5
+TileOp set type 6 -576460750155857920 0
+TileOp set type 7 576460752035069952 7
+TileOp set value 0 81920 0
+TileOp set value 1 2147565568 1
+TileOp set value 2 -2147401728 -1
+TileOp set value 3 10737500160 5
+TileOp set value 4 2147483729920 1000
+TileOp set value 5 265121435612168192 123456789
+TileOp set value 6 -4611686018427305984 -2147483648
+TileOp set value 7 4611686016279986176 2147483647
+TileOpData mask data 255
+TileOpData mask floorData 65280
+TileOpData mask overlayData 16711680
+TileOpData get 0 1280 0 5 0
+TileOpData get 1 16771073 1 -24 -1
+TileOpData get 2 5631 -1 21 0
+TileOpData get 3 65541 5 0 1
+TileOpData get 4 16777192 -24 -1 -1
+TileOpData get 5 327701 21 0 5
+TileOpData get 6 15204608 0 1 -24
+TileOpData get 7 1441791 -1 -1 21
+TileOpData set data 0 1280 0
+TileOpData set data 1 1281 1
+TileOpData set data 2 -1 -1
+TileOpData set data 3 1285 5
+TileOpData set data 4 -24 -24
+TileOpData set data 5 1301 21
+TileOpData set data 6 1280 0
+TileOpData set data 7 -1 -1
+TileOpData set floorData 0 0 0
+TileOpData set floorData 1 256 1
+TileOpData set floorData 2 -256 -1
+TileOpData set floorData 3 1280 5
+TileOpData set floorData 4 -6144 -24
+TileOpData set floorData 5 5376 21
+TileOpData set floorData 6 0 0
+TileOpData set floorData 7 -256 -1
+TileOpData set overlayData 0 1280 0
+TileOpData set overlayData 1 66816 1
+TileOpData set overlayData 2 -64256 -1
+TileOpData set overlayData 3 328960 5
+TileOpData set overlayData 4 -1571584 -24
+TileOpData set overlayData 5 1377536 21
+TileOpData set overlayData 6 1280 0
+TileOpData set overlayData 7 -64256 -1
+Indicator mask pos 4294967295
+Indicator mask time -4294967296
+Indicator get 0 -4607182418800017408 0 fc0100000
+Indicator get 1 9205357638345293825 1 f7fc00000
+Indicator get 2 9205357642640261119 -1 f7fc00000
+Indicator get 3 9187343239835811845 5 f7f800000
+Indicator get 4 -36028797018962968 1000 fff800000
+Indicator get 5 4418424085 123456789 f1
+Indicator get 6 2147483648 -2147483648 f0
+Indicator get 7 -9223372034707292161 2147483647 f80000000
+Indicator set pos 0 -4607182418800017408 0
+Indicator set pos 1 -4607182418800017407 1
+Indicator set pos 2 -1 -1
+Indicator set pos 3 -4607182418800017403 5
+Indicator set pos 4 -4607182418800016408 1000
+Indicator set pos 5 -4607182418676560619 123456789
+Indicator set pos 6 -2147483648 -2147483648
+Indicator set pos 7 -4607182416652533761 2147483647
+Indicator set time 0 0 f0
+Indicator set time 1 -9223372036854775808 f80000000
+Indicator set time 2 4593671619917905920 f3fc00000
+Indicator set time 3 -4607182418800017408 fc0100000
+Indicator set time 4 9205357638345293824 f7fc00000
+Indicator set time 5 9205357638345293824 f7fc00000
+Indicator set time 6 9187343239835811840 f7f800000
+Indicator set time 7 -36028797018963968 fff800000
+Indicator set time 8 4294967296 f1
+FogEvent mask x 65535
+FogEvent mask y 4294901760
+FogEvent mask radius 281470681743360
+FogEvent mask team 71776119061217280
+FogEvent get 0 281474977038336 0 5 0 1
+FogEvent get 1 72057589808496641 1 1000 65535 255
+FogEvent get 2 1407378324324351 65535 52501 0 5
+FogEvent get 3 65302198891839493 5 0 1 232
+FogEvent get 4 6192449487569896 1000 65535 65535 21
+FogEvent get 5 21474888981 52501 0 5 0
+FogEvent get 6 71780414028578816 0 1 1000 255
+FogEvent get 7 225494372974591 65535 65535 52501 0
+FogEvent set x 0 281474977038336 0
+FogEvent set x 1 281474977038337 1
+FogEvent set x 2 -1 65535
+FogEvent set x 3 281474977038341 5
+FogEvent set x 4 281474977039336 1000
+FogEvent set x 5 281475100429589 52501
+FogEvent set x 6 -2147155968 0
+FogEvent set x 7 281477124194303 65535
+FogEvent set y 0 281474976710656 0
+FogEvent set y 1 281474976776192 1
+FogEvent set y 2 -65536 65535
+FogEvent set y 3 281474977038336 5
+FogEvent set y 4 281475042246656 1000
+FogEvent set y 5 289565840834560 52501
+FogEvent set y 6 -140737488355328 0
+FogEvent set y 7 422212465000448 65535
+FogEvent set radius 0 281474977038336 0
+FogEvent set radius 1 281479272005632 1
+FogEvent set radius 2 -4294639616 65535
+FogEvent set radius 3 281496451874816 5
+FogEvent set radius 4 285769944334336 1000
+FogEvent set radius 5 530242871224500224 52501
+FogEvent set radius 6 -9223090561877737472 0
+FogEvent set radius 7 9223372032560136192 65535
+FogEvent set team 0 327680 0
+FogEvent set team 1 281474977038336 1
+FogEvent set team 2 -281474976382976 255
+FogEvent set team 3 1407374883880960 5
+FogEvent set team 4 281474976710983680 232
+FogEvent set team 5 -3669026321423073280 21
+FogEvent set team 6 327680 0
+FogEvent set team 7 -281474976382976 255
+PackTile mask block 65535
+PackTile mask floor 4294901760
+PackTile mask overlay 281470681743360
+PackTile get 0 327680 0 5 0
+PackTile get 1 281470747279361 1 1000 -1
+PackTile get 2 3440771071 -1 -13035 0
+PackTile get 3 4294967301 5 0 1
+PackTile get 4 281474976646120 1000 -1 -1
+PackTile get 5 21474888981 -13035 0 5
+PackTile get 6 4294967361536 0 1 1000
+PackTile get 7 225494372974591 -1 -1 -13035
+PackTile set block 0 327680 0
+PackTile set block 1 327681 1
+PackTile set block 2 -1 -1
+PackTile set block 3 327685 5
+PackTile set block 4 328680 1000
+PackTile set block 5 -13035 -13035
+PackTile set block 6 327680 0
+PackTile set block 7 -1 -1
+PackTile set floor 0 0 0
+PackTile set floor 1 65536 1
+PackTile set floor 2 -65536 -1
+PackTile set floor 3 327680 5
+PackTile set floor 4 65536000 1000
+PackTile set floor 5 -854261760 -13035
+PackTile set floor 6 0 0
+PackTile set floor 7 -65536 -1
+PackTile set overlay 0 327680 0
+PackTile set overlay 1 4295294976 1
+PackTile set overlay 2 -4294639616 -1
+PackTile set overlay 3 21475164160 5
+PackTile set overlay 4 4294967623680 1000
+PackTile set overlay 5 -55984898375680 -13035
+PackTile set overlay 6 327680 0
+PackTile set overlay 7 -4294639616 -1
+BufferItem mask item 65535
+BufferItem mask time 281474976645120
+BufferItem get 0 -70300024700928 0 fc0100000
+BufferItem get 1 140462610448385 1 f7fc00000
+BufferItem get 2 140462610513919 -1 f7fc00000
+BufferItem get 3 140187732541445 5 f7f800000
+BufferItem get 4 -549755812888 1000 fff800000
+BufferItem get 5 118037 -13035 f1
+BufferItem get 6 0 0 f0
+BufferItem get 7 -140737488289793 -1 f80000000
+BufferItem set item 0 -70300024700928 0
+BufferItem set item 1 -70300024700927 1
+BufferItem set item 2 -1 -1
+BufferItem set item 3 -70300024700923 5
+BufferItem set item 4 -70300024699928 1000
+BufferItem set item 5 -13035 -13035
+BufferItem set item 6 -70300024700928 0
+BufferItem set item 7 -1 -1
+BufferItem set time 0 -281474976710656 f0
+BufferItem set time 1 -140737488355328 f80000000
+BufferItem set time 2 -211381110439936 f3fc00000
+BufferItem set time 3 -70300024700928 fc0100000
+BufferItem set time 4 -141012366262272 f7fc00000
+BufferItem set time 5 -141012366262272 f7fc00000
+BufferItem set time 6 -141287244169216 f7f800000
+BufferItem set time 7 -549755813888 fff800000
+BufferItem set time 8 -281474976645120 f1
+BufferItemLegacy mask item 255
+BufferItemLegacy mask time 1099511627520
+BufferItemLegacy get 0 -274609471488 0 fc0100000
+BufferItemLegacy get 1 548682072065 1 f7fc00000
+BufferItemLegacy get 2 548682072319 -1 f7fc00000
+BufferItemLegacy get 3 547608330245 5 f7f800000
+BufferItemLegacy get 4 -2147483416 -24 fff800000
+BufferItemLegacy get 5 277 21 f1
+BufferItemLegacy get 6 0 0 f0
+BufferItemLegacy get 7 -549755813633 -1 f80000000
+BufferItemLegacy set item 0 -274609471488 0
+BufferItemLegacy set item 1 -274609471487 1
+BufferItemLegacy set item 2 -1 -1
+BufferItemLegacy set item 3 -274609471483 5
+BufferItemLegacy set item 4 -24 -24
+BufferItemLegacy set item 5 -274609471467 21
+BufferItemLegacy set item 6 -274609471488 0
+BufferItemLegacy set item 7 -1 -1
+BufferItemLegacy set time 0 -1099511627776 f0
+BufferItemLegacy set time 1 -549755813888 f80000000
+BufferItemLegacy set time 2 -825707462656 f3fc00000
+BufferItemLegacy set time 3 -274609471488 fc0100000
+BufferItemLegacy set time 4 -550829555712 f7fc00000
+BufferItemLegacy set time 5 -550829555712 f7fc00000
+BufferItemLegacy set time 6 -551903297536 f7f800000
+BufferItemLegacy set time 7 -2147483648 fff800000
+BufferItemLegacy set time 8 -1099511627520 f1
+TimeItem mask data 65535
+TimeItem mask item 4294901760
+TimeItem mask time -4294967296
+TimeItem get 0 9187343239836139520 0 5 f7f800000
+TimeItem get 1 -36028796953427967 1 1000 fff800000
+TimeItem get 2 7735738367 -1 -13035 f1
+TimeItem get 3 5 5 0 f0
+TimeItem get 4 -9223372032559873048 1000 -1 f80000000
+TimeItem get 5 4593671619917958421 -13035 0 f3fc00000
+TimeItem get 6 -4607182418799951872 0 1 fc0100000
+TimeItem get 7 9205357642640261119 -1 -1 f7fc00000
+TimeItem set data 0 9187343239836139520 0
+TimeItem set data 1 9187343239836139521 1
+TimeItem set data 2 -1 -1
+TimeItem set data 3 9187343239836139525 5
+TimeItem set data 4 9187343239836140520 1000
+TimeItem set data 5 -13035 -13035
+TimeItem set data 6 9187343239836139520 0
+TimeItem set data 7 -1 -1
+TimeItem set item 0 9187343239835811840 0
+TimeItem set item 1 9187343239835877376 1
+TimeItem set item 2 -65536 -1
+TimeItem set item 3 9187343239836139520 5
+TimeItem set item 4 9187343239901347840 1000
+TimeItem set item 5 -854261760 -13035
+TimeItem set item 6 9187343239835811840 0
+TimeItem set item 7 -65536 -1
+TimeItem set time 0 327680 f0
+TimeItem set time 1 -9223372036854448128 f80000000
+TimeItem set time 2 4593671619918233600 f3fc00000
+TimeItem set time 3 -4607182418799689728 fc0100000
+TimeItem set time 4 9205357638345621504 f7fc00000
+TimeItem set time 5 9205357638345621504 f7fc00000
+TimeItem set time 6 9187343239836139520 f7f800000
+TimeItem set time 7 -36028797018636288 fff800000
+TimeItem set time 8 4295294976 f1
+PackedTileData mask extraData 4294967295
+PackedTileData mask data 1095216660480
+PackedTileData mask floorData 280375465082880
+PackedTileData mask overlayData 71776119061217280
+PackedTileData get 0 281496451547136 0 5 0 1
+PackedTileData get 1 72057490958712833 1 -24 -1 -1
+PackedTileData get 2 1407469372833791 -1 21 0 5
+PackedTileData get 3 65303294108499973 5 0 1 -24
+PackedTileData get 4 6192445192668136 1000 -1 -1 21
+PackedTileData get 5 5497681595669 123456789 0 5 0
+PackedTileData get 6 72031212201312256 -2147483648 1 -24 -1
+PackedTileData get 7 24187108327423 2147483647 -1 21 0
+PackedTileData set extraData 0 281496451547136 0
+PackedTileData set extraData 1 281496451547137 1
+PackedTileData set extraData 2 -1 -1
+PackedTileData set extraData 3 281496451547141 5
+PackedTileData set extraData 4 281496451548136 1000
+PackedTileData set extraData 5 281496575003925 123456789
+PackedTileData set extraData 6 -2147483648 -2147483648
+PackedTileData set extraData 7 281498599030783 2147483647
+PackedTileData set data 0 281474976710656 0
+PackedTileData set data 1 281479271677952 1
+PackedTileData set data 2 -4294967296 -1
+PackedTileData set data 3 281496451547136 5
+PackedTileData set data 4 -103079215104 -24
+PackedTileData set data 5 281565171023872 21
+PackedTileData set data 6 281474976710656 0
+PackedTileData set data 7 -4294967296 -1
+PackedTileData set floorData 0 281496451547136 0
+PackedTileData set floorData 1 282595963174912 1
+PackedTileData set floorData 2 -1078036791296 -1
+PackedTileData set floorData 3 286994009686016 5
+PackedTileData set floorData 4 -26366804230144 -24
+PackedTileData set floorData 5 304586195730432 21
+PackedTileData set floorData 6 281496451547136 0
+PackedTileData set floorData 7 -1078036791296 -1
+PackedTileData set overlayData 0 21474836480 0
+PackedTileData set overlayData 1 281496451547136 1
+PackedTileData set overlayData 2 -281453501874176 -1
+PackedTileData set overlayData 3 1407396358389760 5
+PackedTileData set overlayData 4 -6755377966219264 -24
+PackedTileData set overlayData 5 5910995985760256 21
+PackedTileData set overlayData 6 21474836480 0
+PackedTileData set overlayData 7 -281453501874176 -1
+CharOverlayData mask character 63
+CharOverlayData mask rotation -64
+CharOverlayData get 0 64 0 1
+CharOverlayData get 1 1 1 0
+CharOverlayData get 2 127 63 1
+CharOverlayData get 3 5 5 0
+CharOverlayData get 4 -24 40 3
+CharOverlayData get 5 21 21 0
+CharOverlayData get 6 64 0 1
+CharOverlayData get 7 -1 63 3
+CharOverlayData set character 0 64 0
+CharOverlayData set character 1 65 1
+CharOverlayData set character 2 -1 63
+CharOverlayData set character 3 69 5
+CharOverlayData set character 4 -24 40
+CharOverlayData set character 5 85 21
+CharOverlayData set character 6 64 0
+CharOverlayData set character 7 -1 63
+CharOverlayData set rotation 0 0 0
+CharOverlayData set rotation 1 64 1
+CharOverlayData set rotation 2 -64 3
+CharOverlayData set rotation 3 64 1
+CharOverlayData set rotation 4 0 0
+CharOverlayData set rotation 5 64 1
+CharOverlayData set rotation 6 0 0
+CharOverlayData set rotation 7 -64 3
+TiledState mask x 15
+TiledState mask y 240
+TiledState mask size 65280
+TiledState mask changes 281474976645120
+TiledState get 0 65616 0 5 0 1
+TiledState get 1 281474976710529 1 8 255 -1
+TiledState get 2 327775 15 5 0 5
+TiledState get 3 65536261 5 0 1 1000
+TiledState get 4 8090864189432 8 15 255 123456789
+TiledState get 5 140737488356613 5 0 5 -2147483648
+TiledState get 6 140737488349200 0 1 232 2147483647
+TiledState get 7 5631 15 15 21 0
+TiledState set x 0 65616 0
+TiledState set x 1 65617 1
+TiledState set x 2 -1 15
+TiledState set x 3 65621 5
+TiledState set x 4 66552 8
+TiledState set x 5 123456853 5
+TiledState set x 6 -2147418032 0
+TiledState set x 7 2147483647 15
+TiledState set y 0 65536 0
+TiledState set y 1 65552 1
+TiledState set y 2 -16 15
+TiledState set y 3 65616 5
+TiledState set y 4 81536 8
+TiledState set y 5 1975374160 5
+TiledState set y 6 -34359672832 0
+TiledState set y 7 34359738352 15
+TiledState set size 0 65616 0
+TiledState set size 1 65872 1
+TiledState set size 2 -176 255
+TiledState set size 3 66896 5
+TiledState set size 4 256080 232
+TiledState set size 5 31604938064 21
+TiledState set size 6 -549755748272 0
+TiledState set size 7 549755813712 255
+TiledState set changes 0 80 0
+TiledState set changes 1 65616 1
+TiledState set changes 2 -65456 -1
+TiledState set changes 3 327760 5
+TiledState set changes 4 65536080 1000
+TiledState set changes 5 8090864123984 123456789
+TiledState set changes 6 -140737488355248 -2147483648
+TiledState set changes 7 140737488289872 2147483647
+DisplayCmd mask type 15
+DisplayCmd mask x 16368
+DisplayCmd mask y 16760832
+DisplayCmd mask p1 17163091968
+DisplayCmd mask p2 17575006175232
+DisplayCmd mask p3 17996806323437568
+DisplayCmd mask p4 -18014398509481984
+DisplayCmd get 0 -412300083120 0 5 0 1 1000 1023 1023
+DisplayCmd get 1 90076768551042689 1 1000 1023 1023 277 0 5
+DisplayCmd get 2 -432327971957632673 15 277 0 5 0 1 1000
+DisplayCmd get 3 5008002785233354757 5 0 1 1000 1023 1023 277
+DisplayCmd get 4 87965594288120 8 1023 1023 277 0 5 0
+DisplayCmd get 5 -422195285114875 5 0 5 0 1 1000 1023
+DisplayCmd get 6 4890627719954448 0 1 1000 1023 1023 277 0
+DisplayCmd get 7 18014484413382655 15 1023 277 0 5 0 1
+DisplayCmd set type 0 -412300083120 0
+DisplayCmd set type 1 -412300083119 1
+DisplayCmd set type 2 -1 15
+DisplayCmd set type 3 -412300083115 5
+DisplayCmd set type 4 -412300082184 8
+DisplayCmd set type 5 -412193403563 5
+DisplayCmd set type 6 -2130706352 0
+DisplayCmd set type 7 -410169376769 15
+DisplayCmd set x 0 -412300083200 0
+DisplayCmd set x 1 -412300083184 1
+DisplayCmd set x 2 -16 1023
+DisplayCmd set x 3 -412300083120 5
+DisplayCmd set x 4 -412300067200 1000
+DisplayCmd set x 5 -410341551792 277
+DisplayCmd set x 6 -34342961152 0
+DisplayCmd set x 7 -377957122064 1023
+DisplayCmd set y 0 -412300083120 0
+DisplayCmd set y 1 -412300066736 1
+DisplayCmd set y 2 -16304 1023
+DisplayCmd set y 3 -412300001200 5
+DisplayCmd set y 4 -412283699120 1000
+DisplayCmd set y 5 -38868271024 277
+DisplayCmd set y 6 -412300083120 0
+DisplayCmd set y 7 -16304 1023
+DisplayCmd set p1 0 -412316860336 0
+DisplayCmd set p1 1 -412300083120 1
+DisplayCmd set p1 2 -16777136 1023
+DisplayCmd set p1 3 -412232974256 5
+DisplayCmd set p1 4 -395539644336 1000
+DisplayCmd set p1 5 -81252057008 277
+DisplayCmd set p1 6 -412316860336 0
+DisplayCmd set p1 7 -16777136 1023
+DisplayCmd set p2 0 -17592169267120 0
+DisplayCmd set p2 1 -17574989397936 1
+DisplayCmd set p2 2 -17163091888 1023
+DisplayCmd set p2 3 -17506269921200 5
+DisplayCmd set p2 4 -412300083120 1000
+DisplayCmd set p2 5 -12833345503152 277
+DisplayCmd set p2 6 -17592169267120 0
+DisplayCmd set p2 7 -17163091888 1023
+DisplayCmd set p3 0 -17997218623520688 0
+DisplayCmd set p3 1 -17979626437476272 1
+DisplayCmd set p3 2 -412300083120 1023
+DisplayCmd set p3 3 -17909257693298608 5
+DisplayCmd set p3 4 -405032579104688 1000
+DisplayCmd set p3 5 -13124183089217456 277
+DisplayCmd set p3 6 -17997218623520688 0
+DisplayCmd set p3 7 -412300083120 1023
+DisplayCmd set p4 0 18013986209398864 0
+DisplayCmd set p4 1 36028384718880848 1
+DisplayCmd set p4 2 -412300083120 1023
+DisplayCmd set p4 3 108085978756808784 5
+DisplayCmd set p4 4 -414331578018168752 1000
+DisplayCmd set p4 5 5008002373335908432 277
+DisplayCmd set p4 6 18013986209398864 0
+DisplayCmd set p4 7 -412300083120 1023

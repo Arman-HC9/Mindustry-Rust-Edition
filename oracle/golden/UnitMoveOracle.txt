@@ -1,0 +1,66 @@
+dagger: rot=0.0 vel=0.0,0.0 speed=0.5 x=0.0 y=0.0 base=0.0 walked=false
+rotateMove 1.0,0.0: rot=0.0 vel=0.5,0.0 speed=0.5 x=0.0 y=0.0 base=9.530565E-5 walked=true
+moveAt: rot=0.0 vel=0.2763932,0.4472136 speed=0.5 x=0.0 y=0.0 base=9.530565E-5 walked=true
+approach: rot=0.0 vel=0.3881966,0.2236068 speed=0.5 x=0.0 y=0.0 base=9.530565E-5 walked=true
+lookAt: rot=9.530565E-5 vel=0.3881966,0.2236068 speed=0.5 x=0.0 y=0.0 base=9.530565E-5 walked=true
+rotateMove 0.0,2.0: rot=9.530565E-5 vel=1.3787103,0.08619204 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+moveAt: rot=9.530565E-5 vel=2.0,0.0 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+approach: rot=9.530565E-5 vel=1.8232234,0.17677669 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+lookAt: rot=5.0000916 vel=1.8232234,0.17677669 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+rotateMove -3.0,1.0: rot=5.0000916 vel=2.611612,0.23545423 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+moveAt: rot=5.0000916 vel=2.259129,-0.47218677 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+approach: rot=5.0000916 vel=2.1427364,-0.426604 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+lookAt: rot=7.5000916 vel=2.1427364,-0.426604 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+rotateMove 0.0,0.0: rot=7.5000916 vel=2.1427364,-0.426604 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+moveAt: rot=7.5000916 vel=2.1427364,-0.426604 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+approach: rot=7.5000916 vel=1.6523608,-0.3289736 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+lookAt: rot=0.0 vel=1.6523608,-0.3289736 speed=0.5 x=0.0 y=0.0 base=10.000092 walked=true
+rotateMove 1.0E-4,0.0: rot=0.0 vel=1.6523118,-0.32896382 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+moveAt: rot=0.0 vel=1.6522628,-0.32895404 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+approach: rot=0.0 vel=1.4070753,-0.28013742 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+lookAt: rot=9.530565E-5 vel=1.4070753,-0.28013742 speed=0.5 x=0.0 y=0.0 base=5.0000916 walked=true
+rotateMove 5.0,-5.0: rot=9.530565E-5 vel=7.0441737,0.6161341 speed=0.5 x=0.0 y=0.0 base=-9.999908 walked=true
+moveAt: rot=9.530565E-5 vel=-2.9227338,4.2439117 speed=0.5 x=0.0 y=0.0 base=-9.999908 walked=true
+approach: rot=9.530565E-5 vel=-2.5432417,3.597007 speed=0.5 x=0.0 y=0.0 base=-9.999908 walked=true
+lookAt: rot=-14.999908 vel=-2.5432417,3.597007 speed=0.5 x=0.0 y=0.0 base=-9.999908 walked=true
+wobble: rot=-14.999908 vel=-2.5432417,3.597007 speed=0.5 x=0.0 y=0.0 base=-9.999908 walked=true
+boost: rot=-14.999908 vel=-2.5432417,3.597007 speed=0.5 x=0.0 y=0.0 base=-9.999908 walked=true
+pref=125.262054 grounded=true flying=false drown=air
+walk 0.0 4.0 -0.0
+walk 1.0 5.0 -1.0
+walk 3.5 7.5 -3.5
+walk 7.0 7.0 -3.0
+walk 9.9 5.8999996 -1.8999996
+walk 12.0 4.0 -0.0
+walk 15.5 7.5 -3.5
+walk 20.0 4.0 -0.0
+walk 33.3 5.299999 -1.2999992
+walk 100.0 4.0 -0.0
+flare: rot=0.0 vel=0.0,0.0 speed=2.7 x=0.0 y=0.0
+rotateMove 1.0,0.0: rot=9.530565E-5 vel=0.08,0.0 speed=2.7 x=0.0 y=0.0
+moveAt: rot=9.530565E-5 vel=0.07362038,0.079745226 speed=2.7 x=0.0 y=0.0
+approach: rot=9.530565E-5 vel=0.2859389,0.040035572 speed=2.7 x=0.0 y=0.0
+lookAt: rot=9.530565E-5 vel=0.2859389,0.040035572 speed=2.7 x=0.0 y=0.0
+rotateMove 0.0,2.0: rot=5.0000916 vel=0.44589525,0.03629945 speed=2.7 x=0.0 y=0.0
+moveAt: rot=5.0000916 vel=0.60585165,0.032563325 speed=2.7 x=0.0 y=0.0
+approach: rot=5.0000916 vel=0.54228246,0.23899724 speed=2.7 x=0.0 y=0.0
+lookAt: rot=10.000092 vel=0.54228246,0.23899724 speed=2.7 x=0.0 y=0.0
+rotateMove -3.0,1.0: rot=12.500092 vel=0.66786116,0.2541627 speed=2.7 x=0.0 y=0.0
+moveAt: rot=12.500092 vel=0.68070483,0.12832536 speed=2.7 x=0.0 y=0.0
+approach: rot=12.500092 vel=0.5804197,0.16841148 speed=2.7 x=0.0 y=0.0
+lookAt: rot=15.000092 vel=0.5804197,0.16841148 speed=2.7 x=0.0 y=0.0
+rotateMove 0.0,0.0: rot=15.000092 vel=0.5804197,0.16841148 speed=2.7 x=0.0 y=0.0
+moveAt: rot=15.000092 vel=0.5804197,0.16841148 speed=2.7 x=0.0 y=0.0
+approach: rot=15.000092 vel=0.16553152,0.048029736 speed=2.7 x=0.0 y=0.0
+lookAt: rot=5.0000916 vel=0.16553152,0.048029736 speed=2.7 x=0.0 y=0.0
+rotateMove 1.0E-4,0.0: rot=9.1552734E-5 vel=0.16552383,0.048027504 speed=2.7 x=0.0 y=0.0
+moveAt: rot=9.1552734E-5 vel=0.16551614,0.04802528 speed=2.7 x=0.0 y=0.0
+approach: rot=9.1552734E-5 vel=5.0E-5,0.0 speed=2.7 x=0.0 y=0.0
+lookAt: rot=9.530565E-5 vel=5.0E-5,0.0 speed=2.7 x=0.0 y=0.0
+rotateMove 5.0,-5.0: rot=-14.999908 vel=1.6971061,0.0 speed=2.7 x=0.0 y=0.0
+moveAt: rot=-14.999908 vel=0.33723927,1.0152645 speed=2.7 x=0.0 y=0.0
+approach: rot=-14.999908 vel=0.5564841,0.40548116 speed=2.7 x=0.0 y=0.0
+lookAt: rot=330.0001 vel=0.5564841,0.40548116 speed=2.7 x=0.0 y=0.0
+wobble: rot=330.0001 vel=0.5564841,0.40548116 speed=2.7 x=0.06925946 y=0.1330531
+boost: rot=330.0001 vel=0.5564841,0.40548116 speed=2.7 x=0.06925946 y=0.1330531
+pref=330.0001 grounded=false flying=true drown=air

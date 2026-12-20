@@ -1,0 +1,19 @@
+schematic 3x3 tags=labels=[];name=https://youtu.be/EVYO0Ax2lz0;description=; labels=[] tiles=1
+  core-shard 1,1 null r0
+schematic 4x4 tags=labels=[];name=beans;description=; labels=[] tiles=1
+  core-foundation 1,1 null r0
+schematic 5x5 tags=labels=[];name=did you know;description=m; labels=[] tiles=1
+  core-nucleus 2,2 null r0
+schematic 4x4 tags=labels=[];name=anime;description=you do not exist
+; labels=[] tiles=1
+  core-bastion 1,1 null r0
+header 6d73636801
+payload 0007000304000a636f6e74656e744d617000247b303a7b73696c69636f6e3a392c636f707065723a307d2c343a7b77617465723a307d7d00066c6162656c7300155b6c6f676973746963732c74776f20776f7264735d00046e616d65000e5465737420736368656d61746963000b6465736372697074696f6e001661202271756f74656422206465736372697074696f6e060006736f72746572000f6272696467652d636f6e7665796f72000a706f7765722d6e6f64650008636f6e7665796f720008756e6c6f61646572000d6c69717569642d736f7572636500000007000000000005000000000100010000070000000300000000000200020001080200010001fffe00000003000300020003040004000205000009000500050002050400000003000600020001
+schematic 7x3 tags=contentMap={0:{silicon:9,copper:0},4:{water:0}};labels=[logistics,two words];name=Test schematic;description=a "quoted" description; labels=[logistics, two words] tiles=7
+  sorter 0,0 content:copper r0
+  bridge-conveyor 1,0 point3,0 r0
+  power-node 2,1 points[1,1;-2,0;] r0
+  conveyor 3,2 null r3
+  unloader 4,2 content:silicon r0
+  liquid-source 5,2 content:water r0
+  conveyor 6,2 null r1

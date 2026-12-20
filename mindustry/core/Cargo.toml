@@ -1,0 +1,25 @@
+[package]
+name = "mindustry-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Port of Mindustry's core (Mindustry-160.8/core/src/mindustry)"
+
+[lib]
+name = "mindustry"
+
+[dependencies]
+arc-core = { path = "../../arc/arc-core" }
+arc-ext-g3d = { path = "../../arc/ext-g3d" }
+arc-ext-fx = { path = "../../arc/ext-fx" }
+arc-ext-arcnet = { path = "../../arc/ext-arcnet" }
+arc-ext-freetype = { path = "../../arc/ext-freetype" }
+arc-ext-flabel = { path = "../../arc/ext-flabel" }
+lz4_flex = { version = "0.11", default-features = false, features = ["safe-encode", "safe-decode"] }
+mindustry-attrs = { path = "../attrs" }
+
+[build-dependencies]
+mindustry-macros = { path = "../macros" }
+
+[lints]
+workspace = true

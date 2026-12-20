@@ -1,0 +1,4 @@
+{teams:{},attributes:{},objectives:[]}
+{teams:{0:{protectCores:false,checkPlacement:false,unitHealthMultiplier:2.5},4:{cheat:true}},waveSpacing:123.456,unitCap:42,attributes:{heat:2,water:-0.5},loadout:[{item:lead,amount:5},{item:silicon,amount:300}],objectives:[],objectiveFlags:{values:[flagA,flagB]},fog:true,ambientLight:3f7fbf1f,defaultTeam:77,waveTeam:5,mission:go,tags:{b:{class:java.lang.String,value:c},name:{class:java.lang.String,value:test "map"}}}
+{teams:{0:{protectCores:false,checkPlacement:false,unitHealthMultiplier:2.5},4:{cheat:true}},waveSpacing:123.456,unitCap:42,attributes:{heat:2,water:-0.5},loadout:[{item:lead,amount:5},{item:silicon,amount:300}],objectives:[],objectiveFlags:{values:[flagA,flagB]},fog:true,ambientLight:3f7fbf1f,defaultTeam:77,waveTeam:5,mission:go,tags:{b:{class:java.lang.String,value:c},name:{class:java.lang.String,value:test "map"}}}
+2.5 1.0 0.0 400.0

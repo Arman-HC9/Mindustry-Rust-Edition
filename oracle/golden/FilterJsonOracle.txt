@@ -1,0 +1,14 @@
+all json [{class:noise},{class:scatter},{class:terrain},{class:distort},{class:riverNoise},{class:ore},{class:oreMedian},{class:median},{class:blend},{class:mirror},{class:clear},{class:coreSpawn},{class:enemySpawn},{class:spawnPath},{class:logic}]
+some json [{class:noise,seed:7,scl:12.5,threshold:0.25,octaves:4,floor:ice,block:air,target:stone},{class:mirror,angle:90,rotate:true,axisX:0.25,axisY:1},{class:scatter,chance:0.1,flooronto:sand-floor,block:sand-boulder},{class:ore,scl:30,threshold:0.9,ore:ore-coal},{class:enemySpawn},{class:coreSpawn,amount:3}]
+some back 6 true
+  NoiseFilter seed=7
+  MirrorFilter seed=0
+  ScatterFilter seed=0
+  OreFilter seed=0
+  EnemySpawnFilter seed=0
+  CoreSpawnFilter seed=0
+hand 5 [{class:scatter,chance:0.015,flooronto:stone,block:boulder},{class:scatter},{class:enemySpawn},{class:coreSpawn,amount:2},{class:noise,seed:5,scl:100}]
+bad {} -> 0
+bad [] -> 0
+bad [{class:nosuchfilter}] -> default
+bad garbage{ -> default

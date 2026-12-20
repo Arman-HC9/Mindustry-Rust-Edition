@@ -1,0 +1,17 @@
+[package]
+name = "mindustry-attrs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Attributes of Mindustry's annotations (Annotations.java) on real Rust items: inert markers read by the code generators of mindustry-macros (build.rs of mindustry-core)"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"
+
+[lints]
+workspace = true

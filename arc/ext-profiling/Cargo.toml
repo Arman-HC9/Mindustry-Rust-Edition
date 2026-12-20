@@ -1,0 +1,11 @@
+[package]
+name = "arc-ext-profiling"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+arc-core = { path = "../arc-core" }
+
+[lints]
+workspace = true

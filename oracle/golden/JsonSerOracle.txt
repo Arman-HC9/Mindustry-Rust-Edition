@@ -1,0 +1,40 @@
+default {}
+thing json {"a":5,"f":0.1,"s":"hello world","b":true,"d":1.0E20,"l":-3,"color":"blue","tags":["x","y z"],"counts":{"k1":1,"k2":22},"arr":[3],"inner":{"x":4,"name":"in"},"any":{"class":"JsonSerOracle$Inner"},"ints":[5,6],"ch":"q","inners":[{"x":8}],"sh":300,"by":-2}
+thing javascript {a:5,f:0.1,s:"hello world",b:true,d:1.0E20,l:-3,color:"blue",tags:["x","y z"],counts:{k1:1,k2:22},arr:[3],inner:{x:4,name:"in"},any:{class:"JsonSerOracle$Inner"},ints:[5,6],ch:"q",inners:[{x:8}],sh:300,by:-2}
+thing minimal {a:5,f:0.1,s:hello world,b:true,d:1.0E20,l:-3,color:blue,tags:[x,y z],counts:{k1:1,k2:22},arr:[3],inner:{x:4,name:in},any:{class:JsonSerOracle$Inner},ints:[5,6],ch:q,inners:[{x:8}],sh:300,by:-2}
+roundtrip a=5 f=0.1 s=hello world t=5 b=true d=1.0E20 l=-3 color=blue tags=[String:x, String:y z] counts={String:k1=Integer:1, String:k2=Integer:22} arr=[3] inner=4/in any=Inner:0/null ints=[5, 6] ch=q inners=1:8 sh=300 by=-2
+known-object {class:JsonSerOracle$Thing,a:5,f:0.1,s:hello world,b:true,d:1.0E20,l:-3,color:blue,tags:[x,y z],counts:{k1:1,k2:22},arr:[3],inner:{x:4,name:in},any:{class:JsonSerOracle$Inner},ints:[5,6],ch:q,inners:[{x:8}],sh:300,by:-2}
+known-base {class:JsonSerOracle$Thing,a:5,f:0.1,s:hello world,b:true,d:1.0E20,l:-3,color:blue,tags:[x,y z],counts:{k1:1,k2:22},arr:[3],inner:{x:4,name:in},any:{class:JsonSerOracle$Inner},ints:[5,6],ch:q,inners:[{x:8}],sh:300,by:-2}
+noproto {x:0,name:null}
+typename-null {a:5,f:0.1,s:hello world,b:true,d:1.0E20,l:-3,color:blue,tags:[x,y z],counts:{k1:1,k2:22},arr:[3],inner:{x:4,name:in},any:{},ints:[5,6],ch:q,inners:[{x:8}],sh:300,by:-2}
+tag {class:JsonSerOracle$Thing,a:5,f:0.1,s:hello world,b:true,d:1.0E20,l:-3,color:blue,tags:[x,y z],counts:{k1:1,k2:22},arr:[3],inner:{x:4,name:in},any:{class:inner},ints:[5,6],ch:q,inners:[{x:8}],sh:300,by:-2} | 3
+read-partial a=2 f=1.5 s=null t=5 b=false d=2.5 l=1 color=green tags=[String:a, String:b] counts={String:q=Integer:5} arr=[9, 8, 7] inner=1/null any=Inner:2/null ints=[1, 2] ch=z inners=1:3 sh=12 by=7
+read-number-as-string a=7 f=2.5 s=12 t=5 b=true d=1.0 l=7 color=red tags=[] counts={} arr=[1, 2] inner=null any=null ints=[] ch=x inners=0 sh=0 by=0
+read-bad-int ERR SerializationException: Unable to convert 'a: hello' to int\nSerialization trace:\na (JsonSerOracle$Thing)
+read-bad-enum ERR SerializationException: Unable to convert 'color: purple' to JsonSerOracle$Color\nSerialization trace:\ncolor (JsonSerOracle$Thing)
+read-bad-nested ERR SerializationException: Unable to convert 'x: oops' to int\nSerialization trace:\nx (JsonSerOracle$Inner)\ninners (JsonSerOracle$Thing)
+read-unknown-strict ERR SerializationException: Field not found: zzz (JsonSerOracle$Thing)\nSerialization trace:\n{}.zzz
+read-space-name n
+read-badclass ERR SerializationException:  | cause SerializationException: Class must implement JsonSerializable or AllowSerialization: java.lang.Thread
+read-noclass ERR SerializationException:  | cause ClassNotFoundException: does.not.Exist
+read-untyped JsonValue:{\na: 1\nb: [ 1, 2 ]\n}
+read-seq [Integer:1, Integer:2, Integer:3]
+read-seq-untyped [Float:1.0, String:b, Boolean:true, null, Float:2.5]
+read-array [1, 2, 3] [String:a, String:b]
+read-map {String:b=Integer:2, String:a=Integer:1}
+read-intmap {2=String:b, 1=String:a}
+read-set 2
+read-wrapped Integer:5 String:hi
+read-enum Color:green Color:blue
+read-prims ERR SerializationException: Unable to convert 'x' to short
+read-bad-convert ERR SerializationException: Unable to convert 'x' to int[]
+read-bad-array ERR SerializationException: Unable to convert value to required type: [ 1 ] (JsonSerOracle$Inner)
+write-prims 5 s green green {class:java.lang.Float,value:1.5} null
+write-colls [{class:java.lang.Integer,value:1},{class:java.lang.String,value:a},{class:JsonSerOracle$Color,value:red},{class:JsonSerOracle$Inner}] | {values:[{class:java.lang.String,value:only}]} | {3:{class:java.lang.String,value:c}} | {z:26} | {k:{class:java.lang.Integer,value:1}} | {values:[42]} | [1,2] | [a]
+custom {v:21,doubled:42} | {class:JsonSerOracle$Custom,v:21,doubled:42} | 104 | 99
+serializer {a:5,f:0.1,s:hello world,b:true,d:1.0E20,l:-3,color:blue,tags:[x,y z],counts:{k1:1,k2:22},arr:[3],inner:I4,any:I0,ints:[5,6],ch:q,inners:[I8],sh:300,by:-2} | a=1 f=2.5 s=def t=5 b=false d=1.0 l=7 color=red tags=[] counts={} arr=[1, 2] inner=77/null any=null ints=[] ch=x inners=1:1 sh=0 by=0
+pretty {\na: 5\nf: 0.1\ns: hello world\nb: true\nd: 1.0E20\nl: -3\ncolor: blue\ntags: [\n\tx\n\ty z\n]\ncounts: {\n\tk1: 1\n\tk2: 22\n}\narr: [ 3 ]\ninner: {\n\tx: 4\n\tname: in\n}\nany: {\n\tclass: JsonSerOracle$Inner\n}\nints: [ 5, 6 ]\nch: q\ninners: [\n\t{\n\t\tx: 8\n\t}\n]\nsh: 300\nby: -2\n}
+pretty-json {\n"a": 1,\n"b": [\n\t1,\n\t2,\n\t{ "c": "d" }\n]\n}
+copy a=5 f=0.1 s=hello world t=5 b=true d=1.0E20 l=-3 color=blue tags=[String:x, String:y z] counts={String:k1=Integer:1, String:k2=Integer:22} arr=[3] inner=4/in any=Inner:0/null ints=[5, 6] ch=q inners=1:8 sh=300 by=-2
+writefield {a:5,renamed:[x,y z],extra:{x:4,name:in}} | ERR SerializationException: Field not found: nope (JsonSerOracle$Thing)
+readfield a=42 f=2.5 s=def t=5 b=false d=1.0 l=7 color=red tags=[String:q] counts={} arr=[1, 2] inner=null any=null ints=[] ch=x inners=0 sh=0 by=0 | ERR SerializationException: Unable to convert 'bad: x' to int\nSerialization trace:\na (JsonSerOracle$Base)

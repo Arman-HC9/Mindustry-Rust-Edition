@@ -1,0 +1,17 @@
+writes fffffee08e04fb35deadbeeffffec8017fc00000bf000000400921fb54442d18001168c3a96c6c6fc080e282aceda0bdedb880010203
+reads -1234567890123 -559038737 65534 200 true 2143289344 -0.5 3.141592653589793 9 1 2 3 -1
+bbo 26 04030201fdff0100c07f2a0000000000000000056162e282ac01
+bbi 16909060 65533 2143289345 42 1280 97 98 226 130 172 true
+bbutf ab€
+le 67305985 1541 2055 2569 -15991041
+crc -1382692079
+counter 10
+prop []=[novalue]
+prop [AB]=[é\t\n]
+prop [empty]=[]
+prop [key 3]=[spaced]
+prop [key1]=[value one]
+prop [key2]=[valuecontinued]
+prop [last]=[\0]
+store #Comment|#line2 \u20ac |#x||nl=1\n2\r3\t4\f|uni=é€\\|a\ b=\ lead\=x\:y\#\!
+storeu |nl=1\n2\r3\t4\f|uni=\u00e9\u20ac\\|a\ b=\ lead\=x\:y\#\!

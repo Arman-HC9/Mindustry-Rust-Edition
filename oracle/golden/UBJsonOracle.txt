@@ -1,0 +1,34 @@
+write 7b69016269fb6901734904d26901696c075bcd1569016c4cfffffffdb34fe916690166643fc0000069016444400921fb54442d18690174546902636849005a690373747253690668c3a96c6c6f69046c6f6e67534900c8787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787869036e756c5a690262615b2469236c0000000301fe03690273615b2449236c00000002ffff0002690269615b246c236c0000000200000007fffffff869026c615b244c236c000000010000010000000000690266615b2464236c000000023e8000007fc00000690264615b2444236c00000001800000000000000069027a615b54465d690263615b2443236c00000002006100e96904737472615b2453236c0000000369017869027979690069036f626a6c0000000969036172725b6c0000000153690374776f7b69016b4c00000000000000017d5d6905656d7074797b7d4900826e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e467d | E:IllegalStateException:Name must be set.
+read {"b":-5,"s":1234,"i":123456789,"l":-9876543210,"f":1.5,"d":3.141592653589793,"t":true,"ch":90,"str":"héllo","long":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","nul":null,"ba":[1,-2,3],"sa":[-1,2],"ia":[7,-8],"la":[1099511627776],"fa":[0.25,NaN],"da":[-0.0],"za":[true,false],"ca":[97,233],"stra":["x","yy",""],"obj":9,"arr":[1,"two",{"k":1}],"empty":{},"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn":false}
+readtypes longValue doubleValue longValue 233 3
+jsonvalue 7b6901614c00000000000000016901625b443ff8000000000000545a536901735d6901637b6901647b7d7d6901655b5d7d {"a":1,"b":[1.5,true,null,"s"],"c":{"d":{}},"e":[]}
+raw 5b2369035a5446 -> [null,true]
+raw 5b246c23690200000001ffffffff -> [1,-1]
+raw 7b2369016901616c00000005 -> {"a":5}
+raw 7b24692369026901616901620102 -> E:ArcRuntimeException:Unrecognized data type, string expected
+raw 4113690101 -> E:SerializationException:
+raw 61690301020355 -> [1,2,3]
+raw 53490003616263 -> abc
+raw 735503616263 -> E:SerializationException:
+raw 4380ff -> 33023
+raw 5530 -> 48
+raw 4280 -> 128
+raw 58 -> E:ArcRuntimeException:Unrecognized data type
+raw 5b -> E:SerializationException:
+raw 7b6901 -> E:SerializationException:
+raw 5b5d -> []
+raw 7b7d -> {}
+raw 5b2369005d -> []
+raw 4c0000000000000001 -> 1
+raw 6400000000 -> 0.0
+raw 44400921fb54442d18 -> 3.141592653589793
+raw 7b5369036b6579695f7d -> {"key":95}
+b64     
+b64 01 AQ== AQ== AQ==| 01
+b64 0102 AQI= AQI= AQI=| 0102
+b64 010203 AQID AQID AQID| 010203
+b64 fffefdfc //79/A== __79_A== //79/A==| fffefdfc
+b64 48656c6c6f2c20576f726c6421 SGVsbG8sIFdvcmxkIQ== SGVsbG8sIFdvcmxkIQ== SGVsbG8sIFdvcmxkIQ==| 48656c6c6f2c20576f726c6421
+b64 00254a6f94b9de03284d7297bce1062b50759abfe4092e53789dc2e70c31567ba0c5ea0f34597ea3c8ed12375c81a6cbf0153a5f84a9cef3183d6287acd1f61b40658aafd4f91e43688db2d7fc21466b90b5daff24496e93b8dd02274c7196bbe0052a4f ACVKb5S53gMoTXKXvOEGK1B1mr/kCS5TeJ3C5wwxVnugxeoPNFl+o8jtEjdcgabL8BU6X4SpzvMYPWKHrNH2G0Bliq/U+R5DaI2y1/whRmuQtdr/JEluk7jdAidMcZa74AUqTw== ACVKb5S53gMoTXKXvOEGK1B1mr_kCS5TeJ3C5wwxVnugxeoPNFl-o8jtEjdcgabL8BU6X4SpzvMYPWKHrNH2G0Bliq_U-R5DaI2y1_whRmuQtdr_JEluk7jdAidMcZa74AUqTw== ACVKb5S53gMoTXKXvOEGK1B1mr/kCS5TeJ3C5wwxVnugxeoPNFl+o8jtEjdcgabL8BU6X4SpzvMY|PWKHrNH2G0Bliq/U+R5DaI2y1/whRmuQtdr/JEluk7jdAidMcZa74AUqTw==| 00254a6f94b9de03284d7297bce1062b50759abfe4092e53789dc2e70c31567ba0c5ea0f34597ea3c8ed12375c81a6cbf0153a5f84a9cef3183d6287acd1f61b40658aafd4f91e43688db2d7fc21466b90b5daff24496e93b8dd02274c7196bbe0052a4f
+b64s aMOpbGxvIHfDtnJsZD8+ aMOpbGxvIHfDtnJsZD8- héllo wörld?> héllo wörld?> 01020304
+b64e E:IllegalArgumentException:Length of Base64 encoded input string is not a multiple of 4. E:IllegalArgumentException:Illegal character in Base64 encoded data. E:IllegalArgumentException:Illegal character in Base64 encoded data. E:IllegalArgumentException:Illegal character in Base64 encoded data.  E:IllegalArgumentException:null

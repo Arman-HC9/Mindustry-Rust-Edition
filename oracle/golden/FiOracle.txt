@@ -1,0 +1,110 @@
+[a/b/c.txt] absolute path=a/b/c.txt name=c.txt ext=txt nwe=c pwe=a/b/c str=a/b/c.txt parent=a/b pparent=a child=a/b/c.txt/k.v sib=a/b/s ph=-702184758 extEq=true,false
+[a/b/c.txt] local path=a/b/c.txt name=c.txt ext=txt nwe=c pwe=a/b/c str=a/b/c.txt parent=a/b pparent=a child=a/b/c.txt/k.v sib=a/b/s ph=-702184758 extEq=true,false
+[a/b/c.txt] classpath path=a/b/c.txt name=c.txt ext=txt nwe=c pwe=a/b/c str=a/b/c.txt parent=a/b pparent=a child=a/b/c.txt/k.v sib=a/b/s ph=-702184758 extEq=true,false
+[/abs/x.tar.gz] absolute path=/abs/x.tar.gz name=x.tar.gz ext=gz nwe=x.tar pwe=/abs/x.tar str=/abs/x.tar.gz parent=/abs pparent=/ child=/abs/x.tar.gz/k.v sib=/abs/s ph=-1478376258 extEq=false,true
+[/abs/x.tar.gz] local path=/abs/x.tar.gz name=x.tar.gz ext=gz nwe=x.tar pwe=/abs/x.tar str=/abs/x.tar.gz parent=/abs pparent=/ child=/abs/x.tar.gz/k.v sib=/abs/s ph=-1478376258 extEq=false,true
+[/abs/x.tar.gz] classpath path=/abs/x.tar.gz name=x.tar.gz ext=gz nwe=x.tar pwe=/abs/x.tar str=/abs/x.tar.gz parent=/abs pparent=/ child=/abs/x.tar.gz/k.v sib=/abs/s ph=-1478376258 extEq=false,true
+[] absolute path= name= ext= nwe= pwe= str= parent=/ pparent=/ child=k.v sib=EX ArcRuntimeException ph=0 extEq=false,false
+[] local path= name= ext= nwe= pwe= str= parent= pparent= child=k.v sib=EX ArcRuntimeException ph=0 extEq=false,false
+[] classpath path= name= ext= nwe= pwe= str= parent= pparent= child=k.v sib=EX ArcRuntimeException ph=0 extEq=false,false
+[/] absolute path=/ name=/ ext= nwe= pwe=/ str=/ parent=/ pparent=/ child=/k.v sib=s ph=47 extEq=false,false
+[/] local path=/ name=/ ext= nwe= pwe=/ str=/ parent= pparent= child=/k.v sib=s ph=47 extEq=false,false
+[/] classpath path=/ name=/ ext= nwe= pwe=/ str=/ parent= pparent= child=/k.v sib=s ph=47 extEq=false,false
+[noext] absolute path=noext name=noext ext= nwe=noext pwe=noext str=noext parent=/ pparent=/ child=noext/k.v sib=s ph=104995008 extEq=false,false
+[noext] local path=noext name=noext ext= nwe=noext pwe=noext str=noext parent= pparent= child=noext/k.v sib=s ph=104995008 extEq=false,false
+[noext] classpath path=noext name=noext ext= nwe=noext pwe=noext str=noext parent= pparent= child=noext/k.v sib=s ph=104995008 extEq=false,false
+[.hidden] absolute path=.hidden name=.hidden ext=hidden nwe= pwe= str=.hidden parent=/ pparent=/ child=.hidden/k.v sib=s ph=952976216 extEq=false,false
+[.hidden] local path=.hidden name=.hidden ext=hidden nwe= pwe= str=.hidden parent= pparent= child=.hidden/k.v sib=s ph=952976216 extEq=false,false
+[.hidden] classpath path=.hidden name=.hidden ext=hidden nwe= pwe= str=.hidden parent= pparent= child=.hidden/k.v sib=s ph=952976216 extEq=false,false
+[dir/] absolute path=dir name=dir ext= nwe=dir pwe=dir str=dir parent=/ pparent=/ child=dir/k.v sib=s ph=99469 extEq=false,false
+[dir/] local path=dir name=dir ext= nwe=dir pwe=dir str=dir parent= pparent= child=dir/k.v sib=s ph=99469 extEq=false,false
+[dir/] classpath path=dir name=dir ext= nwe=dir pwe=dir str=dir parent= pparent= child=dir/k.v sib=s ph=99469 extEq=false,false
+[a//b] absolute path=a/b name=b ext= nwe=b pwe=a/b str=a/b parent=a pparent=/ child=a/b/k.v sib=a/s ph=94772 extEq=false,false
+[a//b] local path=a/b name=b ext= nwe=b pwe=a/b str=a/b parent=a pparent= child=a/b/k.v sib=a/s ph=94772 extEq=false,false
+[a//b] classpath path=a/b name=b ext= nwe=b pwe=a/b str=a/b parent=a pparent= child=a/b/k.v sib=a/s ph=94772 extEq=false,false
+[a\b.c] absolute path=a/b.c name=a\b.c ext=c nwe=a\b pwe=a/b str=a/b.c parent=/ pparent=/ child=a/b.c/k.v sib=s ph=91077417 extEq=false,false
+[a\b.c] local path=a/b.c name=a\b.c ext=c nwe=a\b pwe=a/b str=a/b.c parent= pparent= child=a/b.c/k.v sib=s ph=91077417 extEq=false,false
+[a\b.c] classpath path=a/b.c name=a\b.c ext=c nwe=a\b pwe=a/b str=a/b.c parent= pparent= child=a/b.c/k.v sib=s ph=91077417 extEq=false,false
+[/a] absolute path=/a name=a ext= nwe=a pwe=/a str=/a parent=/ pparent=/ child=/a/k.v sib=/s ph=1554 extEq=false,false
+[/a] local path=/a name=a ext= nwe=a pwe=/a str=/a parent=/ pparent= child=/a/k.v sib=/s ph=1554 extEq=false,false
+[/a] classpath path=/a name=a ext= nwe=a pwe=/a str=/a parent=/ pparent= child=/a/k.v sib=/s ph=1554 extEq=false,false
+[a] absolute path=a name=a ext= nwe=a pwe=a str=a parent=/ pparent=/ child=a/k.v sib=s ph=97 extEq=false,false
+[a] local path=a name=a ext= nwe=a pwe=a str=a parent= pparent= child=a/k.v sib=s ph=97 extEq=false,false
+[a] classpath path=a name=a ext= nwe=a pwe=a str=a parent= pparent= child=a/k.v sib=s ph=97 extEq=false,false
+[x/.y] absolute path=x/.y name=.y ext=y nwe= pwe=x/ str=x/.y parent=x pparent=/ child=x/.y/k.v sib=x/s ph=3621634 extEq=false,false
+[x/.y] local path=x/.y name=.y ext=y nwe= pwe=x/ str=x/.y parent=x pparent= child=x/.y/k.v sib=x/s ph=3621634 extEq=false,false
+[x/.y] classpath path=x/.y name=.y ext=y nwe= pwe=x/ str=x/.y parent=x pparent= child=x/.y/k.v sib=x/s ph=3621634 extEq=false,false
+[dots.in.dir/file] absolute path=dots.in.dir/file name=file ext= nwe=file pwe=dots.in str=dots.in.dir/file parent=dots.in.dir pparent=/ child=dots.in.dir/file/k.v sib=dots.in.dir/s ph=-1413534525 extEq=false,false
+[dots.in.dir/file] local path=dots.in.dir/file name=file ext= nwe=file pwe=dots.in str=dots.in.dir/file parent=dots.in.dir pparent= child=dots.in.dir/file/k.v sib=dots.in.dir/s ph=-1413534525 extEq=false,false
+[dots.in.dir/file] classpath path=dots.in.dir/file name=file ext= nwe=file pwe=dots.in str=dots.in.dir/file parent=dots.in.dir pparent= child=dots.in.dir/file/k.v sib=dots.in.dir/s ph=-1413534525 extEq=false,false
+[dir.d/noext] absolute path=dir.d/noext name=noext ext= nwe=noext pwe=dir str=dir.d/noext parent=dir.d pparent=/ child=dir.d/noext/k.v sib=dir.d/s ph=214547188 extEq=false,false
+[dir.d/noext] local path=dir.d/noext name=noext ext= nwe=noext pwe=dir str=dir.d/noext parent=dir.d pparent= child=dir.d/noext/k.v sib=dir.d/s ph=214547188 extEq=false,false
+[dir.d/noext] classpath path=dir.d/noext name=noext ext= nwe=noext pwe=dir str=dir.d/noext parent=dir.d pparent= child=dir.d/noext/k.v sib=dir.d/s ph=214547188 extEq=false,false
+[é/ü.ß] absolute path=é/ü.ß name=ü.ß ext=ß nwe=ü pwe=é/ü str=é/ü.ß parent=é pparent=/ child=é/ü.ß/k.v sib=é/s ph=216824391 extEq=false,false
+[é/ü.ß] local path=é/ü.ß name=ü.ß ext=ß nwe=ü pwe=é/ü str=é/ü.ß parent=é pparent= child=é/ü.ß/k.v sib=é/s ph=216824391 extEq=false,false
+[é/ü.ß] classpath path=é/ü.ß name=ü.ß ext=ß nwe=ü pwe=é/ü str=é/ü.ß parent=é pparent= child=é/ü.ß/k.v sib=é/s ph=216824391 extEq=false,false
+[//double//slash//] absolute path=/double/slash name=slash ext= nwe=slash pwe=/double/slash str=/double/slash parent=/double pparent=/ child=/double/slash/k.v sib=/double/s ph=-890326162 extEq=false,false
+[//double//slash//] local path=/double/slash name=slash ext= nwe=slash pwe=/double/slash str=/double/slash parent=/double pparent=/ child=/double/slash/k.v sib=/double/s ph=-890326162 extEq=false,false
+[//double//slash//] classpath path=/double/slash name=slash ext= nwe=slash pwe=/double/slash str=/double/slash parent=/double pparent=/ child=/double/slash/k.v sib=/double/s ph=-890326162 extEq=false,false
+cmp [a/b/c.txt] 0 1 1 1 -1 1 -1 1 -1 1 1 -1 -1 -1 -1 1
+eq [a/b/c.txt] true false
+cmp [/abs/x.tar.gz] -1 0 1 1 -1 1 -1 -1 -1 1 -1 -1 -1 -1 -1 -1
+eq [/abs/x.tar.gz] true false
+cmp [] -1 -1 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+eq [] true false
+cmp [/] -1 -1 1 0 -1 1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+eq [/] true false
+cmp [noext] 1 1 1 1 0 1 1 1 1 1 1 -1 1 1 -1 1
+eq [noext] true false
+cmp [.hidden] -1 -1 1 -1 -1 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+eq [.hidden] true false
+cmp [dir/] 1 1 1 1 -1 1 0 1 1 1 1 -1 -1 -1 -1 1
+eq [dir/] true false
+cmp [a//b] -1 1 1 1 -1 1 -1 0 -1 1 1 -1 -1 -1 -1 1
+eq [a//b] true false
+cmp [a\b.c] 1 1 1 1 -1 1 -1 1 0 1 1 -1 -1 -1 -1 1
+eq [a\b.c] true false
+cmp [/a] -1 -1 1 1 -1 1 -1 -1 -1 0 -1 -1 -1 -1 -1 -1
+eq [/a] true false
+cmp [a] -1 1 1 1 -1 1 -1 -1 -1 1 0 -1 -1 -1 -1 1
+eq [a] true false
+cmp [x/.y] 1 1 1 1 1 1 1 1 1 1 1 0 1 1 -1 1
+eq [x/.y] true false
+cmp [dots.in.dir/file] 1 1 1 1 -1 1 1 1 1 1 1 -1 0 1 -1 1
+eq [dots.in.dir/file] true false
+cmp [dir.d/noext] 1 1 1 1 -1 1 1 1 1 1 1 -1 -1 0 -1 1
+eq [dir.d/noext] true false
+cmp [é/ü.ß] 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 1
+eq [é/ü.ß] true false
+cmp [//double//slash//] -1 1 1 1 -1 1 -1 -1 -1 1 -1 -1 -1 -1 -1 0
+eq [//double//slash//] true false
+zip 504b030414000808080015ab8e5d000000000000000000000000080000006d6f642e6a736f6eabce4bcc4db55228492d2ea90500504b0708a720e81f0e0000000c000000504b030414000808080015ab8e5d0000000000000000000000000f000000736372697074732f6d61696e2e6a732b28cacc2bd130d40400504b070808a790ed0a00000008000000504b030414000808080015ab8e5d00000000000000000000000008000000736372697074732f0300504b0708000000000200000000000000504b030414000808080015ab8e5d00000000000000000000000019000000636f6e74656e742f626c6f636b732f77616c6c2e686a736f6ecb484dcc29c9b052300500504b0708990845d30b00000009000000504b030414000808080015ab8e5d00000000000000000000000016000000636f6e74656e742f756e6974732f612f622e6a736f6eabae0500504b070843bfa6a30400000002000000504b030414000808080015ab8e5d0000000000000000000000000d000000737072697465732f782e706e670bf0730700504b07081a41bf150500000003000000504b030414000808080015ab8e5d0000000000000000000000000800000062756e646c65732f0300504b0708000000000200000000000000504b030414000808080015ab8e5d0000000000000000000000000200000041614bcecfc9c94c490500504b0708a52ded880900000007000000504b030414000808080015ab8e5d0000000000000000000000000200000042424bcecfc9c94c49350200504b07084704e1bc0a00000008000000504b03040a000008000015ab8e5d1155d7990b0000000b0000000a00000073746f7265642e74787473746f7265642064617461504b0102140014000808080015ab8e5da720e81f0e0000000c0000000800000000000000000000000000000000006d6f642e6a736f6e504b0102140014000808080015ab8e5d08a790ed0a000000080000000f0000000000000000000000000044000000736372697074732f6d61696e2e6a73504b0102140014000808080015ab8e5d00000000020000000000000008000000000000000000000000008b000000736372697074732f504b0102140014000808080015ab8e5d990845d30b000000090000001900000000000000000000000000c3000000636f6e74656e742f626c6f636b732f77616c6c2e686a736f6e504b0102140014000808080015ab8e5d43bfa6a30400000002000000160000000000000000000000000015010000636f6e74656e742f756e6974732f612f622e6a736f6e504b0102140014000808080015ab8e5d1a41bf1505000000030000000d000000000000000000000000005d010000737072697465732f782e706e67504b0102140014000808080015ab8e5d00000000020000000000000008000000000000000000000000009d01000062756e646c65732f504b0102140014000808080015ab8e5da52ded8809000000070000000200000000000000000000000000d50100004161504b0102140014000808080015ab8e5d4704e1bc0a0000000800000002000000000000000000000000000e0200004242504b01020a000a000008000015ab8e5d1155d7990b0000000b0000000a000000000000000000000000004802000073746f7265642e747874504b0506000000000a000a003d0200007b0200000000
+z 0 path= name= str= dir=true len=0 ext= parent=null
+z 1 path=stored.txt name=stored.txt str=stored.txt dir=false len=11 ext=txt parent=
+z 1 path=Aa name=Aa str=Aa dir=false len=7 ext= parent=
+z 1 path=BB name=BB str=BB dir=false len=8 ext= parent=
+z 1 path=sprites/ name=sprites str=sprites/ dir=true len=0 ext= parent=
+z 2 path=sprites/x.png name=x.png str=sprites/x.png dir=false len=3 ext=png parent=sprites/
+z 1 path=scripts/ name=scripts str=scripts/ dir=true len=0 ext= parent=
+z 2 path=scripts/main.js name=main.js str=scripts/main.js dir=false len=8 ext=js parent=scripts/
+z 1 path=content/ name=content str=content/ dir=true len=0 ext= parent=
+z 2 path=content/units/ name=units str=content/units/ dir=true len=0 ext= parent=content/
+z 3 path=content/units/a/ name=a str=content/units/a/ dir=true len=0 ext= parent=content/units/
+z 4 path=content/units/a/b.json name=b.json str=content/units/a/b.json dir=false len=2 ext=json parent=content/units/a/
+z 2 path=content/blocks/ name=blocks str=content/blocks/ dir=true len=0 ext= parent=content/
+z 3 path=content/blocks/wall.hjson name=wall.hjson str=content/blocks/wall.hjson dir=false len=9 ext=hjson parent=content/blocks/
+z 1 path=bundles/ name=bundles str=bundles/ dir=true len=0 ext= parent=
+z 1 path=mod.json name=mod.json str=mod.json dir=false len=12 ext=json parent=
+zchild {name: test} false /missing print(1) stored data 11
+zparent true scripts/ true
+fs read=héllo wörld len=13 bytes=68c3a96c6c6f2077c3b6726c64 exists=true dir=true
+fs list=/a/b/D,/a/d.bin,/a/e/D suffix=/a/d.bin all=3
+fs copy=/copy/a/D /copy/a/b/D,/copy/a/d.bin,/copy/a/e/D
+fs moved=true false 0102030405
+fs copy2=/copy2/a/D
+fs empty=/copy/a/b/D,/copy/a/e/D 
+fs del=false true false
+fs mkdirs=true false
+fs readMissing=EX ArcRuntimeException len=0 lm=0
+fs sha=a1003f7d04a4115711d0b48a2eaf1359ce565d2d2a6fd65098dfcffadeeef59f
+fs gone=false

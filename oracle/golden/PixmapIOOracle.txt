@@ -1,0 +1,8 @@
+sprites/caustics.png 256x256 3446209771 3446209771 343434ff
+roundtrip 3446209771
+cursors/ibeam.png 64x64 562684132 562684132 ffffffff
+roundtrip 562684132
+sprites/error.png 48x48 3579105875 3579105875 ffffffff
+roundtrip 3579105875
+sprites/logo.png 768x107 3855566380 3855566380 ffffffff
+roundtrip 3855566380

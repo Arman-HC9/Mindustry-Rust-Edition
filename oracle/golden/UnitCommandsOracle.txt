@@ -1,0 +1,40 @@
+0 UnitCommand:move right truetruefalsefalsefalsefalse unit_command_move [] 59395
+1 UnitCommand:repair modeSurvival truefalsetruefalsefalsefalse unit_command_repair [holdposition,] 59499
+2 UnitCommand:rebuild hammer truefalsetruefalsefalsefalse unit_command_rebuild [holdposition,] 59415
+3 UnitCommand:assist players truefalsetruefalsefalsefalse unit_command_assist [holdposition,] 59506
+4 UnitCommand:mine production truefalsetruefalsefalsetrue unit_command_mine [] 59486
+5 UnitCommand:enterPayload downOpen falsetruefalsetruefalsefalse unit_command_enter_payload [] 59428
+6 UnitCommand:loadUnits upload falsetruefalsefalsefalsefalse unit_command_load_units [] 59515
+7 UnitCommand:loadBlocks up falsetruefalsefalsetruefalse unit_command_load_blocks [] 59396
+8 UnitCommand:unloadPayload download falsetruefalsefalsefalsefalse unit_command_unload_payload [] 59513
+9 UnitCommand:loopPayload resize falsetruefalsefalsefalsefalse unit_command_loop_payload [] 59403
+0 UnitStance:stop cancel false cancel_orders 0000000000000000000000000000000000000000 000000000000 UnitStance true 59413
+1 UnitStance:holdfire none true unit_stance_hold_fire 0000000000000000000000000000000000000000 000000000000 UnitStance true 59496
+2 UnitStance:pursuetarget right true unit_stance_pursue_target 0000000000000000000000000000000000000000 000000000000 UnitStance true 59395
+3 UnitStance:patrol refresh true unit_stance_patrol 0000000000000000000000000000000000000000 011100000000 UnitStance false 59498
+4 UnitStance:ram rightOpen true unit_stance_ram 0000000000000000000000000000000000000000 000000000000 UnitStance true 59450
+5 UnitStance:boost up true unit_stance_boost 0000000000000000000000000000000000000000 011101000000 UnitStance false 59396
+6 UnitStance:holdposition effect true unit_stance_hold_position 0000000000000000000000000000000000000000 000000000000 UnitStance true 59475
+7 UnitStance:mineauto settings false null 0000000011111111111111111111110000000000 000000000000 UnitStance true 59516
+8 UnitStance:item-copper item-copper true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+9 UnitStance:item-lead item-lead true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+10 UnitStance:item-metaglass item-metaglass true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+11 UnitStance:item-graphite item-graphite true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+12 UnitStance:item-sand item-sand true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+13 UnitStance:item-coal item-coal true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+14 UnitStance:item-titanium item-titanium true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+15 UnitStance:item-thorium item-thorium true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+16 UnitStance:item-scrap item-scrap true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+17 UnitStance:item-silicon item-silicon true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+18 UnitStance:item-plastanium item-plastanium true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+19 UnitStance:item-phase-fabric item-phase-fabric true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+20 UnitStance:item-surge-alloy item-surge-alloy true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+21 UnitStance:item-spore-pod item-spore-pod true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+22 UnitStance:item-blast-compound item-blast-compound true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+23 UnitStance:item-pyratite item-pyratite true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+24 UnitStance:item-beryllium item-beryllium true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+25 UnitStance:item-tungsten item-tungsten true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+26 UnitStance:item-oxide item-oxide true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+27 UnitStance:item-carbide item-carbide true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+28 UnitStance:item-fissile-matter item-fissile-matter true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413
+29 UnitStance:item-dormant-cyst item-dormant-cyst true null 0000000100000000000000000000000000000000 000000000000 ItemUnitStance true 59413

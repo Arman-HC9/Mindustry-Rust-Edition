@@ -1,0 +1,12 @@
+[package]
+name = "arc-ext-tiled"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+arc-core = { path = "../arc-core" }
+flate2.workspace = true
+
+[lints]
+workspace = true

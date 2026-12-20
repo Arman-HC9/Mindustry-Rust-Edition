@@ -1,0 +1,187 @@
+viewport 0 0 800 600 cam 400.0,300.0
+size 800.0 600.0 root 800.0 600.0
+Scene$2
+|  g
+|  |  a
+|  |  b
+|  c
+|  d
+z 0 1 1
+hit 115.0,115.0 -> a
+hit 145.0,145.0 -> b
+hit 170.0,170.0 -> b
+hit 305.0,305.0 -> null
+hit 550.0,350.0 -> c
+hit 560.0,260.0 -> c
+hit 600.0,400.0 -> c
+hit 5.0,5.0 -> null
+hit 455.0,300.0 -> null
+c local->stage 510.71796,258.03848
+c stage->local 10.0,20.000008
+b local->stage 141.0,142.0
+# touch on b
+capture null InputEvent touchDown target=b
+capture g InputEvent touchDown target=b
+capture b InputEvent touchDown target=b
+listen b touchDown target=b local=5.0,5.0 related=null
+listen g touchDown target=b local=45.0,45.0 related=null
+listen null touchDown target=b local=145.0,145.0 related=null
+handled true
+clicked b
+handled true
+clicks 1
+# touch drag out
+capture null InputEvent touchDown target=b
+capture g InputEvent touchDown target=b
+capture b InputEvent touchDown target=b
+listen b touchDown target=b local=5.0,5.0 related=null
+listen g touchDown target=b local=45.0,45.0 related=null
+listen null touchDown target=b local=145.0,145.0 related=null
+handled true
+handled true
+handled true
+clicks 1
+# touch empty
+handled false
+handled false
+# change
+capture null ChangeEvent target=b
+capture g ChangeEvent target=b
+capture b ChangeEvent target=b
+listen b ChangeEvent target=b
+changed b
+listen g ChangeEvent target=b
+listen null ChangeEvent target=b
+# mouse
+capture null InputEvent mouseMoved target=b
+capture g InputEvent mouseMoved target=b
+capture b InputEvent mouseMoved target=b
+listen b mouseMoved target=b local=5.0,5.0 related=null
+listen g mouseMoved target=b local=45.0,45.0 related=null
+listen null mouseMoved target=b local=145.0,145.0 related=null
+handled false
+capture null InputEvent enter target=b
+capture g InputEvent enter target=b
+capture b InputEvent enter target=b
+listen b enter target=b local=5.0,5.0 related=null
+listen g enter target=b local=45.0,45.0 related=null
+listen null enter target=b local=145.0,145.0 related=null
+hover b
+capture null InputEvent mouseMoved target=a
+capture g InputEvent mouseMoved target=a
+listen g mouseMoved target=a local=15.0,15.0 related=null
+listen null mouseMoved target=a local=115.0,115.0 related=null
+capture null InputEvent exit target=b
+capture g InputEvent exit target=b
+capture b InputEvent exit target=b
+listen b exit target=b local=-25.0,-25.0 related=a
+listen g exit target=b local=15.0,15.0 related=a
+listen null exit target=b local=115.0,115.0 related=a
+capture null InputEvent enter target=a
+capture g InputEvent enter target=a
+listen g enter target=a local=15.0,15.0 related=b
+listen null enter target=a local=115.0,115.0 related=b
+hover a
+capture null InputEvent mouseMoved target=Scene$2
+|  g
+|  |  a
+|  |  b
+|  c
+|  d
+listen null mouseMoved target=Scene$2
+|  g
+|  |  a
+|  |  b
+|  c
+|  d local=700.0,550.0 related=null
+capture null InputEvent exit target=a
+capture g InputEvent exit target=a
+listen g exit target=a local=600.0,450.0 related=null
+listen null exit target=a local=700.0,550.0 related=null
+hover null
+# keyboard
+capture null FocusEvent target=a
+capture g FocusEvent target=a
+focus a true related=null
+listen g FocusEvent target=a
+listen null FocusEvent target=a
+set a true
+capture null FocusEvent target=a
+capture g FocusEvent target=a
+focus a false related=b
+listen g FocusEvent target=a
+listen null FocusEvent target=a
+capture null FocusEvent target=b
+capture g FocusEvent target=b
+capture b FocusEvent target=b
+listen b FocusEvent target=b
+focus b true related=a
+capture null FocusEvent target=b
+capture g FocusEvent target=b
+capture b FocusEvent target=b
+listen b FocusEvent target=b
+focus b false related=a
+listen g FocusEvent target=b
+listen null FocusEvent target=b
+capture null FocusEvent target=a
+capture g FocusEvent target=a
+focus a true related=b
+listen g FocusEvent target=a
+listen null FocusEvent target=a
+set b false
+focus a
+capture null InputEvent keyDown target=a
+capture g InputEvent keyDown target=a
+listen g keyDown target=a local=600.0,450.0 related=null
+listen null keyDown target=a local=700.0,550.0 related=null
+key false
+capture null InputEvent keyTyped target=a
+capture g InputEvent keyTyped target=a
+listen g keyTyped target=a local=600.0,450.0 related=null
+listen null keyTyped target=a local=700.0,550.0 related=null
+typed false
+capture null InputEvent scrolled target=Scene$2
+|  g
+|  |  a
+|  |  b
+|  c
+|  d
+listen null scrolled target=Scene$2
+|  g
+|  |  a
+|  |  b
+|  c
+|  d local=700.0,550.0 related=null
+scroll false
+# actions
+Sequence(MoveBy, Parallel(Alpha, RotateTo), Runnable, Delay(SizeTo))
+t0 12.5,11.0 a=1.0 rot=0.0 size=50.0x50.0 actions=1
+t1 15.0,12.0 a=1.0 rot=0.0 size=50.0x50.0 actions=1
+t2 17.5,13.0 a=1.0 rot=0.0 size=50.0x50.0 actions=1
+t3 20.0,14.0 a=1.0 rot=0.0 size=50.0x50.0 actions=1
+t4 20.0,14.0 a=0.75 rot=45.0 size=50.0x50.0 actions=1
+t5 20.0,14.0 a=0.5 rot=90.0 size=50.0x50.0 actions=1
+ran
+t6 20.0,14.0 a=0.5 rot=90.0 size=50.0x50.0 actions=1
+t7 20.0,14.0 a=0.5 rot=90.0 size=50.0x50.0 actions=1
+t8 20.0,14.0 a=0.5 rot=90.0 size=5.0x6.0 actions=0
+t9 20.0,14.0 a=0.5 rot=90.0 size=5.0x6.0 actions=0
+t10 20.0,14.0 a=0.5 rot=90.0 size=5.0x6.0 actions=0
+t11 20.0,14.0 a=0.5 rot=90.0 size=5.0x6.0 actions=0
+c 2.6 2.6
+c 3.0 3.0
+c 2.0 2.0
+c 2.6 2.6
+c 3.0 3.0
+b parent null 1
+# remove
+capture null FocusEvent target=a
+capture g FocusEvent target=a
+focus a false related=null
+listen g FocusEvent target=a
+listen null FocusEvent target=a
+remove a true null 0
+g
+|  b
+|  a
+cleared 0 null

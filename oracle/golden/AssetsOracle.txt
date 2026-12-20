@@ -1,0 +1,57 @@
+progress 0.0 queued 5 contains true false
+A.deps a1
+C.async c1
+C.sync c1
+B.deps b1
+C.async c2
+C.sync c2
+B.async b1
+B.sync b1
+A.load a1 res/a1 true true
+loaded a1
+B.deps b2
+B.async b2
+B.sync b2
+callback c1 TC
+special.async x.special
+special.sync x.special
+A.deps a2
+A.load a2 res/a2 true true
+progress 1.0 loaded 7 finished true
+c1, TC, refs: 3
+a2, TA, refs: 1, deps: [c1,]
+b2, TB, refs: 1
+x.special, TC, refs: 1
+c2, TC, refs: 1
+a1, TA, refs: 1, deps: [b1,c1,]
+b1, TB, refs: 1, deps: [c2,]
+names [c1, a2, b2, x.special, c2, a1, b1] deps [b1, c1] type TC
+refs 3 1 1
+get a1 true true false
+ex Asset with name 'a1' already loaded, but has different type (expected: TB, found: TA)
+ex Asset not loaded: nope
+dispose a1
+c1, TC, refs: 2
+a2, TA, refs: 1, deps: [c1,]
+b2, TB, refs: 1
+x.special, TC, refs: 1
+--
+A.deps bad
+A.load bad res/bad false true
+listener bad boom
+errored RuntimeException boom
+B.deps badb
+B.async badb
+listener badb Couldn't load dependencies of asset: badb
+errored ArcRuntimeException Couldn't load dependencies of asset: badb
+run async
+run sync
+run loaded true
+ex Class already registered or loaded: class AssetsOracle$TD
+c1, TC, refs: 2
+a2, TA, refs: 1, deps: [c1,]
+b2, TB, refs: 1
+x.special, TC, refs: 1
+run, TD, refs: 1
+dispose a2
+cleared 0

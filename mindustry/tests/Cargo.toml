@@ -1,0 +1,42 @@
+[package]
+name = "mindustry-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Port of Mindustry's tests (Mindustry-160.8/tests/src/test/java)"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+arc-core = { path = "../../arc/arc-core" }
+mindustry-core = { path = "../core" }
+
+# one binary per Java test class: the game's statics belong to the thread that creates them
+[[test]]
+name = "power_tests"
+path = "tests/power/power_tests.rs"
+
+[[test]]
+name = "direct_consumer_tests"
+path = "tests/power/direct_consumer_tests.rs"
+
+[[test]]
+name = "consume_generator_tests"
+path = "tests/power/consume_generator_tests.rs"
+
+[[test]]
+name = "logic_tests"
+path = "tests/logic_tests.rs"
+
+[[test]]
+name = "application_tests"
+path = "tests/application_tests.rs"
+
+[[test]]
+name = "mods_smoke"
+path = "tests/mods_smoke.rs"
+
+[lints]
+workspace = true

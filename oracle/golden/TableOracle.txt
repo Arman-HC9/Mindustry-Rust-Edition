@@ -1,0 +1,46 @@
+basic table 200.0x150.0 min 80.0x50.0 pref 80.0x50.0 rows 3 cols 2
+  cell0 5.0,125.0 30.0x20.0 end=false
+  cell1 40.0,130.0 160.0x10.0 end=true
+  cell2 0.0,115.0 50.0x5.0 end=true
+  cell3 13.0,50.0 15.0x15.0 end=false
+  cell4 108.0,0.0 25.0x115.0 end=true
+small table 40.0x30.0 min 80.0x50.0 pref 80.0x50.0 rows 3 cols 2
+  cell0 -5.0,5.0 30.0x20.0 end=false
+  cell1 40.0,10.0 20.0x10.0 end=true
+  cell2 -20.0,-5.0 50.0x5.0 end=true
+  cell3 3.0,-10.0 15.0x15.0 end=false
+  cell4 38.0,-5.0 25.0x5.0 end=true
+margin table 300.0x100.0 min 80.0x23.0 pref 120.0x23.0 rows 2 cols 3
+  cell0 3.0,84.0 33.0x11.0 end=false
+  cell1 36.0,87.0 40.0x4.0 end=false
+  cell2 empty end=true
+  cell3 76.0,6.0 147.0x78.0 end=true
+margin2 table 300.0x100.0 min 87.0x20.0 pref 120.0x20.0 rows 2 cols 3
+  cell0 10.0,87.0 33.0x11.0 end=false
+  cell1 43.0,90.0 40.0x4.0 end=false
+  cell2 empty end=true
+  cell3 82.0,6.0 143.0x81.0 end=true
+noround table 301.0x101.0 min 87.0x20.0 pref 120.0x20.0 rows 2 cols 3
+  cell0 10.0,88.0 33.0x11.0 end=false
+  cell1 43.0,91.5 40.0x4.0 end=false
+  cell2 empty end=true
+  cell3 81.75,6.0 143.5x82.0 end=true
+row at 20 1 at 80 1
+nested table 74.0x61.0 min 74.0x61.0 pref 74.0x61.0 rows 2 cols 2
+  cell0 2.0,28.0 61.0x12.0 end=false
+  cell1 67.0,9.0 5.0x50.0 end=true
+  cell2 2.0,2.0 70.0x3.0 end=true
+inner table 61.0x12.0 min 24.0x12.0 pref 24.0x12.0 rows 1 cols 2
+  cell0 20.0,1.0 10.0x10.0 end=false
+  cell1 31.0,4.0 12.0x3.0 end=true
+uniform table 90.0x70.0 min 57.0x21.0 pref 57.0x21.0 rows 3 cols 3
+  cell0 17.0,35.0 19.0x10.0 end=false
+  cell1 36.0,36.0 19.0x9.0 end=false
+  cell2 55.0,36.0 19.0x8.0 end=true
+  cell3 17.0,28.0 19.0x7.0 end=false
+  cell4 36.0,29.0 19.0x6.0 end=false
+  cell5 55.0,29.0 19.0x5.0 end=true
+  cell6 17.0,24.0 19.0x4.0 end=true
+cleared table 90.0x70.0 min 0.0x0.0 pref 0.0x0.0 rows 0 cols 0
+reset table 20.0x20.0 min 9.0x6.0 pref 9.0x6.0 rows 1 cols 1
+  cell0 9.0,7.0 6.0x6.0 end=true

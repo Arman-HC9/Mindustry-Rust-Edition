@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a comment -->
+<map version="1.2" orientation="orthogonal" width="4" height="3" tilewidth="16" tileheight="8" backgroundcolor="#ff00ff">
+ <properties>
+  <property name="title" value="a &lt;test&gt; &amp; &#x41;"/>
+  <property name="count" type="int" value="42"/>
+  <property name="ratio" type="float" value="1.5"/>
+  <property name="on" type="bool" value="true"/>
+  <property name="tint" type="color" value="#80112233"/>
+  <property name="text">multi
+line</property>
+ </properties>
+ <tileset firstgid="1" name="sheet" tilewidth="16" tileheight="8" spacing="2" margin="1">
+  <tileoffset x="3" y="4"/>
+  <image source="img/sheet.png" width="54" height="30"/>
+  <tile id="1" terrain="0,0,1,1" probability="0.5">
+   <properties><property name="solid" type="bool" value="false"/></properties>
+   <objectgroup><object id="9" x="1" y="2" width="3" height="4"/></objectgroup>
+  </tile>
+ </tileset>
+ <tileset firstgid="20" name="collection">
+  <tile id="0"><image source="a.png" width="10" height="12"/></tile>
+  <tile id="3"><image source="../b.png" width="7" height="5"/></tile>
+ </tileset>
+ <layer name="csv" width="4" height="3" opacity="0.5" visible="0" offsetx="2" offsety="-1">
+  <data encoding="csv">
+1,2,3,0,
+2147483653,1073741830,536870919,3758096392,
+2,2,2,2
+</data>
+  <properties><property name="kind" value="csv"/></properties>
+ </layer>
+ <group name="g" offsetx="10" offsety="20">
+  <layer name="b64" width="4" height="3"><data encoding="base64">AQAAAAIAAAADAAAAAAAAAAUAAIAGAABABwAAIAgAAOACAAAAAgAAAAIAAAACAAAA</data></layer>
+  <layer name="zlib" width="4" height="3" offsetx="1.5"><data encoding="base64" compression="zlib">eJxjZGBgYGJgYGBmgABWBoYGNgYGB3YGBgUOBoYHIDlkDAAqUAHp</data></layer>
+  <group name="inner" offsety="0.25">
+   <layer name="gzip" width="4" height="3"><data encoding="base64" compression="gzip">H4sIAAAAAAAC/2NkYGBgAmJmBghgZWBoYGNgcGBnYFDgYGB4wASVh2EAbUSjEzAAAAA=</data></layer>
+  </group>
+ </group>
+ <objectgroup name="objects">
+  <object id="1" name="box" type="spawn" x="10" y="5" width="20" height="7" rotation="30"/>
+  <object id="2" name="ell" x="1" y="2" width="3" height="4"><ellipse/></object>
+  <object id="3" x="5" y="6"><polygon points="0,0 4,1 2,3"/></object>
+  <object id="4" x="7" y="1" visible="0"><polyline points="0,0 1,2 3,1"/>
+   <properties><property name="n" type="int" value="-3"/></properties>
+  </object>
+  <object id="5" gid="2147483650" x="8" y="9" width="32" height="4" rotation="90"/>
+ </objectgroup>
+ <imagelayer name="bg" offsetx="3" offsety="4"><image source="bg.png"/></imagelayer>
+</map>

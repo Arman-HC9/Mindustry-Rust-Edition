@@ -1,0 +1,29 @@
+P0 100.0,0.0
+P1 134.37408,57.812958
+P2 50.0,25.0
+P3 50.0,25.0
+P4 61.0,38.0
+P5 61.0,13.190807
+C flare sharded=CommandAI crux=FlyingAI elev=1.0 hp=70.0
+C dagger sharded=CommandAI crux=GroundAI elev=0.0 hp=150.0
+C crawler sharded=CommandAI crux=SuicideAI elev=0.0 hp=150.0
+C oct sharded=CommandAI crux=DefenderAI elev=1.0 hp=24000.0
+C alpha sharded=CommandAI crux=BuilderAI elev=1.0 hp=150.0
+C quell sharded=CommandAI crux=FlyingFollowAI elev=1.0 hp=6000.0
+C elude sharded=CommandAI crux=GroundAI elev=0.0 hp=600.0
+CAP sharded=10 10 crux=2147483647 ∞
+CAN sharded=true crux=true
+INV s1=true f1=false range=true
+CE flare
+CNT 0 ANY false NEAR true
+SORT0 flare
+SORT1 dagger
+SORT2 mace
+SORT3 flare
+SORT4 mace
+SORT5 flare
+SORT6 mace
+SORT7 dagger
+SORT8 flare
+MOVE vel=0.19829534,0.0 rot=5.0
+CIRCLE vel=0.19829534,0.0

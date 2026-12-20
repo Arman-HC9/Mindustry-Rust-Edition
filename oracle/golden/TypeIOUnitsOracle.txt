@@ -1,0 +1,13 @@
+abilities 1 013e800000
+read-abilities 1 EmptyDataAbility=0.25
+read-abilities-same true 0.25
+mounts 3 030300000000000000000040400000bf8000000140c00000c0000000
+read-mounts 0.0,0.0,true,true 3.0,-1.0,false,false 6.0,-2.0,true,false
+statuses 000142f7000000167f80000064400000003f0000004080000000164120000000
+read-status burning 123.5 1.0 1.0 1.0 1.0 1.0 1.0 -1.0
+read-status dynamic Infinity 1.0 1.0 2.0 1.0 1.0 0.5 4.0
+read-status dynamic 10.0 1.0 1.0 1.0 1.0 1.0 1.0 -1.0
+misc 00090000000cffff0007ffffffff02003fc00000c0000000000000000000000001ff02ff015dffff00153f7fbfffffffffffffffffff
+read-misc silicon 12 null thorium null 2 0 (1.5,-2.0) (0.0,0.0) holdfire stop rebuild null duo null poly 3f7fbfff null null
+plans 00030000030004010101010000000500060108000105000000010007fffeffff
+controller 00

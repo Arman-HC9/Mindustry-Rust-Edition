@@ -1,0 +1,41 @@
+xml <a x="1">|_tail|_<b>|__t & u<raw>|_</b>|_<c z="3" y="2"/>|</a>
+xmlget 1 t & u<raw> 3 2 1 false tail
+resolve maps/level/img/sheet.png
+resolve maps/level/a.png
+resolve maps/b.png
+resolve maps/level/bg.png
+map {orientation=orthogonal;hexsidelength=0;tileheight=8;height=3;tilewidth=16;text=multi
+line;title=a &lt;test&gt; &amp; &#x41;;tint=11223380;ratio=1.5;on=true;backgroundcolor=#ff00ff;width=4;count=42;}
+tileset sheet 9 {tileheight=8;imageheight=30;tilewidth=16;spacing=2;imagesource=img/sheet.png;firstgid=1;margin=1;imagewidth=54;}
+ tile 1 3.0 -4.0 1 1 16 8 {}
+ tile 2 3.0 -4.0 19 1 16 8 {terrain=0,0,1,1;solid=false;probability=0.5;}
+  object RectangleMapObject null true [1.0,2.0,3.0,4.0] {x=1.0;height=4.0;id=9;y=2.0;width=3.0;}
+ tile 3 3.0 -4.0 37 1 16 8 {}
+ tile 4 3.0 -4.0 1 11 16 8 {}
+ tile 5 3.0 -4.0 19 11 16 8 {}
+ tile 6 3.0 -4.0 37 11 16 8 {}
+ tile 7 3.0 -4.0 1 21 16 8 {}
+ tile 8 3.0 -4.0 19 21 16 8 {}
+ tile 9 3.0 -4.0 37 21 16 8 {}
+tileset collection 2 {firstgid=20;}
+ tile 20 0.0 0.0 0 0 10 12 {}
+ tile 23 0.0 0.0 0 0 7 5 {}
+layer csv TileLayer 0.5 false 2.0 -1.0 2.0 -1.0 {kind=csv;}
+ cells 16.0 8.0 2:false:false:0 2:false:false:0 2:false:false:0 2:false:false:0 5:true:false:0 6:false:true:2 7:false:true:3 8:true:false:3 1:false:false:0 2:false:false:0 3:false:false:0 - 
+layer g MapGroupLayer 1.0 true 10.0 20.0 10.0 20.0 {}
+  layer b64 TileLayer 1.0 true 0.0 0.0 10.0 20.0 {}
+   cells 16.0 8.0 2:false:false:0 2:false:false:0 2:false:false:0 2:false:false:0 5:true:false:0 6:false:true:2 7:false:true:3 8:true:false:3 1:false:false:0 2:false:false:0 3:false:false:0 - 
+  layer zlib TileLayer 1.0 true 1.5 0.0 11.5 20.0 {}
+   cells 16.0 8.0 2:false:false:0 2:false:false:0 2:false:false:0 2:false:false:0 5:true:false:0 6:false:true:2 7:false:true:3 8:true:false:3 1:false:false:0 2:false:false:0 3:false:false:0 - 
+  layer inner MapGroupLayer 1.0 true 0.0 0.25 10.0 20.25 {}
+    layer gzip TileLayer 1.0 true 0.0 0.0 10.0 20.25 {}
+     cells 16.0 8.0 2:false:false:0 2:false:false:0 2:false:false:0 2:false:false:0 5:true:false:0 6:false:true:2 7:false:true:3 8:true:false:3 1:false:false:0 2:false:false:0 3:false:false:0 - 
+layer objects MapLayer 1.0 true 0.0 0.0 0.0 0.0 {}
+ object RectangleMapObject box true [10.0,12.0,20.0,7.0] {x=10.0;height=7.0;type=spawn;id=1;rotation=30.0;y=12.0;width=20.0;}
+ object EllipseMapObject ell true 1.0,18.0,3.0,4.0 {x=1.0;height=4.0;id=2;y=18.0;width=3.0;}
+ object PolygonMapObject null true 5.0,18.0[0.0, -0.0, 4.0, -1.0, 2.0, -3.0] {x=5.0;height=0.0;id=3;y=18.0;width=0.0;}
+ object PolylineMapObject null false 7.0,23.0[0.0, -0.0, 1.0, -2.0, 3.0, -1.0] {x=7.0;height=0.0;id=4;y=23.0;width=0.0;n=-3;}
+ object TileMapObject null true 2,true,false,8.0,15.0,2.0,0.5,90.0,0.6481482,0.35185185 {x=8.0;height=4.0;gid=-2147483646;id=5;rotation=90.0;y=15.0;width=32.0;}
+layer bg ImageLayer 1.0 true 3.0 4.0 3.0 4.0 {}
+ image 3.0 0.0 30 20
+getLayer objects null

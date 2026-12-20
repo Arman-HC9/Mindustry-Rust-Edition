@@ -1,0 +1,18 @@
+packed: 100000 100000 310000 300000 68a0000 49a0000 78a0000 310108 310208 100000 300000
+ground: complete=true len=2000 impassable=106 sum=359381 max=6098 hash=1106803980 targets=1 w=80,70,35,2,2,40,40,
+ground: next=1,1/1,0 6,6/6,5 26,21/26,20 11,31/11,30 31,11/30,11 45,34/45,34 46,35/46,35 
+legs: complete=true len=2000 impassable=0 sum=1244233 max=24057 hash=-1058488032 targets=1 w=80,70,35,2,2,40,40,
+legs: next=1,1/1,0 6,6/6,5 26,21/26,20 11,31/11,30 31,11/31,10 45,34/45,34 46,35/46,35 
+naval: complete=false len=2000 impassable=0 sum=0 max=0 hash=1997104641 targets=0 w=0,0,0,0,0,0,0,
+none: complete=true len=2000 impassable=0 sum=73802 max=80 hash=-67374149 targets=1 w=80,70,35,2,2,40,40,
+none: next=1,1/1,0 6,6/6,5 26,21/26,20 11,31/11,30 31,11/31,10 45,34/45,34 46,35/46,35 
+hover: complete=true len=2000 impassable=49 sum=72537 max=80 hash=-1888564111 targets=1 w=80,70,35,2,2,40,40,
+cost 0: 1 1 -1 -1 -1 -1 43
+cost 1: 1 1 6 6001 6001 6 6
+cost 2: 7015 7015 7015 1 36 7015 7015
+cost 3: 1 1 -1 -1 -1 27 27
+cost 4: 1 1 1 1 1 1 1
+cost 5: 1 1 -1 1 1 -1 43
+closed: complete=true len=2000 impassable=106 sum=359383 max=6098 hash=1509828238 targets=1 w=80,70,35,2,0,40,40,
+closed: next=1,1/1,0 6,6/6,5 26,21/26,20 11,31/11,30 31,11/30,11 45,35/45,34 45,35/45,35 
+reopened: complete=true len=2000 impassable=106 sum=359385 max=6098 hash=1312089932 targets=1 w=80,70,35,2,0,40,40,

@@ -1,0 +1,16 @@
+4141544c530001000b737072697465732e706e670800040003040002000000030008726567696f6e2d30000000000010002001000000010028002900000008726567696f6e2d31000a00070011001f00010001000200030004000008726567696f6e2d320014000e0012001e010002000300280029000001000c73707269746573322e706e670800040001000002000000020008726567696f6e2d33001e00150013001d00000100050006000700080008726567696f6e2d340028001c0014001c0100040005002800290000
+page imgdir/sprites.png 2048x1024 mip=true mipMapNearestNearest mipMapLinearNearest mirroredRepeat repeat
+page imgdir/sprites2.png 2048x1024 mip=false linear nearest mirroredRepeat repeat
+region region-0 page=0 0,0 16x32 off=0.0,1.0 orig=40x41 flip=false splits=null pads=null
+region region-1 page=0 10,7 17x31 off=0.0,0.0 orig=0x0 flip=false splits=[1, 2, 3, 4] pads=null
+region region-2 page=0 20,14 18x30 off=2.0,3.0 orig=40x41 flip=false splits=null pads=null
+region region-3 page=1 30,21 19x29 off=0.0,0.0 orig=0x0 flip=false splits=null pads=[5, 6, 7, 8]
+region region-4 page=1 40,28 20x28 off=4.0,5.0 orig=40x41 flip=false splits=null pads=null
+page imgdir/sprites.png 2048x1024 mip=true mipMapNearestNearest mipMapLinearNearest mirroredRepeat repeat
+page imgdir/sprites2.png 2048x1024 mip=false linear nearest mirroredRepeat repeat
+region region-0 page=0 0,0 16x32 off=0.0,1.0 orig=40x41 flip=true splits=null pads=null
+region region-1 page=0 10,7 17x31 off=0.0,0.0 orig=0x0 flip=true splits=[1, 2, 3, 4] pads=null
+region region-2 page=0 20,14 18x30 off=2.0,3.0 orig=40x41 flip=true splits=null pads=null
+region region-3 page=1 30,21 19x29 off=0.0,0.0 orig=0x0 flip=true splits=null pads=[5, 6, 7, 8]
+region region-4 page=1 40,28 20x28 off=4.0,5.0 orig=40x41 flip=true splits=null pads=null
+ERR Error reading pack file: does-not-exist.aatls

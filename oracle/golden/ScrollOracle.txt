@@ -1,0 +1,48 @@
+init scroll true,true amount 0.0,0.0 visual 0.0,0.0 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.0 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+wheel false
+scrolled true
+wheel scroll true,true amount 0.0,63.449997 visual 0.0,0.0 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.24498068 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+smooth0 scroll true,true amount 0.0,63.449997 visual 0.0,22.207499 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.24498068 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+smooth1 scroll true,true amount 0.0,63.449997 visual 0.0,36.642372 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.24498068 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+smooth2 scroll true,true amount 0.0,63.449997 visual 0.0,46.642372 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.24498068 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+smooth3 scroll true,true amount 0.0,63.449997 visual 0.0,56.642372 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.24498068 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+smooth4 scroll true,true amount 0.0,63.449997 visual 0.0,63.449997 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.24498068 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+knob drag true
+drag true
+up true
+knob scroll true,true amount 0.0,0.0 visual 0.0,63.449997 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.0 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+scrollTo scroll true,true amount 0.0,249.0 visual 0.0,63.449997 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.96138996 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+scrollToCenter scroll true,true amount 0.0,19.5 visual 0.0,63.449997 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.07528958 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+fling0 scroll true,true amount 0.0,49.5 visual 0.0,49.5 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.19111969 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+fling1 scroll true,true amount 0.0,76.5 visual 0.0,76.5 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.2953668 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+fling2 scroll true,true amount 0.0,100.5 visual 0.0,100.5 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.3880309 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+fling3 scroll true,true amount 0.0,121.5 visual 0.0,121.5 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.46911198 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+overscroll scroll true,true amount 0.0,-4.9200015 visual 0.0,-12.000002 max 32.0,259.0 area 90.0x141.0 pct 0.0,0.0 widget 0.0,0.0 122.0x400.0 pref 132.0x409.0
+disabledX scroll false,true amount 0.0,-4.9200015 visual 0.0,-12.000002 max 0.0,254.0 area 90.0x146.0 pct 1.0,0.0 widget 0.0,0.0 90.0x400.0 pref 132.0x404.0
+fade scroll false,true amount 0.0,-4.9200015 visual 0.0,-12.000002 max 0.0,254.0 area 96.0x146.0 pct 1.0,0.0 widget 0.0,0.0 96.0x400.0 pref 132.0x404.0
+# draw
+R 0.0 0.0 100.0 150.0 c=-1.7014117E38
+R 92.0 2.0 6.0 146.0 c=-1.7014117E38
+R 92.0 69.0 6.0 53.0 c=-1.7014117E38
+hit ScrollPane
+|  Table
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer
+|  |  Spacer Spacer

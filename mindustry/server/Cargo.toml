@@ -1,0 +1,25 @@
+[package]
+name = "mindustry-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Port of Mindustry's dedicated server (Mindustry-160.8/server/src/mindustry/server)"
+
+[lib]
+name = "mindustry_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mindustry-server"
+path = "src/main.rs"
+
+[dependencies]
+arc-core = { path = "../../arc/arc-core" }
+arc-backend-headless = { path = "../../arc/backend-headless" }
+mindustry-core = { path = "../core" }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+arc-ext-arcnet = { path = "../../arc/ext-arcnet" }

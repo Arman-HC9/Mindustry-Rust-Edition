@@ -1,0 +1,18 @@
+start: copper-wall/1@10,10=320.0 copper-wall/1@11,10=320.0 copper-wall/1@12,10=320.0 copper-wall/1@10,11=320.0 copper-wall/1@10,12=320.0 copper-wall/1@13,13=320.0 copper-wall-large/1@20,15=1280.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=150.0,0.0 v=0.0,0.0 st= flare/1=70.0,0.0 v=0.0,0.0 st= dagger/2=150.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=550.0,0.0 v=0.0,0.0 st=
+radius: copper-wall/1@10,10=320.0 copper-wall/1@11,10=290.75 copper-wall/1@12,10=291.5 copper-wall/1@10,11=290.75 copper-wall/1@10,12=291.5 copper-wall/1@13,13=296.0 copper-wall-large/1@20,15=1280.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=120.0,0.0 v=0.0,0.0 st= flare/1=46.36396,0.0 v=0.0035926318,0.0035926318 st= dagger/2=150.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=550.0,0.0 v=0.0,0.0 st=
+air only: copper-wall/1@10,10=320.0 copper-wall/1@11,10=290.75 copper-wall/1@12,10=291.5 copper-wall/1@10,11=290.75 copper-wall/1@10,12=291.5 copper-wall/1@13,13=296.0 copper-wall-large/1@20,15=1280.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=120.0,0.0 v=0.0,0.0 st= flare/1=36.36396,0.0 v=0.0035926318,0.0035926318 st= dagger/2=150.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=550.0,0.0 v=0.0,0.0 st=
+ground only: copper-wall/1@10,10=320.0 copper-wall/1@11,10=290.75 copper-wall/1@12,10=291.5 copper-wall/1@10,11=290.75 copper-wall/1@10,12=291.5 copper-wall/1@13,13=266.0 copper-wall-large/1@20,15=1280.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=94.242645,0.0 v=-0.005375857,-0.005375857 st= flare/1=36.36396,0.0 v=0.0035926318,0.0035926318 st= dagger/2=150.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=550.0,0.0 v=0.0,0.0 st=
+complete: copper-wall/1@10,10=300.0 copper-wall/1@11,10=270.75 copper-wall/1@12,10=271.5 copper-wall/1@10,11=270.75 copper-wall/1@10,12=271.5 copper-wall/1@13,13=246.0 copper-wall-large/1@20,15=1280.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=76.78823,0.0 v=-0.0109175,-0.0109175 st= flare/1=18.061016,0.0 v=0.008364189,0.008364189 st= dagger/2=150.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=550.0,0.0 v=0.0,0.0 st=
+multiblock: copper-wall/1@10,10=300.0 copper-wall/1@11,10=270.75 copper-wall/1@12,10=271.5 copper-wall/1@10,11=270.75 copper-wall/1@10,12=271.5 copper-wall/1@13,13=246.0 copper-wall-large/1@20,15=1190.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=76.78823,0.0 v=-0.0109175,-0.0109175 st= flare/1=18.061016,0.0 v=0.008364189,0.008364189 st= dagger/2=150.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=504.18234,0.0 v=0.0032283422,0.0032283422 st=
+any team: copper-wall/1@10,10=300.0 copper-wall/1@11,10=261.39 copper-wall/1@12,10=262.78 copper-wall/1@10,11=261.39 copper-wall/1@10,12=262.78 copper-wall/1@13,13=246.0 copper-wall-large/1@20,15=1190.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=76.78823,0.0 v=-0.0109175,-0.0109175 st= flare/1=18.061016,0.0 v=0.008364189,0.008364189 st= dagger/2=150.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=504.18234,0.0 v=0.0032283422,0.0032283422 st=
+status+units: copper-wall/1@10,10=300.0 copper-wall/1@11,10=261.39 copper-wall/1@12,10=262.78 copper-wall/1@10,11=261.39 copper-wall/1@10,12=262.78 copper-wall/1@13,13=246.0 copper-wall-large/1@20,15=1190.0 copper-wall/2@22,10=320.0 titanium-wall/0@8,20=440.0
+  units: dagger/1=76.78823,0.0 v=-0.0109175,-0.0109175 st=burning; flare/1=18.061016,0.0 v=0.008364189,0.008364189 st=burning; dagger/2=135.0,0.0 v=0.0,0.0 st= flare/2=70.0,0.0 v=0.0,0.0 st= mace/1=504.18234,0.0 v=0.0032283422,0.0032283422 st=
+armor 7.0 1.0 0.5
+absorber null

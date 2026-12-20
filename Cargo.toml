@@ -1,0 +1,76 @@
+[workspace]
+resolver = "3"
+members = [
+    "arc/arc-core",
+    "arc/backend-headless",
+    "arc/backend-sdl",
+    "arc/ext-arcnet",
+    "arc/ext-freetype",
+    "arc/ext-flabel",
+    "arc/ext-fx",
+    "arc/ext-profiling",
+    "arc/ext-packer",
+    "arc/ext-recorder",
+    "arc/ext-filedialogs",
+    "arc/ext-discord",
+    "arc/ext-g3d",
+    "arc/ext-tiled",
+    "mindustry/attrs",
+    "mindustry/macros",
+    "mindustry/core",
+    "mindustry/server",
+    "mindustry/desktop",
+    "mindustry/tests",
+]
+
+[workspace.package]
+version = "160.8.0"
+edition = "2024"
+license = "GPL-3.0"
+
+[workspace.dependencies]
+libm = "0.2"
+sha2 = "0.10"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+libloading = "0.8"
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+png = "0.18"
+sdl2-sys = "0.37"
+polling = "3"
+libc = "0.2"
+freetype-sys = "0.20"
+socket2 = { version = "0.5", features = ["all"] }
+regex = "1"
+sha1 = "0.10"
+
+[workspace.lints.rust]
+non_snake_case = "allow"
+non_camel_case_types = "allow"
+non_upper_case_globals = "allow"
+dead_code = "allow"
+
+[workspace.lints.clippy]
+too_many_arguments = "allow"
+new_without_default = "allow"
+module_inception = "allow"
+# Faithful-port idioms: Java literal constants, `x - x` NaN tricks, negated float compares
+# (NaN semantics), index loops mirroring the Java code.
+approx_constant = "allow"
+eq_op = "allow"
+neg_cmp_op_on_partial_ord = "allow"
+needless_range_loop = "allow"
+len_without_is_empty = "allow"
+collapsible_if = "allow"
+collapsible_else_if = "allow"
+redundant_closure = "allow"
+manual_clamp = "allow"
+int_plus_one = "allow"
+# Java functional types (Boolf<Building>, Floatf<Building>...) are spelled as `Rc<dyn Fn...>`
+type_complexity = "allow"
+excessive_precision = "allow"
+needless_late_init = "allow"
+
+# The debug info of ~100 test binaries (each links the whole of mindustry-core) made `target/debug` grow past 100 GB:
+# keep only the line tables (backtraces still show file:line).
+[profile.dev]
+debug = "line-tables-only"

@@ -1,0 +1,49 @@
+pack img0 -> 2,2 5x4 splits=null pads=null orig=5x4 page=0
+pack img1 -> 2,8 12x9 splits=null pads=null orig=12x9 page=0
+pack img2 -> 16,8 19x14 splits=null pads=null orig=19x14 page=0
+pack img3 -> 2,19 7x6 splits=null pads=null orig=7x6 page=0
+pack img4 -> 37,8 14x11 splits=null pads=null orig=14x11 page=0
+pack img5 -> 16,24 21x16 splits=null pads=null orig=21x16 page=0
+pack img6 -> 2,27 9x8 splits=null pads=null orig=9x8 page=0
+pack img7 -> 16,42 16x13 splits=null pads=null orig=16x13 page=0
+pack img8 -> 2,2 23x5 splits=null pads=null orig=23x5 page=1
+pack img9 -> 2,9 11x10 splits=null pads=null orig=11x10 page=1
+pack img10 -> 15,9 18x15 splits=null pads=null orig=18x15 page=1
+pack img11 -> 2,21 6x7 splits=null pads=null orig=6x7 page=1
+anon 27,2 3x3 splits=null pads=null orig=3x3
+again 2,19 7x6 splits=null pads=null orig=7x6
+reserve 2,30 6x6 splits=null pads=null orig=6x6 2,30 6x6 splits=null pads=null orig=6x6
+ERR Page size too small for pixmap: huge
+strategy0 pages=2
+  page 0 hash=8952345674442399238 added=[img0, img1, img2, img3, img4, img5, img6, img7] [img0 2,2 5x4 splits=null pads=null orig=5x4] [img1 2,8 12x9 splits=null pads=null orig=12x9] [img2 16,8 19x14 splits=null pads=null orig=19x14] [img3 2,19 7x6 splits=null pads=null orig=7x6] [img4 37,8 14x11 splits=null pads=null orig=14x11] [img5 16,24 21x16 splits=null pads=null orig=21x16] [img6 2,27 9x8 splits=null pads=null orig=9x8] [img7 16,42 16x13 splits=null pads=null orig=16x13]
+  page 1 hash=-3398234405088629486 added=[img8, img9, img10, img11, blank] [img8 2,2 23x5 splits=null pads=null orig=23x5] [img9 2,9 11x10 splits=null pads=null orig=11x10] [img10 15,9 18x15 splits=null pads=null orig=18x15] [img11 2,21 6x7 splits=null pads=null orig=6x7] [blank 2,30 6x6 splits=null pads=null orig=6x6]
+sorted 3x2 4x3 8x5 6x8 9x6 7x9
+region 16,8 19x14 null -1
+pack img0 -> 2,2 5x4 splits=null pads=null orig=5x4 page=0
+pack img1 -> 9,2 12x9 splits=null pads=null orig=12x9 page=0
+pack img2 -> 23,2 19x14 splits=null pads=null orig=19x14 page=0
+pack img3 -> 44,2 7x6 splits=null pads=null orig=7x6 page=0
+pack img4 -> 0,18 14x11 splits=null pads=null orig=14x11 page=0
+pack img5 -> 16,18 21x16 splits=null pads=null orig=21x16 page=0
+pack img6 -> 39,18 9x8 splits=null pads=null orig=9x8 page=0
+pack img7 -> 0,36 16x13 splits=null pads=null orig=16x13 page=0
+pack img8 -> 18,36 23x5 splits=null pads=null orig=23x5 page=0
+pack img9 -> 43,36 11x10 splits=null pads=null orig=11x10 page=0
+pack img10 -> 2,2 18x15 splits=null pads=null orig=18x15 page=1
+pack img11 -> 50,18 6x7 splits=null pads=null orig=6x7 page=0
+anon 53,2 3x3 splits=null pads=null orig=3x3
+again 44,2 7x6 splits=null pads=null orig=7x6
+reserve 0,51 6x6 splits=null pads=null orig=6x6 0,51 6x6 splits=null pads=null orig=6x6
+ERR Page size too small for pixmap: huge
+strategy1 pages=2
+  page 0 hash=498874302207704348 added=[img0, img1, img2, img3, img4, img5, img6, img7, img8, img9, img11, blank] [img0 2,2 5x4 splits=null pads=null orig=5x4] [img1 9,2 12x9 splits=null pads=null orig=12x9] [img2 23,2 19x14 splits=null pads=null orig=19x14] [img3 44,2 7x6 splits=null pads=null orig=7x6] [img4 0,18 14x11 splits=null pads=null orig=14x11] [img5 16,18 21x16 splits=null pads=null orig=21x16] [img6 39,18 9x8 splits=null pads=null orig=9x8] [img7 0,36 16x13 splits=null pads=null orig=16x13] [img8 18,36 23x5 splits=null pads=null orig=23x5] [img9 43,36 11x10 splits=null pads=null orig=11x10] [img11 50,18 6x7 splits=null pads=null orig=6x7] [blank 0,51 6x6 splits=null pads=null orig=6x6]
+  page 1 hash=-4134763484625688800 added=[img10] [img10 2,2 18x15 splits=null pads=null orig=18x15]
+sorted 3x2 4x3 8x5 9x6 6x8 7x9
+region 23,2 19x14 null -1
+patch 1,1 8x6 splits=[2, 3, 1, 3] pads=[1, 2, -1, -1] orig=8x6
+plain 10,1 4x4 splits=null pads=null orig=4x4
+patches pages=1
+  page 0 hash=1648563376440534528 added=[button, plain] [button 1,1 8x6 splits=[2, 3, 1, 3] pads=[1, 2, -1, -1] orig=8x6] [plain 10,1 4x4 splits=null pads=null orig=4x4]
+atlas button 1,1 8x6 off=0.0,0.0 orig=8x6 splits=[2, 3, 1, 3] pads=[1, 2, -1, -1] uv=0.03125,0.03125,0.28125,0.21875
+atlas plain 10,1 4x4 off=0.0,0.0 orig=4x4 splits=null pads=null uv=0.3125,0.03125,0.4375,0.15625
+textures 1 added=0

@@ -1,0 +1,18 @@
+spawned: | 0 0 2 0 0 2 0 0 3 0 0 4 0 0 4 0 0 5 0 0 6 0 0 0 0 0 0 0 0 0 | 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 | 0 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+shield: 5.0 7.5 10.0 17.5 30.0 67.5 spacing-c=1
+json {type:dagger,begin:2,end:20,spacing:3,max:6,scaling:1.5,shields:10,shieldScaling:2.5,amount:2}
+back dagger b=2 e=20 sp=3 max=6 sc=1.5 sh=10.0 ss=2.5 amt=2 spawn=-1 eff=none items=null team=null payloads=null equals=false
+json {type:flare,max:4,scaling:2,amount:9}
+back flare b=0 e=2147483647 sp=1 max=4 sc=2.0 sh=0.0 ss=0.0 amt=9 spawn=-1 eff=none items=null team=null payloads=null equals=false
+json {type:mace,begin:1,amount:3}
+back mace b=1 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=3 spawn=-1 eff=none items=null team=null payloads=null equals=false
+json {type:fortress,effect:boss,spawn:77,payloads:[flare,dagger],items:{item:copper,amount:4},team:3}
+back fortress b=0 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=1 spawn=77 eff=boss items=copperx4 team=3 payloads=flare,dagger equals=true
+read {type:dagger,effect:8} -> dagger b=0 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=1 spawn=-1 eff=boss items=null team=null payloads=null
+read {type:dagger,effect:3} -> dagger b=0 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=1 spawn=-1 eff=none items=null team=null payloads=null
+read {type:nova,effect:overdrive,amount:2,begin:5} -> nova b=5 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=2 spawn=-1 eff=overdrive items=null team=null payloads=null
+read {type:nope} -> dagger b=0 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=1 spawn=-1 eff=none items=null team=null payloads=null
+read {} -> dagger b=0 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=1 spawn=-1 eff=none items=null team=null payloads=null
+read {type:crawler,effect:"nonexistent",items:{item:silicon,amount:7},team:2,payloads:[flare,nope,mace]} -> crawler b=0 e=2147483647 sp=1 max=40 sc=2.1474836E9 sh=0.0 ss=0.0 amt=1 spawn=-1 eff=null items=siliconx7 team=2 payloads=flare,mace
+read {type:poly,scaling:3,shields:1.5,shieldScaling:0.5,max:9,spawn:5,end:12} -> poly b=0 e=12 sp=1 max=9 sc=3.0 sh=1.5 ss=0.5 amt=1 spawn=5 eff=none items=null team=null payloads=null
+equals true false true true false

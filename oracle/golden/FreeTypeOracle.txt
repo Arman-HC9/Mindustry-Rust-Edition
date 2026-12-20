@@ -1,0 +1,40 @@
+scaleForPixelHeight 20
+plain lineHeight=20.0 capHeight=13.0 ascent=3.0 descent=-3.0 down=-20.0 space=6.0 xHeight=10.0 missing=false
+ glyph 65 id=65 src=339,21 size=13x13 off=1,-16 adv=15 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 97 id=97 src=102,52 size=11x10 off=1,-16 adv=12 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 87 id=87 src=157,21 size=18x14 off=0,-17 adv=18 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 103 id=103 src=209,21 size=11x14 off=1,-20 adv=12 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 106 id=106 src=182,1 size=8x18 off=-4,-20 adv=4 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 46 id=46 src=36,65 size=3x3 off=0,-16 adv=4 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 63 id=63 src=432,38 size=11x13 off=1,-16 adv=12 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 233 id=233 src=0,21 size=11x16 off=1,-16 adv=12 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 32 id=32 src=0,0 size=6x0 off=0,0 adv=6 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 255 id=255 src=244,1 size=11x18 off=1,-20 adv=12 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+ glyph 48 id=48 src=416,38 size=15x13 off=1,-16 adv=17 page=0 uv=0.0,0.0,0.0,0.0 kAV=0 kTo=0
+border lineHeight=26.0 capHeight=18.0 ascent=3.0 descent=-4.0 down=-26.0 space=8.0 xHeight=13.0 missing=false
+ glyph 65 id=65 src=63,32 size=24x22 off=-1,-24 adv=21 page=0 uv=0.24609375,0.2109375,0.33984375,0.125 kAV=0 kTo=0
+ glyph 97 id=97 src=18,213 size=21x18 off=-1,-24 adv=17 page=0 uv=0.0703125,0.90234375,0.15234375,0.83203125 kAV=0 kTo=0
+ glyph 87 id=87 src=157,2 size=29x22 off=-1,-24 adv=25 page=0 uv=0.61328125,0.09375,0.7265625,0.0078125 kAV=0 kTo=0
+ glyph 103 id=103 src=88,2 size=21x24 off=-1,-30 adv=17 page=0 uv=0.34375,0.1015625,0.42578125,0.0078125 kAV=0 kTo=0
+ glyph 106 id=106 src=1,2 size=16x29 off=-7,-30 adv=7 page=0 uv=0.00390625,0.12109375,0.06640625,0.0078125 kAV=0 kTo=0
+ glyph 46 id=46 src=1,126 size=10x8 off=-1,-24 adv=6 page=0 uv=0.00390625,0.5234375,0.04296875,0.4921875 kAV=0 kTo=0
+ glyph 63 id=63 src=18,171 size=21x22 off=-1,-24 adv=17 page=0 uv=0.0703125,0.75390625,0.15234375,0.66796875 kAV=0 kTo=0
+ glyph 233 id=233 src=66,2 size=21x25 off=-1,-24 adv=17 page=0 uv=0.2578125,0.10546875,0.33984375,0.0078125 kAV=0 kTo=0
+ glyph 32 id=32 src=3,1 size=9x0 off=0,-21 adv=9 page=0 uv=0.01171875,0.00390625,0.046875,0.00390625 kAV=0 kTo=0
+ glyph 255 id=255 src=18,2 size=21x29 off=-1,-30 adv=18 page=0 uv=0.0703125,0.12109375,0.15234375,0.0078125 kAV=0 kTo=0
+ glyph 48 id=48 src=113,32 size=27x22 off=-1,-24 adv=23 page=0 uv=0.44140625,0.2109375,0.546875,0.125 kAV=0 kTo=0
+border page 0 256x256 crc=3c4a803c
+incremental lineHeight=17.0 capHeight=12.0 ascent=2.0 descent=-3.0 down=-17.0 space=5.0 xHeight=9.0 missing=false
+ glyph 65 id=65 src=1,2 size=12x12 off=1,-14 adv=13 page=0 uv=0.0078125,0.109375,0.1015625,0.015625 kAV=0 kTo=0
+ glyph 97 id=97 src=1,25 size=10x9 off=1,-14 adv=11 page=0 uv=0.0078125,0.265625,0.0859375,0.1953125 kAV=0 kTo=0
+ glyph 87 id=87 src=14,15 size=16x13 off=0,-15 adv=16 page=0 uv=0.109375,0.21875,0.234375,0.1171875 kAV=0 kTo=0
+ glyph 103 id=103 src=1,35 size=10x13 off=1,-18 adv=11 page=0 uv=0.0078125,0.375,0.0859375,0.2734375 kAV=0 kTo=0
+ glyph 106 id=106 src=1,49 size=8x17 off=-4,-18 adv=4 page=0 uv=0.0078125,0.515625,0.0703125,0.3828125 kAV=0 kTo=0
+ glyph 46 id=46 src=10,49 size=3x3 off=0,-14 adv=3 page=0 uv=0.078125,0.40625,0.1015625,0.3828125 kAV=0 kTo=0
+ glyph 63 id=63 src=1,67 size=10x12 off=0,-14 adv=11 page=0 uv=0.0078125,0.6171875,0.0859375,0.5234375 kAV=0 kTo=0
+ glyph 233 id=233 src=1,80 size=10x14 off=1,-14 adv=11 page=0 uv=0.0078125,0.734375,0.0859375,0.625 kAV=0 kTo=0
+ glyph 32 id=32 src=3,1 size=5x0 off=0,-14 adv=5 page=0 uv=0.0234375,0.0078125,0.0625,0.0078125 kAV=0 kTo=0
+ glyph 255 id=255 src=1,95 size=10x17 off=1,-18 adv=11 page=0 uv=0.0078125,0.875,0.0859375,0.7421875 kAV=0 kTo=0
+ glyph 48 id=48 src=29,2 size=14x12 off=1,-14 adv=15 page=0 uv=0.2265625,0.109375,0.3359375,0.015625 kAV=0 kTo=0
+incremental page 0 128x128 crc=1ca29662
+regions 1

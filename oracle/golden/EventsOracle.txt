@@ -1,0 +1,31 @@
+l1 1
+l2 1
+run-class
+--
+l1 2
+l2 2
+run-class
+added 2
+--
+remove true false false
+l1 3
+run-class
+added 3
+added 3
+--
+ta1
+ta2
+tb1
+--
+ev2
+tb1
+l1 -1
+run-class
+added -1
+added -1
+--
+l1 4
+run-class
+added 4
+added 4
+end

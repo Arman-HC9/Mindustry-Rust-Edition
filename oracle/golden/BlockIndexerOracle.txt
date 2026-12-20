@@ -1,0 +1,19 @@
+loaded: present=copper,lead,sand,beryllium, copper[true,false] lead[true,false] beryllium[false,true] sand[true,false] blocks=truetruetruefalsetruefalse
+  sharded: buildings=5 cap=0 types=2,1,1,1, flags=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=0
+  crux: buildings=4 cap=0 types=1,2,1,0, flags=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=0
+ores: 3,3 30,30 10,10 12,12 | 22,41 30,30 10,10 12,12 | 45,10 30,30 10,10 50,40 | 22,41 30,30 10,10 50,40 | 58,48 30,30 10,10 50,40 |
+spawns: n=2 ground=0 flyer=2 first=null list=40,8;5,25; hasSpawns=false
+queries: copper-wall@20,20 duo@22,22 duo@41,32 duo@22,22 null duo@22,22 duo@41,32 duo@22,22 mender@25,25 duo@22,22 duo@41,32 duo@22,22 | null duo@41,32 duo@22,22 duo@41,32 copper-wall@40,30 duo@41,32 duo@22,22 duo@41,32 null duo@41,32 duo@22,22 duo@41,32 |
+each: all=copper-wall@20,20,copper-wall@21,20,duo@22,22,mender@25,25,router@26,25 crux=truemender@38,28,copper-wall@40,30,duo@41,32 all=mender@25,25,router@26,25,mender@38,28,copper-wall@40,30,duo@41,32,duo@43,32 crux=truemender@38,28,copper-wall@40,30,duo@41,32,duo@43,32
+targets: Building#2[22,22]:duo | null
+damaged: present=copper,lead,sand,beryllium, copper[true,false] lead[true,false] beryllium[false,true] sand[true,false] blocks=truetruetruefalsetruefalse
+  sharded: buildings=5 cap=0 types=2,1,1,1, flags=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=1
+  crux: buildings=4 cap=0 types=1,2,1,0, flags=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=0
+damagedTile duo@22,22 health 240.0
+healed: present=copper,lead,sand,beryllium, copper[true,false] lead[true,false] beryllium[false,true] sand[true,false] blocks=truetruetruefalsetruefalse
+  sharded: buildings=5 cap=0 types=2,1,1,1, flags=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=0
+  crux: buildings=4 cap=0 types=1,2,1,0, flags=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=0
+changed: present=copper,lead,sand,beryllium, copper[true,false] lead[true,false] beryllium[true,true] sand[true,false] blocks=truetruetruefalsetruefalse
+  sharded: buildings=5 cap=0 types=2,1,1,1, flags=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=0
+  crux: buildings=4 cap=0 types=1,2,1,0, flags=0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0, enemy=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0, damaged=0
+ores2: 4,3 null 31,30 null 12,12 50,40

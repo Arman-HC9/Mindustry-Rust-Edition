@@ -1,0 +1,337 @@
+IN {a:1,b:[1,2,3],c:{d:"x y",e:null,f:true}}
+fmt plain {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}}
+fmt minimal {a:1,b:[1,2,3],c:{d:"x y",e:null,f:true}}
+fmt formatted {\n  "a": 1,\n  "b":[\n    1,\n    2,\n    3\n  ],\n  "c":{\n    "d": "x y",\n    "e": null,\n    "f": true\n  }\n}
+fmt hjson a: 1\nb: [\n  1\n  2\n  3\n]\nc: {\n  d: x y\n  e: null\n  f: true\n}\n
+node  object str={"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} s=E:UnsupportedOperationException:Not a string: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} i=E:UnsupportedOperationException:Not a number: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} l=E:UnsupportedOperationException:Not a number: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} f=E:UnsupportedOperationException:Not a number: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} d=E:UnsupportedOperationException:Not a number: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} b=E:UnsupportedOperationException:Not a number: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} sh=E:UnsupportedOperationException:Not a number: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}} z=E:UnsupportedOperationException:Not a bool: {"a":1,"b":[1,2,3],"c":{"d":"x y","e":null,"f":true}}
+node .a number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .b array str=[1,2,3] s=E:UnsupportedOperationException:Not a string: [1,2,3] i=E:UnsupportedOperationException:Not a number: [1,2,3] l=E:UnsupportedOperationException:Not a number: [1,2,3] f=E:UnsupportedOperationException:Not a number: [1,2,3] d=E:UnsupportedOperationException:Not a number: [1,2,3] b=E:UnsupportedOperationException:Not a number: [1,2,3] sh=E:UnsupportedOperationException:Not a number: [1,2,3] z=E:UnsupportedOperationException:Not a bool: [1,2,3]
+node .b[0] number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .b[1] number str=2 s=2 i=2 l=2 f=f2.0 d=2.0 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2
+node .b[2] number str=3 s=3 i=3 l=3 f=f3.0 d=3.0 b=3 sh=3 z=E:UnsupportedOperationException:Not a bool: 3
+node .c object str={"d":"x y","e":null,"f":true} s=E:UnsupportedOperationException:Not a string: {"d":"x y","e":null,"f":true} i=E:UnsupportedOperationException:Not a number: {"d":"x y","e":null,"f":true} l=E:UnsupportedOperationException:Not a number: {"d":"x y","e":null,"f":true} f=E:UnsupportedOperationException:Not a number: {"d":"x y","e":null,"f":true} d=E:UnsupportedOperationException:Not a number: {"d":"x y","e":null,"f":true} b=E:UnsupportedOperationException:Not a number: {"d":"x y","e":null,"f":true} sh=E:UnsupportedOperationException:Not a number: {"d":"x y","e":null,"f":true} z=E:UnsupportedOperationException:Not a bool: {"d":"x y","e":null,"f":true}
+node .c.d string str=x y s=x y i=E:NumberFormatException:For input string: "x y" l=E:NumberFormatException:For input string: "x y" f=E:NumberFormatException:For input string: "x y" d=E:NumberFormatException:For input string: "x y" b=E:NumberFormatException:For input string: "x y" sh=E:NumberFormatException:For input string: "x y" z=false
+node .c.e nil str=null s=E:UnsupportedOperationException:Not a string: null i=E:UnsupportedOperationException:Not a number: null l=E:UnsupportedOperationException:Not a number: null f=E:UnsupportedOperationException:Not a number: null d=E:UnsupportedOperationException:Not a number: null b=E:UnsupportedOperationException:Not a number: null sh=E:UnsupportedOperationException:Not a number: null z=E:UnsupportedOperationException:Not a bool: null
+node .c.f bool str=true s=E:UnsupportedOperationException:Not a string: true i=E:UnsupportedOperationException:Not a number: true l=E:UnsupportedOperationException:Not a number: true f=E:UnsupportedOperationException:Not a number: true d=E:UnsupportedOperationException:Not a number: true b=E:UnsupportedOperationException:Not a number: true sh=E:UnsupportedOperationException:Not a number: true z=true
+get 1 | null | true | 1 | 7 | 1 |  | null | f1.0 | E:UnsupportedOperationException:Not a bool: 1
+IN a: 1\nb: hello world\nc: [1, 2.5, -3e2, 1e400, 007, 0, -0, 1.0, 1E5, 99999999999999999999]\n
+fmt plain {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]}
+fmt minimal {a:1,b:"hello world",c:[1,2.5,-300,Infinity,007,0,0,1,100000,1.0e20]}
+fmt formatted {\n  "a": 1,\n  "b": "hello world",\n  "c":[\n    1,\n    2.5,\n    -300,\n    Infinity,\n    "007",\n    0,\n    0,\n    1,\n    100000,\n    1.0e20\n  ]\n}
+fmt hjson a: 1\nb: hello world\nc: [\n  1\n  2.5\n  -300\n  Infinity\n  007\n  0\n  0\n  1\n  100000\n  1.0e20\n]\n
+node  object str={"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} s=E:UnsupportedOperationException:Not a string: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} i=E:UnsupportedOperationException:Not a number: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} l=E:UnsupportedOperationException:Not a number: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} f=E:UnsupportedOperationException:Not a number: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} d=E:UnsupportedOperationException:Not a number: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} b=E:UnsupportedOperationException:Not a number: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} sh=E:UnsupportedOperationException:Not a number: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]} z=E:UnsupportedOperationException:Not a bool: {"a":1,"b":"hello world","c":[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]}
+node .a number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .b string str=hello world s=hello world i=E:NumberFormatException:For input string: "hello world" l=E:NumberFormatException:For input string: "hello world" f=E:NumberFormatException:For input string: "hello world" d=E:NumberFormatException:For input string: "hello world" b=E:NumberFormatException:For input string: "hello world" sh=E:NumberFormatException:For input string: "hello world" z=false
+node .c array str=[1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] s=E:UnsupportedOperationException:Not a string: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] i=E:UnsupportedOperationException:Not a number: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] l=E:UnsupportedOperationException:Not a number: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] f=E:UnsupportedOperationException:Not a number: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] d=E:UnsupportedOperationException:Not a number: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] b=E:UnsupportedOperationException:Not a number: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] sh=E:UnsupportedOperationException:Not a number: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20] z=E:UnsupportedOperationException:Not a bool: [1,2.5,-300,Infinity,"007",0,0,1,100000,1.0e20]
+node .c[0] number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .c[1] number str=2.5 s=2.5 i=2 l=2 f=f2.5 d=2.5 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2.5
+node .c[2] number str=-300 s=-300.0 i=-300 l=-300 f=f-300.0 d=-300.0 b=-44 sh=-300 z=E:UnsupportedOperationException:Not a bool: -300
+node .c[3] number str=Infinity s=Infinity i=2147483647 l=9223372036854775807 f=fInfinity d=Infinity b=-1 sh=-1 z=E:UnsupportedOperationException:Not a bool: Infinity
+node .c[4] string str=007 s=007 i=7 l=7 f=f7.0 d=7.0 b=7 sh=7 z=false
+node .c[5] number str=0 s=0 i=0 l=0 f=f0.0 d=0.0 b=0 sh=0 z=E:UnsupportedOperationException:Not a bool: 0
+node .c[6] number str=0 s=0 i=0 l=0 f=f0.0 d=0.0 b=0 sh=0 z=E:UnsupportedOperationException:Not a bool: 0
+node .c[7] number str=1 s=1.0 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .c[8] number str=100000 s=100000.0 i=100000 l=100000 f=f100000.0 d=100000.0 b=-96 sh=-31072 z=E:UnsupportedOperationException:Not a bool: 100000
+node .c[9] number str=1.0e20 s=1.0E20 i=2147483647 l=9223372036854775807 f=f1.0E20 d=1.0E20 b=-1 sh=-1 z=E:UnsupportedOperationException:Not a bool: 1.0e20
+get 1 | null | true | 1 | 7 | 1 |  | null | f1.0 | E:UnsupportedOperationException:Not a bool: 1
+IN // comment\n# hash\n/* block */ name: value # trailing\nother: 'single quoted'\n
+fmt plain {"name":"value","other":"single quoted"}
+fmt minimal {name:value,other:"single quoted"}
+fmt formatted {\n  "name": "value",\n  "other": "single quoted"\n}
+fmt hjson name: value\nother: single quoted\n
+node  object str={"name":"value","other":"single quoted"} s=E:UnsupportedOperationException:Not a string: {"name":"value","other":"single quoted"} i=E:UnsupportedOperationException:Not a number: {"name":"value","other":"single quoted"} l=E:UnsupportedOperationException:Not a number: {"name":"value","other":"single quoted"} f=E:UnsupportedOperationException:Not a number: {"name":"value","other":"single quoted"} d=E:UnsupportedOperationException:Not a number: {"name":"value","other":"single quoted"} b=E:UnsupportedOperationException:Not a number: {"name":"value","other":"single quoted"} sh=E:UnsupportedOperationException:Not a number: {"name":"value","other":"single quoted"} z=E:UnsupportedOperationException:Not a bool: {"name":"value","other":"single quoted"}
+node .name string str=value s=value i=E:NumberFormatException:For input string: "value" l=E:NumberFormatException:For input string: "value" f=E:NumberFormatException:For input string: "value" d=E:NumberFormatException:For input string: "value" b=E:NumberFormatException:For input string: "value" sh=E:NumberFormatException:For input string: "value" z=false
+node .other string str=single quoted s=single quoted i=E:NumberFormatException:For input string: "single quoted" l=E:NumberFormatException:For input string: "single quoted" f=E:NumberFormatException:For input string: "single quoted" d=E:NumberFormatException:For input string: "single quoted" b=E:NumberFormatException:For input string: "single quoted" sh=E:NumberFormatException:For input string: "single quoted" z=false
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN text:\n  '''\n  multi\n    line\n  string\n  '''\nafter: x
+fmt plain {"text":"multi\\n  line\\nstring","after":"x"}
+fmt minimal {text:"multi\\n  line\\nstring",after:x}
+fmt formatted {\n  "text": "multi\\n  line\\nstring",\n  "after": "x"\n}
+fmt hjson text:\n  '''\n  multi\n    line\n  string\n  '''\nafter: x\n
+node  object str={"text":"multi\\n  line\\nstring","after":"x"} s=E:UnsupportedOperationException:Not a string: {"text":"multi\\n  line\\nstring","after":"x"} i=E:UnsupportedOperationException:Not a number: {"text":"multi\n  line\nstring","after":"x"} l=E:UnsupportedOperationException:Not a number: {"text":"multi\n  line\nstring","after":"x"} f=E:UnsupportedOperationException:Not a number: {"text":"multi\n  line\nstring","after":"x"} d=E:UnsupportedOperationException:Not a number: {"text":"multi\n  line\nstring","after":"x"} b=E:UnsupportedOperationException:Not a number: {"text":"multi\n  line\nstring","after":"x"} sh=E:UnsupportedOperationException:Not a number: {"text":"multi\n  line\nstring","after":"x"} z=E:UnsupportedOperationException:Not a bool: {"text":"multi\n  line\nstring","after":"x"}
+node .text string str=multi\n  line\nstring s=multi\n  line\nstring i=E:NumberFormatException:For input string: "multi
+  line
+string" l=E:NumberFormatException:For input string: "multi
+  line
+string" f=E:NumberFormatException:For input string: "multi
+  line
+string" d=E:NumberFormatException:For input string: "multi
+  line
+string" b=E:NumberFormatException:For input string: "multi
+  line
+string" sh=E:NumberFormatException:For input string: "multi
+  line
+string" z=false
+node .after string str=x s=x i=E:NumberFormatException:For input string: "x" l=E:NumberFormatException:For input string: "x" f=E:NumberFormatException:For input string: "x" d=E:NumberFormatException:For input string: "x" b=E:NumberFormatException:For input string: "x" sh=E:NumberFormatException:For input string: "x" z=false
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN {"q": "esc \\" \\\\ \\/ \\b \\f \\n \\r \\t \\u00e9 \\u0041"}
+fmt plain {"q":"esc \\" \\\\ / \\b \\f \\n \\r \\t é A"}
+fmt minimal {q:"esc \\" \\\\ / \\b \\f \\n \\r \\t é A"}
+fmt formatted {\n  "q": "esc \\" \\\\ / \\b \\f \\n \\r \\t é A"\n}
+fmt hjson q: "esc \\" \\\\ / \\b \\f \\n \\r \\t é A"\n
+node  object str={"q":"esc \\" \\\\ / \\b \\f \\n \\r \\t é A"} s=E:UnsupportedOperationException:Not a string: {"q":"esc \\" \\\\ / \\b \\f \\n \\r \\t é A"} i=E:UnsupportedOperationException:Not a number: {"q":"esc \" \\ / \b \f \n \r \t é A"} l=E:UnsupportedOperationException:Not a number: {"q":"esc \" \\ / \b \f \n \r \t é A"} f=E:UnsupportedOperationException:Not a number: {"q":"esc \" \\ / \b \f \n \r \t é A"} d=E:UnsupportedOperationException:Not a number: {"q":"esc \" \\ / \b \f \n \r \t é A"} b=E:UnsupportedOperationException:Not a number: {"q":"esc \" \\ / \b \f \n \r \t é A"} sh=E:UnsupportedOperationException:Not a number: {"q":"esc \" \\ / \b \f \n \r \t é A"} z=E:UnsupportedOperationException:Not a bool: {"q":"esc \" \\ / \b \f \n \r \t é A"}
+node .q string str=esc " \\ /   \n \r \t é A s=esc " \\ /   \n \r \t é A i=E:NumberFormatException:For input string: "esc " \ /   
+  	 é A" l=E:NumberFormatException:For input string: "esc " \ /   
+  	 é A" f=E:NumberFormatException:For input string: "esc " \ /   
+  	 é A" d=E:NumberFormatException:For input string: "esc " \ /   
+  	 é A" b=E:NumberFormatException:For input string: "esc " \ /   
+  	 é A" sh=E:NumberFormatException:For input string: "esc " \ /   
+  	 é A" z=false
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN [true, false, null, "true", tru, nulls, falsey, -, -1, 1., .5, 1e, 0x10]
+fmt plain [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"]
+fmt minimal [true,false,null,true,tru,nulls,falsey,-,-1,1.,.5,1e,0x10]
+fmt formatted [\n  true,\n  false,\n  null,\n  "true",\n  "tru",\n  "nulls",\n  "falsey",\n  "-",\n  -1,\n  "1.",\n  ".5",\n  "1e",\n  "0x10"\n]
+fmt hjson [\ntrue\nfalse\nnull\n"true"\ntru\nnulls\nfalsey\n-\n-1\n1.\n.5\n1e\n0x10\n]
+node  array str=[true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] s=E:UnsupportedOperationException:Not a string: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] i=E:UnsupportedOperationException:Not a number: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] l=E:UnsupportedOperationException:Not a number: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] f=E:UnsupportedOperationException:Not a number: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] d=E:UnsupportedOperationException:Not a number: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] b=E:UnsupportedOperationException:Not a number: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] sh=E:UnsupportedOperationException:Not a number: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"] z=E:UnsupportedOperationException:Not a bool: [true,false,null,"true","tru","nulls","falsey","-",-1,"1.",".5","1e","0x10"]
+node [0] bool str=true s=E:UnsupportedOperationException:Not a string: true i=E:UnsupportedOperationException:Not a number: true l=E:UnsupportedOperationException:Not a number: true f=E:UnsupportedOperationException:Not a number: true d=E:UnsupportedOperationException:Not a number: true b=E:UnsupportedOperationException:Not a number: true sh=E:UnsupportedOperationException:Not a number: true z=true
+node [1] bool str=false s=E:UnsupportedOperationException:Not a string: false i=E:UnsupportedOperationException:Not a number: false l=E:UnsupportedOperationException:Not a number: false f=E:UnsupportedOperationException:Not a number: false d=E:UnsupportedOperationException:Not a number: false b=E:UnsupportedOperationException:Not a number: false sh=E:UnsupportedOperationException:Not a number: false z=false
+node [2] nil str=null s=E:UnsupportedOperationException:Not a string: null i=E:UnsupportedOperationException:Not a number: null l=E:UnsupportedOperationException:Not a number: null f=E:UnsupportedOperationException:Not a number: null d=E:UnsupportedOperationException:Not a number: null b=E:UnsupportedOperationException:Not a number: null sh=E:UnsupportedOperationException:Not a number: null z=E:UnsupportedOperationException:Not a bool: null
+node [3] string str=true s=true i=E:NumberFormatException:For input string: "true" l=E:NumberFormatException:For input string: "true" f=E:NumberFormatException:For input string: "true" d=E:NumberFormatException:For input string: "true" b=E:NumberFormatException:For input string: "true" sh=E:NumberFormatException:For input string: "true" z=true
+node [4] string str=tru s=tru i=E:NumberFormatException:For input string: "tru" l=E:NumberFormatException:For input string: "tru" f=E:NumberFormatException:For input string: "tru" d=E:NumberFormatException:For input string: "tru" b=E:NumberFormatException:For input string: "tru" sh=E:NumberFormatException:For input string: "tru" z=false
+node [5] string str=nulls s=nulls i=E:NumberFormatException:For input string: "nulls" l=E:NumberFormatException:For input string: "nulls" f=E:NumberFormatException:For input string: "nulls" d=E:NumberFormatException:For input string: "nulls" b=E:NumberFormatException:For input string: "nulls" sh=E:NumberFormatException:For input string: "nulls" z=false
+node [6] string str=falsey s=falsey i=E:NumberFormatException:For input string: "falsey" l=E:NumberFormatException:For input string: "falsey" f=E:NumberFormatException:For input string: "falsey" d=E:NumberFormatException:For input string: "falsey" b=E:NumberFormatException:For input string: "falsey" sh=E:NumberFormatException:For input string: "falsey" z=false
+node [7] string str=- s=- i=E:NumberFormatException:For input string: "-" l=E:NumberFormatException:For input string: "-" f=E:NumberFormatException:For input string: "-" d=E:NumberFormatException:For input string: "-" b=E:NumberFormatException:For input string: "-" sh=E:NumberFormatException:For input string: "-" z=false
+node [8] number str=-1 s=-1 i=-1 l=-1 f=f-1.0 d=-1.0 b=-1 sh=-1 z=E:UnsupportedOperationException:Not a bool: -1
+node [9] string str=1. s=1. i=E:NumberFormatException:For input string: "1." l=E:NumberFormatException:For input string: "1." f=f1.0 d=1.0 b=E:NumberFormatException:For input string: "1." sh=E:NumberFormatException:For input string: "1." z=false
+node [10] string str=.5 s=.5 i=E:NumberFormatException:For input string: ".5" l=E:NumberFormatException:For input string: ".5" f=f0.5 d=0.5 b=E:NumberFormatException:For input string: ".5" sh=E:NumberFormatException:For input string: ".5" z=false
+node [11] string str=1e s=1e i=E:NumberFormatException:For input string: "1e" l=E:NumberFormatException:For input string: "1e" f=E:NumberFormatException:For input string: "1e" d=E:NumberFormatException:For input string: "1e" b=E:NumberFormatException:For input string: "1e" sh=E:NumberFormatException:For input string: "1e" z=false
+node [12] string str=0x10 s=0x10 i=E:NumberFormatException:For input string: "0x10" l=E:NumberFormatException:For input string: "0x10" f=E:NumberFormatException:For input string: "0x10" d=E:NumberFormatException:For input string: "0x10" b=E:NumberFormatException:For input string: "0x10" sh=E:NumberFormatException:For input string: "0x10" z=false
+IN {a: b, c, d: e}
+fmt plain {"a":"b, c, d: e"}
+fmt minimal {a:"b, c, d: e"}
+fmt formatted {\n  "a": "b, c, d: e"\n}
+fmt hjson a: "b, c, d: e"\n
+node  object str={"a":"b, c, d: e"} s=E:UnsupportedOperationException:Not a string: {"a":"b, c, d: e"} i=E:UnsupportedOperationException:Not a number: {"a":"b, c, d: e"} l=E:UnsupportedOperationException:Not a number: {"a":"b, c, d: e"} f=E:UnsupportedOperationException:Not a number: {"a":"b, c, d: e"} d=E:UnsupportedOperationException:Not a number: {"a":"b, c, d: e"} b=E:UnsupportedOperationException:Not a number: {"a":"b, c, d: e"} sh=E:UnsupportedOperationException:Not a number: {"a":"b, c, d: e"} z=E:UnsupportedOperationException:Not a bool: {"a":"b, c, d: e"}
+node .a string str=b, c, d: e s=b, c, d: e i=E:NumberFormatException:For input string: "b, c, d: e" l=E:NumberFormatException:For input string: "b, c, d: e" f=E:NumberFormatException:For input string: "b, c, d: e" d=E:NumberFormatException:For input string: "b, c, d: e" b=E:NumberFormatException:For input string: "b, c, d: e" sh=E:NumberFormatException:For input string: "b, c, d: e" z=false
+get b, c, d: e | null | false | E:NumberFormatException:For input string: "b, c, d: e" | 7 | b, c, d: e |  | null | E:NumberFormatException:For input string: "b, c, d: e" | false
+IN [a, b c, d]
+fmt plain ["a","b c","d"]
+fmt minimal [a,"b c",d]
+fmt formatted [\n  "a",\n  "b c",\n  "d"\n]
+fmt hjson [\na\nb c\nd\n]
+node  array str=["a","b c","d"] s=E:UnsupportedOperationException:Not a string: ["a","b c","d"] i=E:UnsupportedOperationException:Not a number: ["a","b c","d"] l=E:UnsupportedOperationException:Not a number: ["a","b c","d"] f=E:UnsupportedOperationException:Not a number: ["a","b c","d"] d=E:UnsupportedOperationException:Not a number: ["a","b c","d"] b=E:UnsupportedOperationException:Not a number: ["a","b c","d"] sh=E:UnsupportedOperationException:Not a number: ["a","b c","d"] z=E:UnsupportedOperationException:Not a bool: ["a","b c","d"]
+node [0] string str=a s=a i=E:NumberFormatException:For input string: "a" l=E:NumberFormatException:For input string: "a" f=E:NumberFormatException:For input string: "a" d=E:NumberFormatException:For input string: "a" b=E:NumberFormatException:For input string: "a" sh=E:NumberFormatException:For input string: "a" z=false
+node [1] string str=b c s=b c i=E:NumberFormatException:For input string: "b c" l=E:NumberFormatException:For input string: "b c" f=E:NumberFormatException:For input string: "b c" d=E:NumberFormatException:For input string: "b c" b=E:NumberFormatException:For input string: "b c" sh=E:NumberFormatException:For input string: "b c" z=false
+node [2] string str=d s=d i=E:NumberFormatException:For input string: "d" l=E:NumberFormatException:For input string: "d" f=E:NumberFormatException:For input string: "d" d=E:NumberFormatException:For input string: "d" b=E:NumberFormatException:For input string: "d" sh=E:NumberFormatException:For input string: "d" z=false
+IN [[1,2],[3,[4]], {x: [5]}]
+fmt plain [[1,2],[3,[4]],{"x":[5]}]
+fmt minimal [[1,2],[3,[4]],{x:[5]}]
+fmt formatted [[\n    1,\n    2\n  ],[\n    3,[\n      4\n    ]\n  ],\n  {\n    "x":[\n      5\n    ]\n  }\n]
+fmt hjson [\n[\n  1\n  2\n]\n[\n  3\n  [\n    4\n  ]\n]\n{\n  x: [\n    5\n  ]\n}\n]
+node  array str=[[1,2],[3,[4]],{"x":[5]}] s=E:UnsupportedOperationException:Not a string: [[1,2],[3,[4]],{"x":[5]}] i=E:UnsupportedOperationException:Not a number: [[1,2],[3,[4]],{"x":[5]}] l=E:UnsupportedOperationException:Not a number: [[1,2],[3,[4]],{"x":[5]}] f=E:UnsupportedOperationException:Not a number: [[1,2],[3,[4]],{"x":[5]}] d=E:UnsupportedOperationException:Not a number: [[1,2],[3,[4]],{"x":[5]}] b=E:UnsupportedOperationException:Not a number: [[1,2],[3,[4]],{"x":[5]}] sh=E:UnsupportedOperationException:Not a number: [[1,2],[3,[4]],{"x":[5]}] z=E:UnsupportedOperationException:Not a bool: [[1,2],[3,[4]],{"x":[5]}]
+node [0] array str=[1,2] s=E:UnsupportedOperationException:Not a string: [1,2] i=E:UnsupportedOperationException:Not a number: [1,2] l=E:UnsupportedOperationException:Not a number: [1,2] f=E:UnsupportedOperationException:Not a number: [1,2] d=E:UnsupportedOperationException:Not a number: [1,2] b=E:UnsupportedOperationException:Not a number: [1,2] sh=E:UnsupportedOperationException:Not a number: [1,2] z=E:UnsupportedOperationException:Not a bool: [1,2]
+node [0][0] number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node [0][1] number str=2 s=2 i=2 l=2 f=f2.0 d=2.0 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2
+node [1] array str=[3,[4]] s=E:UnsupportedOperationException:Not a string: [3,[4]] i=E:UnsupportedOperationException:Not a number: [3,[4]] l=E:UnsupportedOperationException:Not a number: [3,[4]] f=E:UnsupportedOperationException:Not a number: [3,[4]] d=E:UnsupportedOperationException:Not a number: [3,[4]] b=E:UnsupportedOperationException:Not a number: [3,[4]] sh=E:UnsupportedOperationException:Not a number: [3,[4]] z=E:UnsupportedOperationException:Not a bool: [3,[4]]
+node [1][0] number str=3 s=3 i=3 l=3 f=f3.0 d=3.0 b=3 sh=3 z=E:UnsupportedOperationException:Not a bool: 3
+node [1][1] array str=[4] s=E:UnsupportedOperationException:Not a string: [4] i=E:UnsupportedOperationException:Not a number: [4] l=E:UnsupportedOperationException:Not a number: [4] f=E:UnsupportedOperationException:Not a number: [4] d=E:UnsupportedOperationException:Not a number: [4] b=E:UnsupportedOperationException:Not a number: [4] sh=E:UnsupportedOperationException:Not a number: [4] z=E:UnsupportedOperationException:Not a bool: [4]
+node [1][1][0] number str=4 s=4 i=4 l=4 f=f4.0 d=4.0 b=4 sh=4 z=E:UnsupportedOperationException:Not a bool: 4
+node [2] object str={"x":[5]} s=E:UnsupportedOperationException:Not a string: {"x":[5]} i=E:UnsupportedOperationException:Not a number: {"x":[5]} l=E:UnsupportedOperationException:Not a number: {"x":[5]} f=E:UnsupportedOperationException:Not a number: {"x":[5]} d=E:UnsupportedOperationException:Not a number: {"x":[5]} b=E:UnsupportedOperationException:Not a number: {"x":[5]} sh=E:UnsupportedOperationException:Not a number: {"x":[5]} z=E:UnsupportedOperationException:Not a bool: {"x":[5]}
+node [2].x array str=[5] s=E:UnsupportedOperationException:Not a string: [5] i=E:UnsupportedOperationException:Not a number: [5] l=E:UnsupportedOperationException:Not a number: [5] f=E:UnsupportedOperationException:Not a number: [5] d=E:UnsupportedOperationException:Not a number: [5] b=E:UnsupportedOperationException:Not a number: [5] sh=E:UnsupportedOperationException:Not a number: [5] z=E:UnsupportedOperationException:Not a bool: [5]
+node [2].x[0] number str=5 s=5 i=5 l=5 f=f5.0 d=5.0 b=5 sh=5 z=E:UnsupportedOperationException:Not a bool: 5
+IN 42
+fmt plain 42
+fmt minimal 42
+fmt formatted 42
+fmt hjson 42
+node  number str=42 s=42 i=42 l=42 f=f42.0 d=42.0 b=42 sh=42 z=E:UnsupportedOperationException:Not a bool: 42
+IN "str"
+fmt plain "str"
+fmt minimal str
+fmt formatted "str"
+fmt hjson str
+node  string str=str s=str i=E:NumberFormatException:For input string: "str" l=E:NumberFormatException:For input string: "str" f=E:NumberFormatException:For input string: "str" d=E:NumberFormatException:For input string: "str" b=E:NumberFormatException:For input string: "str" sh=E:NumberFormatException:For input string: "str" z=false
+IN true
+fmt plain true
+fmt minimal true
+fmt formatted true
+fmt hjson true
+node  bool str=true s=E:UnsupportedOperationException:Not a string: true i=E:UnsupportedOperationException:Not a number: true l=E:UnsupportedOperationException:Not a number: true f=E:UnsupportedOperationException:Not a number: true d=E:UnsupportedOperationException:Not a number: true b=E:UnsupportedOperationException:Not a number: true sh=E:UnsupportedOperationException:Not a number: true z=true
+IN 
+fmt plain {}
+fmt minimal {}
+fmt formatted {}
+fmt hjson 
+node  object str={} s=E:UnsupportedOperationException:Not a string: {} i=E:UnsupportedOperationException:Not a number: {} l=E:UnsupportedOperationException:Not a number: {} f=E:UnsupportedOperationException:Not a number: {} d=E:UnsupportedOperationException:Not a number: {} b=E:UnsupportedOperationException:Not a number: {} sh=E:UnsupportedOperationException:Not a number: {} z=E:UnsupportedOperationException:Not a bool: {}
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN    
+fmt plain {}
+fmt minimal {}
+fmt formatted {}
+fmt hjson 
+node  object str={} s=E:UnsupportedOperationException:Not a string: {} i=E:UnsupportedOperationException:Not a number: {} l=E:UnsupportedOperationException:Not a number: {} f=E:UnsupportedOperationException:Not a number: {} d=E:UnsupportedOperationException:Not a number: {} b=E:UnsupportedOperationException:Not a number: {} sh=E:UnsupportedOperationException:Not a number: {} z=E:UnsupportedOperationException:Not a bool: {}
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN {a:1
+ERR JsonParseException End of input while parsing an object (did you forget a closing '}'?) at 1:3
+IN [1,2
+ERR JsonParseException End of input while parsing an array (did you forget a closing ']'?) at 1:3
+IN {a b: 1}
+ERR JsonParseException Found whitespace in your key name (use quotes to include) at 1:2
+IN {: 1}
+ERR JsonParseException Found ':' but no key name (for an empty key name use quotes) at 1:1
+IN {a: }
+ERR JsonParseException Found a punctuator character '}' when expecting a quoteless string (check your syntax) at 1:4
+IN {a: 1} extra
+ERR JsonParseException Extra characters in input: 101 at 1:7
+IN {a: "\\q"}
+ERR JsonParseException Expected valid escape sequence at 1:6
+IN {a: "\\u00zz"}
+ERR JsonParseException Expected hexadecimal digit at 1:9
+IN a: ''''''
+fmt plain "a: ''''''"
+fmt minimal "a: ''''''"
+fmt formatted "a: ''''''"
+fmt hjson a: ''''''
+node  string str=a: '''''' s=a: '''''' i=E:NumberFormatException:For input string: "a: ''''''" l=E:NumberFormatException:For input string: "a: ''''''" f=E:NumberFormatException:For input string: "a: ''''''" d=E:NumberFormatException:For input string: "a: ''''''" b=E:NumberFormatException:For input string: "a: ''''''" sh=E:NumberFormatException:For input string: "a: ''''''" z=false
+IN {a: '''x'''}
+fmt plain {"a":"x"}
+fmt minimal {a:x}
+fmt formatted {\n  "a": "x"\n}
+fmt hjson a: x\n
+node  object str={"a":"x"} s=E:UnsupportedOperationException:Not a string: {"a":"x"} i=E:UnsupportedOperationException:Not a number: {"a":"x"} l=E:UnsupportedOperationException:Not a number: {"a":"x"} f=E:UnsupportedOperationException:Not a number: {"a":"x"} d=E:UnsupportedOperationException:Not a number: {"a":"x"} b=E:UnsupportedOperationException:Not a number: {"a":"x"} sh=E:UnsupportedOperationException:Not a number: {"a":"x"} z=E:UnsupportedOperationException:Not a bool: {"a":"x"}
+node .a string str=x s=x i=E:NumberFormatException:For input string: "x" l=E:NumberFormatException:For input string: "x" f=E:NumberFormatException:For input string: "x" d=E:NumberFormatException:For input string: "x" b=E:NumberFormatException:For input string: "x" sh=E:NumberFormatException:For input string: "x" z=false
+get x | null | false | E:NumberFormatException:For input string: "x" | 7 | x |  | null | E:NumberFormatException:For input string: "x" | false
+IN {a: [1,2] b: 3}
+fmt plain {"a":[1,2],"b":3}
+fmt minimal {a:[1,2],b:3}
+fmt formatted {\n  "a":[\n    1,\n    2\n  ],\n  "b": 3\n}
+fmt hjson a: [\n  1\n  2\n]\nb: 3\n
+node  object str={"a":[1,2],"b":3} s=E:UnsupportedOperationException:Not a string: {"a":[1,2],"b":3} i=E:UnsupportedOperationException:Not a number: {"a":[1,2],"b":3} l=E:UnsupportedOperationException:Not a number: {"a":[1,2],"b":3} f=E:UnsupportedOperationException:Not a number: {"a":[1,2],"b":3} d=E:UnsupportedOperationException:Not a number: {"a":[1,2],"b":3} b=E:UnsupportedOperationException:Not a number: {"a":[1,2],"b":3} sh=E:UnsupportedOperationException:Not a number: {"a":[1,2],"b":3} z=E:UnsupportedOperationException:Not a bool: {"a":[1,2],"b":3}
+node .a array str=[1,2] s=E:UnsupportedOperationException:Not a string: [1,2] i=E:UnsupportedOperationException:Not a number: [1,2] l=E:UnsupportedOperationException:Not a number: [1,2] f=E:UnsupportedOperationException:Not a number: [1,2] d=E:UnsupportedOperationException:Not a number: [1,2] b=E:UnsupportedOperationException:Not a number: [1,2] sh=E:UnsupportedOperationException:Not a number: [1,2] z=E:UnsupportedOperationException:Not a bool: [1,2]
+node .a[0] number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .a[1] number str=2 s=2 i=2 l=2 f=f2.0 d=2.0 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2
+node .b number str=3 s=3 i=3 l=3 f=f3.0 d=3.0 b=3 sh=3 z=E:UnsupportedOperationException:Not a bool: 3
+get [1,2] | null | true | E:UnsupportedOperationException:Not a number: [1,2] | 7 | E:UnsupportedOperationException:Not a string: [1,2] |  | null | E:UnsupportedOperationException:Not a number: [1,2] | E:UnsupportedOperationException:Not a bool: [1,2]
+IN {x.y: 1, "sp ace": 2, "": 3, 'q"': 4, "a//b": 5, "a/*": 6, "/x": 7}
+fmt plain {"x.y":1,"sp ace":2,"":3,"q\\"":4,"a//b":5,"a/*":6,"/x":7}
+fmt minimal {x.y:1,"sp ace":2,"":3,"q\\"":4,"a//b":5,"a/*":6,/x:7}
+fmt formatted {\n  "x.y": 1,\n  "sp ace": 2,\n  "": 3,\n  "q\\"": 4,\n  "a//b": 5,\n  "a/*": 6,\n  "/x": 7\n}
+fmt hjson x.y: 1\n"sp ace": 2\n"": 3\n"q\\"": 4\n"a//b": 5\n"a/*": 6\n/x: 7\n
+node  object str={"x.y":1,"sp ace":2,"":3,"q\\"":4,"a//b":5,"a/*":6,"/x":7} s=E:UnsupportedOperationException:Not a string: {"x.y":1,"sp ace":2,"":3,"q\\"":4,"a//b":5,"a/*":6,"/x":7} i=E:UnsupportedOperationException:Not a number: {"x.y":1,"sp ace":2,"":3,"q\"":4,"a//b":5,"a/*":6,"/x":7} l=E:UnsupportedOperationException:Not a number: {"x.y":1,"sp ace":2,"":3,"q\"":4,"a//b":5,"a/*":6,"/x":7} f=E:UnsupportedOperationException:Not a number: {"x.y":1,"sp ace":2,"":3,"q\"":4,"a//b":5,"a/*":6,"/x":7} d=E:UnsupportedOperationException:Not a number: {"x.y":1,"sp ace":2,"":3,"q\"":4,"a//b":5,"a/*":6,"/x":7} b=E:UnsupportedOperationException:Not a number: {"x.y":1,"sp ace":2,"":3,"q\"":4,"a//b":5,"a/*":6,"/x":7} sh=E:UnsupportedOperationException:Not a number: {"x.y":1,"sp ace":2,"":3,"q\"":4,"a//b":5,"a/*":6,"/x":7} z=E:UnsupportedOperationException:Not a bool: {"x.y":1,"sp ace":2,"":3,"q\"":4,"a//b":5,"a/*":6,"/x":7}
+node .x.y number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .sp ace number str=2 s=2 i=2 l=2 f=f2.0 d=2.0 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2
+node . number str=3 s=3 i=3 l=3 f=f3.0 d=3.0 b=3 sh=3 z=E:UnsupportedOperationException:Not a bool: 3
+node .q" number str=4 s=4 i=4 l=4 f=f4.0 d=4.0 b=4 sh=4 z=E:UnsupportedOperationException:Not a bool: 4
+node .a//b number str=5 s=5 i=5 l=5 f=f5.0 d=5.0 b=5 sh=5 z=E:UnsupportedOperationException:Not a bool: 5
+node .a/* number str=6 s=6 i=6 l=6 f=f6.0 d=6.0 b=6 sh=6 z=E:UnsupportedOperationException:Not a bool: 6
+node ./x number str=7 s=7 i=7 l=7 f=f7.0 d=7.0 b=7 sh=7 z=E:UnsupportedOperationException:Not a bool: 7
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN [" lead", "trail ", "#h", "//c", "/*c", "{p", "true", "true,", "null x", "12", "12 x", "a,b", "a]b", "tab\\there", "nl\\nline", "q\\"uote", "   ", "x'''y\\nz", "back\\\\slash", "cr\\r\\nlf", "\\n"]
+fmt plain [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\\there","nl\\nline","q\\"uote","   ","x'''y\\nz","back\\\\slash","cr\\r\\nlf","\\n"]
+fmt minimal [" lead","trail ",#h,"//c","/*c","{p",true,"true,","null x",12,"12 x","a,b","a]b","tab\\there","nl\\nline","q\\"uote","   ","x'''y\\nz",back\\slash,"cr\\r\\nlf","\\n"]
+fmt formatted [\n  " lead",\n  "trail ",\n  "#h",\n  "//c",\n  "/*c",\n  "{p",\n  "true",\n  "true,",\n  "null x",\n  "12",\n  "12 x",\n  "a,b",\n  "a]b",\n  "tab\\there",\n  "nl\\nline",\n  "q\\"uote",\n  "   ",\n  "x'''y\\nz",\n  "back\\\\slash",\n  "cr\\r\\nlf",\n  "\\n"\n]
+fmt hjson [\n" lead"\n"trail "\n"#h"\n"//c"\n"/*c"\n"{p"\n"true"\n"true,"\nnull x\n"12"\n12 x\n"a,b"\n"a]b"\n'''tab\there'''\n\n  '''\n  nl\n  line\n  '''\nq"uote\n"   "\n"x'''y\\nz"\nback\\slash\n\n  '''\n  cr\n  lf\n  '''\n"\\n"\n]
+node  array str=[" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\\there","nl\\nline","q\\"uote","   ","x'''y\\nz","back\\\\slash","cr\\r\\nlf","\\n"] s=E:UnsupportedOperationException:Not a string: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\\there","nl\\nline","q\\"uote","   ","x'''y\\nz","back\\\\slash","cr\\r\\nlf","\\n"] i=E:UnsupportedOperationException:Not a number: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\there","nl\nline","q\"uote","   ","x'''y\nz","back\\slash","cr\r\nlf","\n"] l=E:UnsupportedOperationException:Not a number: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\there","nl\nline","q\"uote","   ","x'''y\nz","back\\slash","cr\r\nlf","\n"] f=E:UnsupportedOperationException:Not a number: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\there","nl\nline","q\"uote","   ","x'''y\nz","back\\slash","cr\r\nlf","\n"] d=E:UnsupportedOperationException:Not a number: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\there","nl\nline","q\"uote","   ","x'''y\nz","back\\slash","cr\r\nlf","\n"] b=E:UnsupportedOperationException:Not a number: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\there","nl\nline","q\"uote","   ","x'''y\nz","back\\slash","cr\r\nlf","\n"] sh=E:UnsupportedOperationException:Not a number: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\there","nl\nline","q\"uote","   ","x'''y\nz","back\\slash","cr\r\nlf","\n"] z=E:UnsupportedOperationException:Not a bool: [" lead","trail ","#h","//c","/*c","{p","true","true,","null x","12","12 x","a,b","a]b","tab\there","nl\nline","q\"uote","   ","x'''y\nz","back\\slash","cr\r\nlf","\n"]
+node [0] string str= lead s= lead i=E:NumberFormatException:For input string: " lead" l=E:NumberFormatException:For input string: " lead" f=E:NumberFormatException:For input string: " lead" d=E:NumberFormatException:For input string: " lead" b=E:NumberFormatException:For input string: " lead" sh=E:NumberFormatException:For input string: " lead" z=false
+node [1] string str=trail  s=trail  i=E:NumberFormatException:For input string: "trail " l=E:NumberFormatException:For input string: "trail " f=E:NumberFormatException:For input string: "trail " d=E:NumberFormatException:For input string: "trail " b=E:NumberFormatException:For input string: "trail " sh=E:NumberFormatException:For input string: "trail " z=false
+node [2] string str=#h s=#h i=E:NumberFormatException:For input string: "#h" l=E:NumberFormatException:For input string: "#h" f=E:NumberFormatException:For input string: "#h" d=E:NumberFormatException:For input string: "#h" b=E:NumberFormatException:For input string: "#h" sh=E:NumberFormatException:For input string: "#h" z=false
+node [3] string str=//c s=//c i=E:NumberFormatException:For input string: "//c" l=E:NumberFormatException:For input string: "//c" f=E:NumberFormatException:For input string: "//c" d=E:NumberFormatException:For input string: "//c" b=E:NumberFormatException:For input string: "//c" sh=E:NumberFormatException:For input string: "//c" z=false
+node [4] string str=/*c s=/*c i=E:NumberFormatException:For input string: "/*c" l=E:NumberFormatException:For input string: "/*c" f=E:NumberFormatException:For input string: "/*c" d=E:NumberFormatException:For input string: "/*c" b=E:NumberFormatException:For input string: "/*c" sh=E:NumberFormatException:For input string: "/*c" z=false
+node [5] string str={p s={p i=E:NumberFormatException:For input string: "{p" l=E:NumberFormatException:For input string: "{p" f=E:NumberFormatException:For input string: "{p" d=E:NumberFormatException:For input string: "{p" b=E:NumberFormatException:For input string: "{p" sh=E:NumberFormatException:For input string: "{p" z=false
+node [6] string str=true s=true i=E:NumberFormatException:For input string: "true" l=E:NumberFormatException:For input string: "true" f=E:NumberFormatException:For input string: "true" d=E:NumberFormatException:For input string: "true" b=E:NumberFormatException:For input string: "true" sh=E:NumberFormatException:For input string: "true" z=true
+node [7] string str=true, s=true, i=E:NumberFormatException:For input string: "true," l=E:NumberFormatException:For input string: "true," f=E:NumberFormatException:For input string: "true," d=E:NumberFormatException:For input string: "true," b=E:NumberFormatException:For input string: "true," sh=E:NumberFormatException:For input string: "true," z=false
+node [8] string str=null x s=null x i=E:NumberFormatException:For input string: "null x" l=E:NumberFormatException:For input string: "null x" f=E:NumberFormatException:For input string: "null x" d=E:NumberFormatException:For input string: "null x" b=E:NumberFormatException:For input string: "null x" sh=E:NumberFormatException:For input string: "null x" z=false
+node [9] string str=12 s=12 i=12 l=12 f=f12.0 d=12.0 b=12 sh=12 z=false
+node [10] string str=12 x s=12 x i=E:NumberFormatException:For input string: "12 x" l=E:NumberFormatException:For input string: "12 x" f=E:NumberFormatException:For input string: "12 x" d=E:NumberFormatException:For input string: "12 x" b=E:NumberFormatException:For input string: "12 x" sh=E:NumberFormatException:For input string: "12 x" z=false
+node [11] string str=a,b s=a,b i=E:NumberFormatException:For input string: "a,b" l=E:NumberFormatException:For input string: "a,b" f=E:NumberFormatException:For input string: "a,b" d=E:NumberFormatException:For input string: "a,b" b=E:NumberFormatException:For input string: "a,b" sh=E:NumberFormatException:For input string: "a,b" z=false
+node [12] string str=a]b s=a]b i=E:NumberFormatException:For input string: "a]b" l=E:NumberFormatException:For input string: "a]b" f=E:NumberFormatException:For input string: "a]b" d=E:NumberFormatException:For input string: "a]b" b=E:NumberFormatException:For input string: "a]b" sh=E:NumberFormatException:For input string: "a]b" z=false
+node [13] string str=tab\there s=tab\there i=E:NumberFormatException:For input string: "tab	here" l=E:NumberFormatException:For input string: "tab	here" f=E:NumberFormatException:For input string: "tab	here" d=E:NumberFormatException:For input string: "tab	here" b=E:NumberFormatException:For input string: "tab	here" sh=E:NumberFormatException:For input string: "tab	here" z=false
+node [14] string str=nl\nline s=nl\nline i=E:NumberFormatException:For input string: "nl
+line" l=E:NumberFormatException:For input string: "nl
+line" f=E:NumberFormatException:For input string: "nl
+line" d=E:NumberFormatException:For input string: "nl
+line" b=E:NumberFormatException:For input string: "nl
+line" sh=E:NumberFormatException:For input string: "nl
+line" z=false
+node [15] string str=q"uote s=q"uote i=E:NumberFormatException:For input string: "q"uote" l=E:NumberFormatException:For input string: "q"uote" f=E:NumberFormatException:For input string: "q"uote" d=E:NumberFormatException:For input string: "q"uote" b=E:NumberFormatException:For input string: "q"uote" sh=E:NumberFormatException:For input string: "q"uote" z=false
+node [16] string str=    s=    i=E:NumberFormatException:For input string: "   " l=E:NumberFormatException:For input string: "   " f=E:NumberFormatException:empty String d=E:NumberFormatException:empty String b=E:NumberFormatException:For input string: "   " sh=E:NumberFormatException:For input string: "   " z=false
+node [17] string str=x'''y\nz s=x'''y\nz i=E:NumberFormatException:For input string: "x'''y
+z" l=E:NumberFormatException:For input string: "x'''y
+z" f=E:NumberFormatException:For input string: "x'''y
+z" d=E:NumberFormatException:For input string: "x'''y
+z" b=E:NumberFormatException:For input string: "x'''y
+z" sh=E:NumberFormatException:For input string: "x'''y
+z" z=false
+node [18] string str=back\\slash s=back\\slash i=E:NumberFormatException:For input string: "back\slash" l=E:NumberFormatException:For input string: "back\slash" f=E:NumberFormatException:For input string: "back\slash" d=E:NumberFormatException:For input string: "back\slash" b=E:NumberFormatException:For input string: "back\slash" sh=E:NumberFormatException:For input string: "back\slash" z=false
+node [19] string str=cr\r\nlf s=cr\r\nlf i=E:NumberFormatException:For input string: "cr
+lf" l=E:NumberFormatException:For input string: "cr
+lf" f=E:NumberFormatException:For input string: "cr
+lf" d=E:NumberFormatException:For input string: "cr
+lf" b=E:NumberFormatException:For input string: "cr
+lf" sh=E:NumberFormatException:For input string: "cr
+lf" z=false
+node [20] string str=\n s=\n i=E:NumberFormatException:For input string: "
+" l=E:NumberFormatException:For input string: "
+" f=E:NumberFormatException:empty String d=E:NumberFormatException:empty String b=E:NumberFormatException:For input string: "
+" sh=E:NumberFormatException:For input string: "
+" z=false
+IN {\n  a: 1\n  b: {\n    c: [\n      x\n      y\n    ]\n  }\n}
+fmt plain {"a":1,"b":{"c":["x","y"]}}
+fmt minimal {a:1,b:{c:[x,y]}}
+fmt formatted {\n  "a": 1,\n  "b":{\n    "c":[\n      "x",\n      "y"\n    ]\n  }\n}
+fmt hjson a: 1\nb: {\n  c: [\n    x\n    y\n  ]\n}\n
+node  object str={"a":1,"b":{"c":["x","y"]}} s=E:UnsupportedOperationException:Not a string: {"a":1,"b":{"c":["x","y"]}} i=E:UnsupportedOperationException:Not a number: {"a":1,"b":{"c":["x","y"]}} l=E:UnsupportedOperationException:Not a number: {"a":1,"b":{"c":["x","y"]}} f=E:UnsupportedOperationException:Not a number: {"a":1,"b":{"c":["x","y"]}} d=E:UnsupportedOperationException:Not a number: {"a":1,"b":{"c":["x","y"]}} b=E:UnsupportedOperationException:Not a number: {"a":1,"b":{"c":["x","y"]}} sh=E:UnsupportedOperationException:Not a number: {"a":1,"b":{"c":["x","y"]}} z=E:UnsupportedOperationException:Not a bool: {"a":1,"b":{"c":["x","y"]}}
+node .a number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .b object str={"c":["x","y"]} s=E:UnsupportedOperationException:Not a string: {"c":["x","y"]} i=E:UnsupportedOperationException:Not a number: {"c":["x","y"]} l=E:UnsupportedOperationException:Not a number: {"c":["x","y"]} f=E:UnsupportedOperationException:Not a number: {"c":["x","y"]} d=E:UnsupportedOperationException:Not a number: {"c":["x","y"]} b=E:UnsupportedOperationException:Not a number: {"c":["x","y"]} sh=E:UnsupportedOperationException:Not a number: {"c":["x","y"]} z=E:UnsupportedOperationException:Not a bool: {"c":["x","y"]}
+node .b.c array str=["x","y"] s=E:UnsupportedOperationException:Not a string: ["x","y"] i=E:UnsupportedOperationException:Not a number: ["x","y"] l=E:UnsupportedOperationException:Not a number: ["x","y"] f=E:UnsupportedOperationException:Not a number: ["x","y"] d=E:UnsupportedOperationException:Not a number: ["x","y"] b=E:UnsupportedOperationException:Not a number: ["x","y"] sh=E:UnsupportedOperationException:Not a number: ["x","y"] z=E:UnsupportedOperationException:Not a bool: ["x","y"]
+node .b.c[0] string str=x s=x i=E:NumberFormatException:For input string: "x" l=E:NumberFormatException:For input string: "x" f=E:NumberFormatException:For input string: "x" d=E:NumberFormatException:For input string: "x" b=E:NumberFormatException:For input string: "x" sh=E:NumberFormatException:For input string: "x" z=false
+node .b.c[1] string str=y s=y i=E:NumberFormatException:For input string: "y" l=E:NumberFormatException:For input string: "y" f=E:NumberFormatException:For input string: "y" d=E:NumberFormatException:For input string: "y" b=E:NumberFormatException:For input string: "y" sh=E:NumberFormatException:For input string: "y" z=false
+get 1 | null | true | 1 | 7 | 1 |  | null | f1.0 | E:UnsupportedOperationException:Not a bool: 1
+IN {a: 1, a: 2}
+fmt plain {"a":1,"a":2}
+fmt minimal {a:1,a:2}
+fmt formatted {\n  "a": 1,\n  "a": 2\n}
+fmt hjson a: 1\na: 2\n
+node  object str={"a":1,"a":2} s=E:UnsupportedOperationException:Not a string: {"a":1,"a":2} i=E:UnsupportedOperationException:Not a number: {"a":1,"a":2} l=E:UnsupportedOperationException:Not a number: {"a":1,"a":2} f=E:UnsupportedOperationException:Not a number: {"a":1,"a":2} d=E:UnsupportedOperationException:Not a number: {"a":1,"a":2} b=E:UnsupportedOperationException:Not a number: {"a":1,"a":2} sh=E:UnsupportedOperationException:Not a number: {"a":1,"a":2} z=E:UnsupportedOperationException:Not a bool: {"a":1,"a":2}
+node .a number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .a number str=2 s=2 i=2 l=2 f=f2.0 d=2.0 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2
+get 2 | null | false | 2 | 7 | 2 |  | null | f2.0 | E:UnsupportedOperationException:Not a bool: 2
+IN a: 1,\nb: 2,
+fmt plain {"a":1,"b":2}
+fmt minimal {a:1,b:2}
+fmt formatted {\n  "a": 1,\n  "b": 2\n}
+fmt hjson a: 1\nb: 2\n
+node  object str={"a":1,"b":2} s=E:UnsupportedOperationException:Not a string: {"a":1,"b":2} i=E:UnsupportedOperationException:Not a number: {"a":1,"b":2} l=E:UnsupportedOperationException:Not a number: {"a":1,"b":2} f=E:UnsupportedOperationException:Not a number: {"a":1,"b":2} d=E:UnsupportedOperationException:Not a number: {"a":1,"b":2} b=E:UnsupportedOperationException:Not a number: {"a":1,"b":2} sh=E:UnsupportedOperationException:Not a number: {"a":1,"b":2} z=E:UnsupportedOperationException:Not a bool: {"a":1,"b":2}
+node .a number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .b number str=2 s=2 i=2 l=2 f=f2.0 d=2.0 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2
+get 1 | null | true | 1 | 7 | 1 |  | null | f1.0 | E:UnsupportedOperationException:Not a bool: 1
+IN x: [1\n2\n3]
+fmt plain {"x":[1,2,3]}
+fmt minimal {x:[1,2,3]}
+fmt formatted {\n  "x":[\n    1,\n    2,\n    3\n  ]\n}
+fmt hjson x: [\n  1\n  2\n  3\n]\n
+node  object str={"x":[1,2,3]} s=E:UnsupportedOperationException:Not a string: {"x":[1,2,3]} i=E:UnsupportedOperationException:Not a number: {"x":[1,2,3]} l=E:UnsupportedOperationException:Not a number: {"x":[1,2,3]} f=E:UnsupportedOperationException:Not a number: {"x":[1,2,3]} d=E:UnsupportedOperationException:Not a number: {"x":[1,2,3]} b=E:UnsupportedOperationException:Not a number: {"x":[1,2,3]} sh=E:UnsupportedOperationException:Not a number: {"x":[1,2,3]} z=E:UnsupportedOperationException:Not a bool: {"x":[1,2,3]}
+node .x array str=[1,2,3] s=E:UnsupportedOperationException:Not a string: [1,2,3] i=E:UnsupportedOperationException:Not a number: [1,2,3] l=E:UnsupportedOperationException:Not a number: [1,2,3] f=E:UnsupportedOperationException:Not a number: [1,2,3] d=E:UnsupportedOperationException:Not a number: [1,2,3] b=E:UnsupportedOperationException:Not a number: [1,2,3] sh=E:UnsupportedOperationException:Not a number: [1,2,3] z=E:UnsupportedOperationException:Not a bool: [1,2,3]
+node .x[0] number str=1 s=1 i=1 l=1 f=f1.0 d=1.0 b=1 sh=1 z=E:UnsupportedOperationException:Not a bool: 1
+node .x[1] number str=2 s=2 i=2 l=2 f=f2.0 d=2.0 b=2 sh=2 z=E:UnsupportedOperationException:Not a bool: 2
+node .x[2] number str=3 s=3 i=3 l=3 f=f3.0 d=3.0 b=3 sh=3 z=E:UnsupportedOperationException:Not a bool: 3
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN x: 'unterminated
+fmt plain {"x":"unterminate"}
+fmt minimal {x:unterminate}
+fmt formatted {\n  "x": "unterminate"\n}
+fmt hjson x: unterminate\n
+node  object str={"x":"unterminate"} s=E:UnsupportedOperationException:Not a string: {"x":"unterminate"} i=E:UnsupportedOperationException:Not a number: {"x":"unterminate"} l=E:UnsupportedOperationException:Not a number: {"x":"unterminate"} f=E:UnsupportedOperationException:Not a number: {"x":"unterminate"} d=E:UnsupportedOperationException:Not a number: {"x":"unterminate"} b=E:UnsupportedOperationException:Not a number: {"x":"unterminate"} sh=E:UnsupportedOperationException:Not a number: {"x":"unterminate"} z=E:UnsupportedOperationException:Not a bool: {"x":"unterminate"}
+node .x string str=unterminate s=unterminate i=E:NumberFormatException:For input string: "unterminate" l=E:NumberFormatException:For input string: "unterminate" f=E:NumberFormatException:For input string: "unterminate" d=E:NumberFormatException:For input string: "unterminate" b=E:NumberFormatException:For input string: "unterminate" sh=E:NumberFormatException:For input string: "unterminate" z=false
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+IN {a: "unterminated}
+ERR JsonParseException End of input while parsing an object (did you forget a closing '}'?) at 1:17
+IN x: 5 # c\ny: -5.25e-3 // c\nz: 0.1, w: 1.0e+2
+fmt plain {"x":5,"y":-0.00525,"z":0.1,"w":100}
+fmt minimal {x:5,y:-0.00525,z:0.1,w:100}
+fmt formatted {\n  "x": 5,\n  "y": -0.00525,\n  "z": 0.1,\n  "w": 100\n}
+fmt hjson x: 5\ny: -0.00525\nz: 0.1\nw: 100\n
+node  object str={"x":5,"y":-0.00525,"z":0.1,"w":100} s=E:UnsupportedOperationException:Not a string: {"x":5,"y":-0.00525,"z":0.1,"w":100} i=E:UnsupportedOperationException:Not a number: {"x":5,"y":-0.00525,"z":0.1,"w":100} l=E:UnsupportedOperationException:Not a number: {"x":5,"y":-0.00525,"z":0.1,"w":100} f=E:UnsupportedOperationException:Not a number: {"x":5,"y":-0.00525,"z":0.1,"w":100} d=E:UnsupportedOperationException:Not a number: {"x":5,"y":-0.00525,"z":0.1,"w":100} b=E:UnsupportedOperationException:Not a number: {"x":5,"y":-0.00525,"z":0.1,"w":100} sh=E:UnsupportedOperationException:Not a number: {"x":5,"y":-0.00525,"z":0.1,"w":100} z=E:UnsupportedOperationException:Not a bool: {"x":5,"y":-0.00525,"z":0.1,"w":100}
+node .x number str=5 s=5 i=5 l=5 f=f5.0 d=5.0 b=5 sh=5 z=E:UnsupportedOperationException:Not a bool: 5
+node .y number str=-0.00525 s=-0.00525 i=0 l=0 f=f-0.00525 d=-0.00525 b=0 sh=0 z=E:UnsupportedOperationException:Not a bool: -0.00525
+node .z number str=0.1 s=0.1 i=0 l=0 f=f0.1 d=0.1 b=0 sh=0 z=E:UnsupportedOperationException:Not a bool: 0.1
+node .w number str=100 s=100.0 i=100 l=100 f=f100.0 d=100.0 b=100 sh=100 z=E:UnsupportedOperationException:Not a bool: 100
+get null | null | false | 7 | 7 |  |  | null | f1.0 | false
+built plain {"int":5,"long":5,"float":1.5,"float1":1,"double":2,"big":1.0e20,"small":1.5e-7,"nan":NaN,"inf":Infinity,"s":"str","b":true,"j":"x","added":null,"arr":[1,"two",true,{},[],3.25,-0]}
+built minimal {int:5,long:5,float:1.5,float1:1,double:2,big:1.0e20,small:1.5e-7,nan:NaN,inf:Infinity,s:str,b:true,j:x,added:null,arr:[1,two,true,{},[],3.25,-0]}
+built formatted {\n  "int": 5,\n  "long": 5,\n  "float": 1.5,\n  "float1": 1,\n  "double": 2,\n  "big": 1.0e20,\n  "small": 1.5e-7,\n  "nan": NaN,\n  "inf": Infinity,\n  "s": "str",\n  "b": true,\n  "j": "x",\n  "added": null,\n  "arr":[\n    1,\n    "two",\n    true,\n    {},[],\n    3.25,\n    -0\n  ]\n}
+built hjson int: 5\nlong: 5\nfloat: 1.5\nfloat1: 1\ndouble: 2\nbig: 1.0e20\nsmall: 1.5e-7\nnan: NaN\ninf: Infinity\ns: str\nb: true\nj: x\nadded: null\narr: [\n  1\n  two\n  true\n  {}\n  []\n  3.25\n  -0\n]\n
+built str {"int":5,"long":5,"float":1.5,"float1":1,"double":2,"big":1.0e20,"small":1.5e-7,"nan":NaN,"inf":Infinity,"s":"str","b":true,"j":"x","added":null,"arr":[1,"two",true,{},[],3.25,-0]} 5 null false
+eq false true true true true true
+errs E:UnsupportedOperationException:Not an object: 1 E:UnsupportedOperationException:Not a number: true E:UnsupportedOperationException:Not a string: null E:NumberFormatException:For input string: "1.5" E:UnsupportedOperationException:Not a bool: [1,"two",true,{},[],3.25,-0]

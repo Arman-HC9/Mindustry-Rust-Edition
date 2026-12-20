@@ -1,0 +1,186 @@
+reg c0 '' 0
+reg c1 '<a>' 1 a:false:false
+reg c2 '<a> <b>' 2 a:false:false b:false:false
+reg c3 '<a> [b]' 2 a:false:false b:true:false
+reg c4 '[a] [b]' 2 a:true:false b:true:false
+reg c5 '<a> [b...]' 2 a:false:false b:true:true
+reg c6 '<a...>' 1 a:false:true
+reg c7 '[a...]' 1 a:true:true
+reg c8 '<a> <b> [c] [d...]' 4 a:false:false b:false:false c:true:false d:true:true
+reg c9 error Malformed param ''
+reg c10 '<a> ' 1 a:false:false
+reg c11 ' ' 0
+reg c12 error Malformed param '<a'
+reg c13 error Malformed param 'ab'
+reg c14 error Malformed param '<>'
+reg c15 error Can't have non-optional param after optional param!
+reg c16 error A variadic parameter should be the last parameter!
+reg c17 error Malformed param 'x<a>'
+reg c18 '<é>' 1 é:false:false
+reg c19 error Malformed param '<ab]'
+order c0 c2 c3 c4 c5 c6 c7 c8 c10 c11 c18 plain c1
+msg '/c0' valid c0 c0 c0|#0@P
+msg '/c0 a' manyArguments c0 c0 -
+msg '/c0 a b' manyArguments c0 c0 -
+msg '/c0 a b c' manyArguments c0 c0 -
+msg '/c0 a  b' manyArguments c0 c0 -
+msg '/c0 a b ' manyArguments c0 c0 -
+msg '/c0  a' manyArguments c0 c0 -
+msg '/c0 a b c d e' manyArguments c0 c0 -
+msg '/c0 hello world  spaced  ' manyArguments c0 c0 -
+msg '/c0 é ü' manyArguments c0 c0 -
+msg '/c1' fewArguments c1 c1 -
+msg '/c1 a' fewArguments c1 c1 -
+msg '/c1 a b' valid c1 c1 c1 override a,b
+msg '/c1 a b c' manyArguments c1 c1 -
+msg '/c1 a  b' manyArguments c1 c1 -
+msg '/c1 a b ' valid c1 c1 c1 override a,b
+msg '/c1  a' valid c1 c1 c1 override ,a
+msg '/c1 a b c d e' manyArguments c1 c1 -
+msg '/c1 hello world  spaced  ' manyArguments c1 c1 -
+msg '/c1 é ü' valid c1 c1 c1 override é,ü
+msg '/c2' fewArguments c2 c2 -
+msg '/c2 a' fewArguments c2 c2 -
+msg '/c2 a b' valid c2 c2 c2|a|b#2@P
+msg '/c2 a b c' manyArguments c2 c2 -
+msg '/c2 a  b' manyArguments c2 c2 -
+msg '/c2 a b ' valid c2 c2 c2|a|b#2@P
+msg '/c2  a' valid c2 c2 c2||a#2@P
+msg '/c2 a b c d e' manyArguments c2 c2 -
+msg '/c2 hello world  spaced  ' manyArguments c2 c2 -
+msg '/c2 é ü' valid c2 c2 c2|é|ü#2@P
+msg '/c3' unknownCommand null c3 -
+msg '/c3 a' unknownCommand null c3 -
+msg '/c3 a b' unknownCommand null c3 -
+msg '/c3 a b c' unknownCommand null c3 -
+msg '/c3 a  b' unknownCommand null c3 -
+msg '/c3 a b ' unknownCommand null c3 -
+msg '/c3  a' unknownCommand null c3 -
+msg '/c3 a b c d e' unknownCommand null c3 -
+msg '/c3 hello world  spaced  ' unknownCommand null c3 -
+msg '/c3 é ü' unknownCommand null c3 -
+msg '/c4' valid c4 c4 c4|#0@P
+msg '/c4 a' valid c4 c4 c4|a#1@P
+msg '/c4 a b' valid c4 c4 c4|a|b#2@P
+msg '/c4 a b c' manyArguments c4 c4 -
+msg '/c4 a  b' manyArguments c4 c4 -
+msg '/c4 a b ' valid c4 c4 c4|a|b#2@P
+msg '/c4  a' valid c4 c4 c4||a#2@P
+msg '/c4 a b c d e' manyArguments c4 c4 -
+msg '/c4 hello world  spaced  ' manyArguments c4 c4 -
+msg '/c4 é ü' valid c4 c4 c4|é|ü#2@P
+msg '/c5' fewArguments c5 c5 -
+msg '/c5 a' valid c5 c5 c5|a#1@P
+msg '/c5 a b' valid c5 c5 c5|a|b#2@P
+msg '/c5 a b c' valid c5 c5 c5|a|b c#2@P
+msg '/c5 a  b' valid c5 c5 c5|a| b#2@P
+msg '/c5 a b ' valid c5 c5 c5|a|b #2@P
+msg '/c5  a' valid c5 c5 c5||a#2@P
+msg '/c5 a b c d e' valid c5 c5 c5|a|b c d e#2@P
+msg '/c5 hello world  spaced  ' valid c5 c5 c5|hello|world  spaced  #2@P
+msg '/c5 é ü' valid c5 c5 c5|é|ü#2@P
+msg '/c6' fewArguments c6 c6 -
+msg '/c6 a' valid c6 c6 c6|a#1@P
+msg '/c6 a b' valid c6 c6 c6|a b#1@P
+msg '/c6 a b c' valid c6 c6 c6|a b c#1@P
+msg '/c6 a  b' valid c6 c6 c6|a  b#1@P
+msg '/c6 a b ' valid c6 c6 c6|a b #1@P
+msg '/c6  a' valid c6 c6 c6| a#1@P
+msg '/c6 a b c d e' valid c6 c6 c6|a b c d e#1@P
+msg '/c6 hello world  spaced  ' valid c6 c6 c6|hello world  spaced  #1@P
+msg '/c6 é ü' valid c6 c6 c6|é ü#1@P
+msg '/c7' valid c7 c7 c7|#0@P
+msg '/c7 a' valid c7 c7 c7|a#1@P
+msg '/c7 a b' valid c7 c7 c7|a b#1@P
+msg '/c7 a b c' valid c7 c7 c7|a b c#1@P
+msg '/c7 a  b' valid c7 c7 c7|a  b#1@P
+msg '/c7 a b ' valid c7 c7 c7|a b #1@P
+msg '/c7  a' valid c7 c7 c7| a#1@P
+msg '/c7 a b c d e' valid c7 c7 c7|a b c d e#1@P
+msg '/c7 hello world  spaced  ' valid c7 c7 c7|hello world  spaced  #1@P
+msg '/c7 é ü' valid c7 c7 c7|é ü#1@P
+msg '/c8' fewArguments c8 c8 -
+msg '/c8 a' fewArguments c8 c8 -
+msg '/c8 a b' valid c8 c8 c8|a|b#2@P
+msg '/c8 a b c' valid c8 c8 c8|a|b|c#3@P
+msg '/c8 a  b' valid c8 c8 c8|a||b#3@P
+msg '/c8 a b ' valid c8 c8 c8|a|b#2@P
+msg '/c8  a' valid c8 c8 c8||a#2@P
+msg '/c8 a b c d e' valid c8 c8 c8|a|b|c|d e#4@P
+msg '/c8 hello world  spaced  ' valid c8 c8 c8|hello|world||spaced  #4@P
+msg '/c8 é ü' valid c8 c8 c8|é|ü#2@P
+msg '/c9' unknownCommand null c9 -
+msg '/c9 a' unknownCommand null c9 -
+msg '/c9 a b' unknownCommand null c9 -
+msg '/c9 a b c' unknownCommand null c9 -
+msg '/c9 a  b' unknownCommand null c9 -
+msg '/c9 a b ' unknownCommand null c9 -
+msg '/c9  a' unknownCommand null c9 -
+msg '/c9 a b c d e' unknownCommand null c9 -
+msg '/c9 hello world  spaced  ' unknownCommand null c9 -
+msg '/c9 é ü' unknownCommand null c9 -
+msg '/c10' fewArguments c10 c10 -
+msg '/c10 a' valid c10 c10 c10|a#1@P
+msg '/c10 a b' manyArguments c10 c10 -
+msg '/c10 a b c' manyArguments c10 c10 -
+msg '/c10 a  b' manyArguments c10 c10 -
+msg '/c10 a b ' manyArguments c10 c10 -
+msg '/c10  a' manyArguments c10 c10 -
+msg '/c10 a b c d e' manyArguments c10 c10 -
+msg '/c10 hello world  spaced  ' manyArguments c10 c10 -
+msg '/c10 é ü' manyArguments c10 c10 -
+msg '/c11' valid c11 c11 c11|#0@P
+msg '/c11 a' manyArguments c11 c11 -
+msg '/c11 a b' manyArguments c11 c11 -
+msg '/c11 a b c' manyArguments c11 c11 -
+msg '/c11 a  b' manyArguments c11 c11 -
+msg '/c11 a b ' manyArguments c11 c11 -
+msg '/c11  a' manyArguments c11 c11 -
+msg '/c11 a b c d e' manyArguments c11 c11 -
+msg '/c11 hello world  spaced  ' manyArguments c11 c11 -
+msg '/c11 é ü' manyArguments c11 c11 -
+msg '/plain' valid plain plain plain#0
+msg '/plain a' manyArguments plain plain -
+msg '/plain a b' manyArguments plain plain -
+msg '/plain a b c' manyArguments plain plain -
+msg '/plain a  b' manyArguments plain plain -
+msg '/plain a b ' manyArguments plain plain -
+msg '/plain  a' manyArguments plain plain -
+msg '/plain a b c d e' manyArguments plain plain -
+msg '/plain hello world  spaced  ' manyArguments plain plain -
+msg '/plain é ü' manyArguments plain plain -
+msg '/zz' unknownCommand null zz -
+msg '/zz a' unknownCommand null zz -
+msg '/zz a b' unknownCommand null zz -
+msg '/zz a b c' unknownCommand null zz -
+msg '/zz a  b' unknownCommand null zz -
+msg '/zz a b ' unknownCommand null zz -
+msg '/zz  a' unknownCommand null zz -
+msg '/zz a b c d e' unknownCommand null zz -
+msg '/zz hello world  spaced  ' unknownCommand null zz -
+msg '/zz é ü' unknownCommand null zz -
+odd 'c0' noCommand null -
+odd '/' unknownCommand  -
+odd '' noCommand null -
+odd '//c0' unknownCommand /c0 -
+odd '/c0 ' valid c0 c0|#0@null
+odd '/ c0' unknownCommand  -
+odd '/plain x' manyArguments plain -
+null noCommand null
+prefix !! valid c2|x|y#2@null noCommand
+pc counter0:
+  time: 
+  load: 5% | 0 1029879470 1029879470
+pc w1:
+  time: 2,147,483,647
+  load: 600% | 1334189127 1086324736 1086324736
+pc counter2:
+  time: 
+  load: 0% | 0 921257274 921257274
+pc w3:
+  time: 2,147,483,647
+  load: 429500% | 1421574237 1166424064 1166424064
+pc counter4:
+  time: 
+  load: 37% | 0 1052770304 1052770304
+pcs w3:/  time: 2,147,483,647/  load: 429500%/w1:/  time: 2,147,483,647/  load: 600%/counter4:/  time: /  load: 37%/counter0:/  time: /  load: 5%/counter2:/  time: /  load: 0%

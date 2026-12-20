@@ -1,0 +1,23 @@
+0 water false 596ab8ff e5e5e5ff null 00000000 0.0 0.5 0.4 0.5 0.0 true true false true wet 0 60.0 0.5 true 128 false []
+1 slag false ffa166ff bfbfbfff null f0511d66 0.0 1.0 0.5 0.7 0.0 true true false true melting 0 60.0 2.0 true 128 false []
+2 oil false 313131ff 666666ff 6b675fff 00000000 1.2 0.5 0.7 0.75 1.2 true true false true tarred 0 60.0 0.65 true 128 false [water]
+3 cryofluid false 6ecdecff c1e8f5ff null 0097f533 0.0 0.25 0.9 0.5 0.0 true true false true freezing 0 60.0 0.55 true 128 false []
+4 neoplasm false c33e2bff bfbfbfff null 00000000 0.0 0.54 0.4 0.85 0.0 false true true false none 0 60.0 2.0 false 128 false [water,oil,cryofluid,arkycite] cell e8803fff 8c1225ff 6 water 0.75 1.2 0.11 0.25
+5 arkycite false 84a94bff bfbfbfff null 00000000 0.4 0.5 0.5 0.7 0.0 true true false true none 0 60.0 2.0 true 128 false []
+6 gallium false 9a9dbfff bfbfbfff null 00000000 0.0 0.5 0.5 0.5 0.0 true false false true none 0 60.0 2.0 true 128 true []
+7 ozone true fc81ddff bfbfbfff d699f0ff 00000000 1.0 0.5 0.5 0.5 1.0 true true false true none 0 60.0 2.0 true 128 false []
+8 hydrogen true 9eabf7ff bfbfbfff null 00000000 1.0 0.5 0.5 0.5 0.0 true true false true none 0 60.0 2.0 true 128 false []
+9 nitrogen true efe3ffff bfbfbfff null 00000000 0.0 0.5 0.5 0.5 0.0 true true false true none 0 60.0 2.0 true 128 false []
+10 cyanogen true 89e8b6ff bfbfbfff null 00000000 2.0 0.5 0.5 0.5 0.0 true true false true none 0 60.0 2.0 true 128 false []
+init
+0 water false 596ab8ff e5e5e5ff null 00000000 0.0 0.5 0.4 0.5 0.0 true true false true wet 0 60.0 0.5 true 128 false []
+1 slag false ffa166ff bfbfbfff null f0511d66 0.0 1.0 0.5 0.7 0.0 true true false true melting 0 60.0 2.0 true 128 false []
+2 oil false 313131ff 666666ff 6b675fff 00000000 1.2 0.5 0.7 0.75 1.2 true true false true tarred 0 60.0 0.65 true 128 false [water]
+3 cryofluid false 6ecdecff c1e8f5ff null 0097f533 0.0 0.25 0.9 0.5 0.0 true true false true freezing 0 60.0 0.55 true 128 false []
+4 neoplasm false c33e2bff bfbfbfff null 00000000 0.0 0.54 0.4 0.85 0.0 false true true false none 0 60.0 2.0 false 128 false [water,oil,cryofluid,arkycite] cell e8803fff 8c1225ff 6 water 0.75 1.2 0.11 0.25
+5 arkycite false 84a94bff bfbfbfff null 00000000 0.4 0.5 0.5 0.7 0.0 true true false true none 0 60.0 2.0 true 128 false []
+6 gallium false 9a9dbfff bfbfbfff null 00000000 0.0 0.5 0.5 0.5 0.0 true false false true none 0 60.0 2.0 true 128 true []
+7 ozone true fc81dd99 fc81dd99 d699f0ff 00000000 1.0 0.5 0.5 0.5 1.0 true true false true none 0 60.0 -1.0 true 128 false []
+8 hydrogen true 9eabf799 9eabf799 9eabf7ff 00000000 1.0 0.5 0.5 0.5 0.0 true true false true none 0 60.0 -1.0 true 128 false []
+9 nitrogen true efe3ff99 efe3ff99 efe3ffff 00000000 0.0 0.5 0.5 0.5 0.0 true true false true none 0 60.0 -1.0 true 128 false []
+10 cyanogen true 89e8b699 89e8b699 89e8b6ff 00000000 2.0 0.5 0.5 0.5 0.0 true true false true none 0 60.0 -1.0 true 128 false []

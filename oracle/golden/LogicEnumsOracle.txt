@@ -1,0 +1,57 @@
+FetchType 0:unit 1:unitCount 2:player 3:playerCount 4:core 5:coreCount 6:build 7:buildCount
+QueryType 0:unit 1:building 2:bullet
+QueryShape 0:circle 1:rect
+MessageType 0:notify 1:announce 2:toast 3:mission
+TileLayer 0:floor 1:ore 2:block 3:building
+CutsceneAction 0:active 1:pan 2:zoom 3:stop 4:shake 5:getHud 6:setHud
+LLocate 0:ore 1:building 2:spawn 3:damaged
+LMarkerControl 0:remove 1:world 2:minimap 3:light 4:autoscale 5:pos 6:endPos 7:drawLayer 8:color 9:radius 10:stroke 11:outline 12:rotation 13:shape 14:arc 15:flushText 16:fontSize 17:textHeight 18:textAlign 19:lineAlign 20:labelFlags 21:texture 22:textureSize 23:posi 24:uvi 25:colori
+LUnitControl 0:idle 1:stop 2:move 3:approach 4:pathfind 5:autoPathfind 6:boost 7:target 8:targetp 9:itemDrop 10:itemTake 11:payDrop 12:payTake 13:payEnter 14:mine 15:flag 16:build 17:deconstruct 18:getBlock 19:within 20:unbind
+LogicRule 0:currentWaveTime 1:waveTimer 2:waves 3:wave 4:waveSpacing 5:waveSending 6:attackMode 7:enemyCoreBuildRadius 8:dropZoneRadius 9:unitCap 10:mapArea 11:lighting 12:canGameOver 13:ambientLight 14:unitLight 15:solarMultiplier 16:dragMultiplier 17:ban 18:unban 19:pauseDisabled 20:musicVolume 21:buildSpeed 22:unitHealth 23:unitBuildSpeed 24:unitMineSpeed 25:unitCost 26:unitDamage 27:blockHealth 28:blockDamage 29:rtsMinWeight 30:rtsMinSquad
+remove 
+world truefalse
+minimap truefalse
+light truefalse
+autoscale truefalse
+pos x,y
+endPos x,y
+drawLayer layer
+color color
+radius radius
+stroke stroke
+outline outline
+rotation rotation
+shape sides,fill,outline
+arc start,end
+flushText fetch
+fontSize size
+textHeight height
+textAlign align
+lineAlign align
+labelFlags background,outline
+texture printFlush,name
+textureSize width,height
+posi index,x,y
+uvi index,x,y
+colori index,color
+idle 
+stop 
+move x,y
+approach x,y,radius
+pathfind x,y
+autoPathfind 
+boost enable
+target x,y,shoot
+targetp unit,shoot
+itemDrop to,amount
+itemTake from,item,amount
+payDrop 
+payTake takeUnits
+payEnter 
+mine x,y
+flag value
+build x,y,block,rotation,config
+deconstruct x,y
+getBlock x,y,type,building,floor
+within x,y,radius,result
+unbind 

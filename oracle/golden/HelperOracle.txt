@@ -1,0 +1,25 @@
+imgButton 139.0,180.0 20.0x16.0 pref 20.0x16.0 min 20.0x16.0
+imgButton cells 2 first Image
+centerButton 194.0,180.0 20.0x17.0 pref 20.0x17.0 min 20.0x17.0
+rowButton 134.0,155.0 30.0x25.0 pref 30.0x25.0 min 30.0x25.0
+rowButton cells 2
+colored 200.0,163.0 9.0x8.0 pref 9.0x8.0 min 9.0x8.0
+colored color 00ff00ff
+scaled 244.0,159.0 22.0x16.0 pref 22.0x16.0 min 22.0x16.0
+check 136.0,141.0 27.0x14.0 pref 27.0x14.0 min 27.0x14.0
+check true
+slider 164.0,145.0 80.0x6.0 pref 140.0x6.0 min 140.0x6.0
+slider 3.0
+pane 141.0,111.0 17.0x30.0 pref 21.0x48.0 min 0.0x0.0
+pane disabledX true scrollY true
+stack 198.0,122.0 12.0x8.0 pref 12.0x8.0 min 12.0x8.0
+rect 249.0,122.0 12.0x7.0 pref 0.0x0.0 min 0.0x0.0
+image 144.0,104.0 11.0x5.0 pref 11.0x5.0 min 0.0x0.0
+image color 0000ffff
+wrapped 192.0,103.0 25.0x8.0 pref 11.0x62.0 min 0.0x62.0
+# draw
+rect 249.0,149.0 12.0x7.0
+checked false
+click check true true
+img clicked
+click img true true

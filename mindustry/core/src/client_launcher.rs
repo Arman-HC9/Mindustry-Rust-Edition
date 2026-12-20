@@ -1,0 +1,623 @@
+// port of: Mindustry-160.8/core/src/mindustry/ClientLauncher.java
+
+// PORT-INCOMPLETE: the content error check of `checkPlay`, `MapPreviewLoader`, the Intel GPU / NVIDIA VRAM warnings only log, `Fonts.mergeFontAtlas`, the custom lazy `Sound`/`Music` loaders
+// (the audio loaders of arc are used), `handleFileImport` (schematic/map/save import: `ui.schematics`, `ui.maps`, `ui.editor`), `Core.app.getJavaHeap`.
+
+//! Port notes: `ClientLauncher extends ApplicationCore implements Platform`; the modules (`logic`, `control`, `renderer`, `ui`, `netServer`,
+//! `netClient`) are the shared objects of `Vars`, driven through closure listeners (as `ServerLauncher` does), and the `Loadable` modules
+//! (`Vars`, `Control`, `UI`, `Schematics`) are queued on the asset manager with `loadRun`.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use arc_core::application_core::{ApplicationCore, ApplicationCoreImpl};
+use arc_core::application_listener::{ApplicationListener, ListenerRef};
+use arc_core::assets::asset_descriptor::AssetType;
+use arc_core::assets::asset_manager::AssetManager;
+use arc_core::core::Core;
+use arc_core::events::Events;
+use arc_core::files::fi::Fi;
+use arc_core::graphics::g2d::sprite_batch::SpriteBatch;
+use arc_core::graphics::g2d::texture_atlas::TextureAtlas;
+use arc_core::graphics::gl_class::Gl;
+use arc_core::math::mathf::Mathf;
+use arc_core::util::log::Log;
+use arc_core::util::os::OS;
+use arc_core::util::strings::Strings;
+use arc_core::util::time::Time;
+
+use crate::core::platform::Platform;
+use crate::game::event_type::{ClientCreateEvent, ClientLoadEvent};
+use crate::vars::Vars;
+
+/// An `ApplicationListener` made of closures (the modules of the launcher).
+pub struct ModuleListener {
+    pub update: Box<dyn FnMut()>,
+    pub init: Box<dyn FnMut()>,
+    pub resize: Box<dyn FnMut(i32, i32)>,
+    pub pause: Box<dyn FnMut()>,
+    pub resume: Box<dyn FnMut()>,
+    pub dispose: Box<dyn FnMut()>,
+}
+
+impl ModuleListener {
+    /// A module that only updates.
+    pub fn new(update: impl FnMut() + 'static) -> ModuleListener {
+        ModuleListener { update: Box::new(update), init: Box::new(|| {}), resize: Box::new(|_, _| {}), pause: Box::new(|| {}), resume: Box::new(|| {}), dispose: Box::new(|| {}) }
+    }
+}
+
+impl ApplicationListener for ModuleListener {
+    fn init(&mut self) {
+        (self.init)();
+    }
+
+    fn resize(&mut self, width: i32, height: i32) {
+        (self.resize)(width, height);
+    }
+
+    fn update(&mut self) {
+        (self.update)();
+    }
+
+    fn pause(&mut self) {
+        (self.pause)();
+    }
+
+    fn resume(&mut self) {
+        (self.resume)();
+    }
+
+    fn dispose(&mut self) {
+        (self.dispose)();
+    }
+}
+
+const LOADING_FPS: i64 = 20;
+
+/// `ClientLauncher`
+pub struct ClientLauncher {
+    core: ApplicationCore,
+    next_frame: i64,
+    begin_time: i64,
+    last_target_fps: i64,
+    finished: bool,
+    shot_frames: i32,
+    /// `loader`: the loading screen, null once the game has loaded
+    loader: Option<crate::graphics::load_renderer::LoadRenderer>,
+    /// the platform of this launcher (`platform = this`)
+    platform: Rc<dyn Platform>,
+}
+
+impl ClientLauncher {
+    /// `new ClientLauncher()`
+    pub fn new(platform: Rc<dyn Platform>) -> ClientLauncher {
+        ClientLauncher { core: ApplicationCore::new(), next_frame: 0, begin_time: 0, last_target_fps: -1, finished: false, shot_frames: 0, loader: None, platform }
+    }
+
+    /// `add(ApplicationListener module)`
+    fn add_module(&mut self, module: ListenerRef) {
+        self.core.add(module);
+    }
+
+    /// `runOnClientLoad(Runnable run)`
+    pub fn run_on_client_load(run: impl Fn() + 'static) {
+        if Vars::client_loaded() {
+            run();
+        } else {
+            std::mem::forget(Events::on(move |_: &ClientLoadEvent| run()));
+        }
+    }
+}
+
+impl ApplicationCoreImpl for ClientLauncher {
+    fn core(&mut self) -> &mut ApplicationCore {
+        &mut self.core
+    }
+
+    fn setup(&mut self) {
+        let data_dir = std::env::var("MINDUSTRY_DATA_DIR").ok().or_else(|| arc_core::rt::system::get_property("mindustry.data.dir"));
+        if let Some(dir) = data_dir {
+            Core::settings().set_data_directory(Core::files().absolute(&dir));
+        }
+
+        Vars::check_launch();
+        Vars::load_logger();
+
+        self.loader = Some(crate::graphics::load_renderer::LoadRenderer::new());
+        Events::fire(&ClientCreateEvent);
+
+        Vars::load_file_logger();
+        Vars::set_platform(self.platform.clone());
+        Vars::set_max_texture_size(Gl::get_int(Gl::maxTextureSize));
+        self.begin_time = Time::millis();
+
+        // debug GL information
+        let gl_version = Core::graphics().get_gl_version().to_string();
+        Log::info("[GL] Version: @", &[&gl_version]);
+        Log::info("[GL] Max texture size: @", &[&Vars::max_texture_size()]);
+        Log::info("[GL] Using @ API.", &[&if Core::gl30().is_some() { "OpenGL 3" } else { "OpenGL 2" }]);
+
+        crate::graphics::intel_gpu_check::IntelGpuCheck::init(&Core::graphics().get_gl_version().vendor_string);
+
+        let is_intel = crate::graphics::intel_gpu_check::IntelGpuCheck::was_intel();
+
+        if is_intel && !Core::graphics().is_gl30_available() {
+            Log::warn("[GL] Intel GPU detected on previous launch. Due to memory corruption issues, OpenGL 3 support has been disabled for Intel GPUs. See issue #11041.", &[]);
+        }
+
+        if Core::gl30().is_none() && !is_intel {
+            Log::warn("[GL] Your device or video drivers do not support OpenGL 3. This will cause performance issues.", &[]);
+        }
+
+        if crate::graphics::nv_gpu_info::NvGpuInfo::has_memory_info() {
+            Log::info("[GL] Total available VRAM: @", &[&Strings::format_byte_count(crate::graphics::nv_gpu_info::NvGpuInfo::get_max_memory_kb() as i64 * 1000)]);
+        }
+
+        if Vars::max_texture_size() < 4096 {
+            Log::warn("[GL] Your maximum texture size is below the recommended minimum of 4096. This will cause severe performance issues.", &[]);
+        }
+
+        // the Java edition logs `[JAVA] Version: @` here (the JVM version); the Rust edition logs the compiler version
+        Log::info("[Rust] Version: @", &[&env!("MINDUSTRY_RUSTC_VERSION")]);
+
+        if Core::app().is_android() {
+            Log::info("[ANDROID] API level: @", &[&Core::app().get_version()]);
+        }
+        if Core::app().is_ios() {
+            Log::info("[iOS] OS version: @", &[&Core::app().get_version()]);
+        }
+
+        Time::set_delta_provider(|| {
+            let result = Core::graphics().get_delta_time() * 60.0;
+            if result.is_nan() || result.is_infinite() { 1.0 } else { Mathf::clamp(result, 0.0001, Vars::maxDeltaClient) }
+        });
+
+        crate::core::ui::UI::load_colors();
+        Core::set_batch(Rc::new(SpriteBatch::new()));
+        Core::set_assets(AssetManager::new());
+        Core::assets().set_loader_suffix(
+            AssetType::of::<arc_core::graphics::texture::Texture>(),
+            Some(&format!(".{}", Vars::mapExtension)),
+            Rc::new(std::cell::RefCell::new(crate::maps::map_preview_loader::MapPreviewLoader::new())),
+        );
+
+        Vars::set_tree(Rc::new(crate::core::file_tree::FileTree::new()));
+        // PORT-INCOMPLETE: the lazy `SoundLoader`/`MusicLoader` (`loadLazy`)
+
+        let assets = Core::assets();
+        assets.load("sprites/error.png", AssetType::of::<arc_core::graphics::texture::Texture>());
+        Core::set_atlas(Rc::new(TextureAtlas::blank_atlas()));
+        Vars::set_net(crate::net::net::Net::new(self.platform.get_net()));
+        crate::maps::map_preview_loader::MapPreviewLoader::setup_loaders();
+        Vars::set_mods(Some(crate::mod_::mods::Mods::new()));
+        Vars::set_schematics(crate::game::schematics::Schematics::new());
+
+        crate::ui::fonts::Fonts::load_system_cursors();
+
+        // `assets.load(new Vars())`: `loadSettings(); init();`
+        assets.load_run("vars", AssetType::new::<Vars>("mindustry.Vars", "Vars"), || {
+            Vars::load_settings();
+            Vars::init();
+        });
+
+        crate::ui::fonts::Fonts::load_default_font();
+
+        // load fallback atlas if max texture size is below 4096
+        let atlas_file = if Vars::max_texture_size() >= 4096 { "sprites/sprites.aatls" } else { "sprites/fallback/sprites.aatls" };
+        let desc = assets.load(atlas_file, AssetType::of::<TextureAtlas>());
+        desc.borrow_mut().loaded = Rc::new(|t| {
+            if let Ok(t) = t.clone().downcast::<TextureAtlas>() {
+                Core::set_atlas(t);
+            }
+        });
+        assets.load_run("maps", AssetType::new::<crate::maps::map::Map>("mindustry.maps.Map", "Map"), || {
+            // PORT-INCOMPLETE: `maps.loadPreviews()`
+        });
+
+        crate::gen_::Musics::load();
+        crate::gen_::Sounds::load();
+
+        assets.load_run_sync(
+            "contentcreate",
+            AssetType::new::<crate::ctype::content::ContentVt>("mindustry.ctype.Content", "Content"),
+            || {
+                crate::core::content_loader::ContentLoader::create_base_content();
+                Vars::content().load_colors();
+                // `state = new GameState()` of `Vars.init()`: needs the items of the base content (default rules)
+                Vars::init_state();
+            },
+            || {
+                Vars::mods().load_scripts();
+                Vars::content().create_mod_content();
+            },
+        );
+
+        // `assets.load(mods)`: `loadAsync()` (the sprites of the mods: PORT-INCOMPLETE in `Mods`) then `loadSync()`
+        assets.load_run_sync("mods", AssetType::new::<crate::mod_::mods::Mods>("mindustry.mod.Mods", "Mods"), || {}, || arc_core::assets::loadable::Loadable::load_sync(&*Vars::mods()));
+        assets.load_run_sync(
+            "mergeUI",
+            AssetType::new::<arc_core::graphics::g2d::pixmap_packer::PixmapPacker>("arc.graphics.g2d.PixmapPacker", "PixmapPacker"),
+            || {},
+            || crate::ui::fonts::Fonts::merge_font_atlas(&Core::atlas()),
+        );
+
+        // add(logic = new Logic()) ...
+        Vars::set_logic(crate::core::logic::Logic::new());
+        self.add_module(Rc::new(RefCell::new(ModuleListener::new(|| Vars::logic().update()))));
+        {
+            let mut m = ModuleListener::new(|| Vars::control().update());
+            m.init = Box::new(|| Vars::control().init());
+            m.pause = Box::new(|| Vars::control().pause());
+            m.resume = Box::new(|| Vars::control().resume());
+            m.dispose = Box::new(|| Vars::control().dispose());
+            Vars::set_control(crate::core::control::Control::new());
+            // `Control` is `Loadable`: `loadAsync()` then `loadSync()`
+            assets.load_run_sync("control", AssetType::new::<crate::core::control::Control>("mindustry.core.Control", "Control"), || Vars::control().load_async(), || Vars::control().load_sync());
+            self.add_module(Rc::new(RefCell::new(m)));
+        }
+        Vars::set_renderer(Some(Rc::new(crate::core::renderer::Renderer::new())));
+        {
+            let mut m = ModuleListener::new(|| Vars::renderer().update());
+            m.init = Box::new(|| Vars::renderer().init());
+            m.resume = Box::new(|| Vars::renderer().resume());
+            m.dispose = Box::new(|| Vars::renderer().dispose());
+            self.add_module(Rc::new(RefCell::new(m)));
+        }
+        {
+            Vars::set_ui(Some(crate::core::ui::UI::new()));
+            // the constructor of `UI`: `Fonts.loadFonts()`
+            crate::ui::fonts::Fonts::load_fonts();
+            let mut m = ModuleListener::new(|| Vars::ui().update());
+            m.init = Box::new(|| Vars::ui().init());
+            m.resize = Box::new(|w, h| Vars::ui().resize(w, h));
+            assets.load_run_sync("ui", AssetType::new::<crate::core::ui::UI>("mindustry.core.UI", "UI"), || {}, || Vars::ui().load_sync());
+            self.add_module(Rc::new(RefCell::new(m)));
+        }
+        Vars::set_net_server(crate::core::net_server::NetServer::new());
+        self.add_module(Rc::new(RefCell::new(ModuleListener::new(|| Vars::net_server().update()))));
+        Vars::set_net_client(crate::core::net_client::NetClient::new());
+        self.add_module(Rc::new(RefCell::new(ModuleListener::new(|| Vars::net_client().update()))));
+
+        // `assets.load(schematics)`: `loadSync() { load(); }`
+        assets.load_run_sync("schematics", AssetType::new::<crate::game::schematics::Schematics>("mindustry.game.Schematics", "Schematics"), || {}, || Vars::schematics().load());
+
+        assets.load_run_sync(
+            "contentinit",
+            AssetType::new::<crate::core::content_loader::ContentLoader>("mindustry.core.ContentLoader", "ContentLoader"),
+            || Vars::content().init(),
+            || {
+                Vars::content().load();
+                // `maps.loadPreviews()` and the `createAllPreviews` hook of the content loader
+                Vars::maps().load_previews();
+                Vars::maps().create_all_previews();
+                Vars::mods().load_mod_patches();
+            },
+        );
+        assets.load_run_sync("baseparts", AssetType::new::<crate::ai::base_registry::BaseRegistry>("mindustry.ai.BaseRegistry", "BaseRegistry"), || {}, || Vars::load_bases());
+
+        let desc = assets.load("sprites/schematic-background.png", AssetType::of::<arc_core::graphics::texture::Texture>());
+        desc.borrow_mut().loaded = Rc::new(|t| {
+            if let Ok(t) = t.clone().downcast::<arc_core::graphics::texture::Texture>() {
+                t.set_wrap(arc_core::graphics::texture::TextureWrap::repeat);
+            }
+        });
+    }
+
+    fn resize(&mut self, width: i32, height: i32) {
+        if !Core::has_assets() {
+            return;
+        }
+
+        if !self.finished {
+            arc_core::graphics::g2d::draw::Draw::proj_ortho(0.0, 0.0, width as f32, height as f32);
+        } else {
+            for l in self.core.modules.clone() {
+                l.borrow_mut().resize(width, height);
+            }
+        }
+    }
+
+    fn update(&mut self) {
+        crate::core::perf_counter::PerfCounter::update.begin();
+
+        let targetfps = if Vars::ios() { 0 } else { Core::settings().get_int_or("fpscap", 120) as i64 };
+        let changed = self.last_target_fps != targetfps && self.last_target_fps != -1;
+        let limit_fps = targetfps > 0 && targetfps <= 240;
+
+        self.last_target_fps = targetfps;
+
+        if limit_fps && !changed {
+            self.next_frame += (1000 * 1_000_000) / targetfps;
+        } else {
+            self.next_frame = Time::nanos();
+        }
+
+        if !self.finished {
+            if let Some(loader) = &self.loader {
+                loader.draw();
+                // test hook (no Java equivalent): `MINDUSTRY_LOAD_SHOT=<png>` writes the loading screen after 6 loading frames and exits
+                if let Some(path) = std::env::var_os("MINDUSTRY_LOAD_SHOT") {
+                    self.shot_frames += 1;
+                    if self.shot_frames == 6 {
+                        let (w, h) = (Core::graphics().get_width(), Core::graphics().get_height());
+                        let pixels = arc_core::util::screen_utils::ScreenUtils::get_frame_buffer_pixels_area(0, 0, w, h, true);
+                        let pm = arc_core::graphics::pixmap::Pixmap::new(w, h);
+                        pm.pixels.as_mut_slice().copy_from_slice(&pixels);
+                        arc_core::graphics::pixmap_io::PixmapIO::write_png(&Fi::new(&path.to_string_lossy()), &pm);
+                        Core::app().exit();
+                    }
+                }
+            }
+            if Self::update_assets(1000 / LOADING_FPS) {
+                if let Some(loader) = self.loader.take() {
+                    loader.dispose();
+                }
+                crate::audio::sound_priority::SoundPriority::init(&Vars::control().sound.ui_bus);
+                for listener in self.core.modules.clone() {
+                    listener.borrow_mut().init();
+                }
+                Vars::mods().each_class(|m| m.init());
+                self.finished = true;
+                Events::fire(&ClientLoadEvent);
+                Log::info("Total time to load: @ms", &[&Time::time_since_millis(self.begin_time)]);
+                Vars::set_client_loaded(true);
+                let (w, h) = (Core::graphics().get_width(), Core::graphics().get_height());
+                for l in self.core.modules.clone() {
+                    l.borrow_mut().resize(w, h);
+                }
+                // `app.post(() -> app.post(() -> app.post(() -> app.post(...))))`
+                fn nested(n: i32) {
+                    arc_core::rt::main_post::post(move || {
+                        if n > 1 {
+                            nested(n - 1);
+                        } else {
+                            let (w, h) = (Core::graphics().get_width(), Core::graphics().get_height());
+                            if let Some(l) = CLIENT_MODULES.with(|m| m.borrow().clone()) {
+                                for l in l {
+                                    l.borrow_mut().resize(w, h);
+                                }
+                            }
+                            // mark initialization as complete
+                            Vars::finish_launch();
+                        }
+                    });
+                }
+                CLIENT_MODULES.with(|m| *m.borrow_mut() = Some(self.core.modules.clone()));
+                nested(4);
+            }
+        } else {
+            Vars::async_core().begin();
+
+            for l in self.core.snapshot() {
+                l.borrow_mut().update();
+            }
+
+            Vars::async_core().end();
+
+            // test hook (no Java equivalent): `MINDUSTRY_SCREENSHOT=<png>` writes a frame after 300 frames and exits
+            if let Some(path) = std::env::var_os("MINDUSTRY_SCREENSHOT") {
+                self.shot_frames += 1;
+                // `MINDUSTRY_TEST_SHOW=<custom|database|info:<block>|play:<map>>` opens a dialog / starts a map at frame 30 (to look at it in the frame)
+                if self.shot_frames == 30 {
+                    if let Some(what) = std::env::var_os("MINDUSTRY_TEST_SHOW") {
+                        let what = what.to_string_lossy().to_string();
+                        match what.as_str() {
+                            "custom" => Vars::ui().custom.borrow().as_ref().unwrap().show(),
+                            "planet" => {
+                                let p = Vars::ui().planet.borrow().clone().unwrap();
+                                p.show();
+                            }
+                            "groundzero" => {
+                                Vars::universe().clear_loadout_info();
+                                Vars::control().play_sector_only(crate::content::sector_presets::SectorPresets::ground_zero().sector());
+                            }
+                            w if w.starts_with("preset:") => {
+                                // test hook: play a sector preset by name (e.g. `preset:onset`)
+                                let p = Vars::content().get_by_name(crate::ctype::content_type::ContentType::sector, Some(&w[7..])).expect("preset");
+                                let p = p.find_class::<crate::type_::sector_preset::SectorPreset>().expect("SectorPreset");
+                                Vars::universe().clear_loadout_info();
+                                Vars::control().play_sector_only(p.sector());
+                            }
+                            "editor" => Vars::ui().editor.borrow().as_ref().unwrap().show(),
+                            "editorgen" => {
+                                let e = Vars::ui().editor.borrow().clone().unwrap();
+                                e.show();
+                                let g = e.get_generate_dialog();
+                                let g2 = g.clone();
+                                g.show(Rc::new(move |f| g2.apply_to_editor(f)));
+                            }
+                            "editorinfo" => {
+                                let e = Vars::ui().editor.borrow().clone().unwrap();
+                                e.show();
+                                e.get_info_dialog().show();
+                            }
+                            "editormaps" => Vars::ui().maps.borrow().as_ref().unwrap().show(),
+                            "logic" => {
+                                let code = "set x 10\nop add x x 1\nprint \"hi\"\ndraw clear 0 0 0\nradar enemy any any distance turret1 1 result\njump 0 notEqual x false\nucontrol move 0 0 0 0 0\nsensor r block1 @copper\nend\n";
+                                let l = Vars::ui().logic.borrow().clone().unwrap();
+                                l.show(code, Vec::new(), None, false, std::rc::Rc::new(|_| {}));
+                            }
+                            "menubuilder" => {
+                                // test hook: a MenuBuilder dialog parsed from the UI DSL
+                                let dsl = "table {\n  background: black6\n  margin: 8\n  label: \"[accent]Menu builder\" { style: outlineLabel growX: true colspan: 2 }\n  row\n  field: \"name\" { id: nm hint: type growX: true }\n  slider { id: sl min: 0 max: 10 step: 1 defaultValue: 4 width: 160 }\n  row\n  check: \"flag\" { id: fl checked: true }\n  image: copper { size: 32 }\n  row\n  button: \"OK\" { clicked: ok growX: true }\n  button: \"Cancel\" { clicked: cancel growX: true }\n}";
+                                let b = crate::ui::builder::ui_dsl_parser::UiDslParser::parse(dsl).0;
+                                // (Menus.menuBuilder hides its dialog at once without a network connection: build into a plain dialog)
+                                let d = crate::ui::dialogs::base_dialog::BaseDialog::new("DSL test");
+                                crate::ui::builder::ui_tree_builder::UiTreeBuilder::build_listener(&d.cont, &b, Some(Rc::new(|r| Vars::ui().show_info(&r.to_string()))));
+                                d.add_close_button();
+                                d.show();
+                                std::mem::forget(d);
+                            }
+                            "research" => Vars::ui().research.borrow().as_ref().unwrap().show(),
+                            "database" => Vars::ui().database.borrow().as_ref().unwrap().show(),
+                            w if w.starts_with("info:") => {
+                                let b = Vars::content().get_by_name(crate::ctype::content_type::ContentType::block, Some(&w[5..])).expect("block");
+                                Vars::ui().content.borrow().as_ref().unwrap().show(b.as_unlockable().expect("unlockable"));
+                            }
+                            w if w.starts_with("join:") => {
+                                let (ip, port) = w[5..].split_once(':').map_or((&w[5..], 6567), |(i, p)| (i, p.parse().unwrap_or(6567)));
+                                if Vars::player().name().trim().is_empty() {
+                                    Vars::player().set_name("rustclient".to_string());
+                                }
+                                Vars::ui().join.borrow().as_ref().unwrap().connect_to(ip, port);
+                            }
+                            w if w.starts_with("play:") => {
+                                let map = Vars::maps().by_name(&w[5..]).expect("map");
+                                Vars::control().play_map(map.clone(), map.rules());
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                // `MINDUSTRY_TEST_HOVER=1` (after `play:`): shows the info panels of the core and of the player's unit at frame 200
+                if self.shot_frames == 200 && std::env::var_os("MINDUSTRY_TEST_HOVER").is_some() {
+                    use arc_core::scene::element::ElementExt;
+                    let table = arc_core::scene::ui::layout::table::Table::create();
+                    table.set_background(Some(crate::gen_::Tex::buttonTrans()));
+                    table.margin(8.0);
+                    if let Some(core) = Vars::player().core() {
+                        core.display(&table);
+                    }
+                    table.row();
+                    if let Some(unit) = Vars::player().unit_ref() {
+                        unit.type_().display(&unit, &table);
+                    }
+                    table.row();
+                    if let Some(t) = Vars::world().tile(10, 10) {
+                        t.display(&table);
+                    }
+                    table.pack();
+                    table.set_position(300.0, 300.0);
+                    Core::scene().add(table);
+                }
+                // `MINDUSTRY_TEST_SCHEM=1` (after `play:`): saves the area around the core as a schematic, shows the dialog, removes it at the end
+                if self.shot_frames == 150 && std::env::var_os("MINDUSTRY_TEST_SCHEM").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        let (cx, cy) = (core.tile().x.get() as i32, core.tile().y.get() as i32);
+                        let mut sch = Vars::schematics().create(cx - 3, cy - 3, cx + 3, cy + 3);
+                        sch.tags.put("name".to_string(), "rust test".to_string());
+                        sch.tags.put("description".to_string(), "made by the test hook".to_string());
+                        let added = Vars::schematics().add(sch);
+                        Vars::ui().schematics.borrow().as_ref().unwrap().show_info(&added);
+                    }
+                }
+                if self.shot_frames == 300 {
+                    // `MINDUSTRY_TEST_PLANET=<name>`: draws that planet over the frame (3D scene check)
+                    if let Some(name) = std::env::var_os("MINDUSTRY_TEST_PLANET") {
+                        let mut params = crate::graphics::g3d::planet_params::PlanetParams::new();
+                        params.planet = Vars::content().planets().into_iter().find(|p| p.name == name.to_string_lossy()).expect("planet");
+                        params.draw_ui = true;
+                        arc_core::graphics::g2d::draw::Draw::flush();
+                        Vars::renderer().planets().render(&mut params);
+                    }
+                    let (w, h) = (Core::graphics().get_width(), Core::graphics().get_height());
+                    let pixels = arc_core::util::screen_utils::ScreenUtils::get_frame_buffer_pixels_area(0, 0, w, h, true);
+                    let pm = arc_core::graphics::pixmap::Pixmap::new(w, h);
+                    pm.pixels.as_mut_slice().copy_from_slice(&pixels);
+                    arc_core::graphics::pixmap_io::PixmapIO::write_png(&Fi::new(&path.to_string_lossy()), &pm);
+                    Log::info("Frame written: @ (@x@, backbuffer @x@)", &[&path.to_string_lossy(), &w, &h, &Core::graphics().get_back_buffer_width(), &Core::graphics().get_back_buffer_height()]);
+                    if std::env::var_os("MINDUSTRY_TEST_SCHEM").is_some() {
+                        for s in Vars::schematics().all() {
+                            if s.name() == "rust test" {
+                                Vars::schematics().remove(&s);
+                            }
+                        }
+                    }
+                    Core::app().exit();
+                }
+            }
+        }
+
+        if limit_fps {
+            let current = Time::nanos();
+            if self.next_frame > current {
+                let to_sleep = self.next_frame - current;
+                arc_core::util::threads::Threads::sleep_nanos(to_sleep / 1_000_000, (to_sleep % 1_000_000) as i32);
+            }
+        }
+
+        crate::core::perf_counter::PerfCounter::update.end();
+
+        let mut raw_update = crate::core::perf_counter::PerfCounter::update.latest_value_ns();
+        for counter in crate::core::perf_counter::PerfCounter::displayedCounters {
+            if counter != crate::core::perf_counter::PerfCounter::other {
+                raw_update -= counter.latest_value_ns();
+            }
+        }
+        crate::core::perf_counter::PerfCounter::other.add(raw_update);
+
+        for counter in crate::core::perf_counter::PerfCounter::all {
+            counter.check_update();
+        }
+    }
+
+    fn exit(&mut self) {
+        // on graceful exit, finish the launch normally.
+        Vars::finish_launch();
+    }
+
+    fn init(&mut self) {
+        self.next_frame = Time::nanos();
+        self.setup();
+    }
+
+    fn resume(&mut self) {
+        if self.finished {
+            for l in self.core.modules.clone() {
+                l.borrow_mut().resume();
+            }
+        }
+    }
+
+    fn pause(&mut self) {
+        // when the user tabs out on mobile, the exit() event doesn't fire reliably - in that case, just assume they're about to kill the app
+        // this isn't 100% reliable but it should work for most cases
+        if Vars::mobile() {
+            Vars::finish_launch();
+        }
+        if self.finished {
+            for l in self.core.modules.clone() {
+                l.borrow_mut().pause();
+            }
+        }
+    }
+
+    fn file_dropped(&mut self, file: &Fi) {
+        if OS::get().is_ios || OS::get().is_android {
+            return;
+        }
+
+        if file.ext_equals(Vars::saveExtension) || file.ext_equals(Vars::schematicExtension) {
+            Self::handle_file_import(file);
+        }
+    }
+}
+
+thread_local! {
+    static CLIENT_MODULES: RefCell<Option<Vec<ListenerRef>>> = const { RefCell::new(None) };
+}
+
+impl ClientLauncher {
+    /// `AssetManager.update(int millis)`
+    fn update_assets(millis: i64) -> bool {
+        let end_time = Time::millis() + millis;
+        loop {
+            let done = Core::assets().update();
+            if done || Time::millis() > end_time {
+                return done;
+            }
+            std::thread::yield_now();
+        }
+    }
+
+    /// Can be called from any thread. The file must exist and not have any permission nonsense guarding it.
+    /// `handleFileImport(Fi file)`
+    pub fn handle_file_import(file: &Fi) {
+        let file = file.clone();
+        arc_core::rt::main_post::post(move || {
+            // PORT-INCOMPLETE: the import of schematics (`ui.schematics`), maps (`ui.maps`) and saves (`ui.load.runLoadSave`)
+            let _ = &file;
+        });
+    }
+}

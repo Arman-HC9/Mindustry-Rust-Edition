@@ -1,0 +1,306 @@
+// port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/PausedDialog.java
+
+// PORT-INCOMPLETE: `MapProcessorsDialog` and `CustomRulesDialog` (the rules button of the corner), the Steam lobby options, `state.playtestingMap`'s `ui.editor.resumeAfterPlaytest`, `ui.editor.resumeEditing`.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use arc_core::core::Core;
+use arc_core::scene::element::ElementExt;
+use arc_core::scene::ui::image::Image;
+use arc_core::scene::ui::layout::table::Table;
+
+use crate::core::game_state::State;
+use crate::gen_::Icon;
+use crate::ui::dialogs::base_dialog::BaseDialog;
+use crate::ui::dialogs::load_dialog::LoadDialog;
+use crate::vars::Vars;
+
+/// `PausedDialog`
+pub struct PausedDialog {
+    pub dialog: Rc<BaseDialog>,
+    save: Rc<LoadDialog>,
+    load: Rc<LoadDialog>,
+    _unused: RefCell<()>,
+}
+
+impl PausedDialog {
+    /// `new PausedDialog()`
+    pub fn new() -> PausedDialog {
+        let dialog = BaseDialog::new("@menu");
+        dialog.should_pause.set(true);
+
+        let save = Rc::new(LoadDialog::new_save());
+        let load = Rc::new(LoadDialog::new());
+
+        dialog.clear_children();
+        dialog.add(dialog.title_table.clone()).grow_x().row();
+
+        let rules_corner = Table::create();
+        rules_corner.bottom().left();
+        // PORT-INCOMPLETE: the `@customize` button (CustomRulesDialog)
+        dialog.stack(vec![dialog.cont.clone() as _, rules_corner as _]).grow().row();
+
+        let (dw, sv, ld) = (Rc::downgrade(&dialog), save.clone(), load.clone());
+        dialog.shown(Rc::new(move || {
+            if let Some(d) = dw.upgrade() {
+                Self::rebuild(&d, &sv, &ld);
+            }
+
+            let state = Vars::state();
+            if state.is_campaign() {
+                if let Some(p) = state.get_planet() {
+                    p.save_stats();
+                }
+            }
+        }));
+
+        dialog.add_close_listener();
+
+        PausedDialog { dialog, save, load, _unused: RefCell::new(()) }
+    }
+
+    /// `show()`
+    pub fn show(&self) {
+        self.dialog.show();
+    }
+
+    /// `hide()`
+    pub fn hide(&self) {
+        self.dialog.hide();
+    }
+
+    /// `isShown()`
+    pub fn is_shown(&self) -> bool {
+        self.dialog.is_shown()
+    }
+
+    /// `rebuild()`
+    fn rebuild(dialog: &Rc<BaseDialog>, save: &Rc<LoadDialog>, load: &Rc<LoadDialog>) {
+        let cont = dialog.cont.clone();
+        cont.clear();
+
+        let dw = Rc::downgrade(dialog);
+        dialog.update(Rc::new({
+            let dw = dw.clone();
+            move || {
+                if let Some(d) = dw.upgrade() {
+                    if Vars::state().is_menu() && d.is_shown() {
+                        d.hide();
+                    }
+                }
+            }
+        }));
+
+        let hide = {
+            let dw = dw.clone();
+            Rc::new(move || {
+                if let Some(d) = dw.upgrade() {
+                    d.hide();
+                }
+            }) as Rc<dyn Fn()>
+        };
+        let state = Vars::state();
+        let net = Vars::net();
+
+        if !Vars::mobile() {
+            let dwid = 220.0f32;
+            cont.defaults().width(dwid).height(55.0).pad(5.0);
+
+            let show_objective = state.rules.sector.as_ref().and_then(|s| s.preset.get()).is_some_and(|p| crate::ctype::unlockable_content::UnlockableExt::unlockable_part(p).description.borrow().is_some());
+
+            if show_objective {
+                cont.button_image(
+                    "@objective",
+                    Icon::info(),
+                    Rc::new(|| {
+                        let state = Vars::state();
+                        let text = state.rules.sector.as_ref().and_then(|s| s.preset.get()).and_then(|p| crate::ctype::unlockable_content::UnlockableExt::unlockable_part(p).description.borrow().clone()).unwrap_or_else(|| "oh dear".to_string());
+                        Vars::ui().full_text.borrow().as_ref().unwrap().show("@objective", &text);
+                    }),
+                )
+                .pad_top(-60.0);
+            }
+
+            if let Some(sector) = state.rules.sector.clone() {
+                let h = hide.clone();
+                cont.button_image(
+                    "@abandon",
+                    Icon::cancel(),
+                    Rc::new(move || {
+                        let planet = Vars::ui().planet.borrow().clone();
+                        if let Some(p) = planet {
+                            let h = h.clone();
+                            p.abandon_sector_confirm(&sector, Some(Rc::new(move || h())));
+                        }
+                    }),
+                )
+                    .pad_top(-60.0)
+                    .colspan(if show_objective { 1 } else { 2 })
+                    .width(if show_objective { dwid } else { dwid * 2.0 + 10.0 })
+                    .disabled_by(|_| Vars::net().client() || Vars::state().game_over)
+                    .row();
+            }
+
+            let h = hide.clone();
+            cont.button_image("@back", Icon::left(), Rc::new(move || h())).name("back");
+            cont.button_image("@settings", Icon::settings(), Rc::new(|| Vars::ui().settings.borrow().as_ref().unwrap().show())).name("settings");
+
+            if !state.is_campaign() && !state.is_editor() {
+                cont.row();
+                let sv = save.clone();
+                cont.button_image("@savegame", Icon::save(), Rc::new(move || sv.show()));
+                let ld = load.clone();
+                cont.button_image("@loadgame", Icon::upload(), Rc::new(move || ld.show())).disabled_by(|_| Vars::net().active());
+            }
+
+            cont.row();
+
+            // the button runs out of space when the editor button is added, so use the mobile text
+            let is_editor = state.is_editor();
+            cont.button_image(
+                if is_editor { "@hostserver.mobile" } else { "@hostserver" },
+                Icon::host(),
+                Rc::new(|| {
+                    Vars::ui().host.borrow().as_ref().unwrap().dialog.show();
+                }),
+            )
+            .disabled_by(|_| !(!Vars::net().active()))
+            .colspan(if is_editor { 1 } else { 2 })
+            .width(if is_editor { dwid } else { dwid * 2.0 + 10.0 });
+
+            // PORT-INCOMPLETE: `@editor.worldprocessors`
+
+            cont.row();
+
+            let dw2 = dw.clone();
+            cont.button_image("@quit", Icon::exit(), Rc::new(move || Self::show_quit_confirm(&dw2)))
+                .colspan(2)
+                .width(dwid + 10.0)
+                .update(|s| {
+                    let cur = Vars::control().saves.get_current();
+                    s.set_text(if cur.is_some_and(|c| c.is_autosave()) { "@save.quit" } else { "@quit" });
+                });
+        } else {
+            cont.defaults().size(130.0).pad(5.0);
+            let h = hide.clone();
+            cont.button_row("@back", Some(Icon::play()), Rc::new(move || h()));
+            cont.button_row("@settings", Some(Icon::settings()), Rc::new(|| Vars::ui().settings.borrow().as_ref().unwrap().show()));
+
+            if !state.is_campaign() && !state.is_editor() {
+                let sv = save.clone();
+                cont.button_row("@save", Some(Icon::save()), Rc::new(move || sv.show()));
+
+                cont.row();
+
+                let ld = load.clone();
+                cont.button_row(
+                    "@load",
+                    Some(Icon::download()),
+                    Rc::new(move || {
+                        if Vars::net().active() {
+                            Vars::ui().database.borrow().as_ref().unwrap().show();
+                        } else {
+                            ld.show();
+                        }
+                    }),
+                );
+            } else if state.is_campaign() {
+                cont.button_row(
+                    "@research",
+                    Some(Icon::tree()),
+                    Rc::new(|| {
+                        if let Some(r) = Vars::ui().research.borrow().as_ref() {
+                            r.show();
+                        }
+                    }),
+                );
+
+                cont.row();
+
+                let h = hide.clone();
+                cont.button_row(
+                    "@planetmap",
+                    Some(Icon::map()),
+                    Rc::new(move || {
+                        h();
+                        let planet = Vars::ui().planet.borrow().clone();
+                        if let Some(p) = planet {
+                            p.show();
+                        }
+                    }),
+                );
+            } else {
+                cont.row();
+            }
+
+            cont.button_row("@hostserver.mobile", Some(Icon::host()), Rc::new(|| Vars::ui().host.borrow().as_ref().unwrap().dialog.show())).disabled_by(|_| Vars::net().active());
+
+            let dw2 = dw.clone();
+            cont.button_row("@quit", Some(Icon::exit()), Rc::new(move || Self::show_quit_confirm(&dw2)));
+        }
+        let _ = (&net, Image::new, Core::app);
+    }
+
+    /// `showQuitConfirm()`
+    fn show_quit_confirm(dialog: &std::rc::Weak<BaseDialog>) {
+        let dw = dialog.clone();
+        let quit: Rc<dyn Fn()> = Rc::new(move || {
+            Self::run_exit_save();
+            if let Some(d) = dw.upgrade() {
+                d.hide();
+            }
+        });
+
+        if Vars::confirm_exit() {
+            Vars::ui().show_confirm("@confirm", "@quit.confirm", quit);
+        } else {
+            quit();
+        }
+    }
+
+    /// `checkPlaytest()`
+    pub fn check_playtest(&self) -> bool {
+        // PORT-INCOMPLETE: `state.playtestingMap` (the editor is not ported)
+        false
+    }
+
+    /// `runExitSave()`
+    pub fn run_exit_save() {
+        Self::run_exit_save_with(true);
+    }
+
+    /// `runExitSave(boolean save)`
+    pub fn run_exit_save_with(save: bool) {
+        let net = Vars::net();
+        let was_client = net.client();
+        if net.client() {
+            Vars::net_client().disconnect_quietly();
+        }
+
+        let state = Vars::state();
+        // PORT-INCOMPLETE: `if(state.isEditor() && !wasClient) ui.editor.resumeEditing()` and `checkPlaytest()`
+
+        let cur = Vars::control().saves.get_current();
+        if cur.as_ref().is_none_or(|c| !c.is_autosave()) || was_client || state.game_over || Vars::disable_save() {
+            Vars::logic().reset();
+            return;
+        }
+
+        if save {
+            Vars::ui().load_and_text("@saving", move || {
+                if let Some(c) = Vars::control().saves.get_current() {
+                    c.save();
+                }
+                Vars::logic().reset();
+            });
+        }
+        let _ = State::menu;
+    }
+}
+
+impl Default for PausedDialog {
+    fn default() -> Self {
+        Self::new()
+    }
+}

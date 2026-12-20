@@ -1,0 +1,8 @@
+ItemModule{copper:5,sand:4,silicon:10,dormant-cyst:2} 21 true false copper
+copper sand silicon dormant-cyst copper sand 15
+0004000000000003000400000002000900000009001500000001
+ItemModule{copper:3,sand:2,silicon:9,dormant-cyst:1} 15
+ItemModule{lead:256,graphite:9} 265
+{copper:2,graphite:1,sand:4} 7
+[copper: 2, graphite: 1, sand: 4] 7 true false
+{|copper: 2|graphite: 1|sand: 4|}

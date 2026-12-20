@@ -1,0 +1,219 @@
+# Mindustry Rust Edition: Rust port of Mindustry 160.8 + Arc 160.8
+
+## Goal
+Rewrite **100 % of the Java code** of `Arc-160.8/` and `Mindustry-160.8/` in Rust, in this Cargo workspace (`mindustry-rs/`).
+**Never modify** anything that is not Java code (assets, gradle, native C/C++, fastlane…), nor the `.java` files themselves:
+they are the reference. The Rust binaries read the assets in place, from `Mindustry-160.8/core/assets`, etc.
+The full plan is in `PORTING.md` (this folder): decisions, conventions, phases, verification.
+
+Fixed decisions: desktop (SDL) and server (headless) targets; android/ios deferred · JSON/HJSON mods kept, JS mods through
+rquickjs, JAR mods unsupported · **full binary compatibility** with Java (.msav, .msch, network, settings).
+
+## Layout
+This folder is the Cargo workspace. The original Java sources (upstream tag `v160.8` of Arc and Mindustry) are expected **next to it**
+(the parent directory is the "project root"): `../Arc-160.8/` and `../Mindustry-160.8/`. The tools (`tools/*.py`, `tools/oracle.sh`, `tools/java-gen.sh`) resolve them from there.
+The Java reference is never modified; it also feeds the differential tests ("oracles").
+
+## Git
+- This folder is its own git repository (`main` branch; the history was reset when the project was prepared for publication, so the old
+  `java-reference` / `phase-N` tags no longer exist). The Java sources next to it are **not** part of the repository.
+- The Java reference must stay untouched: keep a pristine checkout of the upstream tags `v160.8` of Arc and Mindustry and, if in doubt, compare
+  with `diff -r`. Never edit anything under `Arc-160.8/` or `Mindustry-160.8/`.
+- One commit per ported sub-module (`arc-core: struct`). Every commit builds and its tests pass.
+- Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## Tools (from `mindustry-rs/`)
+- `python3 tools/port-status.py`: coverage per crate (target: 100 % outside the deferred crates).
+- `python3 tools/port-status.py --missing [prefix]`: remaining files. `--map X.java` gives the expected `.rs` path.
+- `python3 tools/gen-mods.py`: regenerates the `mod.rs` files and the `@generated-mods` zone of `lib.rs`. **Run it after every file added.**
+- `cargo build --workspace && cargo test --workspace && cargo clippy --workspace`
+- `tools/oracle.sh <Name>`: compiles Arc's Java (javac, in `target/oracle`) then `oracle/java/<Name>.java`, and writes
+  `oracle/golden/<Name>.txt`. The matching Rust test (`arc/arc-core/tests/oracle_*.rs`) redoes the same computation and compares
+  line by line (`include_str!`). Any ported numeric logic or iteration-order logic must be covered by an oracle.
+
+## Porting rules
+- 1 `.java` file = 1 `.rs` file, at the path given by `port-status.py --map`. The first package segment (`arc`/`mindustry`) is dropped and names become snake_case. A name that is a Rust keyword gets a `_` suffix (`struct_`, `type_`, `mod_`, `async_`). A file with the same name as a neighbouring package gets the `_class` suffix (`graphics_class.rs`).
+- Mandatory first line: `// port of: <java path from the project root>`. A file is "finished" only without `todo!()` or `unimplemented!()`.
+- Port **everything**: methods, constants, useful doc comments. Do not "simplify" anything that changes behaviour, iteration order or binary formats.
+- Infrastructure code with no Java equivalent goes in `arc-core/src/rt/` (`Global<T>`, `rt::java` for Java semantics).
+- Java semantics to respect (see `rt/java.rs`): `wrapping_*` for int/long arithmetic, `ushr` for `>>>`, masked shifts, `string_hash` for `String.hashCode`, modified UTF-8 for `writeUTF`, **`rt::fdlibm`** (never `libm::` directly, except exact `ceil`/`copysign`/`scalbn`) for `java.lang.Math`/`StrictMath`: an fdlibm 5.3 port verified bit for bit against `StrictMath` (the `libm` crate differs on sin/cos/atan2/log/cbrt/hypot/sinh…). HotSpot x86 computes `Math.sin/cos/log/exp/pow` with intrinsics (±1 ulp): we follow `StrictMath`, the only deterministic definition.
+- `arc.func` lambdas: `Rc<dyn Fn…>` (aliases in `arc_core::func`). Mutable statics: `Global<T>`.
+- `arc.struct` collections ported identically (same hashing and order); no `std::HashMap` in their place.
+- Inheritance: a base struct + a behaviour trait with default methods. Entities: shared `Rc`, no cyclic `Rc`.
+- Java overloads: one suffixed name per method (`set_xy`, `random_int_range`, `get_or`), the Java signature in a doc comment.
+- Statics: `Global<T>` (`Time::get()`, `Core::graphics()`). **Never keep the `&mut` of a `get()` across a callback**: take it again afterwards. Mathf/Angles temporaries are `thread_local`.
+- Nullable Java → `Option`. Exceptions → `panic!("ArcRuntimeException: …")` (or `Result` at I/O/network boundaries).
+- A file ported partially because its dependencies do not exist yet: a `PORT-INCOMPLETE: <what is missing>` comment at the top.
+  `port-status.py` counts it as unfinished; come back to it once the dependency is ported (`grep -rn PORT-INCOMPLETE`).
+- Hash collections (`rt/hash_table.rs`) keep Fibonacci hashing, linear probing, backward-shift deletion, `tableSize` and the `ensureCapacity` of the Java; key 0 of the primitive maps lives outside the table (`extra`) and is iterated first.
+- `float_to_string`/`double_to_string` (rt/java.rs) reproduce the JDK 19+ `Float.toString` (verified by oracle).
+- Fidelity clippy lints are allowed in `Cargo.toml` (approx_constant, eq_op…): do not "fix" those idioms.
+
+## Resuming the work (read first, for any new agent or contributor)
+1. Read this file entirely, then `PORTING.md` (detailed conventions). The "Progress log" section below is the logbook: its end
+   describes the current step.
+2. Check that `git status` is clean and check that everything is green:
+   `cargo build --workspace && cargo test --workspace && cargo clippy --workspace --tests`.
+   The first build is long (several minutes); `target/javagen` is recreated with `tools/java-gen.sh` (needed by the
+   oracles that load Mindustry's Java classes).
+3. See what is left: `python3 tools/port-status.py`, then `python3 tools/port-status.py --missing Mindustry-160.8/core`
+   and `grep -rln PORT-INCOMPLETE mindustry/core/src` (files started and to be completed).
+4. **Current step**: the mod system (see the end of the log), then the remaining client pieces. Planned order afterwards:
+   `ContentParser` (needs reflective field descriptors for all content classes) → `Scripts` (rquickjs) → `DataPatcher` & co →
+   `ConsoleFragment`, `MobileInput`, `MapObjectivesDialog`/Canvas, `editor/data/*` → audio mixer backend → crate `tools` → remaining JUnit tests → Steam.
+5. Working method that has proved itself: read the `.java`, port file by file at the path of
+   `port-status.py --map`, `python3 tools/gen-mods.py`, compile, write an **oracle** for any numeric logic
+   or format (`oracle/java/XOracle.java` + `tools/oracle.sh XOracle` → golden, Rust test
+   `mindustry/core/tests/oracle_x.rs` comparing line by line), then clippy and one commit per sub-module.
+   Content lists and block classes are generated with `tools/content2rs2.py` and `tools/block2rs.py`
+   (review the output; never re-run `block2rs --write` on a hand-edited file, use `tools/add-field.py`).
+   Throwaway scripts of a session are not kept: any useful tool goes in `tools/`.
+6. Working conventions: keep status notes short; update this file at the end of a session and commit; do not run `cargo fmt` on
+   the whole workspace (it rewrites generated and hand-aligned code); never run a plain `cargo clean` (it deletes `target/javagen`,
+   use `cargo clean --profile dev`); the shell used so far is zsh (use `bash -c` for loops, quote globs such as `--include='*.rs'`).
+7. Known pitfalls: `Global<T>` statics belong to the first thread that touches them (one `#[test]` per test binary); big
+   generated functions overflow the stack (split them by region); an oracle name already taken overwrites another golden;
+   Rust 2024 temporaries of an `if let x.borrow().clone() {` live until the end of the block (double borrow): bind first.
+
+## Progress log
+Update this section at the end of every session.
+- Phase 1 (foundations): done. Workspace, `port-status.py`, `gen-mods.py`, `rt::global`, `rt::java`, `arc.func` (27/27).
+- Phase 2 (arc-core without rendering): in progress.
+  - Done (oracle OK): complete `arc.struct`; complete `arc.math` (geom, splines, Intersector, triangulators, quadtrees);
+    `arc.util`: io (Reads/Writes, ByteBuffer*, PropertiesUtils, CRC…), noise (Simplex, Noise, Ridged, Voronoi), Log, ColorCodes,
+    OS, Pack, Align, Interval, Timekeeper, Ratekeeper, TaskQueue, Bench, TextFormatter, Strings, Structs, Select, pooling.
+  - `rt/` infrastructure: nio (ByteBuffer), jio (DataInput/Output, modified UTF-8), zip (Deflater/Inflater, interop tested: the
+    compressed bytes are not identical to Java, which uses the system zlib), fdlibm (bit-exact StrictMath), jrandom
+    (java.util.Random), locale + message_format (MessageFormat/NumberFormat per locale), system (`-D` properties, env),
+    `java_enum!` macro (Java constant names kept), `thread_temp!`.
+  - `util.serialization` complete (oracles JsonOracle, JvalOracle, UBJsonOracle, JsonSerOracle): JsonValue (`Rc<RefCell>` handle,
+    parent/prev as `Weak`), JsonReader (Ragel machine), JsonWriter, UBJson*, Jval (Hjson), Base64Coder, Json.
+  - **Reflection: `rt::reflect`**. `Class` (one `static` per Java class: binary name, superclass, interfaces, `fields: &[Field]`
+    in declaration order with modifiers/generic_args, `new_instance`, `enum_names`), `Value` (boxed Java value: primitives, `Str`,
+    `Enum(class, ordinal)`, `Obj(Rc<RefCell<dyn Reflect>>)`), trait `Reflect` (get_class, get_field/set_field by name, java_equals,
+    java_hash_code, java_to_string, as_json_serializable). Generic collections are `DynList`/`DynMap` (Java hash iteration order
+    reproduced; build only through `new`/`new_value`/`with_items`). `Class::register` feeds `Class::for_name`. Static fields
+    (`Field.static_access`) and declared methods (`Class.methods`, `invoke`); `util/reflect.rs` complete.
+  - Json: methods overridden by anonymous Java subclasses (writeValue, readValue, newInstance, resolveClass, convertToString,
+    ignoreUnknownField) go through the `JsonHooks` trait (defaults = `*_base`, the Java `super`).
+  - Rest of `arc.util` (Timer, Threads, I18NBundle, Http, CommandHandler, Buffers, viewport…, oracles Viewport/Command/I18N); `arc.files`
+    (Fi, ZipFi), Settings (identical binary format, oracle), Events, Application, `assets` (AssetManager…), `mock`; graphics: GL layer (traits
+    `GL20`/`GL30` with no-op default bodies, `Gl` facade with cache, `MockGL20`), Pixmap/Pixmaps/PixmapIO (oracles), Texture, Shader,
+    TextureRegion, `rt::nio_typed` (FloatBuffer…). `rt`: concurrent, zip_file, jfile, charset, jhash_map (java.util.HashMap).
+  - `Core.app` is a main-thread `Global`; its thread-safe side (`Application::poster`, `Core::app_post`, `Core::app_type`) serves the threads
+    (Timer, Threads, HTTP). `rt::throwable::try_catch` = a silent Java try/catch. `rt::main_post::post(f)` = `Core.app.post` of a non-Send closure
+    from the main thread (the closure stays in a thread-local registry, only its id goes through the application's thread-safe queue).
+  - `arc.input`: KeyCode, InputProcessor (`Rc<RefCell<dyn>>`), InputMultiplexer, InputEventQueue, Input (`&self` trait + `InputBase`), KeyBind
+    (thread_local), GestureDetector, MockInput, `Core.input`.
+  - `arc.graphics` rendering (oracles Draw/Font/Atlas): Mesh + GPU buffers, Batch (trait with `&self` methods + `BatchBase` with interior
+    mutability: `Core.batch` is reentrant during the flush of sorted requests), SpriteBatch, Draw/Fill/Lines (thread_local statics, suffixed
+    overloads), TextureAtlas (interior mutability, `Core.atlas` = `Rc<TextureAtlas>` shared with the asset), NinePatch, FrameBuffers,
+    ScreenQuad, ScissorStack, HdpiUtils, ScreenUtils, Font/FontData/GlyphLayout/FontCache. Text = `&[u16]` (UTF-16, Java indices) + `&str`
+    wrappers. Shared `Glyph` = `Rc<RefCell<Glyph>>`; `Font` = `Rc<Font>`; FontData subclasses (FreeType) through `FontDataHooks`.
+    Also PixmapPacker (oracle), SpriteCache/CacheBatch, Animation, Bloom, Cubemap/TextureArray, cursors, `arc.audio` (a `Soloud` facade over a
+    pluggable `SoloudBackend`: Arc's SoLoud natives are JNI with no source, the real mixer will go in backend-sdl; without a backend `Audio`
+    disables itself), the 9 default asset loaders, `Core.bundle`/`Core.assets`, `unsafe/`, Arc's JUnit tests.
+  - `arc.scene` (oracles Style/Scene/Table): **design**: shared `Rc<dyn Element>` elements with `&self` methods (`Cell`/`RefCell` fields),
+    created by `new_element` (weak self-reference, weak parent). Java inheritance = a struct embedding its superclass (`Table { widget:
+    WidgetGroup }`) + a **per-class virtual table** `ElementVt` (function pointers `fn(&dyn Element, …)`), `const VT = ElementVt { draw:
+    Self::draw, ..Parent::VT }`; `super.m()` = direct call `Parent::m(this)`; a class finds its data through `this.find_class::<T>()`. Java
+    `Element` methods live in the `ElementExt` trait. `impl_element!(Type, parent_field, VT)`. Listeners: `InputListener` trait, `ClickListenerT` +
+    `click_listener_input!`. Actions: `Rc<dyn Action>`. `InputEvent`/`FocusEvent` are **pooled** like Java (fields not reset, observable).
+    Widgets are built in two steps (`new_part()` creates the fields without virtual calls, `init(this, …)` = the constructor body once the `Rc`
+    exists; a subclass calls its parent's `init`). Protected methods overridden by subclasses = **secondary class tables** in the class data
+    (`TableHooks`, `TextFieldVt`, `DialogVt`…). TextField text is UTF-16 (`Vec<u16>`). `Tooltips` = a thread_local singleton.
+- **Phase 2 validated **: arc-core 401/401, no PORT-INCOMPLETE.
+- Phase 3 (rest): `backend-headless` done (`HeadlessApplication::start*(factory, …)` starts the "HeadlessApplication" thread; `Global` statics
+  belong to the first thread that touches them, so **one application per process**, one test per binary). `backend-sdl` done (`arc-backend-sdl`):
+  `jni/sdl.rs` = the bodies of the JNI natives as `sdl2-sys` FFI; `jni/sdlgl.rs` is **generated** by `tools/gen-sdlgl.py` from SDLGL.java
+  (entry points loaded with `SDL_GL_GetProcAddress`); `SdlGL20`/`SdlGL30` generated by `tools/gen-sdl-gl-impl.py`. `SdlApplication::run(listener,
+  config)` blocks like the Java constructor. Examples `cargo run -p arc-backend-sdl --example sdl_smoke|sdl_render` (real window, GL 4.6).
+  Still missing for desktop: an audio SoLoud backend (`SoloudBackend`), otherwise audio disables itself.
+  Extensions: `ext-arcnet` (level-triggered `Selector` on `polling`, `Connection` shared as `Arc`, dual-stack `[::]` listening, loopback test),
+  `ext-freetype` (system libfreetype; 10 accented glyphs differ by 1 px from Arc's bundled 2.14.3, excluded from the oracle), `ext-flabel`,
+  `ext-fx` (shaders read from `extensions/fx/assets`, registered as a classpath root by the launchers; the FxProcessor priority sort has a
+  constant key in Java (bug): insertion order kept), `ext-profiling`, `ext-packer` (**PackerOracle**: `.aatls` atlases byte-identical, pages
+  pixel-identical; folder order follows `listFiles()`), `ext-recorder`, `ext-filedialogs`, `ext-discord`, `ext-g3d` (**G3DOracle**), `ext-tiled`
+  (**TiledOracle**). `tools/method-audit.py` lists public/protected Java methods with no matching Rust fn. `tools/java2rs.py` = a rough
+  Java→Rust converter for numeric code (review its output). `rt::jregex` (Pattern/Matcher on the `regex` crate with Java semantics), `rt::date`.
+  Mind the oracle names: an existing name overwrites another test's golden (PackerOracle = arc-core's PixmapPacker; the extension packer's is
+  TexturePackerOracle).
+- **Phases 3 and 4 validated**: all of Arc ported outside the deferred targets (android, robovm, sdl3).
+- **Phase 5 validated**: `mindustry/macros` = generator infrastructure + processors independent of core. **Reference**:
+  `tools/java-gen.sh` runs the real Java processors and writes `target/javagen/gen` (291 `mindustry.gen.*` files). Generator:
+  `base_processor::run(root, src, out)` analyses the core Rust sources with `syn`, writes formatted modules (prettyplease) + `mod.rs`; included
+  as `mindustry::gen_`. `StructProcess` (**StructOracle**, 628 identical lines), `AssetsProcess` (**AssetsGen**). `@Struct`s of core are written
+  as `#[cfg(any())] #[struct_]` structs.
+- Phase 6 (`mindustry/core`, crate `mindustry-core`, lib `mindustry`): conventions in `PORTING.md`. Summary of what is done:
+  - **Foundations**: Pal, Layer, world/meta (Stat…), ctype (**Content = class tables like arc.scene**: `ContentT`/`ContentVt`/`ContentExt`,
+    `impl_content!(T, parent, VT[, unlockable])`, construction `new_part` + `init(this)` after `leak`), ContentLoader, Vars, Item/Liquid/Team…,
+    EventType, Attribute, Effect, Drawf, Fx (**FxOracle**), `java_statics!`/`content_statics!` macros, translators `tools/j2r/` (drawing code) and
+    `tools/content2rs.py`. Classes of Mindustry's Java are compiled by `tools/java-gen.sh` into `target/javagen/core` and added to the oracle
+    classpath. Missing dependencies are omitted and listed at the top of the file (`PORT-INCOMPLETE`), never faked.
+    The oracles run the JVM with `-XX:-UseLibmIntrinsic` (Math.pow/sin… = StrictMath like the port).
+  - **Entities** (EntityProcess, `macros/src/annotations/entity/entity_process.rs`): a component is `#[component] struct XComp { fields }` +
+    `impl XComp { pub fn m<E: Xc + ?Sized>(this: &E, …) }` (real generic functions); the generator writes the `Xc` traits (accessors `x()`/`set_x()`),
+    the entity structs calling the components in Java order, `Groups`, `EntityMapping` (ids from `classids.properties`), pools. `#[component]` must be
+    the **last** attribute. Attributes (crate `mindustry-attrs`): `#[implements(..)]`, `#[entity_def(Xc; pooled = true)]`, `#[replace]`,
+    `#[method_priority(n)]`, `#[iface(Trait)]`, `#[abstract_]`, `#[internal_impl]`, fields `#[init(expr)]`/`#[transient]`/`#[getter(name)]`/
+    `#[java_name("controller")]`/`#[no_sync]`/`#[no_serialize]`/`#[sync_clamped]`. **EntityIO** in the generator (`entity/entity_io.rs`: revisions read from
+    `annotations/src/main/resources/revisions/<name>` and compared with the Rust fields — a mismatch is a generation error, Java would create a
+    revision; `read`/`write` per revision, `readSync`/`writeSync`, `interpolate`, `snapSync`…), **EntityIOOracle** identical. **Legacy entity
+    definitions** (`@EntityDef(legacy=true)`) are generated as standalone defs `<Base>Legacy<Name>` (class ids by naming, IO from `revisions/<naming>`),
+    which lets old saves (e.g. `114.msav`) load.
+  - **Building** = one struct `Building` + a `BuildingVt` table (generator `gen_entity_open`), one struct per subclass embedding its parent, `const VT:
+    BuildingVt` with `..Parent::VT`, `impl_building!`; superclass called as `(Building::VT.m)(this, …)`; Java interfaces = traits + an `as_xxx` entry of
+    `EntityComp`; methods overridden by building subclasses = secondary tables (`pvt`, `rvt`, `tvt`, `btvt`, `gcvt`, `cvt`, `lvt`) set by the subclass
+    constructor. Config = `Block.configurations` (`ConfigKind` ↔ `JObj`). **`ItemModule` is a shared handle** (`Rc`).
+  - **Blocks**: all classes (distribution, liquid, power, production, defense incl. turrets, payloads, units, sandbox, storage, logic, campaign, environment),
+    `Blocks.load()` complete (**BlocksOracle**: 280 blocks + 90 bullets, 63057 identical lines), `UnitTypes.load()` complete (**UnitTypesOracle**), Bullets,
+    Weapons, Abilities, DrawPart/DrawBlock (36 drawers), Weather, Planets/SectorPresets/tech trees (**CampaignOracle**), ConstructBlock + `Build`.
+    Block stats (`setStats`/`setBars`, complete `StatValues`) are computed on demand (test `stats_smoke.rs`).
+  - **Simulation**: UnitComp/StatusComp/WeaponsComp/BuilderComp/MinerComp…, `Damage` complete (**DamageOracle**), Fires/Puddles/Lightning, BulletType complete
+    (`BulletTypeVt`, **BulletOracle/BulletTypesOracle**), Weapon (`WeaponVt`, **WeaponOracle**), AI (`ai/types/*`, Pathfinder **PathfinderOracle**,
+    ControlPathfinder (HPA*), BlockIndexer, WaveSpawner, RTS/BaseBuilder/Cargo AIs), `Teams`, `FogControl`, `async_` (AsyncCore/Physics/Avoidance on the
+    main thread), `Logic`, `World`, SpawnGroup, MapObjectives (13 objectives, 8 markers as `#[derive(Reflect)]` structs), `SectorInfo`, `Universe`
+    (campaign turns), `SectorDamage`.
+  - **IO/net**: TypeIO complete, SaveIO/SaveVersion/MapIO (test `save_io.rs` loads/rewrites real `.msav`s, all 68 maps with `SAVE_ALL=1`; **deliberate
+    deviation**: each chunk is read whole and the reader gets a bounded view), Schematics (instance, `.msch`), **RemoteProcess/CallGenerator** in the generator
+    (`macros/src/annotations/remote/*`, order of the 166 packets in `packet_order.txt`, `#[remote(targets = .., variants = .., called = .., forward,
+    unreliable, priority = .., packet = "XxxCallPacket")]`, parameter types accepted: see `serializer_resolver::locate`), `net/*`, **ArcNetProvider**
+    (frame `[id][len u16][compression][data]`, LZ4 via `lz4_flex`), NetServer, NetClient. **Pitfall**: `SaveIO.load` and `Logic.reset` replace
+    `Vars.state` with a new object: never keep the `&'static mut GameState` of `Vars::state()` across a call that may load/reset.
+  - **Logic**: GlobalVars, LAssembler, LParser, LStatement (`stmt_io!`), LExecutor with every instruction, LogicBlock family (LogicDisplay, MemoryBlock,
+    MessageBlock, SwitchBlock), `logic_fx`, the editor UI (LCanvas, statements `build_ui`, LogicDialog); **LogicScriptOracle** identical.
+  - **Dedicated server runnable** (crate `mindustry/server`: `ServerLauncher`, `ServerControl`): `cargo run -p mindustry-server` (stdin = console:
+    `host Fortress`, `runwave`, `status`, `exit`; commands `mods`, `mod`, `js`…). Files that Gradle generates in `core/assets` (`version.properties`,
+    `locales`, `basepartnames`) are produced by `tools/gen-resources.py` into `resources/`; the launchers register `Mindustry-160.8/core/assets` and
+    `resources/` as classpath roots (`MINDUSTRY_ASSETS`/`MINDUSTRY_RESOURCES` override). Test `server_connect.rs`: starts the binary, hosts a map,
+    connects with a minimal arcnet client and receives the world stream.
+  - **Rendering**: `FloorRenderer`, `BlockRenderer`, `Renderer.draw` with its layers, `Floor`/`Block`/`Building` drawing, `UnitType`/`Weapon` drawing, all
+    `BulletType.draw*`, effects (`entities/effect/*`, all 267 `Fx` effects), weather, planets (g3d, `PlanetRenderer`), `EnvRenderers`, shaders
+    (`graphics/shaders.rs`), `LoadRenderer` (below). **Sprite atlas**: it is not in `core/assets` (Gradle `pack` generates it). `tools/java-sprites.sh
+    [--install]` replays the Java pipeline (ImagePacker + antialias + TexturePacker) in `target/spritegen/work` and copies the atlas to `resources/sprites`
+    (git-ignored): the reference and a transitional solution until `mindustry/tools` is ported. **Rendering pitfall**: `Draw.scl = 1 / atlas.find("scale_marker").width`
+    must be set **before** `content.load()`.
+  - **Client**: **the desktop client starts, loads, shows the main menu and plays a map** (`cargo run -p mindustry-desktop --bin mindustry-desktop`, from
+    `mindustry/desktop`). `ClientLauncher`, `UI`, fragments (Menu, Hud, Placement, Chat, PlayerList, Minimap, Hints, BlockInventory, BlockConfig…),
+    ~35 dialogs (campaign: Planet, Research, Launch loadout…; Schematics, Join, Database, ContentInfo, Settings…), `InputHandler` (instance) +
+    `DesktopInput`, the map editor (openable from the menu), `ui/builder` (UI DSL), `SoundControl`. The Rust client joins a Rust server.
+    Test hooks (no Java equivalent): `MINDUSTRY_NO_DIALOG=1` (no SDL "oh no" box: always set it for automatic runs), `MINDUSTRY_SCREENSHOT=<png>`
+    (writes a frame at frame 300 then exits), `MINDUSTRY_LOAD_SHOT=<png>` (writes the loading screen), `MINDUSTRY_TEST_SHOW=custom|database|planet|research|
+    groundzero|editor|editormaps|logic|menubuilder|info:<block>|join:<ip:port>|play:<map>|preset:<name>`, `MINDUSTRY_TEST_HOVER=1`, `MINDUSTRY_TEST_SCHEM=1`.
+    Example: `MINDUSTRY_NO_DIALOG=1 MINDUSTRY_TEST_SHOW=play:Fortress MINDUSTRY_SCREENSHOT=/tmp/x.png cargo run -q --bin mindustry-desktop`.
+  - **Tests ported** (`mindustry/tests`): ApplicationTests (~55 sub-tests), LogicTests, PowerTests, ConsumeGeneratorTests, DirectConsumerTests;
+    `launch_application(true)` (in `mindustry/tests/src/lib.rs`) sets up MockFiles/MockApplication/MockAudio, classpath roots, `Vars::init()`, content,
+    Logic, NetServer. One binary per Java test class and one `#[test]` calling all sub-tests. Java's test World overrides `getDarkness`→0: the Rust tests call
+    `no_darkness()`. Sector validity runs 5 sectors by default (`ALL_SECTORS=1` for all). Map `genfilters` tag JSON is parsed/applied at map load
+    (`filter_json_fields!`, `JsonIO::{read,write}_filters`; oracles FilterJson/LegacyEntity/SectorCores).
+  - **Mods (stage A)**: `mod_/mods.rs` — `ModMeta`, `LoadedMod` (`Rc`), dependency resolution (`ModResolutionContext`), states, ordering, `get_mod_strings`,
+    `get_incompatibility`, `build_files`, `load_content`; `Vars::mods()`; `ModContentInfo.mod_` and `ContentLoader.current_mod` are `Rc<LoadedMod>`.
+    Wired into ClientLauncher/ServerLauncher/NetServer/NetClient/ServerControl. Test `mods_smoke.rs` (fake folder mods). **Still to do for mods**:
+    `ContentParser` (stub that returns an error: needs reflective field descriptors for all content classes + `ClassMap`), `Scripts` (rquickjs; stub),
+    `DataPatcher/DataAudioLoader/DataBundleLoader/DataImagePacker`, `Mods.loadAsync` (sprite repacking), `ModsDialog/ModBrowserDialog`. JAR mods are
+    unsupported by decision.
+  - **`graphics/LoadRenderer`**: the original animated loading screen (bloom `FxProcessor`, stencil panes, wireframe planet).
+- **Coverage**: 1206/1415 files (85.2 %); Arc 100 % (outside deferred targets). Still missing: mods (ContentParser, Scripts, Data*), `ConsoleFragment`,
+  `MobileInput`, `MapObjectivesDialog`/Canvas (needs annotations in `rt::reflect::Field`), `editor/data/*`, `TileableLogicDisplay`, `CanvasBlock`,
+  the audio mixer backend, crate `tools` (0/8), the remaining JUnit tests, Steam, and ~150 files whose `PORT-INCOMPLETE` header is stale or waits for
+  those subsystems (`python3 tools/method-audit.py <java dir>` gives the real missing methods).
