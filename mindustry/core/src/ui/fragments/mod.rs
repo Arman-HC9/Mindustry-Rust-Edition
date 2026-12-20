@@ -2,6 +2,7 @@
 pub mod block_config_fragment;
 pub mod block_inventory_fragment;
 pub mod chat_fragment;
+pub mod console_fragment;
 pub mod fade_in_fragment;
 pub mod hints_fragment;
 pub mod hud_fragment;

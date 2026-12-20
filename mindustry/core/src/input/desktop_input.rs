@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/input/DesktopInput.java
 
-// PORT-INCOMPLETE: `ui.consolefrag` toggle, `ui.planet`/`ui.research`
+// PORT-INCOMPLETE: `ui.planet`/`ui.research`
 // toggles, `buildPlacementUI` buttons (schematics, database, research, planet map), `showSchematicSave`.
 
 //! Port notes: `DesktopInput extends InputHandler`: the state of the subclass is [`DesktopInput`] kept in `InputHandler.sub`, the overridden
@@ -650,6 +650,7 @@ impl DesktopInput {
         let block = InputHandler::block();
         if (!scene.has_scroll() || input.key_down_bind(&Binding::diagonal_placement()))
             && !Vars::ui().chatfrag.borrow().as_ref().is_some_and(|c| c.shown())
+            && !Vars::ui().console_shown()
             && input.axis_tap(&Binding::zoom()).abs() > 0.0
             && !input.key_down_bind(&Binding::rotate_placed())
             && (input.key_down_bind(&Binding::diagonal_placement())

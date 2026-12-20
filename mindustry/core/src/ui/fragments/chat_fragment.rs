@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/ChatFragment.java
 
-// PORT-INCOMPLETE: `ui.minimapfrag.shown()` / `ui.consolefrag.shown()` checks, the mobile `TextInput` (Android/iOS text dialog).
+// PORT-INCOMPLETE: `ui.minimapfrag.shown()` check, the mobile `TextInput` (Android/iOS text dialog).
 
 //! Port notes: `ChatFragment extends Table` and overrides `draw()`; here the fragment is a fill-parent group made of three parts in draw order:
 //! the shadow behind the field, the input row (`Table`), then the messages — each a child of one group that carries the visibility and the update.
@@ -233,8 +233,7 @@ impl ChatFragment {
                 let has_other_focus = scene.get_keyboard_focus().is_some_and(|_| !s2.chatfield.borrow().as_ref().is_some_and(|c| c.has_keyboard()));
                 // PORT-INCOMPLETE: `&& !(ui.minimapfrag.shown() && !(focus instanceof TextField))`
 
-                // PORT-INCOMPLETE: `!ui.consolefrag.shown()`
-                if Vars::net().active() && input.key_tap_bind(&Binding::chat()) && !has_other_focus && !s2.last_frame_had_focus.get() {
+                if Vars::net().active() && input.key_tap_bind(&Binding::chat()) && !has_other_focus && !s2.last_frame_had_focus.get() && !Vars::ui().console_shown() {
                     Self::toggle_of(&s2);
                 }
 

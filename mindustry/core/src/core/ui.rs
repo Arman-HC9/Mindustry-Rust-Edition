@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/UI.java
 
-// PORT-INCOMPLETE: consolefrag, the dialogs that are not ported yet (editor, maps, mods, effects, editor maps, welcome...), showLabel (WorldLabelComp).
+// PORT-INCOMPLETE: the dialogs that are not ported yet (editor, maps, mods, effects, editor maps, welcome...), showLabel (WorldLabelComp).
 
 use std::rc::Rc;
 
@@ -64,6 +64,7 @@ pub struct UI {
     pub custom: std::cell::RefCell<Option<Rc<crate::ui::dialogs::custom_game_dialog::CustomGameDialog>>>,
     pub hudfrag: std::cell::RefCell<Option<Rc<crate::ui::fragments::hud_fragment::HudFragment>>>,
     pub chatfrag: std::cell::RefCell<Option<Rc<crate::ui::fragments::chat_fragment::ChatFragment>>>,
+    pub consolefrag: std::cell::RefCell<Option<Rc<crate::ui::fragments::console_fragment::ConsoleFragment>>>,
     pub minimapfrag: std::cell::RefCell<Option<Rc<crate::ui::fragments::minimap_fragment::MinimapFragment>>>,
     pub content: std::cell::RefCell<Option<Rc<crate::ui::dialogs::content_info_dialog::ContentInfoDialog>>>,
     pub database: std::cell::RefCell<Option<Rc<crate::ui::dialogs::database_dialog::DatabaseDialog>>>,
@@ -105,9 +106,9 @@ impl UI {
         ui
     }
 
-    /// `consolefrag.shown()` (PORT-INCOMPLETE: ConsoleFragment is not ported, the console is never shown)
+    /// `consolefrag.shown()`
     pub fn console_shown(&self) -> bool {
-        false
+        self.consolefrag.borrow().as_ref().is_some_and(|c| c.shown())
     }
 
     /// `init()`: the fragments that exist so far.
@@ -138,6 +139,7 @@ impl UI {
         *self.custom.borrow_mut() = Some(Rc::new(crate::ui::dialogs::custom_game_dialog::CustomGameDialog::new()));
         *self.hudfrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::hud_fragment::HudFragment::new()));
         *self.chatfrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::chat_fragment::ChatFragment::new()));
+        *self.consolefrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::console_fragment::ConsoleFragment::new()));
         *self.minimapfrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::minimap_fragment::MinimapFragment::new()));
         *self.content.borrow_mut() = Some(Rc::new(crate::ui::dialogs::content_info_dialog::ContentInfoDialog::new()));
         *self.database.borrow_mut() = Some(Rc::new(crate::ui::dialogs::database_dialog::DatabaseDialog::new()));
@@ -168,7 +170,7 @@ impl UI {
         Core::scene().add(menu_group.clone());
         Core::scene().add(hud_group.clone());
 
-        // PORT-INCOMPLETE: `consolefrag` (not ported yet)
+        self.consolefrag.borrow().as_ref().unwrap().build(&*hud_group);
         self.hudfrag.borrow().as_ref().unwrap().build(&*hud_group);
         self.menufrag.borrow().as_ref().unwrap().build(&*menu_group);
         self.minimapfrag.borrow().as_ref().unwrap().build(&*hud_group);
