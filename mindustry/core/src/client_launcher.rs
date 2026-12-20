@@ -522,6 +522,33 @@ impl ApplicationCoreImpl for ClientLauncher {
                         }
                     }
                 }
+                // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
+                if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
+                    let probe = probe.to_string_lossy().to_string();
+                    if self.shot_frames == std::env::var("MINDUSTRY_PROBE_FRAME").ok().and_then(|f| f.parse().ok()).unwrap_or(80) && probe != "-" {
+                        crate::input::input_handler::InputHandler::set_block(Vars::content().block_by_name(&probe));
+                    }
+                    if self.shot_frames >= 32 && self.shot_frames % 20 == 0 {
+                        use crate::gen_::{Builderc, Groups, Posc, Unitc, Weaponsc};
+                        match Vars::player().unit() {
+                            Some(u) => {
+                                arc_core::util::log::Log::info("@", &[&format!(
+                                    "[probe {}] unit={} pos=({:.0},{:.0}) shooting={} plans={} bullets={} block={:?} input={}",
+                                    self.shot_frames,
+                                    u.type_().mappable.name.clone(),
+                                    u.x(),
+                                    u.y(),
+                                    u.is_shooting(),
+                                    u.plans().len(),
+                                    Groups::bullet().size(),
+                                    crate::input::input_handler::InputHandler::block().map(|b| b.mappable.name.clone()),
+                                    Vars::control().input_opt().is_some()
+                                )]);
+                            }
+                            None => arc_core::util::log::Log::info("@", &[&format!("[probe {}] no unit, land={} camscale={}", self.shot_frames, Vars::renderer().land_time.get(), Vars::renderer().camerascale.get())]),
+                        }
+                    }
+                }
                 // `MINDUSTRY_TEST_CANVAS=1` (after `play:`): places a canvas next to the core, draws on it and opens its edit dialog at frame 150
                 if self.shot_frames == 150 && std::env::var_os("MINDUSTRY_TEST_CANVAS").is_some() {
                     if let Some(core) = Vars::player().core() {
@@ -583,7 +610,7 @@ impl ApplicationCoreImpl for ClientLauncher {
                         Vars::ui().schematics.borrow().as_ref().unwrap().show_info(&added);
                     }
                 }
-                if self.shot_frames == 300 {
+                if self.shot_frames == std::env::var("MINDUSTRY_SHOT_FRAME").ok().and_then(|f| f.parse().ok()).unwrap_or(300) {
                     // `MINDUSTRY_TEST_PLANET=<name>`: draws that planet over the frame (3D scene check)
                     if let Some(name) = std::env::var_os("MINDUSTRY_TEST_PLANET") {
                         let mut params = crate::graphics::g3d::planet_params::PlanetParams::new();

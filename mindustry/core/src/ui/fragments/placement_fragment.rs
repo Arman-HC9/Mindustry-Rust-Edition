@@ -992,14 +992,14 @@ impl PlacementFragment {
                                     KeyCode::mouseLeft,
                                     Rc::new(move || {
                                         Vars::control().input().selected_units.borrow_mut().retain(|unit| std::ptr::addr_eq(unit.type_() as *const dyn crate::type_::unit_type::UnitTypeT, ty_a as *const dyn crate::type_::unit_type::UnitTypeT));
-                                        Events::fire(&Trigger::unitCommandChange);
+                                        Events::fire_enum(Trigger::unitCommandChange);
                                     }),
                                 );
                                 b.clicked_button(
                                     KeyCode::mouseRight,
                                     Rc::new(move || {
                                         Vars::control().input().selected_units.borrow_mut().retain(|unit| !std::ptr::addr_eq(unit.type_() as *const dyn crate::type_::unit_type::UnitTypeT, ty_b as *const dyn crate::type_::unit_type::UnitTypeT));
-                                        Events::fire(&Trigger::unitCommandChange);
+                                        Events::fire_enum(Trigger::unitCommandChange);
                                     }),
                                 );
 

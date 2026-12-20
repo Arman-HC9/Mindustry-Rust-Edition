@@ -482,7 +482,7 @@ impl AcceleratorBuild {
             );
         }
 
-        Events::fire(&Trigger::acceleratorUse);
+        Events::fire_enum(Trigger::acceleratorUse);
     }
 
     /// `launchDuration()`

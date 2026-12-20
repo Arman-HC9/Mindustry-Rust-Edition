@@ -500,7 +500,7 @@ impl Renderer {
 
     /// `draw()`
     pub fn draw(&self) {
-        Events::fire(&Trigger::preDraw);
+        Events::fire_enum(Trigger::preDraw);
         crate::maps::map_preview_loader::MapPreviewLoader::check_previews();
 
         let camera = Core::camera();
@@ -526,7 +526,7 @@ impl Renderer {
 
         Draw::sort(true);
 
-        Events::fire(&Trigger::draw);
+        Events::fire_enum(Trigger::draw);
         crate::maps::map_preview_loader::MapPreviewLoader::check_previews();
 
         if self.pixelate.get() {
@@ -631,7 +631,7 @@ impl Renderer {
             Draw::reset();
         }
 
-        Events::fire(&Trigger::drawOver);
+        Events::fire_enum(Trigger::drawOver);
         self.blocks.draw_blocks();
 
         crate::gen_::Groups::draw().draw(|d| d.draw());
@@ -644,7 +644,7 @@ impl Renderer {
         Draw::flush();
         Draw::sort(false);
 
-        Events::fire(&Trigger::postDraw);
+        Events::fire_enum(Trigger::postDraw);
     }
 
     /// `scaleCamera(float amount)`

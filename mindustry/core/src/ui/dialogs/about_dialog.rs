@@ -121,7 +121,7 @@ impl AboutDialog {
                 table
                     .button_icon_style(Icon::link(), Styles::clear_nonei(), Rc::new(move || {
                         if link.name == "wiki" {
-                            Events::fire(&Trigger::openWiki);
+                            Events::fire_enum(Trigger::openWiki);
                         }
 
                         if !Core::app().open_uri(&link.link) {

@@ -651,7 +651,7 @@ impl Mods {
                 }
             });
 
-            Events::fire(&Trigger::importMod);
+            Events::fire_enum(Trigger::importMod);
 
             loaded
         });

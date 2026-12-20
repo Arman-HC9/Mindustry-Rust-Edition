@@ -396,9 +396,9 @@ impl InputHandler {
         let mut to_add: Vec<Rc<dyn Unitc>> = Vec::new();
 
         if unit_target.is_some() || build_target.is_some() {
-            Events::fire(&Trigger::unitCommandAttack);
+            Events::fire_enum(Trigger::unitCommandAttack);
         } else {
-            Events::fire(&Trigger::unitCommandPosition);
+            Events::fire_enum(Trigger::unitCommandPosition);
         }
 
         for &id in &unit_ids {
@@ -2015,7 +2015,7 @@ impl InputHandler {
                     let b = self.selected_command_buildings(cx, cy, i.mouse_world_x() - cx, i.mouse_world_y() - cy);
                     self.command_buildings.borrow_mut().extend(b);
                 }
-                Events::fire(&Trigger::unitCommandChange);
+                Events::fire_enum(Trigger::unitCommandChange);
             }
             self.command_rect.set(false);
         }
@@ -2032,7 +2032,7 @@ impl InputHandler {
                 let ty = unit.type_();
                 let units = self.selected_command_units_pred(r.x, r.y, r.width, r.height, &|u| std::ptr::addr_eq(u.type_() as *const dyn crate::type_::unit_type::UnitTypeT, ty as *const dyn crate::type_::unit_type::UnitTypeT));
                 self.selected_units.borrow_mut().extend(units);
-                Events::fire(&Trigger::unitCommandChange);
+                Events::fire_enum(Trigger::unitCommandChange);
             }
         }
     }
@@ -2068,7 +2068,7 @@ impl InputHandler {
                     _ => self.command_buildings.borrow_mut().clear(),
                 }
             }
-            Events::fire(&Trigger::unitCommandChange);
+            Events::fire_enum(Trigger::unitCommandChange);
         }
     }
 

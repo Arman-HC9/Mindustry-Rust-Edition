@@ -313,7 +313,7 @@ impl ConsoleFragment {
     fn toggle_of(s: &Rc<State>) {
         let scene = Core::scene();
         if !s.open.get() {
-            Events::fire(&Trigger::openConsole);
+            Events::fire_enum(Trigger::openConsole);
             if let Some(f) = s.chatfield.borrow().clone() {
                 scene.set_keyboard_focus(Some(f.clone()));
                 s.open.set(true);

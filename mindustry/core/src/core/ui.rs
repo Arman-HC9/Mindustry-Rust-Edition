@@ -255,7 +255,7 @@ impl UI {
 
         crate::core::perf_counter::PerfCounter::ui.begin();
 
-        arc_core::events::Events::fire(&crate::game::event_type::Trigger::uiDrawBegin);
+        arc_core::events::Events::fire_enum(crate::game::event_type::Trigger::uiDrawBegin);
 
         let scene = Core::scene();
         scene.act(arc_core::util::time::Time::get().delta);
@@ -268,7 +268,7 @@ impl UI {
             }
         }
 
-        arc_core::events::Events::fire(&crate::game::event_type::Trigger::uiDrawEnd);
+        arc_core::events::Events::fire_enum(crate::game::event_type::Trigger::uiDrawEnd);
 
         crate::core::perf_counter::PerfCounter::ui.end();
     }

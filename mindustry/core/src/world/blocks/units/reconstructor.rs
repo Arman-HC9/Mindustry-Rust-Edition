@@ -366,7 +366,7 @@ impl ReconstructorBuild {
                 if let Some(r) = crate::gen_::Icon::tree().as_texture_region_drawable().and_then(|d| d.get_region()) {
                     pay.show_overlay(r);
                 }
-                arc_core::events::Events::fire(&crate::game::event_type::Trigger::cannotUpgrade);
+                arc_core::events::Events::fire_enum(crate::game::event_type::Trigger::cannotUpgrade);
             }
 
             if u.is_banned() {

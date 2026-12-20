@@ -147,7 +147,7 @@ impl PlanetRenderer {
             self.batch.borrow_mut().set_proj(&cam.combined);
         }
 
-        Events::fire(&Trigger::universeDrawBegin);
+        Events::fire_enum(Trigger::universeDrawBegin);
 
         // begin bloom
         {
@@ -177,7 +177,7 @@ impl PlanetRenderer {
             self.cam.borrow_mut().update();
         }
 
-        Events::fire(&Trigger::universeDraw);
+        Events::fire_enum(Trigger::universeDraw);
 
         let solar_system = params.planet.solar_system.get().expect("solar system");
         self.render_planet(solar_system, params);
@@ -193,7 +193,7 @@ impl PlanetRenderer {
 
         self.bloom.borrow_mut().render();
 
-        Events::fire(&Trigger::universeDrawEnd);
+        Events::fire_enum(Trigger::universeDrawEnd);
 
         Gl::enable(Gl::blend);
 

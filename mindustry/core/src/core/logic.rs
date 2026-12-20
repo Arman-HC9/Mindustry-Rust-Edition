@@ -581,7 +581,7 @@ impl Logic {
 
     /// `update()`
     pub fn update(&self) {
-        Events::fire(&Trigger::update);
+        Events::fire_enum(Trigger::update);
         Vars::universe().update_global();
 
         if Core::settings().modified() && !Vars::state().is_playing() {
@@ -601,7 +601,7 @@ impl Logic {
             }
 
             if !state.is_paused() {
-                Events::fire(&Trigger::beforeGameUpdate);
+                Events::fire_enum(Trigger::beforeGameUpdate);
 
                 let delta = Core::graphics().get_delta_time();
                 state.tick += if delta.is_nan() || delta.is_infinite() { 0.0 } else { (delta * 60.0) as f64 };
@@ -695,7 +695,7 @@ impl Logic {
 
                 self.update_entities();
 
-                Events::fire(&Trigger::afterGameUpdate);
+                Events::fire_enum(Trigger::afterGameUpdate);
             }
 
             if run_state_check {

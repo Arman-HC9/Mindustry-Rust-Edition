@@ -64,7 +64,7 @@ pub struct Config {
 }
 
 fn socket_changed() {
-    Events::fire(&Trigger::socketConfigChanged);
+    Events::fire_enum(Trigger::socketConfigChanged);
 }
 
 fn debug_changed() {

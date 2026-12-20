@@ -793,7 +793,7 @@ impl SettingsMenuDialog {
             false,
             Some(Rc::new(|val| {
                 if val {
-                    Events::fire(&Trigger::enablePixelation);
+                    Events::fire_enum(Trigger::enablePixelation);
                 }
             })),
         );

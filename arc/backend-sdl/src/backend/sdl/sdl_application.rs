@@ -267,7 +267,17 @@ impl SdlApplication {
         Self::graphics().update_size(config.width, config.height);
         Self::listen(|l| l.init());
 
+        // test hook (no Java equivalent): `ARC_INPUT_SCRIPT=<file>` replays input events at given frames. Lines: `<frame> move <x> <y>`,
+        // `<frame> down|up left|right|middle <x> <y>`, `<frame> key down|up <char or code>` (window coordinates, y from the top).
+        let script: Vec<(i64, Vec<i32>)> = std::env::var("ARC_INPUT_SCRIPT").ok().and_then(|p| std::fs::read_to_string(p).ok()).map(|t| Self::parse_script(&t)).unwrap_or_default();
+        let mut frame: i64 = 0;
         while running.get() {
+            for (f, ev) in &script {
+                if *f == frame {
+                    input.handle_input(ev);
+                }
+            }
+            frame += 1;
             while SDL::SDL_PollEvent(&mut inputs) {
                 if inputs[0] == SDL_EVENT_QUIT {
                     running.set(false);
@@ -311,6 +321,42 @@ impl SdlApplication {
             SDL::SDL_GL_SwapWindow(window);
             input.post_update();
         }
+    }
+
+    fn parse_script(text: &str) -> Vec<(i64, Vec<i32>)> {
+        let mut out = Vec::new();
+        for line in text.lines() {
+            let w: Vec<&str> = line.split_whitespace().collect();
+            if w.len() < 2 || w[0].starts_with('#') {
+                continue;
+            }
+            let Ok(frame) = w[0].parse::<i64>() else { continue };
+            let num = |i: usize| w.get(i).and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+            let button = |n: &str| match n {
+                "right" => SDL_BUTTON_RIGHT,
+                "middle" => SDL_BUTTON_MIDDLE,
+                _ => SDL_BUTTON_LEFT,
+            };
+            match w[1] {
+                "move" => out.push((frame, vec![SDL_EVENT_MOUSE_MOTION, num(2), num(3), 0, 0])),
+                "down" | "up" => out.push((frame, vec![SDL_EVENT_MOUSE_BUTTON, (w[1] == "down") as i32, num(3), num(4), button(w.get(2).copied().unwrap_or("left"))])),
+                "key" => {
+                    let name = w.get(3).copied().unwrap_or("");
+                    let code = match name {
+                        "shift" => 1073742049,
+                        "ctrl" => 1073742048,
+                        "esc" => 27,
+                        "enter" => 13,
+                        "space" => 32,
+                        n if n.chars().count() == 1 => n.chars().next().unwrap() as i32,
+                        n => n.parse().unwrap_or(0),
+                    };
+                    out.push((frame, vec![SDL_EVENT_KEYBOARD, (w.get(2).copied() == Some("down")) as i32, 0, 0, code]));
+                }
+                _ => {}
+            }
+        }
+        out
     }
 
     fn listen(mut cons: impl FnMut(&mut dyn ApplicationListener)) {

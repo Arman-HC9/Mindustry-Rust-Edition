@@ -420,7 +420,7 @@ impl Control {
             if Core::settings().get_bool("savecreate") && !Vars::world().is_invalid_map() && !playtest {
                 Vars::control().saves.add_save(&format!("{} {}", map.name(), arc_core::rt::date::simple_date_format("MMM dd h:mm", arc_core::rt::date::current_time_millis())));
             }
-            Events::fire(&Trigger::newGame);
+            Events::fire_enum(Trigger::newGame);
 
             // PORT-INCOMPLETE: booted out of map, resume editing (`ui.editor.resumeAfterPlaytest`)
         });
@@ -658,7 +658,7 @@ impl Control {
         Vars::logic().play();
         Vars::control().saves.save_sector(&sector);
         Events::fire(&SectorLaunchEvent { sector: sector.clone() });
-        Events::fire(&Trigger::newGame);
+        Events::fire_enum(Trigger::newGame);
         reloader.end();
         Vars::state().set(State::playing);
     }
