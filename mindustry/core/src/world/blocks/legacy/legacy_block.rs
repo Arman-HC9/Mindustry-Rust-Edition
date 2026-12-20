@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/legacy/LegacyBlock.java
 
-// PORT-INCOMPLETE: skeleton (fields and constructors). Missing: methods removeSelf.
-
 use crate::ctype::content::{leak, ContentVt};
 use crate::world::block::{Block, BlockVt};
 
@@ -24,7 +22,11 @@ crate::impl_block!(LegacyBlock, LegacyBlock::BVT);
 
 impl LegacyBlock {
     pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.legacy.LegacyBlock", ..Block::VT };
-    pub const BVT: BlockVt = BlockVt { ..Block::BVT };
+    pub const BVT: BlockVt = BlockVt {
+        // removes this block from the world, or replaces it with something else
+        remove_self: Some(|_, tile| tile.remove()),
+        ..Block::BVT
+    };
 
     /// The fields and the constructor body of `LegacyBlock(String name)`.
     pub fn new_part(name: &str) -> LegacyBlock {

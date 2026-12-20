@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/World.java
 
-// PORT-INCOMPLETE: loadMap's checks of the graphical client (ui), endMapLoad's LegacyBlock removal (LegacyBlock), the WorldLoadEvent listener's
+// PORT-INCOMPLETE: loadMap's checks of the graphical client (ui), the WorldLoadEvent listener's
 // checkAllowUpdate over Groups.build. `Raycaster` (Geometry.Raycaster) is a closure, as in arc's Geometry.
 
 use std::cell::{Cell, RefCell};
@@ -253,7 +253,11 @@ impl World {
 
         let tiles = self.tiles();
         for tile in tiles.iter() {
-            // PORT-INCOMPLETE: removal of legacy blocks (LegacyBlock.removeSelf)
+            // remove legacy blocks; they need to stop existing
+            if tile.block().remove_self_if_legacy(&tile) {
+                continue;
+            }
+
             if let Some(b) = tile.build() {
                 b.update_proximity();
             }

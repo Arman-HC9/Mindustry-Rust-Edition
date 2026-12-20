@@ -5,6 +5,7 @@ pub mod bans_dialog;
 pub mod base_dialog;
 pub mod campaign_complete_dialog;
 pub mod campaign_rules_dialog;
+pub mod canvas_edit_dialog;
 pub mod color_picker;
 pub mod content_info_dialog;
 pub mod custom_game_dialog;

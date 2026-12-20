@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/environment/OreBlock.java
-
-// PORT-INCOMPLETE: skeleton (constructors, setup). Missing: methods createIcons, init, getDisplayName (drawing, Core
-// bundle at init).
+// PORT-INCOMPLETE: createIcons (MultiPacker: the sprite pipeline of mindustry.tools).
 
 use arc_core::core::Core;
 
@@ -27,7 +25,19 @@ crate::impl_content!(OreBlock, overlay_floor, OreBlock::VT, unlockable);
 crate::impl_block!(OreBlock, OreBlock::BVT);
 
 impl OreBlock {
-    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.environment.OreBlock", ..OverlayFloor::VT };
+    pub const VT: ContentVt = ContentVt {
+        class_name: "mindustry.world.blocks.environment.OreBlock",
+        init: |this| {
+            (OverlayFloor::VT.init)(this);
+
+            let o = this.find_class::<OreBlock>().expect("OreBlock");
+            match o.item_drop.get() {
+                Some(item) => o.setup(item),
+                None => panic!("IllegalArgumentException: {} must have an item drop!", o.name),
+            }
+        },
+        ..OverlayFloor::VT
+    };
     pub const BVT: BlockVt = BlockVt { get_display_name: |this, _| this.item_drop.get().map(|i| i.localized_name.borrow().clone()).unwrap_or_default(), ..OverlayFloor::BVT };
 
     /// The fields and the constructor body of `OreBlock(String name, Item ore)`.

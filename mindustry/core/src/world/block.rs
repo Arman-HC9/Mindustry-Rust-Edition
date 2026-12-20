@@ -125,6 +125,8 @@ pub struct BlockVt {
     /// `placeEnded(Tile tile, Unit builder, int rotation, Object config)`
     /// `editorPicked(Tile tile)`: called when pick blocked in the editor.
     pub editor_picked: fn(&dyn BlockT, &Rc<Tile>),
+    /// `LegacyBlock.removeSelf(Tile tile)`: removes this block from the world, or replaces it with something else (only legacy blocks).
+    pub remove_self: Option<fn(&dyn BlockT, &Rc<Tile>)>,
     /// `getPlanConfigs(Seq<UnlockableContent> options)`: fills the list with the configuration options this block has (plans only).
     pub get_plan_configs: fn(&dyn BlockT, &mut Vec<&'static dyn crate::ctype::unlockable_content::UnlockableT>),
     /// `buildEditorConfig(Table table)`: sets up the configuration UI in the editor (`editorConfigurable` must be true).
@@ -711,6 +713,7 @@ impl Block {
         can_break: |_, _| true,
         place_began: |_, _, _, _| {},
         editor_picked: |_, _| {},
+        remove_self: None,
         get_plan_configs: |this, options| {
             use crate::ctype::content_type::ContentType;
             let b = this.block();
@@ -1998,6 +2001,17 @@ impl Block {
         builder: Option<&Rc<dyn crate::gen_::Unitc>>,
     ) {
         (self.this().block_vt().place_began)(self.this(), tile, previous, builder)
+    }
+
+    /// `block instanceof LegacyBlock l` then `l.removeSelf(tile)`: returns whether the block was a legacy block (and was removed).
+    pub fn remove_self_if_legacy(&self, tile: &Rc<Tile>) -> bool {
+        match self.this().block_vt().remove_self {
+            Some(f) => {
+                f(self.this(), tile);
+                true
+            }
+            None => false,
+        }
     }
 
     /// `buildEditorConfig(Table table)`

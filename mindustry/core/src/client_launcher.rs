@@ -479,6 +479,35 @@ impl ApplicationCoreImpl for ClientLauncher {
                         }
                     }
                 }
+                // `MINDUSTRY_TEST_CANVAS=1` (after `play:`): places a canvas next to the core, draws on it and opens its edit dialog at frame 150
+                if self.shot_frames == 150 && std::env::var_os("MINDUSTRY_TEST_CANVAS").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        let (tx, ty) = (core.tile_x() + 6, core.tile_y());
+                        if let Some(t) = Vars::world().tile(tx, ty) {
+                            t.set_block_rot(crate::content::blocks::Blocks::canvas(), Vars::player().team(), 0);
+                            if let Some(b) = t.build() {
+                                let c = crate::world::blocks::logic::canvas_block::CanvasBuild::of(&*b);
+                                for i in 0..40 {
+                                    c.set_pixel(i * 3 % 144, i % 8);
+                                }
+                                crate::ui::dialogs::canvas_edit_dialog::CanvasEditDialog::new(&b).show();
+                            }
+                        }
+                    }
+                }
+                // `MINDUSTRY_TEST_TILEDISPLAY=1` (after `play:`): places a 3x2 block of tileable logic displays next to the core
+                if self.shot_frames == 100 && std::env::var_os("MINDUSTRY_TEST_TILEDISPLAY").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        let (bx, by) = (core.tile_x() + 6, core.tile_y() + 6);
+                        for dx in 0..3 {
+                            for dy in 0..2 {
+                                if let Some(t) = Vars::world().tile(bx + dx, by + dy) {
+                                    t.set_block_rot(crate::content::blocks::Blocks::tile_logic_display(), Vars::player().team(), 0);
+                                }
+                            }
+                        }
+                    }
+                }
                 // `MINDUSTRY_TEST_HOVER=1` (after `play:`): shows the info panels of the core and of the player's unit at frame 200
                 if self.shot_frames == 200 && std::env::var_os("MINDUSTRY_TEST_HOVER").is_some() {
                     use arc_core::scene::element::ElementExt;
