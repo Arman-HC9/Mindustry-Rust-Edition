@@ -442,6 +442,33 @@ impl ApplicationCoreImpl for ClientLauncher {
                                 e.show();
                                 e.get_info_dialog().show();
                             }
+                            "objectives" => {
+                                // test hook: the objectives dialog with a few sample objectives
+                                let d = crate::editor::map_objectives_dialog::MapObjectivesDialog::new();
+                                let a = crate::game::map_objectives::ResearchObjective::default().into_obj();
+                                let t = crate::game::map_objectives::TimerObjective::default().into_obj();
+                                let f = crate::game::map_objectives::FlagObjective::default().into_obj();
+                                crate::game::map_objectives::with_objective(&t, |o| o.parents_mut().push(a.clone()));
+                                d.show_objectives(vec![a, t, f], std::rc::Rc::new(|_| {}));
+                                std::mem::forget(d);
+                            }
+                            "objedit" => {
+                                // test hook: the field editor of an objective (`MINDUSTRY_TEST_OBJ=quad|text|timer`)
+                                use crate::game::map_objectives as mo;
+                                let which = std::env::var("MINDUSTRY_TEST_OBJ").unwrap_or_default();
+                                let obj = match which.as_str() {
+                                    "quad" => mo::QuadMarker::default().into_obj(),
+                                    "text" => mo::ShapeTextMarker::default().into_obj(),
+                                    _ => mo::TimerObjective::default().into_obj(),
+                                };
+                                let dialog = crate::ui::dialogs::base_dialog::BaseDialog::new("@editor.objectives");
+                                let o = obj.clone();
+                                dialog.cont.pane_cons(move |t| {
+                                    crate::editor::map_objectives_dialog::build_object(t, &crate::editor::map_objectives_dialog::type_name_of(&o), &o);
+                                });
+                                dialog.add_close_button();
+                                dialog.show();
+                            }
                             "editormaps" => Vars::ui().maps.borrow().as_ref().unwrap().show(),
                             "logic" => {
                                 let code = "set x 10\nop add x x 1\nprint \"hi\"\ndraw clear 0 0 0\nradar enemy any any distance turret1 1 result\njump 0 notEqual x false\nucontrol move 0 0 0 0 0\nsensor r block1 @copper\nend\n";

@@ -1441,7 +1441,7 @@ impl MapObjectives {
 
 macro_rules! class_list {
     ($name:ident, $( $stat:ident ),*) => {
-        const $name: &[&'static Class] = &[$( &$stat ),*];
+        pub const $name: &[&'static Class] = &[$( &$stat ),*];
     };
 }
 

@@ -1,7 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/editor/MapInfoDialog.java
 
-// PORT-INCOMPLETE: the buttons of the dialogs that are not ported yet: objectives (MapObjectivesDialog),
-// and assets/patches (MapAssetsDialog); the generation filters are not
+// PORT-INCOMPLETE: the button of the assets/patches dialog (MapAssetsDialog); the generation filters are not
 // persisted in `genfilters` (the JSON form of filters).
 
 use std::cell::RefCell;
@@ -12,6 +11,7 @@ use arc_core::scene::ui::layout::table::Table;
 
 use crate::editor::map_generate_dialog::MapGenerateDialog;
 use crate::editor::map_locales_dialog::MapLocalesDialog;
+use crate::editor::map_objectives_dialog::MapObjectivesDialog;
 use crate::editor::map_processors_dialog::MapProcessorsDialog;
 use crate::editor::wave_info_dialog::WaveInfoDialog;
 use crate::game::rules::Rules;
@@ -28,6 +28,7 @@ pub struct MapInfoDialog {
     generate: Rc<MapGenerateDialog>,
     processors: Rc<MapProcessorsDialog>,
     locales: Rc<MapLocalesDialog>,
+    objectives: Rc<MapObjectivesDialog>,
     rule_info: CustomRulesDialog,
     /// the rules being edited by `ruleInfo` (`state.rules` is a plain field here: they are written back when the dialog hides)
     rules: Rc<RefCell<Rules>>,
@@ -39,7 +40,7 @@ impl MapInfoDialog {
         let dialog = BaseDialog::new("@editor.mapinfo");
         dialog.add_close_button();
 
-        let this = Rc::new(MapInfoDialog { dialog: dialog.clone(), wave_info: WaveInfoDialog::new(), generate: MapGenerateDialog::new(false), processors: MapProcessorsDialog::new(), locales: MapLocalesDialog::new(), rule_info: CustomRulesDialog::new(), rules: Rc::new(RefCell::new(Rules::default())) });
+        let this = Rc::new(MapInfoDialog { dialog: dialog.clone(), wave_info: WaveInfoDialog::new(), generate: MapGenerateDialog::new(false), processors: MapProcessorsDialog::new(), locales: MapLocalesDialog::new(), objectives: MapObjectivesDialog::new(), rule_info: CustomRulesDialog::new(), rules: Rc::new(RefCell::new(Rules::default())) });
 
         {
             let r = this.rules.clone();
@@ -148,6 +149,25 @@ impl MapInfoDialog {
                             style.clone(),
                             Rc::new(move || {
                                 this.wave_info.show();
+                                this.dialog.hide();
+                            }),
+                        )
+                        .margin_left(10.0);
+                    }
+
+                    r.row();
+
+                    {
+                        let this = this.clone();
+                        r.button_image_style(
+                            "@editor.objectives",
+                            Icon::info(),
+                            style.clone(),
+                            Rc::new(move || {
+                                this.objectives.show_objectives(
+                                    Vars::state().rules.objectives.all.clone(),
+                                    Rc::new(|all| Vars::state().rules.objectives.all = all),
+                                );
                                 this.dialog.hide();
                             }),
                         )
