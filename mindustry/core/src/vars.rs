@@ -135,6 +135,8 @@ statics! {
     ui_opt, set_ui: Option<std::rc::Rc<crate::core::ui::UI>> = None;
     /// the game service (achievements, stats); the default implementation does nothing
     service_opt, set_service: Option<std::rc::Rc<crate::service::game_service::GameService>> = None;
+    /// `becontrol`
+    becontrol_opt, set_becontrol: Option<std::rc::Rc<crate::net::be_control::BeControl>> = None;
     /// `mods`
     mods_opt, set_mods: Option<std::rc::Rc<crate::mod_::mods::Mods>> = None;
     /// `renderer` (null on a headless launch)
@@ -733,6 +735,11 @@ impl Vars {
         Self::service_opt().unwrap()
     }
 
+    /// `becontrol`
+    pub fn becontrol() -> std::rc::Rc<crate::net::be_control::BeControl> {
+        Self::becontrol_opt().unwrap_or_else(|| panic!("NullPointerException: Vars.becontrol is null"))
+    }
+
     /// `mods`
     pub fn mods() -> std::rc::Rc<crate::mod_::mods::Mods> {
         Self::mods_opt().unwrap_or_else(|| panic!("NullPointerException: Vars.mods is null"))
@@ -929,9 +936,7 @@ impl Vars {
     }
 
     /// `init()`
-    /// PORT-INCOMPLETE: the locale list (`loadLocales`), `CacheLayer.init()`, `becontrol`, `controlPath`,
-    /// `fogControl`, `javaPath`, `editor`, `mods`/`tree` loading (mods are not ported).
-    pub fn init() {
+        pub fn init() {
         use arc_core::core::Core;
         crate::gen_::Groups::init();
 
@@ -985,6 +990,17 @@ impl Vars {
         Self::set_control_path(crate::ai::control_pathfinder::ControlPathfinder::new());
         Self::set_bases(crate::ai::base_registry::BaseRegistry::new());
         Self::set_logic_vars(crate::logic::global_vars::GlobalVars::new());
+        Self::set_becontrol(Some(std::rc::Rc::new(crate::net::be_control::BeControl::new())));
+        {
+            let java_home = arc_core::util::os::OS::prop("java.home").map(|h| arc_core::files::fi::Fi::get(&h).child("bin/java"));
+            let local = |p: &str| Core::files().local(p);
+            Self::set_java_path(match java_home {
+                Some(j) if j.exists() => j.absolute_path(),
+                _ if local("jre/bin/java").exists() => local("jre/bin/java").absolute_path(),
+                _ if local("jre/bin/java.exe").exists() => local("jre/bin/java.exe").absolute_path(),
+                _ => "java".to_string(),
+            });
+        }
 
         // `state = new GameState()`: its default rules read `Items.copper`, so the launcher creates it once the content exists
         // (`Vars::init_state`)
@@ -992,6 +1008,8 @@ impl Vars {
         Self::set_mobile(Core::app().is_mobile() || Self::test_mobile());
         Self::set_ios(Core::app().is_ios());
         Self::set_android(Core::app().is_android());
+
+        Self::becontrol().init();
 
         Self::mod_directory().mkdirs();
 

@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/MenuFragment.java
 
-// PORT-INCOMPLETE: the buttons of the dialogs that are not ported yet (campaign `ui.planet`, `ui.maps` (editor), `ui.mods`,
-// `ui.schematics`), the console fragment visibility, the BE control (`@be.check`), the Steam workshop.
-
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
@@ -161,7 +158,7 @@ impl MenuFragment {
             c.bottom()
                 .right()
                 .button_icon_style(Icon::discord(), Rc::new(style), Rc::new(|| Vars::ui().discord.borrow().as_ref().unwrap().dialog.show()))
-                // PORT-INCOMPLETE: `.visible(() -> !ui.consolefrag.shown())`
+                .visible_by(Rc::new(|| !Vars::ui().console_shown()))
                 .margin_top(9.0)
                 .margin_left(10.0)
                 .tooltip("@discord")
@@ -194,14 +191,46 @@ impl MenuFragment {
 
             Table::fill_group_table(parent, None, |c| {
                 c.bottom().left();
-                // PORT-INCOMPLETE: the console button (`ui.consolefrag.toggleMobile()`)
+                c.button_icon_style_size(Some(Icon::terminal()), Styles::flati(), 0.0, Rc::new(|| Vars::ui().consolefrag.borrow().as_ref().unwrap().toggle_mobile()))
+                    .visible_by(Rc::new(|| !Vars::ui().console_shown() && Core::settings().get_bool("console")))
+                    .pad(4.0)
+                    .size(60.0)
+                    .left()
+                    .row();
 
                 let mut style = TextButtonStyle { font: Some(Fonts::def()), font_color: Some(Color::white), ..Default::default() };
                 style.button.up = Some(Tex::infoBanner());
-                c.button_style("", Rc::new(style), Some(Rc::new(|| Vars::ui().about.borrow().as_ref().unwrap().dialog.show()))).size_wh(84.0, 45.0).name("info");
+                c.button_style("", Rc::new(style), Some(Rc::new(|| Vars::ui().about.borrow().as_ref().unwrap().dialog.show()))).size_wh(84.0, 45.0).visible_by(Rc::new(|| !Vars::ui().console_shown())).name("info");
+            });
+        } else if Vars::becontrol().active() {
+            Table::fill_group_table(parent, None, |c| {
+                c.bottom().right();
+                let b = c
+                    .button_image("@be.check", Icon::refresh(), Rc::new(|| {
+                        let lf = Vars::ui().loadfrag.borrow().clone().unwrap();
+                        lf.show();
+                        Vars::becontrol().check_update(Rc::new(|result| {
+                            Vars::ui().loadfrag.borrow().as_ref().unwrap().hide();
+                            if !result {
+                                Vars::ui().show_info("@be.noupdates");
+                            }
+                        }));
+                    }))
+                    .size_wh(200.0, 60.0)
+                    .name("becheck")
+                    .get();
+                let bw = Rc::downgrade(&b);
+                b.update(Rc::new(move || {
+                    if let Some(b) = bw.upgrade() {
+                        let mut col = Color::white;
+                        if Vars::becontrol().is_update_available() {
+                            col.lerp(&crate::graphics::pal::Pal::accent, arc_core::math::mathf::Mathf::absin_time(5.0, 1.0));
+                        }
+                        b.get_label().set_color(&col);
+                    }
+                }));
             });
         }
-        // PORT-INCOMPLETE: the BE update check button (`becontrol`)
 
         let version_text = format!("{}{}", if Version::get().build == -1 { "[#fc8140aa]" } else { "[#ffffffba]" }, Version::combined());
         let e = Table::fill_group(
