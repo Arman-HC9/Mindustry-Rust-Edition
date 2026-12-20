@@ -40,6 +40,11 @@ impl TechTree {
         DATA.get().roots.clone()
     }
 
+    /// `roots.add(node)`
+    pub fn add_root(node: &'static TechNode) {
+        DATA.get().roots.push(node);
+    }
+
     /// `nodeRoot(String name, UnlockableContent content, Runnable children)`
     pub fn node_root(name: &str, content: &'static dyn UnlockableT, children: impl FnOnce()) -> &'static TechNode {
         Self::node_root_unlock(name, content, false, children)
@@ -131,7 +136,7 @@ pub struct TechNode {
     /// when you are on the planet itself.
     pub requires_unlock: Cell<bool>,
     /// Requirement node.
-    pub parent: Option<&'static TechNode>,
+    pub parent: Cell<Option<&'static TechNode>>,
     pub root_node: Option<&'static TechNode>,
     /// Multipliers for research costs on a per-item basis. Inherits from parent.
     pub research_cost_multipliers: RefCell<Rc<RefCell<ObjectFloatMap<&'static Item>>>>,
@@ -179,7 +184,7 @@ impl TechNode {
             depth: Cell::new(parent.map_or(0, |p| p.depth.get() + 1)),
             name: RefCell::new(None),
             requires_unlock: Cell::new(false),
-            parent,
+            parent: Cell::new(parent),
             root_node,
             research_cost_multipliers: RefCell::new(multipliers),
             content,
@@ -270,7 +275,7 @@ impl TechNode {
     /// Removes this node from the tech tree.
     pub fn remove(&'static self) {
         DATA.get().all.retain(|n| !std::ptr::eq(*n, self));
-        if let Some(p) = self.parent {
+        if let Some(p) = self.parent.get() {
             p.children.borrow_mut().retain(|n| !std::ptr::eq(*n, self));
         }
     }

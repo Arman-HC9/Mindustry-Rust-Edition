@@ -993,10 +993,10 @@ impl View {
         node.content.unlock();
 
         // unlock parent nodes in multiplayer.
-        let mut parent = node.parent;
+        let mut parent = node.parent.get();
         while let Some(p) = parent {
             p.content.unlock();
-            parent = p.parent;
+            parent = p.parent.get();
         }
 
         let s = self.s();

@@ -15,6 +15,13 @@ impl FieldTable for crate::entities::abilities::ability::Ability {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "display" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display),
+            "data" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.data),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "Ability" }
 }
 
@@ -59,6 +66,34 @@ impl FieldTable for crate::world::blocks::campaign::accelerator::Accelerator {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "powerBufferRequirement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.power_buffer_requirement),
+            "lightningSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_sound_volume),
+            "launchDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.launch_duration),
+            "chargeDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.charge_duration),
+            "buildDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_duration),
+            "landZoomFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.land_zoom_from),
+            "landZoomTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.land_zoom_to),
+            "chargeZoomTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.charge_zoom_to),
+            "chargeRings" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.charge_rings),
+            "ringRadBase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_rad_base),
+            "ringRadSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_rad_spacing),
+            "ringRadPow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_rad_pow),
+            "ringStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_stroke),
+            "ringSpeedup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_speedup),
+            "chargeRingMerge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.charge_ring_merge),
+            "ringArrowRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_arrow_rad),
+            "ringHandleTilt" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_handle_tilt),
+            "ringHandleLen" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ring_handle_len),
+            "launchLightning" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.launch_lightning),
+            "lightningDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_damage),
+            "lightningOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_offset),
+            "lightningLengthMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_length_min),
+            "lightningLengthMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_length_max),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Accelerator" }
 }
@@ -86,6 +121,19 @@ impl FieldTable for crate::entities::abilities::armor_plate_ability::ArmorPlateA
             "drawShine" => self.draw_shine.set_json(v, cx),
             "healthMultiplier" => self.health_multiplier.set_json(v, cx),
             "warmup" => self.warmup.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "plateSuffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.plate_suffix),
+            "shineSuffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shine_suffix),
+            "shineSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shine_speed),
+            "z" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.z),
+            "drawPlate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_plate),
+            "drawShine" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_shine),
+            "healthMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.health_multiplier),
+            "warmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup),
             _ => return None,
         })
     }
@@ -119,6 +167,13 @@ impl FieldTable for crate::entities::bullet::artillery_bullet_type::ArtilleryBul
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "trailMult" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_mult),
+            "trailSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_size),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
     fn class_name(&self) -> &'static str { "ArtilleryBulletType" }
 }
@@ -142,6 +197,19 @@ impl FieldTable for crate::world::blocks::production::attribute_crafter::Attribu
             "scaleLiquidConsumption" => self.scale_liquid_consumption.set_json(v, cx),
             "outputScale" => self.output_scale.set_json(v, cx),
             "boostScale" => self.boost_scale.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "baseEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_efficiency),
+            "maxBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_boost),
+            "minEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_efficiency),
+            "displayEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_efficiency),
+            "displayScaledOutput" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_scaled_output),
+            "scaleLiquidConsumption" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale_liquid_consumption),
+            "outputScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.output_scale),
+            "boostScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boost_scale),
             _ => return None,
         })
     }
@@ -170,6 +238,14 @@ impl FieldTable for crate::world::blocks::defense::auto_door::AutoDoor {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerToggle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_toggle),
+            "checkInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.check_interval),
+            "triggerMargin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trigger_margin),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
     fn class_name(&self) -> &'static str { "AutoDoor" }
 }
@@ -180,6 +256,13 @@ impl FieldTable for crate::world::blocks::defense::base_shield::BaseShield {
             "radius" => self.radius.set_json(v, cx),
             "sides" => self.sides.set_json(v, cx),
             "shieldColor" => self.shield_color.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
             _ => return None,
         })
     }
@@ -198,6 +281,18 @@ impl FieldTable for crate::world::blocks::defense::turrets::base_turret::BaseTur
             "activationTime" => self.activation_time.set_json(v, cx),
             "coolEffect" => self.cool_effect.set_json(v, cx),
             "coolantMultiplier" => self.coolant_multiplier.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "placeOverlapMargin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.place_overlap_margin),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "fogRadiusMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fog_radius_multiplier),
+            "disableOverlapCheck" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.disable_overlap_check),
+            "activationTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.activation_time),
+            "coolantMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant_multiplier),
             _ => return None,
         })
     }
@@ -223,6 +318,18 @@ impl FieldTable for crate::entities::bullet::basic_bullet_type::BasicBulletType 
             "backSprite" => self.back_sprite.set_json(v, cx),
             "backRegion" => self.back_region.set_json(v, cx),
             "frontRegion" => self.front_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "height" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height),
+            "shrinkX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shrink_x),
+            "shrinkY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shrink_y),
+            "spin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spin),
+            "rotationOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation_offset),
+            "sprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sprite),
             _ => return None,
         })
     }
@@ -279,6 +386,27 @@ impl FieldTable for crate::world::blocks::production::beam_drill::BeamDrill {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "drillTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drill_time),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "tier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tier),
+            "laserWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_width),
+            "optionalBoostIntensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.optional_boost_intensity),
+            "glowIntensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_intensity),
+            "pulseIntensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_intensity),
+            "glowScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_scl),
+            "sparks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sparks),
+            "sparkRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_range),
+            "sparkLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_life),
+            "sparkRecurrence" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_recurrence),
+            "sparkSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_spread),
+            "sparkSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_size),
+            "heatPulse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_pulse),
+            "heatPulseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_pulse_scl),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "BeamDrill" }
 }
@@ -294,6 +422,15 @@ impl FieldTable for crate::world::blocks::power::beam_node::BeamNode {
             "pulseScl" => self.pulse_scl.set_json(v, cx),
             "pulseMag" => self.pulse_mag.set_json(v, cx),
             "laserWidth" => self.laser_width.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "pulseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_scl),
+            "pulseMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_mag),
+            "laserWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_width),
             _ => return None,
         })
     }
@@ -489,6 +626,165 @@ impl FieldTable for crate::world::block::Block {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "hasItems" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_items),
+            "hasLiquids" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_liquids),
+            "hasPower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_power),
+            "outputsLiquid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outputs_liquid),
+            "consumesPower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.consumes_power),
+            "outputsPower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outputs_power),
+            "connectedPower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.connected_power),
+            "conductivePower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.conductive_power),
+            "outputsPayload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outputs_payload),
+            "acceptsUnitPayloads" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accepts_unit_payloads),
+            "acceptsPayload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accepts_payload),
+            "acceptsItems" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accepts_items),
+            "alwaysAllowDeposit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_allow_deposit),
+            "allowedInPayloads" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allowed_in_payloads),
+            "depositCooldown" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.deposit_cooldown),
+            "separateItemCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.separate_item_capacity),
+            "itemCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_capacity),
+            "liquidCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_capacity),
+            "liquidPressure" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_pressure),
+            "outputFacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.output_facing),
+            "noSideBlend" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.no_side_blend),
+            "displayFlow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_flow),
+            "inEditor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.in_editor),
+            "editorConfigurable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.editor_configurable),
+            "saveConfig" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.save_config),
+            "copyConfig" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.copy_config),
+            "clearOnDoubleTap" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clear_on_double_tap),
+            "update" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update),
+            "destructible" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.destructible),
+            "unloadable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.unloadable),
+            "isDuct" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.is_duct),
+            "allowResupply" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_resupply),
+            "solid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.solid),
+            "solidifes" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.solidifes),
+            "teamPassable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.team_passable),
+            "underBullets" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.under_bullets),
+            "rotate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate),
+            "rotateDraw" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_draw),
+            "rotateDrawEditor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_draw_editor),
+            "visualRotationOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.visual_rotation_offset),
+            "lockRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lock_rotation),
+            "ignoreLineRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ignore_line_rotation),
+            "invertFlip" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert_flip),
+            "variants" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.variants),
+            "drawArrow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_arrow),
+            "drawTeamOverlay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_team_overlay),
+            "saveData" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.save_data),
+            "breakable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.breakable),
+            "unitMoveBreakable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.unit_move_breakable),
+            "rebuildable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rebuildable),
+            "privileged" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.privileged),
+            "requiresWater" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.requires_water),
+            "placeableLiquid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.placeable_liquid),
+            "placeablePlayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.placeable_player),
+            "placeableOn" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.placeable_on),
+            "insulated" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.insulated),
+            "squareSprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.square_sprite),
+            "absorbLasers" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.absorb_lasers),
+            "enableDrawStatus" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.enable_draw_status),
+            "drawDisabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_disabled),
+            "autoResetEnabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.auto_reset_enabled),
+            "noUpdateDisabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.no_update_disabled),
+            "updateInUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update_in_units),
+            "alwaysUpdateInUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_update_in_units),
+            "canPickup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.can_pickup),
+            "deconstructDropAllLiquid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.deconstruct_drop_all_liquid),
+            "useColor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_color),
+            "playerUnmineable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.player_unmineable),
+            "scaledHealth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scaled_health),
+            "health" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.health),
+            "armor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.armor),
+            "baseExplosiveness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_explosiveness),
+            "explosivenessScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosiveness_scale),
+            "flammabilityScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flammability_scale),
+            "baseShake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_shake),
+            "destroyBulletSameTeam" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.destroy_bullet_same_team),
+            "drawCracks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_cracks),
+            "createRubble" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_rubble),
+            "floating" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.floating),
+            "size" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size),
+            "offset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset),
+            "sizeOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_offset),
+            "clipSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clip_size),
+            "lightClipSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_clip_size),
+            "placeOverlapRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.place_overlap_range),
+            "crushDamageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crush_damage_multiplier),
+            "crushFragile" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crush_fragile),
+            "timers" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timers),
+            "drawDynamic" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_dynamic),
+            "drawCached" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_cached),
+            "fillsTile" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fills_tile),
+            "forceDark" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.force_dark),
+            "alwaysReplace" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_replace),
+            "replaceable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.replaceable),
+            "priority" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.priority),
+            "unitCapModifier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.unit_cap_modifier),
+            "configurable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.configurable),
+            "ignoreResizeConfig" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ignore_resize_config),
+            "commandable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.commandable),
+            "allowConfigInventory" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_config_inventory),
+            "diagonalConfigInventory" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.diagonal_config_inventory),
+            "selectionRows" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.selection_rows),
+            "selectionColumns" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.selection_columns),
+            "logicConfigurable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.logic_configurable),
+            "delayLandingConfig" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.delay_landing_config),
+            "consumesTap" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.consumes_tap),
+            "drawLiquidLight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_liquid_light),
+            "envRequired" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.env_required),
+            "envEnabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.env_enabled),
+            "envDisabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.env_disabled),
+            "sync" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sync),
+            "conveyorPlacement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.conveyor_placement),
+            "allowDiagonal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_diagonal),
+            "swapDiagonalPlacement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.swap_diagonal_placement),
+            "allowRectanglePlacement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_rectangle_placement),
+            "schematicPriority" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.schematic_priority),
+            "hasColor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_color),
+            "targetable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.targetable),
+            "attacks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.attacks),
+            "suppressable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suppressable),
+            "canOverdrive" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.can_overdrive),
+            "outlineIcon" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline_icon),
+            "outlineRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline_radius),
+            "outlinedIcon" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outlined_icon),
+            "hasShadow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_shadow),
+            "customShadow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.custom_shadow),
+            "placePitchChange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.place_pitch_change),
+            "breakPitchChange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.break_pitch_change),
+            "destroySoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.destroy_sound_volume),
+            "destroyPitchMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.destroy_pitch_min),
+            "destroyPitchMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.destroy_pitch_max),
+            "albedo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.albedo),
+            "emitLight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.emit_light),
+            "obstructsLight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.obstructs_light),
+            "lightRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_radius),
+            "fogRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fog_radius),
+            "ambientSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ambient_sound_volume),
+            "buildTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_time),
+            "buildCostMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_cost_multiplier),
+            "deconstructThreshold" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.deconstruct_threshold),
+            "instantDeconstruct" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.instant_deconstruct),
+            "instantBuild" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.instant_build),
+            "ignoreBuildDarkness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ignore_build_darkness),
+            "researchCostMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.research_cost_multiplier),
+            "instantTransfer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.instant_transfer),
+            "maxConsecutive" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_consecutive),
+            "quickRotate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.quick_rotate),
+            "allowDerelictRepair" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_derelict_repair),
+            "selectScroll" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.select_scroll),
+            "hasConsumers" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_consumers),
+            "regionRotated1" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.region_rotated1),
+            "regionRotated2" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.region_rotated2),
+            "timerDump" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_dump),
+            "dumpTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.dump_time),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Block" }
 }
@@ -497,6 +793,12 @@ impl FieldTable for crate::world::blocks::payloads::block_producer::BlockProduce
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "buildSpeed" => self.build_speed.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "buildSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_speed),
             _ => return None,
         })
     }
@@ -520,6 +822,15 @@ impl FieldTable for crate::world::blocks::distribution::buffered_item_bridge::Bu
             "speed" => self.speed.set_json(v, cx),
             "bufferCapacity" => self.buffer_capacity.set_json(v, cx),
             "displayedSpeed" => self.displayed_speed.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerAccept" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_accept),
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "bufferCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.buffer_capacity),
+            "displayedSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.displayed_speed),
             _ => return None,
         })
     }
@@ -548,6 +859,17 @@ impl FieldTable for crate::world::blocks::defense::build_turret::BuildTurret {
             "unitType" => self.unit_type.set_json(v, cx),
             "elevation" => self.elevation.set_json(v, cx),
             "heatColor" => self.heat_color.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_target),
+            "timerTarget2" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_target2),
+            "targetInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_interval),
+            "buildSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_speed),
+            "buildBeamOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_beam_offset),
+            "elevation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.elevation),
             _ => return None,
         })
     }
@@ -756,6 +1078,161 @@ impl FieldTable for crate::entities::bullet::bullet_type::BulletType {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "lifetime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lifetime),
+            "lifeScaleRandMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.life_scale_rand_min),
+            "lifeScaleRandMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.life_scale_rand_max),
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "velocityScaleRandMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.velocity_scale_rand_min),
+            "velocityScaleRandMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.velocity_scale_rand_max),
+            "damage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage),
+            "hitSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_size),
+            "drawSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_size),
+            "angleOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.angle_offset),
+            "randomAngleOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.random_angle_offset),
+            "drag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drag),
+            "accel" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accel),
+            "pierce" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pierce),
+            "pierceBuilding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pierce_building),
+            "pierceCap" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pierce_cap),
+            "pierceDamageFactor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pierce_damage_factor),
+            "maxDamageFraction" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_damage_fraction),
+            "removeAfterPierce" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.remove_after_pierce),
+            "laserAbsorb" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_absorb),
+            "laserBullet" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_bullet),
+            "optimalLifeFract" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.optimal_life_fract),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "hitSoundPitch" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_sound_pitch),
+            "hitSoundPitchRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_sound_pitch_range),
+            "hitSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_sound_volume),
+            "inaccuracy" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inaccuracy),
+            "ammoMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ammo_multiplier),
+            "reloadMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload_multiplier),
+            "buildingDamageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.building_damage_multiplier),
+            "shieldDamageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shield_damage_multiplier),
+            "recoil" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil),
+            "killShooter" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.kill_shooter),
+            "instantDisappear" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.instant_disappear),
+            "splashDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.splash_damage),
+            "scaledSplashDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scaled_splash_damage),
+            "knockback" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.knockback),
+            "impact" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.impact),
+            "statusDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_duration),
+            "statusChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_chance),
+            "targetBlocks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_blocks),
+            "targetMissiles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_missiles),
+            "collidesTiles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.collides_tiles),
+            "collidesTeam" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.collides_team),
+            "collidesAir" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.collides_air),
+            "collidesGround" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.collides_ground),
+            "collides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.collides),
+            "collideFloor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.collide_floor),
+            "collideTerrain" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.collide_terrain),
+            "keepVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.keep_velocity),
+            "scaleKeepVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale_keep_velocity),
+            "scaleLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale_life),
+            "hittable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hittable),
+            "reflectable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reflectable),
+            "absorbable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.absorbable),
+            "ignoreSpawnAngle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ignore_spawn_angle),
+            "createChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_chance),
+            "maxRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_range),
+            "rangeOverride" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range_override),
+            "rangeChange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range_change),
+            "extraRangeMargin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extra_range_margin),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "minRangeChange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_range_change),
+            "healPercent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_percent),
+            "healAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_amount),
+            "healSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_sound_volume),
+            "lifesteal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lifesteal),
+            "makeFire" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.make_fire),
+            "hitUnder" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_under),
+            "despawnHit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.despawn_hit),
+            "fragOnHit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_on_hit),
+            "fragOnDespawn" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_on_despawn),
+            "fragOnAbsorb" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_on_absorb),
+            "pierceArmor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pierce_armor),
+            "armorMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.armor_multiplier),
+            "blockArmorMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.block_armor_multiplier),
+            "sticky" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sticky),
+            "stickyExtraLifetime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sticky_extra_lifetime),
+            "setDefaults" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.set_defaults),
+            "hitShake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_shake),
+            "despawnShake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.despawn_shake),
+            "delayFrags" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.delay_frags),
+            "fragRandomSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_random_spread),
+            "fragSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_spread),
+            "fragAngle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_angle),
+            "fragBullets" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_bullets),
+            "fragVelocityMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_velocity_min),
+            "fragVelocityMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_velocity_max),
+            "fragLifeMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_life_min),
+            "fragLifeMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_life_max),
+            "fragOffsetMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_offset_min),
+            "fragOffsetMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frag_offset_max),
+            "pierceFragCap" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pierce_frag_cap),
+            "bulletInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bullet_interval),
+            "intervalBullets" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_bullets),
+            "intervalRandomSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_random_spread),
+            "intervalSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_spread),
+            "intervalAngle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_angle),
+            "intervalDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_delay),
+            "underwater" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.underwater),
+            "showStats" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.show_stats),
+            "spawnBulletRandomSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spawn_bullet_random_spread),
+            "despawnUnitChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.despawn_unit_chance),
+            "despawnUnitCount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.despawn_unit_count),
+            "despawnUnitRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.despawn_unit_radius),
+            "faceOutwards" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.face_outwards),
+            "trailChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_chance),
+            "trailInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_interval),
+            "trailMinVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_min_velocity),
+            "trailSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_spread),
+            "trailParam" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_param),
+            "trailRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_rotation),
+            "trailLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_length),
+            "trailWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_width),
+            "trailSinMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_sin_mag),
+            "trailSinScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_sin_scl),
+            "circleShooter" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_shooter),
+            "circleShooterRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_shooter_radius),
+            "circleShooterRadiusSmooth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_shooter_radius_smooth),
+            "circleShooterRotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_shooter_rotate_speed),
+            "splashDamageRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.splash_damage_radius),
+            "splashDamagePierce" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.splash_damage_pierce),
+            "incendAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.incend_amount),
+            "incendSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.incend_spread),
+            "incendChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.incend_chance),
+            "homingPower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.homing_power),
+            "homingRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.homing_range),
+            "homingDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.homing_delay),
+            "followAimSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.follow_aim_speed),
+            "suppressionRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suppression_range),
+            "suppressionDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suppression_duration),
+            "suppressionEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suppression_effect_chance),
+            "lightning" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning),
+            "lightningLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_length),
+            "lightningLengthRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_length_rand),
+            "lightningDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_damage),
+            "lightningCone" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_cone),
+            "lightningAngle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_angle),
+            "weaveScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.weave_scale),
+            "weaveMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.weave_mag),
+            "weaveRandom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.weave_random),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "puddles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.puddles),
+            "puddleRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.puddle_range),
+            "puddleAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.puddle_amount),
+            "displayAmmoMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_ammo_multiplier),
+            "statLiquidConsumed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stat_liquid_consumed),
+            "lightRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_radius),
+            "lightOpacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_opacity),
+            "cachedDps" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cached_dps),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.content) }
     fn class_name(&self) -> &'static str { "BulletType" }
 }
@@ -782,6 +1259,18 @@ impl FieldTable for crate::world::blocks::production::burst_drill::BurstDrill {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
+            "invertedTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inverted_time),
+            "arrowSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrow_spacing),
+            "arrowOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrow_offset),
+            "arrows" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrows),
+            "drillSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drill_sound_volume),
+            "drillSoundPitchRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drill_sound_pitch_rand),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.drill) }
     fn class_name(&self) -> &'static str { "BurstDrill" }
 }
@@ -801,6 +1290,15 @@ impl FieldTable for crate::world::blocks::logic::canvas_block::CanvasBlock {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "padding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.padding),
+            "canvasSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.canvas_size),
+            "bitsPerPixel" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bits_per_pixel),
+            "tempBlend" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.temp_blend),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "CanvasBlock" }
 }
@@ -816,6 +1314,16 @@ impl FieldTable for crate::type_::cell_liquid::CellLiquid {
             "spreadConversion" => self.spread_conversion.set_json(v, cx),
             "spreadDamage" => self.spread_damage.set_json(v, cx),
             "removeScaling" => self.remove_scaling.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "cells" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cells),
+            "maxSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_spread),
+            "spreadConversion" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread_conversion),
+            "spreadDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread_damage),
+            "removeScaling" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.remove_scaling),
             _ => return None,
         })
     }
@@ -843,6 +1351,12 @@ impl FieldTable for crate::world::blocks::environment::cliff::Cliff {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "size" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Cliff" }
 }
@@ -855,6 +1369,12 @@ impl FieldTable for crate::world::blocks::environment::colored_floor::ColoredFlo
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "defaultColorRgba" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.default_color_rgba),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
     fn class_name(&self) -> &'static str { "ColoredFloor" }
 }
@@ -864,6 +1384,12 @@ impl FieldTable for crate::world::blocks::environment::colored_wall::ColoredWall
         Some(match name {
             "defaultColor" => self.default_color.set_json(v, cx),
             "defaultColorRgba" => self.default_color_rgba.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "defaultColorRgba" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.default_color_rgba),
             _ => return None,
         })
     }
@@ -885,6 +1411,14 @@ impl FieldTable for crate::world::blocks::liquid::conduit::Conduit {
             "junctionReplacement" => self.junction_replacement.set_json(v, cx),
             "bridgeReplacement" => self.bridge_replacement.set_json(v, cx),
             "rotBridgeReplacement" => self.rot_bridge_replacement.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerFlow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_flow),
+            "padCorners" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pad_corners),
+            "leaks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leaks),
             _ => return None,
         })
     }
@@ -910,6 +1444,13 @@ impl FieldTable for crate::world::blocks::payloads::constructor::Constructor {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minBlockSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_block_size),
+            "maxBlockSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_block_size),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block_producer) }
     fn class_name(&self) -> &'static str { "Constructor" }
 }
@@ -923,6 +1464,14 @@ impl FieldTable for crate::world::consumers::consume::Consume {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "optional" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.optional),
+            "booster" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.booster),
+            "update" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "Consume" }
 }
 
@@ -933,6 +1482,15 @@ impl FieldTable for crate::world::consumers::consume_coolant::ConsumeCoolant {
             "maxFlammability" => self.max_flammability.set_json(v, cx),
             "allowLiquid" => self.allow_liquid.set_json(v, cx),
             "allowGas" => self.allow_gas.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxTemp" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_temp),
+            "maxFlammability" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_flammability),
+            "allowLiquid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_liquid),
+            "allowGas" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_gas),
             _ => return None,
         })
     }
@@ -954,6 +1512,17 @@ impl FieldTable for crate::world::blocks::power::consume_generator::ConsumeGener
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "itemDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_duration),
+            "warmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_speed),
+            "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
+            "generateEffectRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.generate_effect_range),
+            "baseLightRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_light_radius),
+            "explodeOnFull" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explode_on_full),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
     fn class_name(&self) -> &'static str { "ConsumeGenerator" }
 }
@@ -962,6 +1531,12 @@ impl FieldTable for crate::world::consumers::consume_item_charged::ConsumeItemCh
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "minCharge" => self.min_charge.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minCharge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_charge),
             _ => return None,
         })
     }
@@ -994,6 +1569,14 @@ impl FieldTable for crate::world::consumers::consume_item_explode::ConsumeItemEx
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "damage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage),
+            "threshold" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.threshold),
+            "baseChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_chance),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "ConsumeItemExplode" }
 }
 
@@ -1001,6 +1584,12 @@ impl FieldTable for crate::world::consumers::consume_item_explosive::ConsumeItem
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "minExplosiveness" => self.min_explosiveness.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minExplosiveness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_explosiveness),
             _ => return None,
         })
     }
@@ -1022,6 +1611,12 @@ impl FieldTable for crate::world::consumers::consume_item_flammable::ConsumeItem
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minFlammability" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_flammability),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "ConsumeItemFlammable" }
 }
 
@@ -1037,6 +1632,12 @@ impl FieldTable for crate::world::consumers::consume_item_radioactive::ConsumeIt
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "minRadioactivity" => self.min_radioactivity.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minRadioactivity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_radioactivity),
             _ => return None,
         })
     }
@@ -1066,6 +1667,12 @@ impl FieldTable for crate::world::consumers::consume_liquid_base::ConsumeLiquidB
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "ConsumeLiquidBase" }
 }
 
@@ -1081,6 +1688,12 @@ impl FieldTable for crate::world::consumers::consume_liquid_flammable::ConsumeLi
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "minFlammability" => self.min_flammability.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minFlammability" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_flammability),
             _ => return None,
         })
     }
@@ -1136,6 +1749,14 @@ impl FieldTable for crate::world::consumers::consume_power::ConsumePower {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "usage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.usage),
+            "capacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.capacity),
+            "buffered" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.buffered),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "ConsumePower" }
 }
 
@@ -1175,6 +1796,17 @@ impl FieldTable for crate::entities::bullet::continuous_bullet_type::ContinuousB
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
+            "damageInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage_interval),
+            "largeHit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.large_hit),
+            "continuous" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.continuous),
+            "timescaleDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timescale_damage),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "ContinuousBulletType" }
 }
@@ -1202,6 +1834,24 @@ impl FieldTable for crate::entities::bullet::continuous_flame_bullet_type::Conti
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "lightStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_stroke),
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "oscScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.osc_scl),
+            "oscMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.osc_mag),
+            "divisions" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.divisions),
+            "drawFlare" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_flare),
+            "flareWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flare_width),
+            "flareInnerScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flare_inner_scl),
+            "flareLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flare_length),
+            "flareInnerLenScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flare_inner_len_scl),
+            "flareLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flare_layer),
+            "flareRotSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flare_rot_speed),
+            "rotateFlare" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_flare),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_bullet_type) }
     fn class_name(&self) -> &'static str { "ContinuousFlameBulletType" }
 }
@@ -1224,6 +1874,22 @@ impl FieldTable for crate::entities::bullet::continuous_laser_bullet_type::Conti
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "fadeTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fade_time),
+            "lightStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_stroke),
+            "divisions" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.divisions),
+            "strokeFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_from),
+            "strokeTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_to),
+            "pointyScaling" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pointy_scaling),
+            "backLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.back_length),
+            "frontLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.front_length),
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "oscScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.osc_scl),
+            "oscMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.osc_mag),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_bullet_type) }
     fn class_name(&self) -> &'static str { "ContinuousLaserBulletType" }
 }
@@ -1231,7 +1897,14 @@ impl FieldTable for crate::entities::bullet::continuous_laser_bullet_type::Conti
 impl FieldTable for crate::world::blocks::defense::turrets::continuous_liquid_turret::ContinuousLiquidTurret {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
+            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
             "liquidConsumed" => self.liquid_consumed.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "liquidConsumed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_consumed),
             _ => return None,
         })
     }
@@ -1248,6 +1921,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::continuous_turret::C
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "aimChangeSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.aim_change_speed),
+            "scaleDamageEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale_damage_efficiency),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "ContinuousTurret" }
 }
@@ -1261,6 +1941,14 @@ impl FieldTable for crate::world::blocks::distribution::conveyor::Conveyor {
             "pushUnits" => self.push_units.set_json(v, cx),
             "junctionReplacement" => self.junction_replacement.set_json(v, cx),
             "bridgeReplacement" => self.bridge_replacement.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "displayedSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.displayed_speed),
+            "pushUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.push_units),
             _ => return None,
         })
     }
@@ -1293,6 +1981,23 @@ impl FieldTable for crate::world::blocks::storage::core_block::CoreBlock {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "thrusterLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.thruster_length),
+            "thrusterOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.thruster_offset),
+            "isFirstTier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.is_first_tier),
+            "allowSpawn" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_spawn),
+            "requiresCoreZone" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.requires_core_zone),
+            "incinerateNonBuildable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.incinerate_non_buildable),
+            "landDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.land_duration),
+            "launchSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.launch_sound_volume),
+            "landSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.land_sound_volume),
+            "landZoomFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.land_zoom_from),
+            "landZoomTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.land_zoom_to),
+            "captureInvicibility" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.capture_invicibility),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.storage_block) }
     fn class_name(&self) -> &'static str { "CoreBlock" }
 }
@@ -1310,6 +2015,13 @@ impl FieldTable for crate::world::blocks::distribution::direction_bridge::Direct
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "otherDst" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.other_dst),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "DirectionBridge" }
 }
@@ -1321,6 +2033,14 @@ impl FieldTable for crate::world::blocks::distribution::direction_liquid_bridge:
             "speed" => self.speed.set_json(v, cx),
             "liquidPadding" => self.liquid_padding.set_json(v, cx),
             "bottomRegion" => self.bottom_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerFlow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_flow),
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "liquidPadding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_padding),
             _ => return None,
         })
     }
@@ -1347,6 +2067,13 @@ impl FieldTable for crate::world::blocks::distribution::directional_unloader::Di
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "allowCoreUnload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_core_unload),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "DirectionalUnloader" }
 }
@@ -1360,6 +2087,13 @@ impl FieldTable for crate::world::blocks::defense::door::Door {
             "doorSound" => self.door_sound.set_json(v, cx),
             "chainEffect" => self.chain_effect.set_json(v, cx),
             "openRegion" => self.open_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerToggle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_toggle),
+            "chainEffect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.chain_effect),
             _ => return None,
         })
     }
@@ -1387,6 +2121,25 @@ impl FieldTable for crate::world::draw::draw_arc_smelt::DrawArcSmelt {
             "particleLen" => self.particle_len.set_json(v, cx),
             "drawCenter" => self.draw_center.set_json(v, cx),
             "blending" => self.blending.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "flameRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_rad),
+            "circleSpace" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_space),
+            "flameRadiusScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_scl),
+            "flameRadiusMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_mag),
+            "circleStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_stroke),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            "particles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particles),
+            "particleLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_life),
+            "particleRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_rad),
+            "particleStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_stroke),
+            "particleLen" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_len),
+            "drawCenter" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_center),
             _ => return None,
         })
     }
@@ -1429,6 +2182,16 @@ impl FieldTable for crate::world::draw::draw_blur_spin::DrawBlurSpin {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "blurThresh" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.blur_thresh),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawBlurSpin" }
 }
@@ -1445,6 +2208,19 @@ impl FieldTable for crate::world::draw::draw_bubbles::DrawBubbles {
             "recurrence" => self.recurrence.set_json(v, cx),
             "radius" => self.radius.set_json(v, cx),
             "fill" => self.fill.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "strokeMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_min),
+            "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
+            "timeScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_scl),
+            "recurrence" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recurrence),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "fill" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fill),
             _ => return None,
         })
     }
@@ -1467,6 +2243,16 @@ impl FieldTable for crate::world::draw::draw_cells::DrawCells {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "particles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particles),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "recurrence" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recurrence),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "lifetime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lifetime),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCells" }
 }
@@ -1485,6 +2271,20 @@ impl FieldTable for crate::world::draw::draw_circles::DrawCircles {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
             "strokeInterp" => self.stroke_interp.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "strokeMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_min),
+            "strokeMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_max),
+            "timeScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_scl),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "radiusOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius_offset),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
             _ => return None,
         })
     }
@@ -1515,6 +2315,25 @@ impl FieldTable for crate::world::draw::draw_crucible_flame::DrawCrucibleFlame {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "flameRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_rad),
+            "circleSpace" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_space),
+            "flameRadiusScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_scl),
+            "flameRadiusMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_mag),
+            "circleStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_stroke),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            "particles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particles),
+            "particleLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_life),
+            "particleRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_rad),
+            "particleSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_size),
+            "fadeMargin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fade_margin),
+            "rotateScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_scl),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCrucibleFlame" }
 }
@@ -1535,6 +2354,20 @@ impl FieldTable for crate::world::draw::draw_cultivator::DrawCultivator {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
             "middle" => self.middle.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "bubbles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bubbles),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "strokeMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_min),
+            "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
+            "timeScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_scl),
+            "recurrence" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recurrence),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
             _ => return None,
         })
     }
@@ -1563,6 +2396,16 @@ impl FieldTable for crate::world::draw::draw_fade::DrawFade {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            "scale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFade" }
 }
@@ -1586,6 +2429,22 @@ impl FieldTable for crate::world::draw::draw_flame::DrawFlame {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "lightRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_radius),
+            "lightAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_alpha),
+            "lightSinScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_sin_scl),
+            "lightSinMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_sin_mag),
+            "flameRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius),
+            "flameRadiusIn" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_in),
+            "flameRadiusScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_scl),
+            "flameRadiusMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_mag),
+            "flameRadiusInMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_radius_in_mag),
+            "flameX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_x),
+            "flameY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flame_y),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFlame" }
 }
@@ -1597,6 +2456,14 @@ impl FieldTable for crate::world::draw::draw_frames::DrawFrames {
             "interval" => self.interval.set_json(v, cx),
             "sine" => self.sine.set_json(v, cx),
             "regions" => self.regions.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "frames" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frames),
+            "interval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval),
+            "sine" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sine),
             _ => return None,
         })
     }
@@ -1620,6 +2487,18 @@ impl FieldTable for crate::world::draw::draw_glow_region::DrawGlowRegion {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            "glowScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_scale),
+            "glowIntensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_intensity),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "rotate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawGlowRegion" }
 }
@@ -1632,6 +2511,14 @@ impl FieldTable for crate::world::draw::draw_heat_input::DrawHeatInput {
             "heatPulse" => self.heat_pulse.set_json(v, cx),
             "heatPulseScl" => self.heat_pulse_scl.set_json(v, cx),
             "heat" => self.heat.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "heatPulse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_pulse),
+            "heatPulseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_pulse_scl),
             _ => return None,
         })
     }
@@ -1655,6 +2542,16 @@ impl FieldTable for crate::world::draw::draw_heat_output::DrawHeatOutput {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "heatPulse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_pulse),
+            "heatPulseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_pulse_scl),
+            "glowMult" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_mult),
+            "rotOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rot_offset),
+            "drawGlow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_glow),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawHeatOutput" }
 }
@@ -1668,6 +2565,15 @@ impl FieldTable for crate::world::draw::draw_heat_region::DrawHeatRegion {
             "layer" => self.layer.set_json(v, cx),
             "heat" => self.heat.set_json(v, cx),
             "suffix" => self.suffix.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "pulse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse),
+            "pulseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_scl),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
             _ => return None,
         })
     }
@@ -1694,6 +2600,13 @@ impl FieldTable for crate::world::draw::draw_liquid_region::DrawLiquidRegion {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawLiquidRegion" }
 }
@@ -1708,6 +2621,17 @@ impl FieldTable for crate::world::draw::draw_liquid_tile::DrawLiquidTile {
             "padTop" => self.pad_top.set_json(v, cx),
             "padBottom" => self.pad_bottom.set_json(v, cx),
             "alpha" => self.alpha.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "padding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.padding),
+            "padLeft" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pad_left),
+            "padRight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pad_right),
+            "padTop" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pad_top),
+            "padBottom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pad_bottom),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
             _ => return None,
         })
     }
@@ -1741,6 +2665,16 @@ impl FieldTable for crate::world::draw::draw_multi_weave::DrawMultiWeave {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "rotateSpeed2" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed2),
+            "fadeWeave" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fade_weave),
+            "pulse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse),
+            "pulseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_scl),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawMultiWeave" }
 }
@@ -1752,6 +2686,15 @@ impl FieldTable for crate::entities::part::draw_part::DrawPart {
             "under" => self.under.set_json(v, cx),
             "weaponIndex" => self.weapon_index.set_json(v, cx),
             "recoilIndex" => self.recoil_index.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "turretShading" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.turret_shading),
+            "under" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.under),
+            "weaponIndex" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.weapon_index),
+            "recoilIndex" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil_index),
             _ => return None,
         })
     }
@@ -1781,6 +2724,24 @@ impl FieldTable for crate::world::draw::draw_particles::DrawParticles {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            "particles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particles),
+            "particleRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_rotation),
+            "particleLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_life),
+            "particleRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_rad),
+            "particleSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_size),
+            "fadeMargin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fade_margin),
+            "rotateScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_scl),
+            "reverse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reverse),
+            "poly" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.poly),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawParticles" }
 }
@@ -1806,6 +2767,22 @@ impl FieldTable for crate::world::draw::draw_pistons::DrawPistons {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "sinMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_mag),
+            "sinScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_scl),
+            "sinOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_offset),
+            "sideOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.side_offset),
+            "lenOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.len_offset),
+            "horiOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hori_offset),
+            "angleOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.angle_offset),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPistons" }
 }
@@ -1815,10 +2792,20 @@ impl FieldTable for crate::world::draw::draw_plasma::DrawPlasma {
         Some(match name {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
+            "regions" => self.regions.set_json(v, cx),
             "suffix" => self.suffix.set_json(v, cx),
             "plasmas" => self.plasmas.set_json(v, cx),
             "plasma1" => self.plasma1.set_json(v, cx),
             "plasma2" => self.plasma2.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "plasmas" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.plasmas),
             _ => return None,
         })
     }
@@ -1840,6 +2827,15 @@ impl FieldTable for crate::world::draw::draw_power::DrawPower {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "drawPlan" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_plan),
+            "mixcol" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mixcol),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPower" }
 }
@@ -1856,6 +2852,19 @@ impl FieldTable for crate::world::draw::draw_pulse_shape::DrawPulseShape {
             "radiusScl" => self.radius_scl.set_json(v, cx),
             "layer" => self.layer.set_json(v, cx),
             "square" => self.square.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "stroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke),
+            "timeScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_scl),
+            "minStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_stroke),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "radiusScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius_scl),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "square" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.square),
             _ => return None,
         })
     }
@@ -1892,6 +2901,20 @@ impl FieldTable for crate::world::draw::draw_region::DrawRegion {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "spinSprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spin_sprite),
+            "drawPlan" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_plan),
+            "buildingRotate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.building_rotate),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawRegion" }
 }
@@ -1907,6 +2930,18 @@ impl FieldTable for crate::world::draw::draw_shape::DrawShape {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
             "useWarmupRadius" => self.use_warmup_radius.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "timeScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_scl),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "useWarmupRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_warmup_radius),
             _ => return None,
         })
     }
@@ -1945,6 +2980,20 @@ impl FieldTable for crate::world::draw::draw_soft_particles::DrawSoftParticles {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            "particles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particles),
+            "particleLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_life),
+            "particleRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_rad),
+            "particleSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_size),
+            "fadeMargin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fade_margin),
+            "rotateScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_scl),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawSoftParticles" }
 }
@@ -1962,6 +3011,20 @@ impl FieldTable for crate::world::draw::draw_spikes::DrawSpikes {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
             "layerSpeed" => self.layer_speed.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "layers" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layers),
+            "stroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "layerSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_speed),
             _ => return None,
         })
     }
@@ -1987,6 +3050,15 @@ impl FieldTable for crate::world::draw::draw_turret::DrawTurret {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "basePrefix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_prefix),
+            "turretLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.turret_layer),
+            "shadowLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_layer),
+            "heatLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_layer),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawTurret" }
 }
@@ -2001,6 +3073,13 @@ impl FieldTable for crate::world::draw::draw_warmup_region::DrawWarmupRegion {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "sinMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_mag),
+            "sinScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_scl),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawWarmupRegion" }
 }
@@ -2011,6 +3090,13 @@ impl FieldTable for crate::world::draw::draw_weave::DrawWeave {
             "weave" => self.weave.set_json(v, cx),
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
             _ => return None,
         })
     }
@@ -2047,6 +3133,24 @@ impl FieldTable for crate::world::blocks::production::drill::Drill {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "hardnessDrillMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hardness_drill_multiplier),
+            "tier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tier),
+            "drillTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drill_time),
+            "liquidBoostIntensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_boost_intensity),
+            "warmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_speed),
+            "returnCount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.return_count),
+            "drawMineItem" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_mine_item),
+            "drillEffectRnd" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drill_effect_rnd),
+            "drillEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drill_effect_chance),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "updateEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update_effect_chance),
+            "drawRim" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_rim),
+            "drawSpinSprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_spin_sprite),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Drill" }
 }
@@ -2064,6 +3168,13 @@ impl FieldTable for crate::world::blocks::distribution::duct::Duct {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "armored" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.armored),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Duct" }
 }
@@ -2072,6 +3183,12 @@ impl FieldTable for crate::world::blocks::distribution::duct_bridge::DuctBridge 
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
             _ => return None,
         })
     }
@@ -2089,6 +3206,12 @@ impl FieldTable for crate::world::blocks::distribution::duct_junction::DuctJunct
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "DuctJunction" }
 }
@@ -2098,6 +3221,12 @@ impl FieldTable for crate::world::blocks::distribution::duct_router::DuctRouter 
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
             _ => return None,
         })
     }
@@ -2116,6 +3245,19 @@ impl FieldTable for crate::entities::effect_class::Effect {
             "rotWithParent" => self.rot_with_parent.set_json(v, cx),
             "layer" => self.layer.set_json(v, cx),
             "layerDuration" => self.layer_duration.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "lifetime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lifetime),
+            "clip" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clip),
+            "startDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.start_delay),
+            "baseRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_rotation),
+            "followParent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.follow_parent),
+            "rotWithParent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rot_with_parent),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "layerDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_duration),
             _ => return None,
         })
     }
@@ -2145,6 +3287,25 @@ impl FieldTable for crate::entities::part::effect_spawner_part::EffectSpawnerPar
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "height" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "mirror" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mirror),
+            "effectRot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_rot),
+            "effectRandRot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_rand_rot),
+            "effectInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_interval),
+            "effectIntervalFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_interval_from),
+            "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
+            "useProgress" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_progress),
+            "debugDraw" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.debug_draw),
+            "effectIntervalState" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_interval_state),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "EffectSpawnerPart" }
 }
@@ -2162,6 +3323,18 @@ impl FieldTable for crate::entities::bullet::emp_bullet_type::EmpBulletType {
             "applyEffect" => self.apply_effect.set_json(v, cx),
             "hitUnits" => self.hit_units.set_json(v, cx),
             "unitDamageScl" => self.unit_damage_scl.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "timeIncrease" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_increase),
+            "timeDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_duration),
+            "powerDamageScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.power_damage_scl),
+            "powerSclDecrease" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.power_scl_decrease),
+            "hitUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_units),
+            "unitDamageScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.unit_damage_scl),
             _ => return None,
         })
     }
@@ -2233,6 +3406,36 @@ impl FieldTable for crate::entities::abilities::energy_field_ability::EnergyFiel
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "damage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "statusDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_duration),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "targetGround" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_ground),
+            "targetAir" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_air),
+            "hitBuildings" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_buildings),
+            "hitUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_units),
+            "maxTargets" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_targets),
+            "healPercent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_percent),
+            "sameTypeHealMult" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.same_type_heal_mult),
+            "displayHeal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_heal),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "blinkScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.blink_scl),
+            "blinkSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.blink_size),
+            "effectRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_radius),
+            "sectorRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sector_rad),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "sectors" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sectors),
+            "useAmmo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_ammo),
+            "timer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer),
+            "curStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cur_stroke),
+            "anyNearby" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.any_nearby),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "EnergyFieldAbility" }
 }
@@ -2284,6 +3487,23 @@ impl FieldTable for crate::entities::effect::explosion_effect::ExplosionEffect {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "waveLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wave_life),
+            "waveStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wave_stroke),
+            "waveRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wave_rad),
+            "waveRadBase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wave_rad_base),
+            "sparkStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_stroke),
+            "sparkRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_rad),
+            "sparkLen" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spark_len),
+            "smokeSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smoke_size),
+            "smokeSizeBase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smoke_size_base),
+            "smokeRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smoke_rad),
+            "smokes" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smokes),
+            "sparks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sparks),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "ExplosionEffect" }
 }
@@ -2304,6 +3524,17 @@ impl FieldTable for crate::entities::bullet::fire_bullet_type::FireBulletType {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "velMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.vel_min),
+            "velMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.vel_max),
+            "fireTrailChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fire_trail_chance),
+            "fireEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fire_effect_chance),
+            "fireEffectChance2" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fire_effect_chance2),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "FireBulletType" }
 }
@@ -2315,6 +3546,15 @@ impl FieldTable for crate::entities::bullet::flak_bullet_type::FlakBulletType {
             "explodeDelay" => self.explode_delay.set_json(v, cx),
             "flakDelay" => self.flak_delay.set_json(v, cx),
             "flakInterval" => self.flak_interval.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "explodeRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explode_range),
+            "explodeDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explode_delay),
+            "flakDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flak_delay),
+            "flakInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flak_interval),
             _ => return None,
         })
     }
@@ -2342,6 +3582,25 @@ impl FieldTable for crate::entities::part::flare_part::FlarePart {
             "clampProgress" => self.clamp_progress.set_json(v, cx),
             "progress" => self.progress.set_json(v, cx),
             "layer" => self.layer.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "radiusTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius_to),
+            "stroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke),
+            "innerScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inner_scl),
+            "innerRadScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inner_rad_scl),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "rotMove" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rot_move),
+            "spinSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spin_speed),
+            "followRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.follow_rotation),
+            "clampProgress" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clamp_progress),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
             _ => return None,
         })
     }
@@ -2400,6 +3659,42 @@ impl FieldTable for crate::world::blocks::environment::floor::Floor {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "edge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.edge),
+            "speedMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed_multiplier),
+            "dragMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drag_multiplier),
+            "damageTaken" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage_taken),
+            "drownTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drown_time),
+            "walkSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.walk_sound_volume),
+            "walkSoundPitchMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.walk_sound_pitch_min),
+            "walkSoundPitchMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.walk_sound_pitch_max),
+            "statusDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_duration),
+            "liquidMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_multiplier),
+            "isLiquid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.is_liquid),
+            "overlayAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.overlay_alpha),
+            "supportsOverlay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.supports_overlay),
+            "supportsBeingOverlaid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.supports_being_overlaid),
+            "shallow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shallow),
+            "oreDefault" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ore_default),
+            "oreScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ore_scale),
+            "oreThreshold" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ore_threshold),
+            "canShadow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.can_shadow),
+            "forceDrawLight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.force_draw_light),
+            "needsSurface" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.needs_surface),
+            "allowCorePlacement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_core_placement),
+            "wallOre" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wall_ore),
+            "blendId" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.blend_id),
+            "tilingVariants" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tiling_variants),
+            "autotile" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.autotile),
+            "autotileMidVariants" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.autotile_mid_variants),
+            "autotileVariants" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.autotile_variants),
+            "drawEdgeIn" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_edge_in),
+            "drawEdgeOut" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_edge_out),
+            "tilingSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tiling_size),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Floor" }
 }
@@ -2419,6 +3714,21 @@ impl FieldTable for crate::entities::abilities::force_field_ability::ForceFieldA
             "radiusScale" => self.radius_scale.set_json(v, cx),
             "alpha" => self.alpha.set_json(v, cx),
             "wasBroken" => self.was_broken.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "regen" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.regen),
+            "max" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max),
+            "cooldown" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "hitSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_sound_volume),
+            "radiusScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius_scale),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            "wasBroken" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.was_broken),
             _ => return None,
         })
     }
@@ -2453,6 +3763,26 @@ impl FieldTable for crate::world::blocks::defense::force_projector::ForceProject
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_use),
+            "phaseUseTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.phase_use_time),
+            "phaseRadiusBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.phase_radius_boost),
+            "phaseShieldBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.phase_shield_boost),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "shieldRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shield_rotation),
+            "shieldHealth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shield_health),
+            "cooldownNormal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown_normal),
+            "cooldownLiquid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown_liquid),
+            "cooldownBrokenBase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown_broken_base),
+            "coolantConsumption" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant_consumption),
+            "consumeCoolant" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.consume_coolant),
+            "crashDamageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crash_damage_multiplier),
+            "hitSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_sound_volume),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ForceProjector" }
 }
@@ -2461,6 +3791,12 @@ impl FieldTable for crate::world::blocks::production::fracker::Fracker {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "itemUseTime" => self.item_use_time.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "itemUseTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_use_time),
             _ => return None,
         })
     }
@@ -2486,6 +3822,18 @@ impl FieldTable for crate::world::blocks::production::generic_crafter::GenericCr
             "warmupSpeed" => self.warmup_speed.set_json(v, cx),
             "legacyReadWarmup" => self.legacy_read_warmup.set_json(v, cx),
             "drawer" => self.drawer.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "dumpExtraLiquid" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.dump_extra_liquid),
+            "ignoreLiquidFullness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ignore_liquid_fullness),
+            "craftTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.craft_time),
+            "updateEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update_effect_chance),
+            "updateEffectSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update_effect_spread),
+            "warmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_speed),
+            "legacyReadWarmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.legacy_read_warmup),
             _ => return None,
         })
     }
@@ -2527,6 +3875,36 @@ impl FieldTable for crate::entities::part::halo_part::HaloPart {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "hollow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hollow),
+            "tri" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tri),
+            "shapes" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shapes),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "radiusTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius_to),
+            "stroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke),
+            "strokeTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_to),
+            "triLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tri_length),
+            "triLengthTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tri_length_to),
+            "haloRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.halo_radius),
+            "haloRadiusTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.halo_radius_to),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "shapeRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shape_rotation),
+            "moveX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_x),
+            "moveY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_y),
+            "shapeMoveRot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shape_move_rot),
+            "haloRotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.halo_rotate_speed),
+            "haloRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.halo_rotation),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "mirror" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mirror),
+            "clampProgress" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clamp_progress),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "layerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_offset),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "HaloPart" }
 }
@@ -2537,6 +3915,13 @@ impl FieldTable for crate::world::blocks::heat::heat_conductor::HeatConductor {
             "visualMaxHeat" => self.visual_max_heat.set_json(v, cx),
             "drawer" => self.drawer.set_json(v, cx),
             "splitHeat" => self.split_heat.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "visualMaxHeat" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.visual_max_heat),
+            "splitHeat" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.split_heat),
             _ => return None,
         })
     }
@@ -2553,6 +3938,14 @@ impl FieldTable for crate::world::blocks::production::heat_crafter::HeatCrafter 
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "heatRequirement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_requirement),
+            "overheatScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.overheat_scale),
+            "maxEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_efficiency),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
     fn class_name(&self) -> &'static str { "HeatCrafter" }
 }
@@ -2565,6 +3958,13 @@ impl FieldTable for crate::world::blocks::heat::heat_producer::HeatProducer {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "heatOutput" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_output),
+            "warmupRate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_rate),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
     fn class_name(&self) -> &'static str { "HeatProducer" }
 }
@@ -2574,6 +3974,13 @@ impl FieldTable for crate::world::blocks::power::heater_generator::HeaterGenerat
         Some(match name {
             "heatOutput" => self.heat_output.set_json(v, cx),
             "warmupRate" => self.warmup_rate.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "heatOutput" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_output),
+            "warmupRate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_rate),
             _ => return None,
         })
     }
@@ -2600,6 +4007,23 @@ impl FieldTable for crate::entities::part::hover_part::HoverPart {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "phase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.phase),
+            "stroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke),
+            "minStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_stroke),
+            "circles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circles),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "mirror" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mirror),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "layerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_offset),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "HoverPart" }
 }
@@ -2610,6 +4034,14 @@ impl FieldTable for crate::world::blocks::power::impact_reactor::ImpactReactor {
             "timerUse" => self.timer_use.set_json(v, cx),
             "warmupSpeed" => self.warmup_speed.set_json(v, cx),
             "itemDuration" => self.item_duration.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_use),
+            "warmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_speed),
+            "itemDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_duration),
             _ => return None,
         })
     }
@@ -2658,6 +4090,24 @@ impl FieldTable for crate::type_::item::Item {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "explosiveness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosiveness),
+            "flammability" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flammability),
+            "radioactivity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radioactivity),
+            "charge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.charge),
+            "hardness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hardness),
+            "cost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cost),
+            "healthScaling" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.health_scaling),
+            "lowPriority" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.low_priority),
+            "frames" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frames),
+            "transitionFrames" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.transition_frames),
+            "frameTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frame_time),
+            "buildable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.buildable),
+            "hidden" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hidden),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Item" }
 }
@@ -2684,6 +4134,24 @@ impl FieldTable for crate::world::blocks::distribution::item_bridge::ItemBridge 
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerCheckMoved" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_check_moved),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "transportTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.transport_time),
+            "fadeIn" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fade_in),
+            "moveArrows" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_arrows),
+            "pulse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse),
+            "linkSameType" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.link_same_type),
+            "arrowSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrow_spacing),
+            "arrowOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrow_offset),
+            "arrowPeriod" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrow_period),
+            "arrowTimeScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrow_time_scl),
+            "bridgeWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bridge_width),
+            "noAcceptDisabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.no_accept_disabled),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ItemBridge" }
 }
@@ -2706,6 +4174,12 @@ impl FieldTable for crate::world::blocks::production::item_incinerator::ItemInci
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ItemIncinerator" }
 }
@@ -2725,6 +4199,12 @@ impl FieldTable for crate::world::blocks::sandbox::item_source::ItemSource {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "itemsPerSecond" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.items_per_second),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ItemSource" }
 }
@@ -2739,8 +4219,10 @@ impl FieldTable for crate::type_::item_stack::ItemStack {
 
 impl FieldTable for crate::world::blocks::defense::turrets::item_turret::ItemTurret {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
-        let _ = (name, v, cx);
-        None
+        Some(match name {
+            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
+            _ => return None,
+        })
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "ItemTurret" }
@@ -2761,6 +4243,14 @@ impl FieldTable for crate::world::blocks::distribution::junction::Junction {
             "speed" => self.speed.set_json(v, cx),
             "capacity" => self.capacity.set_json(v, cx),
             "displayedSpeed" => self.displayed_speed.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "capacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.capacity),
+            "displayedSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.displayed_speed),
             _ => return None,
         })
     }
@@ -2785,6 +4275,17 @@ impl FieldTable for crate::world::blocks::campaign::landing_pad::LandingPad {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "arrivalDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.arrival_duration),
+            "cooldownTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown_time),
+            "consumeLiquidAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.consume_liquid_amount),
+            "coolingEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooling_effect_chance),
+            "liquidPad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_pad),
+            "landSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.land_sound_volume),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LandingPad" }
 }
@@ -2794,6 +4295,13 @@ impl FieldTable for crate::entities::bullet::laser_bolt_bullet_type::LaserBoltBu
         Some(match name {
             "width" => self.width.set_json(v, cx),
             "height" => self.height.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "height" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height),
             _ => return None,
         })
     }
@@ -2819,6 +4327,21 @@ impl FieldTable for crate::entities::bullet::laser_bullet_type::LaserBulletType 
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "lengthFalloff" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length_falloff),
+            "sideLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.side_length),
+            "sideWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.side_width),
+            "sideAngle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.side_angle),
+            "lightningSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_spacing),
+            "lightningDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_delay),
+            "lightningAngleRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_angle_rand),
+            "largeHit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.large_hit),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "LaserBulletType" }
 }
@@ -2828,6 +4351,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::laser_turret::LaserT
         Some(match name {
             "firingMoveFract" => self.firing_move_fract.set_json(v, cx),
             "shootDuration" => self.shoot_duration.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "firingMoveFract" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.firing_move_fract),
+            "shootDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_duration),
             _ => return None,
         })
     }
@@ -2851,6 +4381,17 @@ impl FieldTable for crate::world::blocks::campaign::launch_pad::LaunchPad {
             "liquidPad" => self.liquid_pad.set_json(v, cx),
             "drawLiquid" => self.draw_liquid.set_json(v, cx),
             "bottomColor" => self.bottom_color.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "launchTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.launch_time),
+            "launchSoundPitchRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.launch_sound_pitch_rand),
+            "acceptMultipleItems" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accept_multiple_items),
+            "lightStep" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_step),
+            "lightSteps" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_steps),
+            "liquidPad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_pad),
             _ => return None,
         })
     }
@@ -2905,6 +4446,13 @@ impl FieldTable for crate::world::blocks::power::light_block::LightBlock {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "brightness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.brightness),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LightBlock" }
 }
@@ -2946,6 +4494,25 @@ impl FieldTable for crate::type_::liquid::Liquid {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "gas" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.gas),
+            "flammability" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flammability),
+            "temperature" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.temperature),
+            "heatCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_capacity),
+            "viscosity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.viscosity),
+            "explosiveness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosiveness),
+            "blockReactive" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.block_reactive),
+            "coolant" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant),
+            "moveThroughBlocks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_through_blocks),
+            "incinerable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.incinerable),
+            "particleSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_spacing),
+            "boilPoint" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boil_point),
+            "capPuddles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cap_puddles),
+            "hidden" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hidden),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Liquid" }
 }
@@ -2982,6 +4549,14 @@ impl FieldTable for crate::entities::bullet::liquid_bullet_type::LiquidBulletTyp
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "puddleSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.puddle_size),
+            "orbSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orb_size),
+            "boilTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boil_time),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "LiquidBulletType" }
 }
@@ -2995,6 +4570,16 @@ impl FieldTable for crate::entities::abilities::liquid_explode_ability::LiquidEx
             "radScale" => self.rad_scale.set_json(v, cx),
             "noiseMag" => self.noise_mag.set_json(v, cx),
             "noiseScl" => self.noise_scl.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "radAmountScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rad_amount_scale),
+            "radScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rad_scale),
+            "noiseMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_mag),
+            "noiseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_scl),
             _ => return None,
         })
     }
@@ -3030,6 +4615,14 @@ impl FieldTable for crate::entities::abilities::liquid_regen_ability::LiquidRege
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "slurpSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.slurp_speed),
+            "regenPerSlurp" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.regen_per_slurp),
+            "slurpEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.slurp_effect_chance),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "LiquidRegenAbility" }
 }
@@ -3038,6 +4631,12 @@ impl FieldTable for crate::world::blocks::liquid::liquid_router::LiquidRouter {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "liquidPadding" => self.liquid_padding.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "liquidPadding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_padding),
             _ => return None,
         })
     }
@@ -3068,7 +4667,14 @@ impl FieldTable for crate::type_::liquid_stack::LiquidStack {
 impl FieldTable for crate::world::blocks::defense::turrets::liquid_turret::LiquidTurret {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
+            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
             "extinguish" => self.extinguish.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "extinguish" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extinguish),
             _ => return None,
         })
     }
@@ -3095,6 +4701,15 @@ impl FieldTable for crate::world::blocks::logic::logic_block::LogicBlock {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxInstructionScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_instruction_scale),
+            "instructionsPerTick" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.instructions_per_tick),
+            "maxInstructionsPerTick" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_instructions_per_tick),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LogicBlock" }
 }
@@ -3109,6 +4724,14 @@ impl FieldTable for crate::world::blocks::logic::logic_display::LogicDisplay {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxSides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_sides),
+            "displaySize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_size),
+            "scaleFactor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale_factor),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LogicDisplay" }
 }
@@ -3120,6 +4743,13 @@ impl FieldTable for crate::world::blocks::power::long_power_node::LongPowerNode 
             "glowColor" => self.glow_color.set_json(v, cx),
             "glowScl" => self.glow_scl.set_json(v, cx),
             "glowMag" => self.glow_mag.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "glowScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_scl),
+            "glowMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_mag),
             _ => return None,
         })
     }
@@ -3175,6 +4805,21 @@ impl FieldTable for crate::world::blocks::distribution::mass_driver::MassDriver 
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "translation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.translation),
+            "minDistribute" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_distribute),
+            "knockback" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.knockback),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "bulletSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bullet_speed),
+            "bulletLifetime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bullet_lifetime),
+            "shootSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_sound_volume),
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "MassDriver" }
 }
@@ -3192,6 +4837,12 @@ impl FieldTable for crate::world::blocks::logic::memory_block::MemoryBlock {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "memoryCapacity" => self.memory_capacity.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "memoryCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.memory_capacity),
             _ => return None,
         })
     }
@@ -3218,6 +4869,20 @@ impl FieldTable for crate::world::blocks::defense::mend_projector::MendProjector
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_use),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "healPercent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_percent),
+            "phaseBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.phase_boost),
+            "phaseRangeBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.phase_range_boost),
+            "useTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_time),
+            "mendSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mend_sound_volume),
+            "any" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.any),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "MendProjector" }
 }
@@ -3227,6 +4892,13 @@ impl FieldTable for crate::world::blocks::logic::message_block::MessageBlock {
         Some(match name {
             "maxTextLength" => self.max_text_length.set_json(v, cx),
             "maxNewlines" => self.max_newlines.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxTextLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_text_length),
+            "maxNewlines" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_newlines),
             _ => return None,
         })
     }
@@ -3285,6 +4957,27 @@ impl FieldTable for crate::entities::abilities::move_effect_ability::MoveEffectA
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_velocity),
+            "interval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval),
+            "chance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.chance),
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "rangeX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range_x),
+            "rangeY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range_y),
+            "rangeLengthMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range_length_min),
+            "rangeLengthMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range_length_max),
+            "rotateEffect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_effect),
+            "effectParam" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_param),
+            "teamColor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.team_color),
+            "parentizeEffects" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effects),
+            "counter" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.counter),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "MoveEffectAbility" }
 }
@@ -3312,6 +5005,24 @@ impl FieldTable for crate::entities::abilities::move_lightning_ability::MoveLigh
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "damage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage),
+            "chance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.chance),
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "minSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_speed),
+            "maxSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_speed),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "alternate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alternate),
+            "heatRegion" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_region),
+            "bulletAngle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bullet_angle),
+            "bulletSpread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bullet_spread),
+            "parentizeEffects" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effects),
+            "side" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.side),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "MoveLightningAbility" }
 }
@@ -3321,6 +5032,12 @@ impl FieldTable for crate::entities::bullet::multi_bullet_type::MultiBulletType 
         Some(match name {
             "bullets" => self.bullets.set_json(v, cx),
             "repeat" => self.repeat.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "repeat" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.repeat),
             _ => return None,
         })
     }
@@ -3367,6 +5084,23 @@ impl FieldTable for crate::entities::effect::noise_effect::NoiseEffect {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "noisePath" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_path),
+            "noiseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_scl),
+            "opacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.opacity),
+            "baseSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_speed),
+            "intensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.intensity),
+            "windX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wind_x),
+            "windY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wind_y),
+            "layers" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layers),
+            "layerSpeedMul" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_speed_mul),
+            "layerAlphaMul" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_alpha_mul),
+            "layerSclMul" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_scl_mul),
+            "layerColorMul" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_color_mul),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "NoiseEffect" }
 }
@@ -3390,6 +5124,21 @@ impl FieldTable for crate::world::blocks::power::nuclear_reactor::NuclearReactor
             "fuelItem" => self.fuel_item.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
             "lightsRegion" => self.lights_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerFuel" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_fuel),
+            "itemDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_duration),
+            "heating" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heating),
+            "heatOutput" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_output),
+            "heatWarmupRate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_warmup_rate),
+            "heatConsumeRate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_consume_rate),
+            "ambientCooldownTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ambient_cooldown_time),
+            "smokeThreshold" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smoke_threshold),
+            "flashThreshold" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flash_threshold),
+            "coolantPower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant_power),
             _ => return None,
         })
     }
@@ -3422,6 +5171,18 @@ impl FieldTable for crate::world::blocks::defense::overdrive_projector::Overdriv
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "speedBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed_boost),
+            "speedBoostPhase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed_boost_phase),
+            "useTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_time),
+            "phaseRangeBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.phase_range_boost),
+            "hasBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_boost),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "OverdriveProjector" }
 }
@@ -3435,6 +5196,13 @@ impl FieldTable for crate::world::blocks::distribution::overflow_duct::OverflowD
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "invert" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "OverflowDuct" }
 }
@@ -3444,6 +5212,13 @@ impl FieldTable for crate::world::blocks::distribution::overflow_gate::OverflowG
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             "invert" => self.invert.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "invert" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert),
             _ => return None,
         })
     }
@@ -3504,6 +5279,40 @@ impl FieldTable for crate::entities::effect::particle_effect::ParticleEffect {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "particles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particles),
+            "randLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rand_length),
+            "casingFlip" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.casing_flip),
+            "cone" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cone),
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "baseLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_length),
+            "offsetX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset_x),
+            "offsetY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset_y),
+            "lightScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_scl),
+            "lightOpacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_opacity),
+            "spin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spin),
+            "sizeFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_from),
+            "sizeTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_to),
+            "sizeChangeStart" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_change_start),
+            "widthChangeStart" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_change_start),
+            "heightChangeStart" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height_change_start),
+            "useRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_rotation),
+            "offset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset),
+            "region" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.region),
+            "widthFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_from),
+            "widthTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_to),
+            "heightFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height_from),
+            "heightTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height_to),
+            "line" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.line),
+            "strokeFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_from),
+            "strokeTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_to),
+            "lenFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.len_from),
+            "lenTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.len_to),
+            "cap" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cap),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "ParticleEffect" }
 }
@@ -3543,14 +5352,48 @@ impl FieldTable for crate::type_::weather::particle_weather::ParticleWeather {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "particleRegion" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_region),
+            "yspeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.yspeed),
+            "xspeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.xspeed),
+            "padding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.padding),
+            "sizeMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_min),
+            "sizeMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_max),
+            "density" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.density),
+            "minAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_alpha),
+            "maxAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_alpha),
+            "force" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.force),
+            "noiseScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_scale),
+            "baseSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_speed),
+            "sinSclMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_scl_min),
+            "sinSclMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_scl_max),
+            "sinMagMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_mag_min),
+            "sinMagMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sin_mag_max),
+            "drawNoise" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_noise),
+            "drawParticles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_particles),
+            "useWindVector" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_wind_vector),
+            "randomParticleRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.random_particle_rotation),
+            "noiseLayers" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_layers),
+            "noiseLayerSpeedM" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_layer_speed_m),
+            "noiseLayerAlphaM" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_layer_alpha_m),
+            "noiseLayerSclM" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_layer_scl_m),
+            "noiseLayerColorM" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_layer_color_m),
+            "noisePath" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_path),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
     fn class_name(&self) -> &'static str { "ParticleWeather" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::payload_ammo_turret::PayloadAmmoTurret {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
-        let _ = (name, v, cx);
-        None
+        Some(match name {
+            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
+            "ammoKeys" => self.ammo_keys.set_json(v, cx),
+            _ => return None,
+        })
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "PayloadAmmoTurret" }
@@ -3565,6 +5408,14 @@ impl FieldTable for crate::world::blocks::payloads::payload_block::PayloadBlock 
             "topRegion" => self.top_region.set_json(v, cx),
             "outRegion" => self.out_region.set_json(v, cx),
             "inRegion" => self.in_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "payloadSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.payload_speed),
+            "payloadRotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.payload_rotate_speed),
+            "regionSuffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.region_suffix),
             _ => return None,
         })
     }
@@ -3585,6 +5436,15 @@ impl FieldTable for crate::world::blocks::payloads::payload_conveyor::PayloadCon
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "moveTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_time),
+            "moveForce" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_force),
+            "payloadLimit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.payload_limit),
+            "pushUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.push_units),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "PayloadConveyor" }
 }
@@ -3596,6 +5456,15 @@ impl FieldTable for crate::world::blocks::payloads::payload_deconstructor::Paylo
             "deconstructSpeed" => self.deconstruct_speed.set_json(v, cx),
             "dumpRate" => self.dump_rate.set_json(v, cx),
             "itemBuffer" => self.item_buffer.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxPayloadSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_payload_size),
+            "deconstructSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.deconstruct_speed),
+            "dumpRate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.dump_rate),
+            "itemBuffer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_buffer),
             _ => return None,
         })
     }
@@ -3615,6 +5484,19 @@ impl FieldTable for crate::world::blocks::payloads::payload_loader::PayloadLoade
             "loadPowerDynamic" => self.load_power_dynamic.set_json(v, cx),
             "overRegion" => self.over_region.set_json(v, cx),
             "basePowerUse" => self.base_power_use.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerLoad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_load),
+            "loadTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.load_time),
+            "itemsLoaded" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.items_loaded),
+            "liquidsLoaded" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquids_loaded),
+            "maxBlockSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_block_size),
+            "maxPowerConsumption" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_power_consumption),
+            "loadPowerDynamic" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.load_power_dynamic),
+            "basePowerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_power_use),
             _ => return None,
         })
     }
@@ -3652,6 +5534,22 @@ impl FieldTable for crate::world::blocks::payloads::payload_mass_driver::Payload
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "knockback" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.knockback),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "chargeTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.charge_time),
+            "maxPayloadSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_payload_size),
+            "grabWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.grab_width),
+            "grabHeight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.grab_height),
+            "shootSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_sound_volume),
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "PayloadMassDriver" }
 }
@@ -3661,6 +5559,12 @@ impl FieldTable for crate::world::blocks::payloads::payload_router::PayloadRoute
         Some(match name {
             "invert" => self.invert.set_json(v, cx),
             "overRegion" => self.over_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "invert" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert),
             _ => return None,
         })
     }
@@ -3698,6 +5602,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_unloader::PayloadUnl
         Some(match name {
             "offloadSpeed" => self.offload_speed.set_json(v, cx),
             "maxPowerUnload" => self.max_power_unload.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "offloadSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offload_speed),
+            "maxPowerUnload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_power_unload),
             _ => return None,
         })
     }
@@ -3774,8 +5685,62 @@ impl FieldTable for crate::type_::planet::Planet {
             "allowSelfSectorLaunch" => self.allow_self_sector_launch.set_json(v, cx),
             "autoAssignPlanet" => self.auto_assign_planet.set_json(v, cx),
             "unlockedOnLand" => self.unlocked_on_land.set_json(v, cx),
+            "sectorCaptureReplacements" => crate::mod_::parse_fields::set_map_entries(&self.sector_capture_replacements, v, cx),
             "showRtsAIRule" => self.show_rts_ai_rule.set_json(v, cx),
             "loadPlanetData" => self.load_planet_data.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "orbitSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orbit_spacing),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "camRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cam_radius),
+            "minZoom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_zoom),
+            "maxZoom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_zoom),
+            "drawOrbit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_orbit),
+            "atmosphereRadIn" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.atmosphere_rad_in),
+            "atmosphereRadOut" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.atmosphere_rad_out),
+            "clipRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clip_radius),
+            "orbitRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orbit_radius),
+            "totalRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.total_radius),
+            "orbitTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orbit_time),
+            "rotateTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_time),
+            "orbitOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orbit_offset),
+            "sectorApproxRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sector_approx_radius),
+            "tidalLock" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tidal_lock),
+            "accessible" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accessible),
+            "defaultEnv" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.default_env),
+            "updateLighting" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update_lighting),
+            "lightSrcFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_src_from),
+            "lightSrcTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_src_to),
+            "lightDstFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_dst_from),
+            "lightDstTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_dst_to),
+            "startSector" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.start_sector),
+            "sectorSeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sector_seed),
+            "launchCapacityMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.launch_capacity_multiplier),
+            "bloom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bloom),
+            "visible" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.visible),
+            "hasAtmosphere" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_atmosphere),
+            "allowLaunchSchematics" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_launch_schematics),
+            "allowLaunchLoadout" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_launch_loadout),
+            "allowSectorInvasion" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_sector_invasion),
+            "allowLegacyLaunchPads" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_legacy_launch_pads),
+            "clearSectorOnLose" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clear_sector_on_lose),
+            "enemyBuildSpeedMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.enemy_build_speed_multiplier),
+            "enemyFactoryActivationDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.enemy_factory_activation_delay),
+            "enemyInfiniteItems" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.enemy_infinite_items),
+            "enemyCoreSpawnReplace" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.enemy_core_spawn_replace),
+            "prebuildBase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.prebuild_base),
+            "allowWaves" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_waves),
+            "allowLaunchToNumbered" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_launch_to_numbered),
+            "allowCampaignRules" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_campaign_rules),
+            "icon" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.icon),
+            "alwaysPlayMusic" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_play_music),
+            "allowSelfSectorLaunch" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_self_sector_launch),
+            "autoAssignPlanet" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.auto_assign_planet),
+            "showRtsAIRule" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.show_rts_ai_rule),
+            "loadPlanetData" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.load_planet_data),
             _ => return None,
         })
     }
@@ -3790,6 +5755,12 @@ impl FieldTable for crate::entities::bullet::point_bullet_type::PointBulletType 
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "trailSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_spacing),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "PointBulletType" }
 }
@@ -3798,6 +5769,12 @@ impl FieldTable for crate::type_::weapons::point_defense_bullet_weapon::PointDef
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "damageTargetWeight" => self.damage_target_weight.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "damageTargetWeight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage_target_weight),
             _ => return None,
         })
     }
@@ -3819,6 +5796,16 @@ impl FieldTable for crate::world::blocks::defense::turrets::point_defense_turret
             "shootCone" => self.shoot_cone.set_json(v, cx),
             "bulletDamage" => self.bullet_damage.set_json(v, cx),
             "shootLength" => self.shoot_length.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_target),
+            "retargetTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.retarget_time),
+            "shootCone" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_cone),
+            "bulletDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bullet_damage),
+            "shootLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_length),
             _ => return None,
         })
     }
@@ -3852,6 +5839,18 @@ impl FieldTable for crate::entities::bullet::point_laser_bullet_type::PointLaser
             "oscMag" => self.osc_mag.set_json(v, cx),
             "damageInterval" => self.damage_interval.set_json(v, cx),
             "shake" => self.shake.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "sprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sprite),
+            "beamEffectInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.beam_effect_interval),
+            "beamEffectSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.beam_effect_size),
+            "oscScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.osc_scl),
+            "oscMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.osc_mag),
+            "damageInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage_interval),
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
             _ => return None,
         })
     }
@@ -3913,6 +5912,26 @@ impl FieldTable for crate::world::blocks::power::power_generator::PowerGenerator
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "powerProduction" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.power_production),
+            "explosionRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_radius),
+            "explosionDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_damage),
+            "explosionPuddles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_puddles),
+            "explosionPuddleRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_puddle_range),
+            "explosionPuddleAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_puddle_amount),
+            "explosionMinWarmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_min_warmup),
+            "explosionShake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_shake),
+            "explosionShakeDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_shake_duration),
+            "explosionBreaksProps" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_breaks_props),
+            "explosionScorchSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_scorch_size),
+            "explosionIgnitionChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_ignition_chance),
+            "explosionScaleIgnitionChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_scale_ignition_chance),
+            "explosionSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_speed),
+            "explosionFireballs" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explosion_fireballs),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_distributor) }
     fn class_name(&self) -> &'static str { "PowerGenerator" }
 }
@@ -3951,6 +5970,19 @@ impl FieldTable for crate::world::blocks::power::power_node::PowerNode {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "laserRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_range),
+            "maxNodes" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_nodes),
+            "autolink" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.autolink),
+            "drawRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_range),
+            "sameBlockConnection" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.same_block_connection),
+            "laserScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_scale),
+            "useLod" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_lod),
+            "powerLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.power_layer),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_block) }
     fn class_name(&self) -> &'static str { "PowerNode" }
 }
@@ -3959,6 +5991,12 @@ impl FieldTable for crate::world::blocks::sandbox::power_source::PowerSource {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "powerProduction" => self.power_production.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "powerProduction" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.power_production),
             _ => return None,
         })
     }
@@ -3993,6 +6031,12 @@ impl FieldTable for crate::world::blocks::environment::prop::Prop {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Prop" }
 }
@@ -4004,6 +6048,14 @@ impl FieldTable for crate::world::blocks::production::pump::Pump {
             "consumeTime" => self.consume_time.set_json(v, cx),
             "warmupSpeed" => self.warmup_speed.set_json(v, cx),
             "drawer" => self.drawer.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "pumpAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pump_amount),
+            "consumeTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.consume_time),
+            "warmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_speed),
             _ => return None,
         })
     }
@@ -4024,6 +6076,15 @@ impl FieldTable for crate::world::blocks::defense::radar::Radar {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "discoveryTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.discovery_time),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "glowScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_scl),
+            "glowMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_mag),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Radar" }
 }
@@ -4040,6 +6101,16 @@ impl FieldTable for crate::entities::effect::radial_effect::RadialEffect {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "rotationSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation_spacing),
+            "rotationOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation_offset),
+            "effectRotationOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_rotation_offset),
+            "lengthOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length_offset),
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
     fn class_name(&self) -> &'static str { "RadialEffect" }
 }
@@ -4053,6 +6124,13 @@ impl FieldTable for crate::entities::bullet::rail_bullet_type::RailBulletType {
             "endEffect" => self.end_effect.set_json(v, cx),
             "length" => self.length.set_json(v, cx),
             "pointEffectSpace" => self.point_effect_space.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "pointEffectSpace" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.point_effect_space),
             _ => return None,
         })
     }
@@ -4077,6 +6155,19 @@ impl FieldTable for crate::type_::weather::rain_weather::RainWeather {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "yspeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.yspeed),
+            "xspeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.xspeed),
+            "padding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.padding),
+            "density" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.density),
+            "stroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke),
+            "sizeMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_min),
+            "sizeMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_max),
+            "splashTimeScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.splash_time_scale),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
     fn class_name(&self) -> &'static str { "RainWeather" }
 }
@@ -4093,6 +6184,14 @@ impl FieldTable for crate::world::blocks::units::reconstructor::Reconstructor {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "constructTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.construct_time),
+            "createSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_sound_volume),
+            "showAllCommands" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.show_all_commands),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_block) }
     fn class_name(&self) -> &'static str { "Reconstructor" }
 }
@@ -4102,6 +6201,13 @@ impl FieldTable for crate::entities::abilities::regen_ability::RegenAbility {
         Some(match name {
             "percentAmount" => self.percent_amount.set_json(v, cx),
             "amount" => self.amount.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "percentAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.percent_amount),
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
             _ => return None,
         })
     }
@@ -4120,6 +6226,16 @@ impl FieldTable for crate::world::blocks::defense::regen_projector::RegenProject
             "effectChance" => self.effect_chance.set_json(v, cx),
             "baseColor" => self.base_color.set_json(v, cx),
             "effect" => self.effect.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "healPercent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_percent),
+            "optionalMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.optional_multiplier),
+            "optionalUseTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.optional_use_time),
+            "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
             _ => return None,
         })
     }
@@ -4173,6 +6289,36 @@ impl FieldTable for crate::entities::part::region_part::RegionPart {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
+            "mirror" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mirror),
+            "outline" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline),
+            "replaceOutline" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.replace_outline),
+            "drawRegion" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_region),
+            "heatLight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_light),
+            "clampProgress" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clamp_progress),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "layerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_offset),
+            "heatLayerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_layer_offset),
+            "turretHeatLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.turret_heat_layer),
+            "outlineLayerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline_layer_offset),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "xScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x_scl),
+            "yScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y_scl),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "originX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.origin_x),
+            "originY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.origin_y),
+            "moveX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_x),
+            "moveY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_y),
+            "growX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.grow_x),
+            "growY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.grow_y),
+            "moveRot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_rot),
+            "heatLightOpacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_light_opacity),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "RegionPart" }
 }
@@ -4181,6 +6327,12 @@ impl FieldTable for crate::world::blocks::defense::turrets::reload_turret::Reloa
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "reload" => self.reload.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
             _ => return None,
         })
     }
@@ -4219,10 +6371,29 @@ impl FieldTable for crate::type_::weapons::repair_beam_weapon::RepairBeamWeapon 
             "widthSinMag" => self.width_sin_mag.set_json(v, cx),
             "widthSinScl" => self.width_sin_scl.set_json(v, cx),
             "recentDamageMultiplier" => self.recent_damage_multiplier.set_json(v, cx),
+            "laser" => self.laser.set_json(v, cx),
+            "laserEnd" => self.laser_end.set_json(v, cx),
+            "laserTop" => self.laser_top.set_json(v, cx),
+            "laserTopEnd" => self.laser_top_end.set_json(v, cx),
             "laserColor" => self.laser_color.set_json(v, cx),
             "laserTopColor" => self.laser_top_color.set_json(v, cx),
             "healColor" => self.heal_color.set_json(v, cx),
             "healEffect" => self.heal_effect.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "targetBuildings" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_buildings),
+            "targetUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_units),
+            "repairSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.repair_speed),
+            "fractionRepairSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fraction_repair_speed),
+            "beamWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.beam_width),
+            "pulseRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_radius),
+            "pulseStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_stroke),
+            "widthSinMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_sin_mag),
+            "widthSinScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_sin_scl),
+            "recentDamageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recent_damage_multiplier),
             _ => return None,
         })
     }
@@ -4261,6 +6432,33 @@ impl FieldTable for crate::entities::abilities::repair_field_ability::RepairFiel
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "healPercent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_percent),
+            "soundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_volume),
+            "parentizeEffects" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effects),
+            "sameTypeHealMult" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.same_type_heal_mult),
+            "maxTargets" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_targets),
+            "smartHeal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smart_heal),
+            "smartHealPercent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smart_heal_percent),
+            "smartHealStrength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smart_heal_strength),
+            "smartDowntime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smart_downtime),
+            "smartInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smart_interval),
+            "randDesync" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rand_desync),
+            "healTimer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_timer),
+            "downTimer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.down_timer),
+            "healthMissing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.health_missing),
+            "sumMaxHealth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sum_max_health),
+            "sumTypeMult" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sum_type_mult),
+            "healthChange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.health_change),
+            "hasHealed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_healed),
+            "healNow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_now),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "RepairFieldAbility" }
 }
@@ -4279,6 +6477,19 @@ impl FieldTable for crate::world::blocks::units::repair_tower::RepairTower {
             "glowScl" => self.glow_scl.set_json(v, cx),
             "healAmount" => self.heal_amount.set_json(v, cx),
             "glow" => self.glow.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "circleSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_speed),
+            "circleStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_stroke),
+            "squareRad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.square_rad),
+            "squareSpinScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.square_spin_scl),
+            "glowMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_mag),
+            "glowScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_scl),
+            "healAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_amount),
             _ => return None,
         })
     }
@@ -4312,6 +6523,23 @@ impl FieldTable for crate::world::blocks::units::repair_turret::RepairTurret {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_target),
+            "timerEffect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_effect),
+            "repairRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.repair_radius),
+            "repairSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.repair_speed),
+            "powerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.power_use),
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "beamWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.beam_width),
+            "pulseRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_radius),
+            "pulseStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pulse_stroke),
+            "acceptCoolant" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accept_coolant),
+            "coolantUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant_use),
+            "coolantMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant_multiplier),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "RepairTurret" }
 }
@@ -4320,6 +6548,12 @@ impl FieldTable for crate::world::blocks::distribution::router::Router {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
             _ => return None,
         })
     }
@@ -4352,6 +6586,16 @@ impl FieldTable for crate::entities::bullet::sap_bullet_type::SapBulletType {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "lengthRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length_rand),
+            "sapStrength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sap_strength),
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "sprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sprite),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "SapBulletType" }
 }
@@ -4374,6 +6618,21 @@ impl FieldTable for crate::world::blocks::environment::sea_bush::SeaBush {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "lobesMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lobes_min),
+            "lobesMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lobes_max),
+            "botAngle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bot_angle),
+            "origin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.origin),
+            "sclMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scl_min),
+            "sclMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scl_max),
+            "magMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mag_min),
+            "magMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mag_max),
+            "timeRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.time_range),
+            "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
     fn class_name(&self) -> &'static str { "SeaBush" }
 }
@@ -4392,6 +6651,13 @@ impl FieldTable for crate::type_::sector::Sector {
         Some(match name {
             "threat" => self.threat.set_json(v, cx),
             "generateEnemyBase" => self.generate_enemy_base.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "threat" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.threat),
+            "generateEnemyBase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.generate_enemy_base),
             _ => return None,
         })
     }
@@ -4421,6 +6687,27 @@ impl FieldTable for crate::type_::sector_preset::SectorPreset {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "captureWave" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.capture_wave),
+            "difficulty" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.difficulty),
+            "startWaveTimeMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.start_wave_time_multiplier),
+            "addStartingItems" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.add_starting_items),
+            "noLighting" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.no_lighting),
+            "isLastSector" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.is_last_sector),
+            "requireUnlock" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.require_unlock),
+            "showHidden" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.show_hidden),
+            "showSectorLandInfo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.show_sector_land_info),
+            "overrideLaunchDefaults" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.override_launch_defaults),
+            "allowLaunchSchematics" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_launch_schematics),
+            "allowLaunchLoadout" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_launch_loadout),
+            "attackAfterWaves" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.attack_after_waves),
+            "originalPosition" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.original_position),
+            "outline" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline),
+            "outlineRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline_radius),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "SectorPreset" }
 }
@@ -4431,6 +6718,12 @@ impl FieldTable for crate::world::blocks::production::separator::Separator {
             "results" => self.results.set_json(v, cx),
             "craftTime" => self.craft_time.set_json(v, cx),
             "drawer" => self.drawer.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "craftTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.craft_time),
             _ => return None,
         })
     }
@@ -4455,6 +6748,12 @@ impl FieldTable for crate::world::blocks::environment::shallow_liquid::ShallowLi
             "liquidBase" => self.liquid_base.set_json(v, cx),
             "floorBase" => self.floor_base.set_json(v, cx),
             "liquidOpacity" => self.liquid_opacity.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "liquidOpacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_opacity),
             _ => return None,
         })
     }
@@ -4486,6 +6785,29 @@ impl FieldTable for crate::entities::part::shape_part::ShapePart {
             "progress" => self.progress.set_json(v, cx),
             "layer" => self.layer.set_json(v, cx),
             "layerOffset" => self.layer_offset.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "circle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle),
+            "hollow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hollow),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "radiusTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius_to),
+            "stroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke),
+            "strokeTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_to),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "moveX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_x),
+            "moveY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_y),
+            "moveRot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_rot),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "mirror" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mirror),
+            "clampProgress" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clamp_progress),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "layerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_offset),
             _ => return None,
         })
     }
@@ -4527,6 +6849,33 @@ impl FieldTable for crate::entities::abilities::shield_arc_ability::ShieldArcAbi
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "regen" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.regen),
+            "max" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max),
+            "cooldown" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown),
+            "angle" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.angle),
+            "angleOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.angle_offset),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "whenShooting" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.when_shooting),
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "chanceDeflect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.chance_deflect),
+            "reflectBuildingDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reflect_building_damage),
+            "reflectVel" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reflect_vel),
+            "reflectTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reflect_time),
+            "hitSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_sound_volume),
+            "missileUnitMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.missile_unit_multiplier),
+            "drawArc" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_arc),
+            "offsetRegion" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset_region),
+            "pushUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.push_units),
+            "pushDiffLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.push_diff_layer),
+            "widthScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_scale),
+            "alpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alpha),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ShieldArcAbility" }
 }
@@ -4548,6 +6897,19 @@ impl FieldTable for crate::entities::abilities::shield_regen_field_ability::Shie
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "max" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "soundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_volume),
+            "parentizeEffects" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effects),
+            "timer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer),
+            "applied" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.applied),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ShieldRegenFieldAbility" }
 }
@@ -4562,6 +6924,16 @@ impl FieldTable for crate::world::blocks::defense::shield_wall::ShieldWall {
             "glowMag" => self.glow_mag.set_json(v, cx),
             "glowScl" => self.glow_scl.set_json(v, cx),
             "glowRegion" => self.glow_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "shieldHealth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shield_health),
+            "breakCooldown" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.break_cooldown),
+            "regenSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.regen_speed),
+            "glowMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_mag),
+            "glowScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_scl),
             _ => return None,
         })
     }
@@ -4584,6 +6956,20 @@ impl FieldTable for crate::world::blocks::defense::shock_mine::ShockMine {
             "bullet" => self.bullet.set_json(v, cx),
             "teamAlpha" => self.team_alpha.set_json(v, cx),
             "teamRegion" => self.team_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_damage),
+            "cooldown" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown),
+            "tileDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tile_damage),
+            "damage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage),
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "tendrils" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tendrils),
+            "shots" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shots),
+            "inaccuracy" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inaccuracy),
+            "teamAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.team_alpha),
             _ => return None,
         })
     }
@@ -4615,6 +7001,22 @@ impl FieldTable for crate::world::blocks::defense::shockwave_tower::ShockwaveTow
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerCheck" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_check),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "bulletDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bullet_damage),
+            "falloffCount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.falloff_count),
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
+            "checkInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.check_interval),
+            "cooldownMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown_multiplier),
+            "shapeRotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shape_rotate_speed),
+            "shapeRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shape_radius),
+            "shapeSides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shape_sides),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ShockwaveTower" }
 }
@@ -4626,6 +7028,15 @@ impl FieldTable for crate::entities::pattern::shoot_alternate::ShootAlternate {
             "spread" => self.spread.set_json(v, cx),
             "barrelOffset" => self.barrel_offset.set_json(v, cx),
             "mirror" => self.mirror.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "barrels" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.barrels),
+            "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
+            "barrelOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.barrel_offset),
+            "mirror" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mirror),
             _ => return None,
         })
     }
@@ -4641,6 +7052,12 @@ impl FieldTable for crate::entities::pattern::shoot_barrel::ShootBarrel {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "barrelOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.barrel_offset),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootBarrel" }
 }
@@ -4651,6 +7068,14 @@ impl FieldTable for crate::entities::pattern::shoot_helix::ShootHelix {
             "scl" => self.scl.set_json(v, cx),
             "mag" => self.mag.set_json(v, cx),
             "offset" => self.offset.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "scl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scl),
+            "mag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mag),
+            "offset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset),
             _ => return None,
         })
     }
@@ -4679,6 +7104,14 @@ impl FieldTable for crate::entities::pattern::shoot_pattern::ShootPattern {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "shots" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shots),
+            "firstShotDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.first_shot_delay),
+            "shotDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shot_delay),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "ShootPattern" }
 }
 
@@ -4687,6 +7120,13 @@ impl FieldTable for crate::entities::pattern::shoot_sine::ShootSine {
         Some(match name {
             "scl" => self.scl.set_json(v, cx),
             "mag" => self.mag.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "scl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scl),
+            "mag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mag),
             _ => return None,
         })
     }
@@ -4701,6 +7141,12 @@ impl FieldTable for crate::entities::pattern::shoot_spread::ShootSpread {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootSpread" }
 }
@@ -4712,6 +7158,15 @@ impl FieldTable for crate::entities::pattern::shoot_summon::ShootSummon {
             "y" => self.y.set_json(v, cx),
             "radius" => self.radius.set_json(v, cx),
             "spread" => self.spread.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
+            "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
             _ => return None,
         })
     }
@@ -4733,6 +7188,20 @@ impl FieldTable for crate::entities::bullet::shrapnel_bullet_type::ShrapnelBulle
             "serrationSpacing" => self.serration_spacing.set_json(v, cx),
             "serrationSpaceOffset" => self.serration_space_offset.set_json(v, cx),
             "serrationFadeOffset" => self.serration_fade_offset.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "length" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.length),
+            "width" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width),
+            "hitLarge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_large),
+            "serrations" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.serrations),
+            "serrationLenScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.serration_len_scl),
+            "serrationWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.serration_width),
+            "serrationSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.serration_spacing),
+            "serrationSpaceOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.serration_space_offset),
+            "serrationFadeOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.serration_fade_offset),
             _ => return None,
         })
     }
@@ -4781,6 +7250,14 @@ impl FieldTable for crate::world::blocks::production::solid_pump::SolidPump {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "updateEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update_effect_chance),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "baseEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_efficiency),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.pump) }
     fn class_name(&self) -> &'static str { "SolidPump" }
 }
@@ -4790,6 +7267,12 @@ impl FieldTable for crate::world::blocks::distribution::sorter::Sorter {
         Some(match name {
             "cross" => self.cross.set_json(v, cx),
             "invert" => self.invert.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "invert" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert),
             _ => return None,
         })
     }
@@ -4809,6 +7292,15 @@ impl FieldTable for crate::entities::effect::sound_effect::SoundEffect {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "minPitch" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_pitch),
+            "maxPitch" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_pitch),
+            "minVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_volume),
+            "maxVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_volume),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
     fn class_name(&self) -> &'static str { "SoundEffect" }
 }
@@ -4817,6 +7309,12 @@ impl FieldTable for crate::entities::bullet::space_liquid_bullet_type::SpaceLiqu
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "orbSize" => self.orb_size.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "orbSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orb_size),
             _ => return None,
         })
     }
@@ -4844,6 +7342,15 @@ impl FieldTable for crate::entities::abilities::spawn_death_ability::SpawnDeathA
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
+            "randAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rand_amount),
+            "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
+            "faceOutwards" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.face_outwards),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "SpawnDeathAbility" }
 }
@@ -4867,6 +7374,16 @@ impl FieldTable for crate::world::blocks::distribution::stack_conveyor::StackCon
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "glowAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_alpha),
+            "baseEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_efficiency),
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "outputRouter" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.output_router),
+            "recharge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recharge),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "StackConveyor" }
 }
@@ -4878,6 +7395,13 @@ impl FieldTable for crate::world::blocks::distribution::stack_router::StackRoute
             "glowRegion" => self.glow_region.set_json(v, cx),
             "glowAlpha" => self.glow_alpha.set_json(v, cx),
             "glowColor" => self.glow_color.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "baseEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_efficiency),
+            "glowAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_alpha),
             _ => return None,
         })
     }
@@ -4941,6 +7465,13 @@ impl FieldTable for crate::world::blocks::environment::static_wall::StaticWall {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "autotile" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.autotile),
+            "autotileMidVariants" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.autotile_mid_variants),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
     fn class_name(&self) -> &'static str { "StaticWall" }
 }
@@ -4986,6 +7517,32 @@ impl FieldTable for crate::type_::status_effect::StatusEffect {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "damageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage_multiplier),
+            "healthMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.health_multiplier),
+            "speedMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed_multiplier),
+            "reloadMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload_multiplier),
+            "buildSpeedMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_speed_multiplier),
+            "dragMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drag_multiplier),
+            "transitionDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.transition_damage),
+            "disarm" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.disarm),
+            "damage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage),
+            "intervalDamageTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_damage_time),
+            "intervalDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_damage),
+            "intervalDamagePierce" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.interval_damage_pierce),
+            "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
+            "parentizeEffect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effect),
+            "permanent" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.permanent),
+            "reactive" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reactive),
+            "dynamic" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.dynamic),
+            "show" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.show),
+            "applyExtend" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.apply_extend),
+            "parentizeApplyEffect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_apply_effect),
+            "outline" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "StatusEffect" }
 }
@@ -5009,6 +7566,20 @@ impl FieldTable for crate::entities::abilities::status_field_ability::StatusFiel
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "duration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.duration),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "onShoot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.on_shoot),
+            "effectX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_x),
+            "effectY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_y),
+            "parentizeEffects" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effects),
+            "effectSizeParam" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_size_param),
+            "timer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "StatusFieldAbility" }
 }
@@ -5023,6 +7594,12 @@ impl FieldTable for crate::world::blocks::environment::steam_vent::SteamVent {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "effectSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_spacing),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
     fn class_name(&self) -> &'static str { "SteamVent" }
 }
@@ -5031,6 +7608,12 @@ impl FieldTable for crate::world::blocks::storage::storage_block::StorageBlock {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "coreMerge" => self.core_merge.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "coreMerge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.core_merge),
             _ => return None,
         })
     }
@@ -5065,6 +7648,29 @@ impl FieldTable for crate::entities::abilities::suppression_field_ability::Suppr
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "maxDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_delay),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "orbRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orb_radius),
+            "orbMidScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orb_mid_scl),
+            "orbSinScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orb_sin_scl),
+            "orbSinMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orb_sin_mag),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "particles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particles),
+            "particleSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_size),
+            "particleLen" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_len),
+            "rotateScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_scl),
+            "particleLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.particle_life),
+            "active" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.active),
+            "applyParticleChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.apply_particle_chance),
+            "timer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "SuppressionFieldAbility" }
 }
@@ -5089,6 +7695,16 @@ impl FieldTable for crate::world::blocks::environment::tall_block::TallBlock {
             "shadowLayer" => self.shadow_layer.set_json(v, cx),
             "rotationRand" => self.rotation_rand.set_json(v, cx),
             "shadowAlpha" => self.shadow_alpha.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "shadowOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_offset),
+            "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
+            "shadowLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_layer),
+            "rotationRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation_rand),
+            "shadowAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_alpha),
             _ => return None,
         })
     }
@@ -5118,6 +7734,14 @@ impl FieldTable for crate::world::blocks::defense::target_dummy::TargetDummy {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "dpsUpdateTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.dps_update_time),
+            "pullScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pull_scale),
+            "emptyStr" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.empty_str),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "TargetDummy" }
 }
@@ -5140,6 +7764,15 @@ impl FieldTable for crate::world::blocks::power::thermal_generator::ThermalGener
             "displayEfficiencyScale" => self.display_efficiency_scale.set_json(v, cx),
             "displayEfficiency" => self.display_efficiency.set_json(v, cx),
             "outputLiquid" => self.output_liquid.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
+            "minEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_efficiency),
+            "displayEfficiencyScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_efficiency_scale),
+            "displayEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_efficiency),
             _ => return None,
         })
     }
@@ -5174,6 +7807,18 @@ impl FieldTable for crate::world::tile::Tile {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "data" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.data),
+            "floorData" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.floor_data),
+            "overlayData" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.overlay_data),
+            "extraData" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extra_data),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "changing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.changing),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "Tile" }
 }
 
@@ -5195,6 +7840,13 @@ impl FieldTable for crate::world::blocks::logic::tileable_logic_display::Tileabl
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxDisplayDimensions" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_display_dimensions),
+            "frameSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.frame_size),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.logic_display) }
     fn class_name(&self) -> &'static str { "TileableLogicDisplay" }
 }
@@ -5207,6 +7859,12 @@ impl FieldTable for crate::world::blocks::environment::tiled_floor::TiledFloor {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_size),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
     fn class_name(&self) -> &'static str { "TiledFloor" }
 }
@@ -5216,6 +7874,12 @@ impl FieldTable for crate::world::blocks::environment::tiled_wall::TiledWall {
         Some(match name {
             "sizedRegions" => self.sized_regions.set_json(v, cx),
             "maxSize" => self.max_size.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_size),
             _ => return None,
         })
     }
@@ -5260,6 +7924,24 @@ impl FieldTable for crate::world::blocks::defense::turrets::tractor_beam_turret:
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_target),
+            "retargetTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.retarget_time),
+            "shootCone" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_cone),
+            "shootLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_length),
+            "laserWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_width),
+            "force" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.force),
+            "scaledForce" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scaled_force),
+            "damage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage),
+            "targetAir" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_air),
+            "targetGround" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_ground),
+            "statusDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_duration),
+            "statusChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_chance),
+            "shootSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_sound_volume),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.base_turret) }
     fn class_name(&self) -> &'static str { "TractorBeamTurret" }
 }
@@ -5269,6 +7951,12 @@ impl FieldTable for crate::world::blocks::environment::tree_block::TreeBlock {
         Some(match name {
             "shadowOffset" => self.shadow_offset.set_json(v, cx),
             "shadow" => self.shadow.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "shadowOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_offset),
             _ => return None,
         })
     }
@@ -5301,6 +7989,26 @@ impl FieldTable for crate::entities::effect::triangle_effect::TriangleEffect {
             "useRotation" => self.use_rotation.set_json(v, cx),
             "spin" => self.spin.set_json(v, cx),
             "offset" => self.offset.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "flippable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flippable),
+            "startX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.start_x),
+            "startY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.start_y),
+            "endX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.end_x),
+            "endY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.end_y),
+            "lightScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_scl),
+            "lightOpacityFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_opacity_from),
+            "lightOpacityTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_opacity_to),
+            "widthFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_from),
+            "widthTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.width_to),
+            "heightFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height_from),
+            "heightTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height_to),
+            "useRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_rotation),
+            "spin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spin),
+            "offset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset),
             _ => return None,
         })
     }
@@ -5372,6 +8080,60 @@ impl FieldTable for crate::world::blocks::defense::turrets::turret::Turret {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "timerTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_target),
+            "targetInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_interval),
+            "newTargetInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.new_target_interval),
+            "maxAmmo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_ammo),
+            "ammoPerShot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ammo_per_shot),
+            "consumeAmmoOnce" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.consume_ammo_once),
+            "heatRequirement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_requirement),
+            "maxHeatEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_heat_efficiency),
+            "inaccuracy" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inaccuracy),
+            "velocityRnd" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.velocity_rnd),
+            "extraVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extra_velocity),
+            "lifeRnd" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.life_rnd),
+            "extraLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extra_life),
+            "scaleLifetimeOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale_lifetime_offset),
+            "shootCone" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_cone),
+            "shootX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_x),
+            "shootY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_y),
+            "xRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x_rand),
+            "drawMinRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_min_range),
+            "trackingRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tracking_range),
+            "minRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_range),
+            "minWarmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_warmup),
+            "accurateDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accurate_delay),
+            "moveWhileCharging" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_while_charging),
+            "reloadWhileCharging" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload_while_charging),
+            "warmupMaintainTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_maintain_time),
+            "targetAir" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_air),
+            "targetGround" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_ground),
+            "targetBlocks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_blocks),
+            "targetHealing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_healing),
+            "playerControllable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.player_controllable),
+            "displayAmmoMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display_ammo_multiplier),
+            "targetUnderBlocks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_under_blocks),
+            "alwaysShooting" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_shooting),
+            "predictTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.predict_target),
+            "shootSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_sound_volume),
+            "loopSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.loop_sound_volume),
+            "soundPitchMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_pitch_min),
+            "soundPitchMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_pitch_max),
+            "ammoEjectBack" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ammo_eject_back),
+            "shootWarmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_warmup_speed),
+            "linearWarmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.linear_warmup),
+            "recoil" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil),
+            "recoils" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoils),
+            "recoilTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil_time),
+            "recoilPow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil_pow),
+            "cooldownTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown_time),
+            "elevation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.elevation),
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.reload_turret) }
     fn class_name(&self) -> &'static str { "Turret" }
 }
@@ -5391,6 +8153,15 @@ impl FieldTable for crate::world::blocks::units::unit_assembler::UnitAssembler {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "areaSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.area_size),
+            "dronesCreated" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drones_created),
+            "droneConstructTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drone_construct_time),
+            "createSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_sound_volume),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "UnitAssembler" }
 }
@@ -5401,6 +8172,12 @@ impl FieldTable for crate::world::blocks::units::unit_assembler_module::UnitAsse
             "sideRegion1" => self.side_region1.set_json(v, cx),
             "sideRegion2" => self.side_region2.set_json(v, cx),
             "tier" => self.tier.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "tier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tier),
             _ => return None,
         })
     }
@@ -5430,6 +8207,16 @@ impl FieldTable for crate::world::blocks::units::unit_cargo_loader::UnitCargoLoa
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "unitBuildTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.unit_build_time),
+            "polyStroke" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.poly_stroke),
+            "polyRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.poly_radius),
+            "polySides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.poly_sides),
+            "polyRotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.poly_rotate_speed),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "UnitCargoLoader" }
 }
@@ -5439,6 +8226,12 @@ impl FieldTable for crate::world::blocks::units::unit_cargo_unload_point::UnitCa
         Some(match name {
             "staleTimeDuration" => self.stale_time_duration.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "staleTimeDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stale_time_duration),
             _ => return None,
         })
     }
@@ -5455,6 +8248,12 @@ impl FieldTable for crate::world::blocks::units::unit_factory::UnitFactory {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "createSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_sound_volume),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_block) }
     fn class_name(&self) -> &'static str { "UnitFactory" }
 }
@@ -5463,6 +8262,13 @@ impl FieldTable for crate::world::blocks::payloads::unit_payload::UnitPayload {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "overlayTime" => self.overlay_time.set_json(v, cx),
+            "overlayRegion" => self.overlay_region.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "overlayTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.overlay_time),
             _ => return None,
         })
     }
@@ -5479,6 +8285,16 @@ impl FieldTable for crate::entities::abilities::unit_spawn_ability::UnitSpawnAbi
             "spawnEffect" => self.spawn_effect.set_json(v, cx),
             "parentizeEffects" => self.parentize_effects.set_json(v, cx),
             "timer" => self.timer.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "spawnTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spawn_time),
+            "spawnX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spawn_x),
+            "spawnY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spawn_y),
+            "parentizeEffects" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effects),
+            "timer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer),
             _ => return None,
         })
     }
@@ -5729,6 +8545,197 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "envRequired" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.env_required),
+            "envEnabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.env_enabled),
+            "envDisabled" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.env_disabled),
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "boostMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boost_multiplier),
+            "floorMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.floor_multiplier),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "baseRotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_rotate_speed),
+            "drag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drag),
+            "accel" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.accel),
+            "hitSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hit_size),
+            "deathShake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.death_shake),
+            "stepShake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.step_shake),
+            "rippleScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ripple_scale),
+            "riseSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rise_speed),
+            "descentSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.descent_speed),
+            "fallSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fall_speed),
+            "missileAccelTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.missile_accel_time),
+            "health" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.health),
+            "armor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.armor),
+            "range" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.range),
+            "maxRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_range),
+            "mineRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_range),
+            "buildRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_range),
+            "circleTargetRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_target_radius),
+            "crashDamageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crash_damage_multiplier),
+            "wreckHealthMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wreck_health_multiplier),
+            "dpsEstimate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.dps_estimate),
+            "clipSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.clip_size),
+            "drownTimeMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drown_time_multiplier),
+            "strafePenalty" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.strafe_penalty),
+            "researchCostMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.research_cost_multiplier),
+            "knockbackMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.knockback_multiplier),
+            "groundLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ground_layer),
+            "flyingLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flying_layer),
+            "payloadCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.payload_capacity),
+            "buildSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_speed),
+            "aimDst" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.aim_dst),
+            "buildBeamOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_beam_offset),
+            "mineBeamOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_beam_offset),
+            "targetPriority" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_priority),
+            "shadowElevation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_elevation),
+            "shadowElevationScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_elevation_scl),
+            "engineOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.engine_offset),
+            "engineSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.engine_size),
+            "engineLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.engine_layer),
+            "itemOffsetY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_offset_y),
+            "lightRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_radius),
+            "lightOpacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_opacity),
+            "softShadowScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.soft_shadow_scl),
+            "fogRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.fog_radius),
+            "waveTrailX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wave_trail_x),
+            "waveTrailY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wave_trail_y),
+            "trailScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_scl),
+            "isEnemy" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.is_enemy),
+            "flying" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flying),
+            "wobble" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wobble),
+            "targetAir" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_air),
+            "targetGround" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_ground),
+            "faceTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.face_target),
+            "circleTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.circle_target),
+            "autoDropBombs" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.auto_drop_bombs),
+            "targetBuildingsMobile" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_buildings_mobile),
+            "canBoost" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.can_boost),
+            "boostWhenBuilding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boost_when_building),
+            "boostWhenMining" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boost_when_mining),
+            "logicControllable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.logic_controllable),
+            "playerControllable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.player_controllable),
+            "controlSelectGlobal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.control_select_global),
+            "allowedInPayloads" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allowed_in_payloads),
+            "hittable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hittable),
+            "killable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.killable),
+            "targetable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.targetable),
+            "vulnerableWithPayloads" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.vulnerable_with_payloads),
+            "pickupUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.pickup_units),
+            "physics" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.physics),
+            "canDrown" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.can_drown),
+            "useUnitCap" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_unit_cap),
+            "coreUnitDock" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.core_unit_dock),
+            "createWreck" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_wreck),
+            "createScorch" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_scorch),
+            "lowAltitude" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.low_altitude),
+            "rotateToBuilding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_to_building),
+            "allowLegStep" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_leg_step),
+            "legPhysicsLayer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_physics_layer),
+            "hovering" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hovering),
+            "omniMovement" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.omni_movement),
+            "rotateMoveFirst" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_move_first),
+            "healFlash" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_flash),
+            "canHeal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.can_heal),
+            "singleTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.single_target),
+            "forceMultiTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.force_multi_target),
+            "canAttack" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.can_attack),
+            "hidden" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hidden),
+            "internal" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.internal),
+            "internalGenerateSprites" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.internal_generate_sprites),
+            "bounded" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.bounded),
+            "naval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.naval),
+            "autoFindTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.auto_find_target),
+            "targetUnderBlocks" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_under_blocks),
+            "alwaysShootWhenMoving" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_shoot_when_moving),
+            "hoverable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hoverable),
+            "alwaysCreateOutline" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_create_outline),
+            "generateFullIcon" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.generate_full_icon),
+            "squareShape" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.square_shape),
+            "drawBuildBeam" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_build_beam),
+            "drawMineBeam" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_mine_beam),
+            "drawCell" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_cell),
+            "drawItems" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_items),
+            "drawShields" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_shields),
+            "drawBody" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_body),
+            "drawSoftShadow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_soft_shadow),
+            "drawMinimap" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.draw_minimap),
+            "deathSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.death_sound_volume),
+            "wreckSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wreck_sound_volume),
+            "loopSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.loop_sound_volume),
+            "stepSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.step_sound_volume),
+            "stepSoundPitch" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.step_sound_pitch),
+            "stepSoundPitchRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.step_sound_pitch_range),
+            "moveSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_sound_volume),
+            "moveSoundPitchMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_sound_pitch_min),
+            "moveSoundPitchMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.move_sound_pitch_max),
+            "tankMoveVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tank_move_volume),
+            "useEngineElevation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_engine_elevation),
+            "trailLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.trail_length),
+            "flowfieldPathType" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flowfield_path_type),
+            "pathCostId" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.path_cost_id),
+            "allowChangeCommands" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_change_commands),
+            "outlineRadius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outline_radius),
+            "outlines" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.outlines),
+            "itemCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_capacity),
+            "ammoCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ammo_capacity),
+            "mineTier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_tier),
+            "mineSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_speed),
+            "mineWalls" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_walls),
+            "mineFloor" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_floor),
+            "mineHardnessScaling" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_hardness_scaling),
+            "mineSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mine_sound_volume),
+            "legCount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_count),
+            "legGroupSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_group_size),
+            "legLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_length),
+            "legSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_speed),
+            "legForwardScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_forward_scl),
+            "legBaseOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_base_offset),
+            "legMoveSpace" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_move_space),
+            "legExtension" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_extension),
+            "legPairOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_pair_offset),
+            "legLengthScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_length_scl),
+            "legStraightLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_straight_length),
+            "legMaxLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_max_length),
+            "legMinLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_min_length),
+            "legSplashDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_splash_damage),
+            "legSplashRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_splash_range),
+            "baseLegStraightness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_leg_straightness),
+            "legStraightness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_straightness),
+            "legBaseUnder" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_base_under),
+            "lockLegBase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lock_leg_base),
+            "legContinuousMove" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.leg_continuous_move),
+            "flipBackLegs" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flip_back_legs),
+            "flipLegSide" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flip_leg_side),
+            "emitWalkSound" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.emit_walk_sound),
+            "emitWalkEffect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.emit_walk_effect),
+            "mechLandShake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mech_land_shake),
+            "mechSideSway" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mech_side_sway),
+            "mechFrontSway" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mech_front_sway),
+            "mechStride" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mech_stride),
+            "mechStepParticles" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mech_step_particles),
+            "treadFrames" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tread_frames),
+            "treadPullOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tread_pull_offset),
+            "crushFragile" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crush_fragile),
+            "segments" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segments),
+            "segmentUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_units),
+            "segmentLayerOrder" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_layer_order),
+            "segmentMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_mag),
+            "segmentScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_scl),
+            "segmentPhase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_phase),
+            "segmentRotSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_rot_speed),
+            "segmentMaxRot" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_max_rot),
+            "segmentSpacing" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_spacing),
+            "segmentRotationRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.segment_rotation_range),
+            "crawlSlowdown" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crawl_slowdown),
+            "crushDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crush_damage),
+            "crawlSlowdownFrac" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.crawl_slowdown_frac),
+            "lifetime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lifetime),
+            "homingDelay" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.homing_delay),
+            "buildTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_time),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "UnitType" }
 }
@@ -5739,6 +8746,13 @@ impl FieldTable for crate::world::blocks::storage::unloader::Unloader {
             "centerRegion" => self.center_region.set_json(v, cx),
             "speed" => self.speed.set_json(v, cx),
             "allowCoreUnload" => self.allow_core_unload.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
+            "allowCoreUnload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_core_unload),
             _ => return None,
         })
     }
@@ -5769,6 +8783,20 @@ impl FieldTable for crate::ctype::unlockable_content::UnlockableContent {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "localizedName" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.localized_name),
+            "alwaysUnlocked" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_unlocked),
+            "inlineDescription" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inline_description),
+            "hideDetails" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hide_details),
+            "hideDatabase" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hide_database),
+            "generateIcons" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.generate_icons),
+            "selectionSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.selection_size),
+            "fullOverride" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.full_override),
+            "allDatabaseTabs" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.all_database_tabs),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.mappable) }
     fn class_name(&self) -> &'static str { "UnlockableContent" }
 }
@@ -5791,6 +8819,18 @@ impl FieldTable for crate::world::blocks::power::variable_reactor::VariableReact
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "maxHeat" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_heat),
+            "unstableSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.unstable_speed),
+            "warmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_speed),
+            "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
+            "flashThreshold" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flash_threshold),
+            "flashAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flash_alpha),
+            "flashSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flash_speed),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
     fn class_name(&self) -> &'static str { "VariableReactor" }
 }
@@ -5809,6 +8849,17 @@ impl FieldTable for crate::world::blocks::defense::wall::Wall {
             "deflectSound" => self.deflect_sound.set_json(v, cx),
             "autotile" => self.autotile.set_json(v, cx),
             "autotileRegions" => self.autotile_regions.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "lightningChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_chance),
+            "lightningDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_damage),
+            "lightningLength" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_length),
+            "chanceDeflect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.chance_deflect),
+            "flashHit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flash_hit),
+            "autotile" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.autotile),
             _ => return None,
         })
     }
@@ -5835,6 +8886,19 @@ impl FieldTable for crate::world::blocks::production::wall_crafter::WallCrafter 
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "drillTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.drill_time),
+            "liquidBoostIntensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_boost_intensity),
+            "updateEffectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update_effect_chance),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "boostItemUseTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boost_item_use_time),
+            "itemBoostIntensity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_boost_intensity),
+            "hasLiquidBooster" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.has_liquid_booster),
+            "timerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_use),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "WallCrafter" }
 }
@@ -5857,6 +8921,21 @@ impl FieldTable for crate::entities::effect::wave_effect::WaveEffect {
             "lightInterp" => self.light_interp.set_json(v, cx),
             "offsetX" => self.offset_x.set_json(v, cx),
             "offsetY" => self.offset_y.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "sizeFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_from),
+            "sizeTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.size_to),
+            "lightScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_scl),
+            "lightOpacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.light_opacity),
+            "sides" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sides),
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
+            "strokeFrom" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_from),
+            "strokeTo" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.stroke_to),
+            "offsetX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset_x),
+            "offsetY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset_y),
             _ => return None,
         })
     }
@@ -5944,6 +9023,70 @@ impl FieldTable for crate::type_::weapon::Weapon {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "name" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.name),
+            "display" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.display),
+            "mirror" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.mirror),
+            "flipSprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flip_sprite),
+            "alternate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.alternate),
+            "rotate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate),
+            "showStatSprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.show_stat_sprite),
+            "baseRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_rotation),
+            "top" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.top),
+            "continuous" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.continuous),
+            "alwaysContinuous" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_continuous),
+            "aimChangeSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.aim_change_speed),
+            "controllable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.controllable),
+            "aiControllable" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ai_controllable),
+            "alwaysShooting" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.always_shooting),
+            "autoTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.auto_target),
+            "predictTarget" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.predict_target),
+            "useAttackRange" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.use_attack_range),
+            "targetInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_interval),
+            "targetSwitchInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.target_switch_interval),
+            "rotateSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotate_speed),
+            "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
+            "inaccuracy" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.inaccuracy),
+            "shake" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shake),
+            "recoil" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil),
+            "recoils" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoils),
+            "recoilTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil_time),
+            "recoilPow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil_pow),
+            "cooldownTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.cooldown_time),
+            "shootX" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_x),
+            "shootY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_y),
+            "x" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x),
+            "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
+            "xRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.x_rand),
+            "yRand" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y_rand),
+            "shadow" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow),
+            "velocityRnd" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.velocity_rnd),
+            "extraVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extra_velocity),
+            "lifeRnd" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.life_rnd),
+            "extraLife" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extra_life),
+            "shootCone" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_cone),
+            "rotationLimit" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation_limit),
+            "minWarmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_warmup),
+            "shootWarmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_warmup_speed),
+            "smoothReloadSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.smooth_reload_speed),
+            "linearWarmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.linear_warmup),
+            "soundPitchMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_pitch_min),
+            "soundPitchMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_pitch_max),
+            "ignoreRotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.ignore_rotation),
+            "noAttack" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.no_attack),
+            "minShootVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_shoot_velocity),
+            "maxShootVelocity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_shoot_velocity),
+            "parentizeEffects" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.parentize_effects),
+            "otherSide" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.other_side),
+            "layerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_offset),
+            "activeSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.active_sound_volume),
+            "shootSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_sound_volume),
+            "shootStatusDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_status_duration),
+            "shootOnDeath" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_on_death),
+            _ => return None,
+        })
+    }
     fn class_name(&self) -> &'static str { "Weapon" }
 }
 
@@ -5966,6 +9109,21 @@ impl FieldTable for crate::type_::weather_class::Weather {
             _ => return None,
         })
     }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "duration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.duration),
+            "opacityMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.opacity_multiplier),
+            "soundVol" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_vol),
+            "soundVolMin" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_vol_min),
+            "soundVolOscMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_vol_osc_mag),
+            "soundVolOscScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sound_vol_osc_scl),
+            "hidden" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.hidden),
+            "statusDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_duration),
+            "statusAir" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_air),
+            "statusGround" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.status_ground),
+            _ => return None,
+        })
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Weather" }
 }
@@ -5977,6 +9135,15 @@ impl FieldTable for crate::world::blocks::environment::wobble_prop::WobbleProp {
             "wmag" => self.wmag.set_json(v, cx),
             "wtscl" => self.wtscl.set_json(v, cx),
             "wmag2" => self.wmag2.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "wscl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wscl),
+            "wmag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wmag),
+            "wtscl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wtscl),
+            "wmag2" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wmag2),
             _ => return None,
         })
     }
@@ -5998,6 +9165,12 @@ impl FieldTable for crate::entities::effect::wrap_effect::WrapEffect {
             "effect" => self.effect.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
             "rotation" => self.rotation.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn get_own(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
             _ => return None,
         })
     }

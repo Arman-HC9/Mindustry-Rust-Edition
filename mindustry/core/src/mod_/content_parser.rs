@@ -14,7 +14,7 @@ use arc_core::util::serialization::json_reader::JsonReader;
 use arc_core::util::serialization::json_value::JsonValue;
 use arc_core::util::strings::Strings;
 
-use crate::ctype::content::{same, ContentT};
+use crate::ctype::content::{same, ContentExt, ContentT};
 use crate::ctype::content_type::ContentType;
 use crate::mod_::class_map;
 use crate::mod_::mods::LoadedMod;
@@ -41,6 +41,7 @@ pub struct ContentParser {
     pub current_content: Cell<Option<&'static dyn ContentT>>,
     pub current_file: RefCell<Option<Fi>>,
     reads: RefCell<Vec<(Option<Rc<LoadedMod>>, Option<&'static dyn ContentT>, Option<Fi>, Read)>>,
+    postreads: RefCell<Vec<(Option<Rc<LoadedMod>>, Option<&'static dyn ContentT>, Option<Fi>, Read)>>,
 }
 
 impl ContentParser {
@@ -55,6 +56,7 @@ impl ContentParser {
             current_content: Cell::new(None),
             current_file: RefCell::new(None),
             reads: RefCell::new(Vec::new()),
+            postreads: RefCell::new(Vec::new()),
         }
     }
 
@@ -122,21 +124,24 @@ impl ContentParser {
 
     /// `finishParsing()`
     pub fn finish_parsing(&self) {
-        let reads: Vec<_> = self.reads.borrow_mut().drain(..).collect();
-        for (mod_, content, file, run) in reads {
-            *self.current_mod.borrow_mut() = mod_;
-            self.current_content.set(content);
-            *self.current_file.borrow_mut() = file;
-            let r = arc_core::rt::throwable::try_catch(|| run(self));
-            let r = r.map_err(|t| t.get_message().unwrap_or("null").to_string());
-            let err = match r {
-                Ok(Ok(())) => None,
-                Ok(Err(e)) => Some(e),
-                Err(t) => Some(t),
-            };
-            if let (Some(e), Some(c)) = (err, content) {
-                // don't overwrite double errors
-                self.mark_error(c, &e);
+        // `reads.each(this::attempt); postreads.each(this::attempt);` (the reads queue the postreads)
+        for round in 0..2 {
+            let batch: Vec<_> = if round == 0 { self.reads.borrow_mut().drain(..).collect() } else { self.postreads.borrow_mut().drain(..).collect() };
+            for (mod_, content, file, run) in batch {
+                *self.current_mod.borrow_mut() = mod_;
+                self.current_content.set(content);
+                *self.current_file.borrow_mut() = file;
+                let r = arc_core::rt::throwable::try_catch(|| run(self));
+                let r = r.map_err(|t| t.get_message().unwrap_or("null").to_string());
+                let err = match r {
+                    Ok(Ok(())) => None,
+                    Ok(Err(e)) => Some(e),
+                    Err(t) => Some(t),
+                };
+                if let (Some(e), Some(c)) = (err, content) {
+                    // don't overwrite double errors
+                    self.mark_error(c, &e);
+                }
             }
         }
         *self.current_mod.borrow_mut() = None;
@@ -247,7 +252,7 @@ impl ContentParser {
                         value.remove("consumes");
                     }
                     value.remove("type");
-                    read_fields(fields, &value, &cx)?;
+                    p.read_content_fields(obj, fields, &value, &cx)?;
                     if b.size.get() > Vars::maxBlockSize {
                         return Err(format!("IllegalArgumentException: Blocks cannot be larger than {}", Vars::maxBlockSize));
                     }
@@ -275,8 +280,8 @@ impl ContentParser {
                     value.remove("type");
                 }
                 self.current_content.set(Some(liquid.obj));
-                let (fields, value) = (liquid.fields, value.clone());
-                self.read(move |p| read_fields(fields, &value, &ParseCx { parser: p }));
+                let (obj, fields, value) = (liquid.obj, liquid.fields, value.clone());
+                self.read(move |p| p.read_content_fields(obj, fields, &value, &ParseCx { parser: p }));
                 Ok(liquid.obj)
             }
             ContentType::weather => {
@@ -292,11 +297,14 @@ impl ContentParser {
                     value.remove("type");
                 }
                 self.current_content.set(Some(item.obj));
-                let (fields, value) = (item.fields, value.clone());
-                self.read(move |p| read_fields(fields, &value, &ParseCx { parser: p }));
+                let (obj, fields, value) = (item.obj, item.fields, value.clone());
+                self.read(move |p| p.read_content_fields(obj, fields, &value, &ParseCx { parser: p }));
                 Ok(item.obj)
             }
             ContentType::unit => self.parse_unit(mod_, name, value),
+            ContentType::sector => self.parse_sector(mod_, name, value),
+            ContentType::planet => self.parse_planet(mod_, name, value),
+            ContentType::team => self.parse_team(mod_, name, value),
             ContentType::status => self.simple(type_, mod_, name, value, |n| {
                 let o = crate::type_::status_effect::StatusEffect::new(n);
                 Made { obj: o as &'static dyn ContentT, fields: o }
@@ -317,8 +325,8 @@ impl ContentParser {
             item = ctor(&format!("{mod_}-{name}"));
         }
         self.current_content.set(Some(item.obj));
-        let (fields, value) = (item.fields, value.clone());
-        self.read(move |p| read_fields(fields, &value, &ParseCx { parser: p }));
+        let (obj, fields, value) = (item.obj, item.fields, value.clone());
+        self.read(move |p| p.read_content_fields(obj, fields, &value, &ParseCx { parser: p }));
         Ok(item.obj)
     }
 
@@ -682,9 +690,330 @@ impl ContentParser {
             }
 
             value.remove("type");
-            read_fields(fields, &value, &cx)
+            p.read_content_fields(obj, fields, &value, &cx)
         });
 
         Ok(unit.obj)
+    }
+}
+
+impl ContentParser {
+    /// `readFields(Object object, JsonValue jsonMap)` for a content: the fields, then the `research` entry (a tech tree node).
+    pub fn read_content_fields(&self, obj: &'static dyn ContentT, fields: &dyn FieldTable, json_map: &JsonValue, cx: &ParseCx) -> Result<(), String> {
+        use crate::content::tech_tree::{TechNode, TechTree};
+        use crate::game::objectives::Produce;
+
+        if !json_map.is_object() {
+            return Err(format!("SerializationException: Expecting an object, but found: '{}'", json_map.to_json(arc_core::util::serialization::json_writer::OutputType::json).unwrap_or_default()));
+        }
+        let research = json_map.remove("research");
+        read_fields(fields, json_map, cx)?;
+
+        let (Some(research), Some(unlock)) = (research, obj.as_unlockable()) else { return Ok(()) };
+        if !self.allow_patching.get() {
+            self.warn(&format!("Modifying the tech tree is not allowed ({})", self.current_file.borrow().as_ref().map(|f| f.path()).unwrap_or_default()));
+            return Ok(());
+        }
+
+        //add research tech node
+        let (research_name, custom_requirements): (Option<String>, Option<Vec<crate::type_::item_stack::ItemStack>>);
+        //research can be a single string or an object with parent and requirements
+        if research.is_string() {
+            research_name = research.as_string();
+            custom_requirements = None;
+        } else {
+            research_name = research.get_string_or("parent", None);
+            custom_requirements = match research.get("requirements") {
+                Some(r) => Some(<Vec<crate::type_::item_stack::ItemStack> as crate::mod_::parse_fields::FromJson>::from_json(&r, cx)?),
+                None => None,
+            };
+        }
+
+        //remove old node
+        if let Some(last) = TechTree::all().into_iter().find(|t| crate::ctype::content::same(t.content, unlock)) {
+            last.remove();
+        }
+
+        let had_requirements = custom_requirements.is_some();
+        let node: &'static TechNode = TechNode::new(None, unlock, custom_requirements.unwrap_or_default());
+        let cur = self.current_mod.borrow().clone();
+        let file = self.current_file.borrow().clone();
+
+        self.postreads.borrow_mut().push((
+            cur.clone(),
+            Some(obj),
+            file.clone(),
+            Box::new(move |p| {
+                let cx = ParseCx { parser: p };
+                //add custom objectives
+                if let Some(objs) = research.get("objectives") {
+                    let list = p.read_objectives(&objs, &cx)?;
+                    for o in list {
+                        node.objectives.borrow_mut().add(o);
+                    }
+                }
+
+                //all items have a produce requirement unless already specified
+                let is_item_or_liquid = obj.get_content_type() == ContentType::item || obj.get_content_type() == ContentType::liquid;
+                if is_item_or_liquid && !node.objectives.borrow().iter().any(|o| o.as_produce().is_some_and(|pr| crate::ctype::content::same(pr.content, unlock))) {
+                    node.objectives.borrow_mut().add(Rc::new(Produce::new(unlock)));
+                }
+
+                //remove old node from parent
+                if let Some(par) = node.parent.get() {
+                    par.children.borrow_mut().retain(|n| !std::ptr::eq(*n, node));
+                }
+
+                if !had_requirements {
+                    node.setup_requirements(crate::ctype::unlockable_content::UnlockableExt::research_requirements(unlock));
+                }
+
+                if let Some(pl) = research.get("planet") {
+                    let planet = p.find(ContentType::planet, &pl.as_string().unwrap_or_default())?;
+                    node.planet.set(Some(planet.find_class::<crate::type_::planet::Planet>().expect("ClassCastException: not a Planet")));
+                }
+
+                if research.get("root").is_some_and(|r| r.as_boolean()) {
+                    *node.name.borrow_mut() = Some(research.get_string_or("name", cname(unlock).as_str()).unwrap_or_default());
+                    node.requires_unlock.set(research.get("requiresUnlock").is_some_and(|r| r.as_boolean()));
+                    TechTree::add_root(node);
+                } else if let Some(rn) = &research_name {
+                    //find parent node.
+                    let mod_prefix = p.mod_name().map(|m| format!("{m}-{rn}"));
+                    let fallback = crate::io::save_file_reader::SaveFileReader::map_fallback(rn);
+                    let parent = TechTree::all().into_iter().find(|t| {
+                        let n = cname(t.content);
+                        n == *rn || Some(&n) == mod_prefix.as_ref() || n == fallback
+                    });
+                    match parent {
+                        None => p.warn(&format!("Content '{}' isn't in the tech tree, but '{}' requires it to be researched.", rn, cname(unlock))),
+                        Some(par) => {
+                            //add this node to the parent
+                            if !par.children.borrow().iter().any(|n| std::ptr::eq(*n, node)) {
+                                par.children.borrow_mut().push(node);
+                            }
+                            //reparent the node
+                            node.parent.set(Some(par));
+                            node.planet.set(par.planet.get());
+                        }
+                    }
+                } else {
+                    p.warn(&format!("{} is not a root node, and does not have a `parent: ` property. Ignoring.", cname(unlock)));
+                }
+                Ok(())
+            }),
+        ));
+        Ok(())
+    }
+
+    /// `parser.readValue(Objective[].class, ...)`
+    fn read_objectives(&self, v: &JsonValue, cx: &ParseCx) -> Result<Vec<Rc<dyn crate::game::objectives::Objective>>, String> {
+        use crate::game::objectives::*;
+        let mut out: Vec<Rc<dyn Objective>> = Vec::new();
+        let mut c = v.child();
+        while let Some(e) = c {
+            if e.is_string() {
+                //`classParsers.put(Objective.class, ...)`: a string is a Research of that content
+                let name = e.as_string().unwrap_or_default();
+                let found = ContentType::all.iter().find_map(|t| self.locate(*t, &name));
+                let Some(cont) = found.and_then(|f| f.as_unlockable()) else { return Err(format!("IllegalArgumentException: Unknown objective content: {name}")) };
+                out.push(Rc::new(Research::new(cont)));
+            } else {
+                let t = e.get_string_or("type", "").unwrap_or_default();
+                let find_unlockable = |key: &str| -> Result<&'static dyn crate::ctype::unlockable_content::UnlockableT, String> {
+                    <&'static dyn crate::ctype::unlockable_content::UnlockableT as crate::mod_::parse_fields::FromJson>::from_json(&e.get(key).ok_or(format!("SerializationException: objective needs '{key}'"))?, cx)
+                };
+                let sector = |key: &str| -> Result<&'static crate::type_::sector_preset::SectorPreset, String> {
+                    let name = e.get_string(key).ok_or(format!("SerializationException: objective needs '{key}'"))?;
+                    Ok(self.find(ContentType::sector, &name)?.find_class::<crate::type_::sector_preset::SectorPreset>().expect("ClassCastException: not a SectorPreset"))
+                };
+                match t.as_str() {
+                    "Research" => out.push(Rc::new(Research::new(find_unlockable("content")?))),
+                    "Produce" => out.push(Rc::new(Produce::new(find_unlockable("content")?))),
+                    "" | "SectorComplete" => out.push(Rc::new(SectorComplete::new(sector("preset")?))),
+                    "OnSector" => out.push(Rc::new(OnSector::new(sector("preset")?))),
+                    "OnPlanet" => {
+                        let name = e.get_string("planet").ok_or("SerializationException: objective needs 'planet'")?;
+                        out.push(Rc::new(OnPlanet::new(self.find(ContentType::planet, &name)?.find_class::<crate::type_::planet::Planet>().expect("ClassCastException: not a Planet"))));
+                    }
+                    _ => return Err(format!("IllegalArgumentException: Type not found: {t}")),
+                }
+            }
+            c = e.next();
+        }
+        Ok(out)
+    }
+}
+
+/// `content.name`
+fn cname(c: &dyn ContentT) -> String {
+    c.as_mappable().map(|m| m.name.clone()).unwrap_or_default()
+}
+
+/// `JsonIO.json.readFields(rules, r)`
+fn read_rules_into(rules: &mut crate::game::rules::Rules, data: &JsonValue) -> Result<(), String> {
+    use arc_core::rt::reflect::{AsAny, Value};
+    let owned = std::mem::take(rules);
+    let v = Value::obj(owned);
+    let r = crate::io::json_io::JsonIO::json().read_fields(&v, data);
+    if let Value::Obj(o) = v {
+        let mut guard = o.borrow_mut();
+        let any: &mut dyn std::any::Any = AsAny::as_any_mut(&mut *guard);
+        if let Some(back) = any.downcast_mut::<crate::game::rules::Rules>() {
+            std::mem::swap(rules, back);
+        }
+    }
+    r.map_err(|e| format!("{e}"))
+}
+
+impl ContentParser {
+    /// `parsers.get(ContentType.sector)`
+    fn parse_sector(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
+        use crate::type_::planet::Planet;
+        use crate::type_::sector_preset::SectorPreset;
+
+        self.read_bundle(ContentType::sector, name, value);
+        if value.is_string() {
+            return self.locate(ContentType::sector, name).ok_or_else(|| format!("NullPointerException: no sector '{name}'"));
+        }
+
+        let found = if self.allow_patching.get() { self.locate(ContentType::sector, name) } else { None };
+        let preset: &'static SectorPreset = match found {
+            Some(f) => f.find_class::<SectorPreset>().expect("ClassCastException: not a SectorPreset"),
+            None => {
+                if !value.get("sector").is_some_and(|s| s.is_number()) {
+                    return Err("RuntimeException: SectorPresets must have a sector number.".to_string());
+                }
+                let p = SectorPreset::new_file(&format!("{mod_}-{name}"), None);
+                p.minfo.borrow_mut().mod_ = self.current_mod.borrow().clone();
+                p
+            }
+        };
+
+        self.current_content.set(Some(preset));
+        let value = value.clone();
+        self.read(move |p| {
+            let cx = ParseCx { parser: p };
+            let mut planet: &'static Planet = preset.planet.get().unwrap_or_else(crate::content::planets::Planets::serpulo);
+            if value.has("planet") {
+                let pn = value.get_string_or("planet", "serpulo").unwrap_or_default();
+                planet = p.locate(ContentType::planet, &pn).ok_or_else(|| format!("RuntimeException: Planet '{pn}' not found."))?.find_class::<Planet>().expect("ClassCastException: not a Planet");
+            }
+
+            if value.has("sector") {
+                //clear old value
+                let prev = preset.sector.borrow().clone();
+                if let Some(prev) = prev {
+                    if prev.preset.get().is_some_and(|pp| std::ptr::eq(pp, preset)) {
+                        prev.preset.set(None);
+                    }
+                }
+                let size = planet.sectors.borrow().len() as i32;
+                let sector = value.get("sector").map_or(0, |s| s.as_int()) % size;
+                if !p.allow_patching.get() && sector > 0 && planet.sectors.borrow()[sector as usize].preset.get().is_some() {
+                    return Err("RuntimeException: Overwriting existing sectors is not allowed.".to_string());
+                }
+                preset.initialize_override(planet, sector, true);
+            }
+
+            value.remove("sector");
+            value.remove("planet");
+
+            if let Some(r) = value.remove("rules") {
+                if !r.is_object() {
+                    return Err("RuntimeException: Rules must be an object!".to_string());
+                }
+                *preset.rules.borrow_mut() = Rc::new(move |rules| {
+                    //Try not to crash here, as that would be catastrophic and confusing
+                    if let Err(e) = read_rules_into(rules, &r) {
+                        Log::err("@", &[&e]);
+                    }
+                });
+            }
+
+            p.read_content_fields(preset, preset, &value, &cx)
+        });
+        Ok(preset)
+    }
+
+    /// `parsers.get(ContentType.planet)`
+    fn parse_planet(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
+        use crate::type_::planet::Planet;
+
+        self.read_bundle(ContentType::planet, name, value);
+        if value.is_string() {
+            return self.locate(ContentType::planet, name).ok_or_else(|| format!("NullPointerException: no planet '{name}'"));
+        }
+
+        let parent = self.locate(ContentType::planet, &value.get_string_or("parent", "").unwrap_or_default()).map(|c| c.find_class::<Planet>().expect("ClassCastException: not a Planet"));
+        //TODO: even if allowPatching is off, this modifies the parent.
+        let planet = Planet::new_grid(&format!("{mod_}-{name}"), parent, value.get_float_or("radius", 1.0), value.get_int_or("sectorSize", 0));
+        planet.minfo.borrow_mut().mod_ = self.current_mod.borrow().clone();
+
+        value.remove("sectorSize");
+
+        for key in ["mesh", "cloudMesh"] {
+            if let Some(mesh) = value.get(key) {
+                if !mesh.is_object() && !mesh.is_array() {
+                    return Err("RuntimeException: Meshes must be objects.".to_string());
+                }
+                value.remove(key);
+                // PORT-INCOMPLETE: `parseMesh` (NoiseMesh, SunMesh, HexSkyMesh, MultiMesh, MatMesh): the planet keeps its default mesh
+                self.warn(&format!("Custom planet meshes are not supported yet; '{key}' of '{name}' is ignored."));
+            }
+        }
+
+        if let Some(r) = value.remove("rules") {
+            if !r.is_object() {
+                return Err("RuntimeException: Rules must be an object!".to_string());
+            }
+            *planet.rule_setter.borrow_mut() = Rc::new(move |rules| {
+                //Try not to crash here, as that would be catastrophic and confusing
+                if let Err(e) = read_rules_into(rules, &r) {
+                    Log::err("@", &[&e]);
+                }
+            });
+        }
+
+        //always one sector right now...
+        planet.sectors.borrow_mut().push(crate::type_::sector::Sector::new(planet, crate::graphics::g3d::planet_grid::Ptile::empty(), None));
+
+        self.current_content.set(Some(planet));
+        let value = value.clone();
+        self.read(move |p| p.read_content_fields(planet, planet, &value, &ParseCx { parser: p }));
+        Ok(planet)
+    }
+
+    /// `parsers.get(ContentType.team)`
+    fn parse_team(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
+        use crate::type_::team_entry::TeamEntry;
+
+        let Some(team_v) = value.get("team") else { return Err("RuntimeException: Team field missing.".to_string()) };
+        let team: &'static crate::game::team::Team = if team_v.is_string() {
+            let s = team_v.as_string().unwrap_or_default();
+            crate::game::team::Team::base_teams().iter().flatten().find(|t| *t.name.borrow() == s).copied().ok_or_else(|| format!("IllegalArgumentException: Unknown team: {s}"))?
+        } else if team_v.is_number() {
+            let n = team_v.as_int();
+            if n < 0 || n as usize >= crate::game::team::Team::all().len() {
+                return Err(format!("IllegalArgumentException: Unknown team: {n}"));
+            }
+            crate::game::team::Team::get(n)
+        } else {
+            return Err(format!("IllegalArgumentException: Unknown team: {}. Team must either be a string or a number.", team_v.as_string().unwrap_or_default()));
+        };
+        value.remove("team");
+
+        let entry: &'static TeamEntry;
+        if self.allow_patching.get() && self.locate(ContentType::team, name).is_some() {
+            entry = self.locate(ContentType::team, name).unwrap().find_class::<TeamEntry>().expect("ClassCastException: not a TeamEntry");
+            self.read_bundle(ContentType::team, name, value);
+        } else {
+            self.read_bundle(ContentType::team, name, value);
+            entry = TeamEntry::new_name(&format!("{mod_}-{name}"), team);
+        }
+        self.current_content.set(Some(entry));
+        let value = value.clone();
+        self.read(move |p| p.read_content_fields(entry, entry, &value, &ParseCx { parser: p }));
+        Ok(entry)
     }
 }

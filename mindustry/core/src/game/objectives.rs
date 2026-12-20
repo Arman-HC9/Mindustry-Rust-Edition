@@ -34,6 +34,11 @@ pub trait Objective {
     fn as_research(&self) -> Option<&Research> {
         None
     }
+
+    /// `instanceof Produce`
+    fn as_produce(&self) -> Option<&Produce> {
+        None
+    }
 }
 
 pub struct Research {
@@ -56,7 +61,7 @@ impl Objective for Research {
         // TODO broken for multi tech nodes.
         let known = match node {
             None => true,
-            Some(n) => match n.parent {
+            Some(n) => match n.parent.get() {
                 None => true,
                 Some(p) => p.content.unlocked_host(),
             },
@@ -85,6 +90,10 @@ impl Produce {
 }
 
 impl Objective for Produce {
+    fn as_produce(&self) -> Option<&Produce> {
+        Some(self)
+    }
+
     fn complete(&self) -> bool {
         self.content.unlocked_host()
     }

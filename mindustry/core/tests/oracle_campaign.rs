@@ -128,7 +128,7 @@ fn oracle_campaign() {
             "node {} depth={} parent={} root={} name={} req={} planet={} children={} items=",
             name(n.content),
             n.depth.get(),
-            n.parent.map_or("null".to_string(), |p| uname(p.content)),
+            n.parent.get().map_or("null".to_string(), |p| uname(p.content)),
             n.root_node.map_or("null".to_string(), |p| uname(p.content)),
             n.name.borrow().clone().unwrap_or("null".to_string()),
             n.requires_unlock.get(),

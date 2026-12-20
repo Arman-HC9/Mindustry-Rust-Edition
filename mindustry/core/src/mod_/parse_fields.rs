@@ -21,6 +21,11 @@ pub struct ParseCx<'a> {
 /// `Json.readValue(type, ...)` for one static type.
 pub trait FromJson: Sized {
     fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String>;
+
+    /// The `{add: [...]}` syntax of `readFields` for collections: appends to the current value. `None` for types that cannot merge.
+    fn add_from_json(_current: &mut Self, _v: &JsonValue, _cx: &ParseCx) -> Option<Result<(), String>> {
+        None
+    }
 }
 
 /// A field cell that can be assigned from JSON.
@@ -37,6 +42,14 @@ impl<T: FromJson + Copy> JsonSlot for Cell<T> {
 
 impl<T: FromJson> JsonSlot for RefCell<T> {
     fn set_json(&self, v: &JsonValue, cx: &ParseCx) -> Result<(), String> {
+        if v.is_object() {
+            if let Some(add) = v.get("add") {
+                // `child.isObject() && child.has("add") && Seq/ObjectSet`: read the added elements and append them
+                if let Some(r) = T::add_from_json(&mut self.borrow_mut(), &add, cx) {
+                    return r;
+                }
+            }
+        }
         *self.borrow_mut() = T::from_json(v, cx)?;
         Ok(())
     }
@@ -49,8 +62,71 @@ pub trait FieldTable {
     fn parent(&self) -> Option<&dyn FieldTable> {
         None
     }
+    /// The JSON text of a primitive field declared by this class (for the script bindings), or `None`.
+    fn get_own(&self, _name: &str) -> Option<String> {
+        None
+    }
     /// `getClass().getSimpleName()`
     fn class_name(&self) -> &'static str;
+}
+
+/// Reads a field of the object or of its superclasses as JSON text.
+pub fn get_field(obj: &dyn FieldTable, name: &str) -> Option<String> {
+    let mut cur: Option<&dyn FieldTable> = Some(obj);
+    while let Some(c) = cur {
+        if let Some(r) = c.get_own(name) {
+            return Some(r);
+        }
+        cur = c.parent();
+    }
+    None
+}
+
+/// A field cell that can be read as JSON text.
+pub trait JsonGetSlot {
+    fn get_json(&self) -> String;
+}
+
+macro_rules! json_get_cell {
+    ($($t:ty),*) => {$(
+        impl JsonGetSlot for Cell<$t> {
+            fn get_json(&self) -> String {
+                format!("{}", self.get())
+            }
+        }
+    )*};
+}
+json_get_cell!(i32, i16, i64, i8, bool);
+
+impl JsonGetSlot for Cell<f32> {
+    fn get_json(&self) -> String {
+        let v = self.get();
+        if v.is_finite() { format!("{v}") } else { "null".to_string() }
+    }
+}
+
+impl JsonGetSlot for RefCell<String> {
+    fn get_json(&self) -> String {
+        json_quote(&self.borrow())
+    }
+}
+
+/// A JSON string literal.
+pub fn json_quote(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 /// Sets a field of the object or of its superclasses; `None` if no class of the hierarchy has it.
@@ -191,6 +267,34 @@ impl<T: FromJson> FromJson for Vec<T> {
         }
         Ok(out)
     }
+
+    fn add_from_json(current: &mut Vec<T>, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+        Some(Vec::<T>::from_json(v, cx).map(|more| current.extend(more)))
+    }
+}
+
+/// A map field kept as an ordered list of entries (`ObjectMap<K, V>`): `{name: value, ...}`, the keys being read like `K`.
+pub struct MapEntries<K, V>(pub Vec<(K, V)>);
+
+/// `Json.readValue(ObjectMap...)`: an object whose keys are content names.
+pub fn map_from_json<K: FromJson, V: FromJson>(v: &JsonValue, cx: &ParseCx) -> Result<Vec<(K, V)>, String> {
+    if !v.is_object() {
+        return Err(format!("SerializationException: Expected an object: {}", describe(v)));
+    }
+    let mut out = Vec::new();
+    let mut c = v.child();
+    while let Some(e) = c {
+        let key = JsonValue::from_string(Some(&e.name().unwrap_or_default()));
+        out.push((K::from_json(&key, cx)?, V::from_json(&e, cx)?));
+        c = e.next();
+    }
+    Ok(out)
+}
+
+impl<K: FromJson, V: FromJson> FromJson for MapEntries<K, V> {
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
+        map_from_json(v, cx).map(MapEntries)
+    }
 }
 
 impl<T: FromJson> FromJson for Rc<T> {
@@ -222,4 +326,10 @@ pub fn enum_from_json<T: arc_core::rt::java::JavaEnum>(v: &JsonValue, type_name:
 pub struct Made<T> {
     pub obj: T,
     pub fields: &'static dyn FieldTable,
+}
+
+/// Assigns a map field kept as an ordered entry list (`ammoTypes: {copper: {...}}`).
+pub fn set_map_entries<K: FromJson, V: FromJson>(slot: &RefCell<Vec<(K, V)>>, v: &JsonValue, cx: &ParseCx) -> Result<(), String> {
+    *slot.borrow_mut() = map_from_json(v, cx)?;
+    Ok(())
 }

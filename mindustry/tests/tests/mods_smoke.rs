@@ -27,6 +27,20 @@ fn mods_smoke() {
            "drawer":{"type":"DrawMulti","drawers":[{"type":"DrawDefault"},{"type":"DrawGlowRegion","color":"ff0000"}]}}"#,
     )
     .unwrap();
+    std::fs::write(
+        mods.join("alpha/content/blocks/crystal-turret.json"),
+        r#"{"type":"ItemTurret","name":"Crystal Turret","health":500,"size":2,"requirements":["copper/20","alpha-mod-crystal/5"],"category":"turret",
+           "range":120,"reload":20,"shoot":{"type":"ShootSpread","shots":3,"spread":5},
+           "ammoTypes":{"copper":{"type":"BasicBulletType","speed":2.5,"damage":9},"alpha-mod-crystal":{"type":"BasicBulletType","speed":3,"damage":15,"lifetime":60}},
+           "research":{"parent":"duo","requirements":["copper/50"],"objectives":["scatter"]}}"#,
+    )
+    .unwrap();
+    std::fs::create_dir_all(mods.join("alpha/content/sectors")).unwrap();
+    std::fs::write(mods.join("alpha/content/sectors/test-zone.json"), r#"{"sector":221,"planet":"serpulo","captureWave":12,"difficulty":3,"rules":{"waveSpacing":1234}}"#).unwrap();
+    std::fs::create_dir_all(mods.join("alpha/maps/serpulo")).unwrap();
+    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Mindustry-160.8/core/assets/maps/serpulo/groundZero.msav"), mods.join("alpha/maps/serpulo/alpha-mod-test-zone.msav")).unwrap();
+    std::fs::create_dir_all(mods.join("alpha/content/teams")).unwrap();
+    std::fs::write(mods.join("alpha/content/teams/red-team.json"), r#"{"team":"crux","name":"Red"}"#).unwrap();
     std::fs::create_dir_all(mods.join("alpha/content/units")).unwrap();
     std::fs::write(
         mods.join("alpha/content/units/walker.json"),
@@ -107,5 +121,30 @@ fn mods_smoke() {
     assert!(ut.constructor.get().is_some());
     assert!((ut.weapons.borrow()[0].weapon().reload.get() - 24.0).abs() < 1e-6);
     assert_eq!(ut.weapons.borrow()[0].weapon().name.borrow().as_str(), "alpha-mod-gun");
+
+    let tur = content.get_by_name(ContentType::block, Some("alpha-mod-crystal-turret")).expect("mod turret");
+    eprintln!("turret error: {:?}", tur.content().minfo.borrow().error);
+    let it = tur.find_class::<mindustry::world::blocks::defense::turrets::item_turret::ItemTurret>().expect("an ItemTurret");
+    assert_eq!(it.ammo_types.borrow().len(), 2);
+    assert!(std::ptr::eq(it.ammo_types.borrow()[1].0, item));
+    assert!((it.ammo_types.borrow()[1].1.bullet_type().damage.get() - 15.0).abs() < 1e-6);
+    assert!((it.range.get() - 120.0).abs() < 1e-6);
+    // research: a tech node under `duo`, with the requirements and objective given
+    let node = mindustry::content::tech_tree::TechTree::all().into_iter().find(|n| std::ptr::eq(n.content.as_dyn() as *const _ as *const u8, tur as *const _ as *const u8)).expect("tech node of the turret");
+    assert_eq!(node.parent.get().map(|p| p.content.as_mappable().unwrap().name.clone()).as_deref(), Some("duo"));
+    assert_eq!(node.requirements.borrow().len(), 1);
+    assert_eq!(node.requirements.borrow()[0].amount, 50);
+    assert!(node.objectives.borrow().iter().any(|o| o.as_research().is_some_and(|r| r.content.as_mappable().unwrap().name == "scatter")));
+
+    let zone = content.get_by_name(ContentType::sector, Some("alpha-mod-test-zone")).expect("mod sector");
+    let z = zone.find_class::<mindustry::type_::sector_preset::SectorPreset>().unwrap();
+    assert_eq!(z.capture_wave.get(), 12);
+    assert!((z.difficulty.get() - 3.0).abs() < 1e-6);
+    assert!(z.sector.borrow().is_some());
+    let mut rules = mindustry::game::rules::Rules::default();
+    (z.rules.borrow().clone())(&mut rules);
+    assert!((rules.wave_spacing - 1234.0).abs() < 1e-6, "rules JSON applied: {}", rules.wave_spacing);
+    let team = content.get_by_name(ContentType::team, Some("alpha-mod-red-team")).expect("mod team entry");
+    assert_eq!(team.find_class::<mindustry::type_::team_entry::TeamEntry>().unwrap().team.name.borrow().as_str(), "crux");
 }
 

@@ -648,7 +648,7 @@ impl PlanetDialog {
             let node = preset.tech_node.get();
             return UnlockableExt::unlocked(preset)
                 || node.is_none_or(|n| {
-                    n.parent.is_none_or(|parent| {
+                    n.parent.get().is_none_or(|parent| {
                         UnlockableExt::unlocked(parent.content)
                             && parent.content.as_any().downcast_ref::<crate::type_::sector_preset::SectorPreset>().is_none_or(|pp| pp.sector().has_base())
                     })
@@ -937,7 +937,7 @@ impl PlanetInterfaceRenderer for PlanetDialog {
                 } else if preset.is_some_and(|p| {
                     p.require_unlock.get()
                         && UnlockableExt::locked(p)
-                        && p.tech_node.get().is_some_and(|n| n.parent.is_none_or(|par| !UnlockableExt::locked(par.content)))
+                        && p.tech_node.get().is_some_and(|n| n.parent.get().is_none_or(|par| !UnlockableExt::locked(par.content)))
                 }) {
                     Some(Fonts::get_large_icon("lock"))
                 } else {

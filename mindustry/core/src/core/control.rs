@@ -455,7 +455,7 @@ impl Control {
         }
 
         for node in crate::content::tech_tree::TechTree::all() {
-            if !node.content.unlocked() && node.parent.is_none_or(|p| p.content.unlocked()) && node.requirements.borrow().is_empty() && !node.objectives.borrow().iter().any(|o| !o.complete()) {
+            if !node.content.unlocked() && node.parent.get().is_none_or(|p| p.content.unlocked()) && node.requirements.borrow().is_empty() && !node.objectives.borrow().iter().any(|o| !o.complete()) {
                 node.content.unlock();
             }
         }

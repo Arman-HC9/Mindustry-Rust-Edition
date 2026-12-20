@@ -51,8 +51,33 @@ def norm(t):
     return t.replace(" ", "")
 
 
+def split_tuple(t):
+    """`(A,B)` → (A, B) at the top level."""
+    if not (t.startswith("(") and t.endswith(")")):
+        return None
+    inner, depth, cut = t[1:-1], 0, None
+    for i, ch in enumerate(inner):
+        if ch in "<([":
+            depth += 1
+        elif ch in ">)]":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            cut = i
+    return None if cut is None else (inner[:cut], inner[cut + 1:])
+
+
+def is_map_entries(t):
+    m = re.fullmatch(r"(?:Ref)?Cell<Vec<(\(.*\))>>", norm(t))
+    if not m:
+        return False
+    kv = split_tuple(m.group(1))
+    return bool(kv) and supported(kv[0]) and supported(kv[1])
+
+
 def supported(t):
     t = norm(t)
+    if is_map_entries("RefCell<%s>" % t):
+        return True
     m = re.fullmatch(r"(?:Option|Vec)<(.+)>", t)
     if m:
         return supported(m.group(1))
@@ -249,6 +274,7 @@ def main():
     for cls, (rp, text, fields, jf, jpath) in sorted(tables.items()):
         modpath = rust_module_path(rp)
         arms = []
+        getters = []
         rf = {n: t for n, t in fields}
         for jn in jf:
             if jn in SKIP_FIELD:
@@ -260,18 +286,20 @@ def main():
                     break
             if rn is None:
                 continue
-            t = rf[rn]
+            t = rf[rn].replace("std::cell::", "")
             if not (t.startswith("Cell<") or t.startswith("RefCell<")):
                 continue
             if SKIP_TYPE.search(t) or not supported(re.sub(r"^(?:Ref)?Cell<(.*)>$", r"\1", t)):
                 SKIPPED[norm(t)].append(cls + "." + jn)
                 continue
-            arms.append((jn, rn))
+            arms.append((jn, rn, is_map_entries(t)))
+            if re.fullmatch(r"(?:Cell<(?:f32|i32|i16|i64|i8|bool)>|RefCell<String>)", t):
+                getters.append((jn, rn))
         d = deref_of(text, cls)
-        ok_structs[cls] = (modpath, arms, d)
+        ok_structs[cls] = (modpath, arms, d, getters)
 
     # parents must exist as generated tables, otherwise the chain stops there
-    for cls, (modpath, arms, d) in sorted(ok_structs.items()):
+    for cls, (modpath, arms, d, getters) in sorted(ok_structs.items()):
         parent = None
         if d:
             tgt = d[0].split("::")[-1]
@@ -281,14 +309,25 @@ def main():
         lines.append("    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {")
         if arms:
             lines.append("        Some(match name {")
-            for jn, rn in arms:
-                lines.append(f'            "{jn}" => self.{rn}.set_json(v, cx),')
+            for jn, rn, is_map in arms:
+                if is_map:
+                    lines.append(f'            "{jn}" => crate::mod_::parse_fields::set_map_entries(&self.{rn}, v, cx),')
+                else:
+                    lines.append(f'            "{jn}" => self.{rn}.set_json(v, cx),')
             lines.append("            _ => return None,")
             lines.append("        })")
         else:
             lines.append("        let _ = (name, v, cx);")
             lines.append("        None")
         lines.append("    }")
+        if getters:
+            lines.append("    fn get_own(&self, name: &str) -> Option<String> {")
+            lines.append("        Some(match name {")
+            for jn, rn in getters:
+                lines.append(f'            "{jn}" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.{rn}),')
+            lines.append("            _ => return None,")
+            lines.append("        })")
+            lines.append("    }")
         if parent:
             lines.append(f"    fn parent(&self) -> Option<&dyn FieldTable> {{ Some(&self.{parent}) }}")
         lines.append('    fn class_name(&self) -> &\'static str { "%s" }' % cls)
@@ -424,7 +463,7 @@ def main():
     fac.append("}")
     with open(os.path.join(SRC, "mod_/class_map.rs"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(fac))
-    n_arms = sum(len(a) for _, a, _ in ok_structs.values())
+    n_arms = sum(len(v[1]) for v in ok_structs.values())
     print(f"{len(ok_structs)} structs, {n_arms} fields; factories: " + ", ".join(f"{k}={len(v)}" for k, v in fams.items()))
     if report:
         print("no usable constructor:", ", ".join(skipped))
