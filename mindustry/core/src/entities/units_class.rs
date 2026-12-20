@@ -237,7 +237,9 @@ impl Units {
     pub fn unit_death(uid: i32) {
         let unit = crate::gen_::Groups::unit().get_by_id(uid);
 
-        // PORT-INCOMPLETE: `netClient.addRemovedEntity(uid)` (NetClient)
+        if let Some(c) = Vars::net_client_opt() {
+            c.add_removed_entity(uid);
+        }
 
         if let Some(unit) = unit {
             unit.killed();
@@ -250,7 +252,9 @@ impl Units {
     pub fn unit_destroy(uid: i32) {
         let unit = crate::gen_::Groups::unit().get_by_id(uid);
 
-        // PORT-INCOMPLETE: `netClient.addRemovedEntity(uid)` (NetClient)
+        if let Some(c) = Vars::net_client_opt() {
+            c.add_removed_entity(uid);
+        }
 
         if let Some(unit) = unit {
             unit.destroy();

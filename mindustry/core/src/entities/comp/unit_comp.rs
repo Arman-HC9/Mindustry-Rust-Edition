@@ -555,7 +555,12 @@ impl UnitComp {
             }
         }
 
-        // PORT-INCOMPLETE: `Fx.trailFade` of the trail (make sure trail doesn't just go poof)
+        // make sure trail doesn't just go poof
+        let faded = this.trail().as_ref().filter(|t| t.size() > 0).map(|t| (t.width(), t.copy()));
+        if let Some((width, trail)) = faded {
+            let color = this.type_().trail_color.get().unwrap_or_else(|| this.team().color.get());
+            crate::content::fx::Fx::trail_fade().at_full(this.x(), this.y(), width, color, Some(Rc::new(std::cell::RefCell::new(trail))));
+        }
     }
 
     /// `targetable(Team targeter)`
@@ -617,7 +622,9 @@ impl UnitComp {
 
     /// `landed()`
     pub fn landed<E: Unitc + ?Sized>(this: &E) {
-        // PORT-INCOMPLETE: `if(type.mechLandShake > 0f) Effect.shake(...)` (Effect.shake: renderer)
+        if this.type_().mech_land_shake.get() > 0.0 {
+            crate::entities::effect_class::Effect::shake(this.type_().mech_land_shake.get(), this.type_().mech_land_shake.get(), this.as_unitc().unwrap());
+        }
         this.type_().landed(this.as_unitc().unwrap());
     }
 
@@ -842,7 +849,16 @@ impl UnitComp {
             a.update(&me);
         }
 
-        // PORT-INCOMPLETE: the engine trail (`trail.update`: Trail on the unit)
+        if this.trail().is_some() {
+            let scale = if ty.use_engine_elevation.get() { this.elevation() } else { 1.0 };
+            let offset = ty.engine_offset.get() / 2.0 + ty.engine_offset.get() / 2.0 * scale;
+            let rot = this.rotation();
+            let (cx, cy) = (this.x() + Angles::trnsx(rot + 180.0, offset), this.y() + Angles::trnsy(rot + 180.0, offset));
+            if let Some(trail) = this.trail().as_mut() {
+                trail.length = ty.trail_length.get();
+                trail.update(cx, cy);
+            }
+        }
 
         this.set_drag(ty.drag.get() * (if this.is_grounded() { floor.drag_multiplier.get() } else { 1.0 }) * this.drag_multiplier() * state.rules.drag_multiplier);
 

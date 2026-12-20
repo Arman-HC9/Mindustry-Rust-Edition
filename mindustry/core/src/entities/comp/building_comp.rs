@@ -239,8 +239,11 @@ impl BuildingComp {
         if should_add {
             this.add();
 
-            // PORT-INCOMPLETE: control.sound.addAmbientSource(this) when block.ambientSound != Sounds.none &&
-            // !headless (control)
+            if !std::sync::Arc::ptr_eq(&this.block().ambient_sound.borrow(), &crate::gen_::Sounds::none()) && !Vars::headless() {
+                if let Some(me) = this.rc_buildingc() {
+                    Vars::control().sound.add_ambient_source(Rc::new(BuildingAmbient(me)));
+                }
+            }
         }
 
         this.check_allow_update();
@@ -1331,7 +1334,9 @@ impl BuildingComp {
             return;
         }
 
-        // PORT-INCOMPLETE: `if(!net.client() && state.isCampaign() && team == state.rules.defaultTeam) liquid.unlock()`
+        if !Vars::net().client() && Vars::state().is_campaign() && std::ptr::eq(this.team(), Vars::state().rules.default_team) {
+            crate::ctype::unlockable_content::UnlockableExt::unlock(liquid);
+        }
 
         let proximity: Vec<Rc<dyn Buildingc>> = this.proximity().iter().cloned().collect();
         let size = proximity.len() as i32;
@@ -2183,7 +2188,22 @@ impl BuildingComp {
         }
 
         if !Vars::headless() {
-            // PORT-INCOMPLETE: the destroy sounds (headless only here)
+            let tile = this.tile();
+            let (pmin, pmax, vol) = (block.destroy_pitch_min.get(), block.destroy_pitch_max.get(), block.destroy_sound_volume.get());
+            let pitch = |_: ()| Mathf::random_range(pmin, pmax);
+            this.play_destroy_sound();
+
+            if explosiveness > 40.0 {
+                (if Mathf::chance(0.5) { crate::gen_::Sounds::blockExplodeExplosive() } else { crate::gen_::Sounds::blockExplodeExplosiveAlt() }).at_pos_volume(&*tile, pitch(()), vol);
+            } else if flammability > 5.0 {
+                crate::gen_::Sounds::blockExplodeFlammable().at_pos_volume(&*tile, pitch(()), vol);
+            }
+
+            if power > 30000.0 {
+                crate::gen_::Sounds::blockExplodeElectricBig().at_pos_volume(&*tile, pitch(()), vol);
+            } else if power > 2000.0 {
+                crate::gen_::Sounds::blockExplodeElectric().at_pos_volume(&*tile, pitch(()), vol);
+            }
         }
     }
 
@@ -3154,8 +3174,17 @@ impl BuildingComp {
             return;
         }
 
-        // PORT-INCOMPLETE: `PowerNode.getNodeLinks(...)` auto-linking of power blocks when placed (PowerNode)
-        let _ = this;
+        let block = this.block();
+        if (block.consumes_power.get() || block.outputs_power.get()) && block.has_power.get() && block.connected_power.get() {
+            let mut found: Vec<Rc<dyn Buildingc>> = Vec::new();
+            crate::world::blocks::power::power_node::PowerNode::get_node_links(&this.tile(), block, this.team(), |other| found.push(other.clone()));
+            let pos = this.pos();
+            for other in found {
+                if !other.power().as_ref().unwrap().links.contains(pos) {
+                    other.configure_any(Some(crate::io::type_io::JObj::Int(pos)));
+                }
+            }
+        }
     }
 
     /// Changes this building's team in a safe manner.
@@ -3281,13 +3310,22 @@ impl BuildingComp {
     /// `configured(Unit builder, Object value)`
     pub fn configured<E: Buildingc + ?Sized>(
         this: &E,
-        _builder: Option<&Rc<dyn Unitc>>,
+        builder: Option<&Rc<dyn Unitc>>,
         value: Option<&crate::io::type_io::JObj>,
     ) {
         // null is of type void.class
         let kind = value.map_or(crate::world::block::ConfigKind::Void, |v| v.config_kind());
 
-        // PORT-INCOMPLETE: `if(builder != null && builder.isPlayer()) updateLastAccess(builder.getPlayer())`
+        if let Some(b) = builder {
+            if b.is_player() {
+                if let Some(p) = b.get_player() {
+                    if let Some(pl) = (*p).controller_any().downcast_ref::<crate::gen_::Player>() {
+                        // `updateLastAccess(Player player)`
+                        this.set_last_accessed(Some(pl.colored_name()));
+                    }
+                }
+            }
+        }
 
         let handler = this
             .block()
@@ -3309,7 +3347,7 @@ impl BuildingComp {
             let conf = build.config();
             if let Some(conf) = conf {
                 if !matches!(conf, crate::io::type_io::JObj::Building(_)) {
-                    this.configured(_builder, Some(&conf));
+                    this.configured(builder, Some(&conf));
                 }
             }
         }
@@ -3495,4 +3533,31 @@ impl BuildingComp {
     }
 
     // endregion
+}
+
+/// A building as an `AmbientSource` (`BuildingComp implements AmbientSource`): the idle sound of the block.
+pub struct BuildingAmbient(pub Rc<dyn Buildingc>);
+
+impl arc_core::math::geom::position::Position for BuildingAmbient {
+    fn get_x(&self) -> f32 {
+        self.0.x()
+    }
+    fn get_y(&self) -> f32 {
+        self.0.y()
+    }
+}
+
+impl crate::audio::ambient_source::AmbientSource for BuildingAmbient {
+    fn is_valid(&self) -> bool {
+        self.0.is_valid()
+    }
+    fn should_ambient_sound(&self) -> bool {
+        self.0.should_ambient_sound()
+    }
+    fn get_ambient_volume(&self) -> f32 {
+        self.0.get_ambient_volume()
+    }
+    fn get_ambient_sound(&self) -> std::sync::Arc<arc_core::audio::sound::Sound> {
+        self.0.block().ambient_sound.borrow().clone()
+    }
 }

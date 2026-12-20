@@ -144,7 +144,7 @@ impl PayloadComp {
         this.add_payload(Rc::new(UnitPayload::new(unit.clone())));
         Fx::unit_pickup().at_pos(&**unit);
         if Vars::net().client() {
-            // PORT-INCOMPLETE: `netClient.clearRemovedEntity(unit.id)` (client networking not ported)
+            Vars::net_client().clear_removed_entity(unit.id());
         }
         if let Some(me) = this.rc_unitc() {
             crate::gen_::Sounds::payloadPickup().at_pos_pitch(&*me, Mathf::random_range(0.9, 1.1));
@@ -189,8 +189,8 @@ impl PayloadComp {
         let on = this.tile_on();
 
         // clear removed state of unit so it can be synced
-        if Vars::net().client() && payload.as_any().downcast_ref::<UnitPayload>().is_some() {
-            // PORT-INCOMPLETE: `netClient.clearRemovedEntity(u.unit.id)`
+        if let (true, Some(u)) = (Vars::net().client(), payload.as_any().downcast_ref::<UnitPayload>()) {
+            Vars::net_client().clear_removed_entity(u.unit.id());
         }
 
         // drop off payload on an acceptor if possible

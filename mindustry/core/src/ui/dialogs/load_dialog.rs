@@ -1,9 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/LoadDialog.java
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/SaveDialog.java
 
-// PORT-INCOMPLETE: `SaveSlot.cautiousLoad` (the mod mismatch dialog: mods are not
-// ported), `state.data.getMissingAssets()` dialog after a load.
-
 //! Port notes: `SaveDialog extends LoadDialog` is the same struct built with [`LoadKind::Save`] (`addSetup` and `modifyButton` differ).
 
 use std::cell::{Cell, RefCell};
@@ -19,6 +16,7 @@ use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::scroll_pane::ScrollPane;
 use arc_core::scene::ui::text_button::TextButton;
 use arc_core::scene::ui::text_field::TextField;
+use arc_core::util::align::Align;
 use arc_core::util::strings::Strings;
 use arc_core::rt::message_format::FmtArg;
 use arc_core::util::time::Time;
@@ -491,13 +489,21 @@ impl LoadDialog {
 
     /// `runLoadSave(SaveSlot slot)`
     pub fn run_load_save(slot: &Rc<SaveSlot>) {
-        // PORT-INCOMPLETE: `slot.cautiousLoad` (mod mismatch dialog)
-        let slot = slot.clone();
-        Vars::ui().load_and(move || {
+        let slot2 = slot.clone();
+        slot.cautious_load(Rc::new(move || {
+            let slot = slot2.clone();
+            Vars::ui().load_and(move || Self::load_slot(&slot));
+        }));
+    }
+
+    fn load_slot(slot: &Rc<SaveSlot>) {
+        {
             if let Some(d) = Vars::ui().load.borrow().as_ref() {
                 d.hide();
             }
-            // PORT-INCOMPLETE: `ui.paused.hide()`
+            if let Some(p) = Vars::ui().paused.borrow().as_ref() {
+                p.hide();
+            }
             Vars::net().reset();
             match slot.load() {
                 Ok(()) => {
@@ -505,7 +511,7 @@ impl LoadDialog {
                     state.rules.editor = false;
                     state.rules.sector = None;
                     state.set(GState::playing);
-                    // PORT-INCOMPLETE: the missing assets dialog (`state.data.getMissingAssets()`)
+                    Self::show_missing_assets();
                 }
                 Err(e) => {
                     arc_core::util::log::Log::err("@", &[&e]);
@@ -513,7 +519,43 @@ impl LoadDialog {
                     Vars::ui().show_error_message("@save.corrupted");
                 }
             }
-        });
+        }
+    }
+
+    /// The `@save.assets.missing` dialog of `runLoadSave`.
+    fn show_missing_assets() {
+        let missing = Vars::state().data.get_missing_assets();
+        if missing.is_empty() {
+            return;
+        }
+        let d = BaseDialog::new("@save.assets.missing");
+        d.cont.add_str("@save.assets.missing.info").label_align(Align::center).expand_x().wrap().colspan(2);
+        d.cont.row();
+
+        let list: Vec<String> = missing.iter().map(|a| format!("[accent]{}: [lightgray]{}", a.borrow().get_type().name(), a.borrow().base().path)).collect();
+        let col = arc_core::scene::ui::layout::collapser::Collapser::new_cons(
+            move |base| {
+                base.pane_cons(move |t| {
+                    t.margin(14.0);
+                    for line in &list {
+                        t.add_str(line).left().row();
+                    }
+                });
+            },
+            true,
+        );
+        let (c1, c2) = (col.clone(), col.clone());
+        d.cont.button_style("@save.assets.missing.list", Styles::togglet(), Some(Rc::new(move || c1.toggle()))).size_wh(180.0, 50.0).checked_by(move |_| !c2.is_collapsed()).fill_x().right();
+        let dw = Rc::downgrade(&d);
+        d.cont.button("@ok", Some(Rc::new(move || {
+            if let Some(d) = dw.upgrade() {
+                d.hide();
+            }
+        }))).size_wh(110.0, 50.0).fill_x().left();
+        d.cont.row();
+        d.cont.add(col).colspan(2).pad(2.0);
+
+        d.show();
     }
 }
 

@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/PlacementFragment.java
 
-// PORT-INCOMPLETE: `ui.consolefrag` checks, `Block.getConfig(tile)` / `Block.onPicked(tile)` (eyedropper config), `Fonts.getUnicode` copy, the unit listener cursor (`HandCursorListener`).
+// PORT-INCOMPLETE: `Block.getConfig(tile)` / `Block.onPicked(tile)` (eyedropper config), `Fonts.getUnicode` copy, the unit listener cursor (`HandCursorListener`).
 
 //! Port notes: composition; the state is an `Rc<PState>`, the Java closures hold it.
 
@@ -321,7 +321,7 @@ impl PlacementFragment {
         }
 
         // PORT-INCOMPLETE: `ui.consolefrag.shown()`
-        if Vars::ui().chatfrag.borrow().as_ref().is_some_and(|c| c.shown()) || Core::scene().has_keyboard() {
+        if Vars::ui().chatfrag.borrow().as_ref().is_some_and(|c| c.shown()) || Vars::ui().console_shown() || Core::scene().has_keyboard() {
             return false;
         }
 

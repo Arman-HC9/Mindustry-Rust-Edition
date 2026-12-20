@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/NetServer.java
 
-// PORT-INCOMPLETE: `mods` (`init`, `getIncompatibility`), Steam (`SteamAdmin`), the graphical-server branches of `update`
+// PORT-INCOMPLETE: Steam (`SteamAdmin`), the graphical-server branches of `update`
 // (`ui.loadfrag`), `platform.updateRPC`, `control.input.getSyncedPlans` (local player plans), the world/asset streaming
 // executors (`mainExecutor.submit`: the packing runs inline), `NetworkIO.writeAssets` (assets), the `data.cores.first().items`
 // ... when `Vars.state.data` has external assets, `Call.worldDataBegin`'s asset flow.

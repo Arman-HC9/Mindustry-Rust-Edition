@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/UI.java
 
-// PORT-INCOMPLETE: the dialogs that are not ported yet (editor, maps, mods, effects, editor maps, welcome...), showLabel (WorldLabelComp).
+// PORT-INCOMPLETE: the dialogs that are not ported yet (`ModBrowserDialog`, the editor's objectives/assets dialogs, welcome...).
 
 use std::rc::Rc;
 

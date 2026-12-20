@@ -339,8 +339,7 @@ impl NetClient {
             return;
         }
 
-        // PORT-INCOMPLETE: `control.sound.playMusic(SoundControl.findMusic(musicName), interrupt)` (SoundControl)
-        let _ = interrupt;
+        Vars::control().sound.play_music(crate::audio::sound_control::SoundControl::find_music(music_name.as_deref()), interrupt);
     }
 
     #[remote(variants = both, unreliable, called = server, packet = "SoundCallPacket")]
@@ -626,8 +625,9 @@ impl NetClient {
 
     #[remote(variants = both, unreliable, packet = "SetCameraPositionCallPacket")]
     pub fn set_camera_position(x: f32, y: f32) {
-        // PORT-INCOMPLETE: `Core.camera.position.set(x, y)` when the camera exists
-        let _ = (x, y);
+        if arc_core::core::Core::has_camera() {
+            arc_core::core::Core::camera().position.set_xy(x, y);
+        }
     }
 
     #[remote(packet = "PlayerDisconnectCallPacket")]

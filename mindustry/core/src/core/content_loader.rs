@@ -1,9 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/ContentLoader.java
 
-// PORT-INCOMPLETE: loadColors (Block, ColorMapper), getByName's block fallback
-// (SaveVersion.modContentNameMap) and the typed accessors (blocks(), units()…; items()/item()/liquids()/liquid() done) wait for the classes they use;
-// currentMod is the mod name until LoadedMod is ported.
-
 //! Loads all game content.
 //! Call load() before doing anything with content.
 //!
@@ -285,7 +281,13 @@ impl ContentLoader {
 
     /// `getByName(ContentType type, String name)`
     pub fn get_by_name(&self, type_: ContentType, name: Option<&str>) -> Option<&'static dyn ContentT> {
-        let name = name?;
+        let mut name = name?;
+        //load fallbacks
+        if type_ == ContentType::block {
+            if let Some(n) = crate::io::save_file_reader::SaveFileReader::mod_content_name(name) {
+                name = n;
+            }
+        }
         self.content_name_map.borrow().get(type_.ordinal() as usize)?.get(&name.to_string()).copied()
     }
 

@@ -435,7 +435,7 @@ impl World {
         if let Err(e) = crate::io::save_io::SaveIO::load_context(&map.file, self.filter_context(map.clone())) {
             arc_core::util::log::Log::err("@", &[&e]);
             if !Vars::headless() {
-                // PORT-INCOMPLETE: ui.showErrorMessage("@map.invalid")
+                Vars::ui().show_error_message("@map.invalid");
                 post_menu();
                 self.invalid_map.set(true);
             }
@@ -448,8 +448,24 @@ impl World {
         self.invalid_map.set(false);
 
         if !Vars::headless() {
-            // PORT-INCOMPLETE: the checks of the graphical client (cores of `checkRules`, ui.showErrorMessage)
-            let _ = check_rules;
+            use arc_core::rt::message_format::FmtArg;
+            let state = Vars::state();
+            if state.teams.cores(check_rules.default_team).is_empty() && !check_rules.pvp {
+                self.invalid_map.set(true);
+                Vars::ui().show_error_message(&arc_core::core::Core::bundle().format("map.nospawn", &[FmtArg::Str(check_rules.default_team.colored_name())]));
+            } else if check_rules.pvp {
+                //pvp maps need two cores to be valid
+                if state.teams.get_active().iter().filter(|t| t.has_core()).count() < 2 {
+                    self.invalid_map.set(true);
+                    Vars::ui().show_error_message("@map.nospawn.pvp");
+                }
+            } else if check_rules.attack_mode {
+                //attack maps need two cores to be valid
+                self.invalid_map.set(state.rules.wave_team.data().no_cores());
+                if self.invalid_map.get() {
+                    Vars::ui().show_error_message(&arc_core::core::Core::bundle().format("map.nospawn.attack", &[FmtArg::Str(check_rules.wave_team.colored_name())]));
+                }
+            }
         } else {
             self.invalid_map.set(!Vars::state().teams.get_active().iter().any(|t| t.has_core()));
 

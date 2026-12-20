@@ -1,9 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/maps/Maps.java
 
-// PORT-INCOMPLETE: previews are read synchronously (no `MapPreviewLoader` asset loader), the texture handling of
-// `saveMap`/`reload`/`removeMap`, workshop/mod maps (`platform.getWorkshopContent`,
-// `mods.listFiles`), `tryCatchMapError` (ui), `fogControl.resetFog()`, the ClientLoadEvent sort, `readFilters` of a JSON string
-// (`JsonIO.read(Seq.class, str)`: filters are not registered with the JSON serializer; falls back to the default filters).
+// Deviations from the Java: the previews are read synchronously (no `MapPreviewLoader` asset-loader thread); workshop maps (Steam) are not loaded.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -208,7 +205,20 @@ impl Maps {
                 }
             }
         });
-        // PORT-INCOMPLETE: workshop and mod maps
+        // PORT-INCOMPLETE: workshop maps (Steam)
+
+        // mod
+        let mut mod_maps: Vec<(Rc<crate::mod_::mods::LoadedMod>, arc_core::files::fi::Fi)> = Vec::new();
+        Vars::mods().list_files("maps", |mod_, file| mod_maps.push((mod_.clone(), file.clone())));
+        for (mod_, file) in mod_maps {
+            match self.load_map(&file, false) {
+                Ok(map) => *map.mod_.borrow_mut() = Some(mod_),
+                Err(e) => {
+                    Log::err("Failed to load mod map file '@'!", &[&file.path()]);
+                    Log::err("@", &[&e]);
+                }
+            }
+        }
     }
 
     /// `reload()`

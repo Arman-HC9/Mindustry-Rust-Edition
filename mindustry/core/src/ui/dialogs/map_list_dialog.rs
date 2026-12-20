@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/MapListDialog.java
 
-// PORT-INCOMPLETE: the modded maps' mod name (`map.mod.meta.displayName`: mods are not ported), `Maps.moddedMaps`.
-
 //! Port notes: `MapListDialog` is abstract (`showMap`); the subclass is composition: [`MapListDialog::new`] takes the `showMap` callback.
 //! `MapViewSettings` is a `#[derive(Reflect)]` struct persisted as JSON under `editormapviewsettings` (shared with the editor's map dialog).
 
@@ -385,7 +383,7 @@ impl MapListDialog {
                     !map.plain_name().to_lowercase().contains(q.as_str())
                         && (!settings.search_author || !map.plain_author().to_lowercase().contains(q.as_str()))
                         && (!settings.search_description || !map.plain_description().to_lowercase().contains(q.as_str()))
-                        && (!settings.search_modname || !map.mod_.borrow().clone().unwrap_or_default().to_lowercase().contains(q.as_str()))
+                        && (!settings.search_modname || !map.mod_.borrow().as_ref().map_or(String::new(), |m| arc_core::util::strings::Strings::strip_colors(&m.meta.display_name.clone().unwrap_or_default())).to_lowercase().contains(q.as_str()))
                 })
             {
                 continue;
@@ -444,7 +442,7 @@ impl MapListDialog {
                 } else if map.workshop.get() {
                     "@workshop".to_string()
                 } else if let Some(m) = map.mod_.borrow().clone() {
-                    format!("[lightgray]{m}")
+                    format!("[lightgray]{}", m.meta.display_name.clone().unwrap_or_default())
                 } else {
                     "@builtin".to_string()
                 };

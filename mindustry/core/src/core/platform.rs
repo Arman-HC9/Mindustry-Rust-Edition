@@ -1,7 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/Platform.java
 
-// PORT-INCOMPLETE: `loadJar` (JAR mods are not supported), `createScripts`/`getScriptContext` (the JS scripting is ported with `mod/Scripts`),
-// the Steam methods take no `Publishable` (the workshop is not ported).
+// PORT-INCOMPLETE: `loadJar` (JAR mods are not supported), // the Steam methods take no `Publishable` (the workshop is not ported).
 
 //! Port notes: the interface becomes a trait with the Java default methods; `Vars.platform` is `Vars::platform()` (a shared
 //! `Rc<dyn Platform>`, the default implementation being [`DefaultPlatform`]).

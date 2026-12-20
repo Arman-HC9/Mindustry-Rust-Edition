@@ -168,7 +168,7 @@ impl PlayerComp {
 
     /// `reset()`
     pub fn reset<E: Playerc + ?Sized>(this: &E) {
-        // PORT-INCOMPLETE: `team = state.rules.defaultTeam;` (Rules.defaultTeam is not read here yet)
+        this.set_player_team(Vars::state().rules.default_team);
         this.set_admin(false);
         this.set_typing(false);
         this.set_text_fade_time(0.0);
@@ -515,7 +515,11 @@ impl PlayerComp {
     /// `sendMessage(String text, Player from, String unformatted)`
     pub fn send_message_full<E: Playerc + ?Sized>(this: &E, text: &str, from: Option<Rc<dyn Playerc>>, unformatted: Option<&str>) {
         if this.is_local() {
-            // PORT-INCOMPLETE: `if(ui != null) ui.chatfrag.addMessage(text)`
+            if let Some(ui) = Vars::ui_opt() {
+                if let Some(c) = ui.chatfrag.borrow().as_ref() {
+                    c.add_message(Some(text));
+                }
+            }
         } else {
             let con = Self::con_npe(this);
             crate::gen_::call::Call::send_message_from_con(&*con, Some(text.to_string()), unformatted.map(str::to_string), from);

@@ -1,7 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ctype/Content.java
 
-// PORT-INCOMPLETE: ModContentInfo.mod (a name until LoadedMod is ported), asset (ContentAsset) and isPatchContent
-// (DataPatcher.dpMod) wait for mindustry.mod; ContentVt gets unlocked/unlockedNow/locked with GameState and Net.
+// PORT-INCOMPLETE: ModContentInfo.asset (ContentAsset) and isPatchContent (DataPatcher.dpMod) wait for the data patcher; ContentVt gets unlocked/unlockedNow/locked with GameState and Net.
 
 //! Base class for a content type that is loaded in `mindustry.core.ContentLoader`.
 //!

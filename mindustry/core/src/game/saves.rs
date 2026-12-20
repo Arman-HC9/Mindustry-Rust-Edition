@@ -1,7 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/Saves.java
 
 // PORT-INCOMPLETE: the remapping of legacy sector saves in `load()` (it moves the `<planet>-s-<id>-info` JSON stored in the settings:
-// SectorInfo is not reflected yet), `SaveSlot.cautiousLoad` (UI) and the parallel save reading (done sequentially, same result).
+// SectorInfo is not reflected yet), the parallel save reading (done sequentially, same result).
 
 //! Port notes: Java's inner class `SaveSlot` reads/writes the outer `Saves` (`current`, `totalPlaytime`); here the manager is a
 //! shared object (`Saves::instance()`, set by `Control`) that the slots reach through that accessor. The `Vars.control.saves`
@@ -404,6 +404,19 @@ impl SaveSlot {
     /// `setName(String name)`
     pub fn set_name(&self, name: &str) {
         Core::settings().put(&format!("save-{}-name", self.index()), name.to_string());
+    }
+
+    /// `cautiousLoad(Runnable run)`: asks for confirmation when the save was made with mods that are not loaded.
+    pub fn cautious_load(&self, run: std::rc::Rc<dyn Fn()>) {
+        let mut mods = self.get_mods();
+        let loaded = crate::vars::Vars::mods().get_mod_strings();
+        mods.retain(|m| !loaded.contains(m));
+
+        if !mods.is_empty() {
+            crate::vars::Vars::ui().show_confirm("@warning", &Core::bundle().format("mod.missing", &[arc_core::rt::message_format::FmtArg::Str(mods.join("\n"))]), run);
+        } else {
+            run();
+        }
     }
 
     /// `getMods()`

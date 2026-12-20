@@ -45,8 +45,8 @@ pub struct Map {
     pub teams: RefCell<IntSet>,
     /// Number of enemy spawns on this map.
     pub spawns: Cell<i32>,
-    /// Associated mod (its name). If null, no mod is associated.
-    pub mod_: RefCell<Option<String>>,
+    /// Associated mod. If null, no mod is associated.
+    pub mod_: RefCell<Option<Rc<crate::mod_::mods::LoadedMod>>>,
 }
 
 impl Map {
