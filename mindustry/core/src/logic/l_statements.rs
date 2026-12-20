@@ -1,10 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/logic/LStatements.java
 
-// PORT-INCOMPLETE: the UI part of every statement (`build(Table)`, `rebuild`, selectors...), CommentStatement (disabled
-// in Java), and the statements whose instruction is not ported yet (see the header of l_executor.rs):
-// setmarker, makemarker. `LogicIO.read` returns null for their names, so
-// the parser yields an `InvalidStatement` for them.
-
 use std::rc::Rc;
 
 use crate::ctype::content_type::ContentType;
@@ -46,6 +41,24 @@ use arc_core::core::Core;
 crate::selectable_enum!(ContentType, CutsceneAction, LogicRule, MessageType, QueryShape, QueryType, GraphicsType, LAccess, RadarTarget, RadarSort, LUnitControl, LLocate, BlockFlag, TileLayer, FetchType, LMarkerControl);
 crate::selectable_symbol_enum!(LogicOp, ConditionOp);
 enum_field_token!(CutsceneAction, LogicRule, MessageType, QueryShape, QueryType, GraphicsType, LAccess, LogicOp, ConditionOp, ContentType, RadarTarget, RadarSort, LUnitControl, LLocate, BlockFlag, TileLayer, FetchType, LMarkerControl);
+
+/// `LStatements.CommentStatement` (broken and not registered in Java: it is never produced by the parser)
+#[derive(Default)]
+pub struct CommentStatement {
+    pub comment: String,
+}
+
+impl LStatement for CommentStatement {
+    stmt_io!("#", comment);
+
+    fn build_ui(&self, ctx: &StatementCtx, table: &Table) {
+        table.area(Some(&self.comment), set_str!(ctx, CommentStatement, comment)).grow_x().height(90.0).pad_left(2.0).pad_right(6.0).color(&table.color());
+    }
+
+    fn build(&self, _b: &LAssembler) -> Option<Rc<dyn LInstruction>> {
+        None
+    }
+}
 
 /// `LStatements.InvalidStatement`
 #[derive(Default)]

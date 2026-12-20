@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/distribution/MassDriver.java
 
-// PORT-INCOMPLETE: MassDriverBuild.drawConfigure/onConfigureBuildTapped.
-
 #[allow(unused_imports)]
 use arc_core::graphics::g2d::draw::Draw;
 #[allow(unused_imports)]
@@ -557,8 +555,48 @@ impl MassDriver {
         use arc_core::graphics::g2d::{draw::Draw};
         let ts = crate::vars::Vars::tilesize as f32;
         crate::graphics::drawf::Drawf::dash_circle(x as f32 * ts, y as f32 * ts, this_.range.get(), crate::graphics::pal::Pal::accent);
-        // PORT-INCOMPLETE: the "selected mass driver" link preview needs `control.input.config` (BlockConfigFragment)
+        Self::draw_link_preview(this, x, y);
         Draw::reset();
+    }
+
+    /// The tail of `drawPlace` shared with `PayloadMassDriver`: when a mass driver is selected while placing this one, draws a dotted line
+    /// towards it while it is in range.
+    pub fn draw_link_preview(this: &dyn BlockT, x: i32, y: i32) {
+        use arc_core::graphics::g2d::lines::Lines;
+        use arc_core::math::mathf::Mathf;
+        use crate::vars::Vars;
+        let ts = Vars::tilesize as f32;
+        let range = (this as &dyn crate::ctype::content::ContentT).find_class::<MassDriver>().map_or_else(
+            || (this as &dyn crate::ctype::content::ContentT).find_class::<crate::world::blocks::payloads::payload_mass_driver::PayloadMassDriver>().expect("range").range.get(),
+            |m| m.range.get(),
+        );
+        // check if a mass driver is selected while placing this driver
+        let Some(input) = Vars::control().input_opt() else { return };
+        if !input.config.is_shown() {
+            return;
+        }
+        let Some(selected) = input.config.get_selected() else { return };
+        if !crate::ctype::content::same(selected.block(), this.block().this()) || !selected.within_xy(x as f32 * ts, y as f32 * ts, range) {
+            return;
+        }
+
+        // if so, draw a dotted line towards it while it is in range
+        let sin = Mathf::absin(arc_core::util::time::Time::get().time, 6.0, 1.0);
+        let offset = this.block().offset.get();
+        let (mut vx, mut vy) = (x as f32 * ts + offset - selected.x(), y as f32 * ts + offset - selected.y());
+        let limit = (this.block().size.get() as f32 / 2.0 + 1.0) * ts + sin + 0.5;
+        let len = (vx * vx + vy * vy).sqrt();
+        if len > limit {
+            vx *= limit / len;
+            vy *= limit / len;
+        }
+        let (x2, y2, x1, y1) = (x as f32 * ts - vx, y as f32 * ts - vy, selected.x() + vx, selected.y() + vy);
+        let segs = (selected.dst_xy(x as f32 * ts, y as f32 * ts) / ts) as i32;
+
+        Lines::stroke_color(4.0, &crate::graphics::pal::Pal::gray);
+        Lines::dash_line(x1, y1, x2, y2, segs);
+        Lines::stroke_color(2.0, &crate::graphics::pal::Pal::placing);
+        Lines::dash_line(x1, y1, x2, y2, segs);
     }
 
 }

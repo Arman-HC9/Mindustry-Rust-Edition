@@ -105,8 +105,9 @@ impl ItemSelection {
                     let button = cont
                         .button_icon_style_size(Some(Tex::whiteui()), Styles::clear_none_togglei(), sel, Rc::new(move || {
                             if close_select {
-                                // PORT-INCOMPLETE: `control.input.config.hideConfig()` (BlockConfigFragment on the input handler)
-                                crate::ui::fragments::block_config_fragment::BlockConfigFragment::hide_current();
+                                if let Some(input) = Vars::control().input_opt() {
+                                    input.config.hide_config();
+                                }
                             }
                         }))
                         .tooltip(&item.unlockable_part().localized_name.borrow())

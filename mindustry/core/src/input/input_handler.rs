@@ -1465,7 +1465,11 @@ impl InputHandler {
             }
         }
 
-        // PORT-INCOMPLETE: `player.typing = ui.chatfrag.shown()` (ChatFragment is not ported)
+        if let Some(ui) = Vars::ui_opt() {
+            if let Some(c) = ui.chatfrag.borrow().as_ref() {
+                player.set_typing(c.shown());
+            }
+        }
 
         if player.dead() {
             this.dropping_item.set(false);
@@ -1542,7 +1546,7 @@ impl InputHandler {
         if Vars::state().is_menu() {
             this.controlled_type.set(None);
             this.logic_cutscene.set(false);
-            // PORT-INCOMPLETE: `config.forceHide()` (BlockConfigFragment is not ported)
+            this.config.force_hide();
             this.command_mode.set(false);
             this.command_rect.set(false);
         }

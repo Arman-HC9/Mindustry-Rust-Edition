@@ -212,6 +212,11 @@ impl PlacementFragment {
     }
 
     /// `rebuild()`
+    pub fn rebuild_blocks(&self) {
+        Self::rebuild(&self.s);
+    }
+
+    /// `rebuild()`
     fn rebuild(s: &Rc<PState>) {
         // category does not change on rebuild anymore, only on new world load
         let Some(toggler) = s.toggler.borrow().clone() else { return };

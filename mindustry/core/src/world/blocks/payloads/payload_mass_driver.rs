@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/payloads/PayloadMassDriver.java
 
-// PORT-INCOMPLETE: drawConfigure/onConfigureBuildTapped, `transferEffect` (a custom `Effect` drawing the payload: not created, its lifetime is a constant), updateClipRadius in init.
-
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};
@@ -162,6 +160,35 @@ impl PayloadDriverState {
 
 /// `transferEffect.lifetime`
 pub const TRANSFER_EFFECT_LIFETIME: f32 = 11.0;
+
+/// `PayloadMassDriver.PayloadMassDriverData`
+pub struct PayloadMassDriverData {
+    pub x: f32,
+    pub y: f32,
+    pub ox: f32,
+    pub oy: f32,
+    pub payload: Rc<dyn crate::world::blocks::payloads::payload::Payload>,
+}
+
+thread_local! {
+    static TRANSFER_EFFECT: &'static crate::entities::effect_class::Effect = {
+        let e = crate::entities::effect_class::Effect::new_clip(TRANSFER_EFFECT_LIFETIME, 600.0, |e| {
+            let Some(data) = e.data::<PayloadMassDriverData>() else { return };
+            use arc_core::math::{interp::Interp, scaled::Scaled};
+            let t = arc_core::math::interp::sineIn.apply(e.fin());
+            let (x, y) = (data.x + (data.ox - data.x) * t, data.y + (data.oy - data.y) * t);
+            data.payload.set(x, y, e.rotation);
+            data.payload.draw();
+        });
+        e.layer(crate::graphics::layer::Layer::flyingUnitLow - 1.0);
+        e
+    };
+}
+
+/// `transferEffect`: the effect that draws the payload while it flies from one driver to the other.
+pub fn transfer_effect() -> &'static crate::entities::effect_class::Effect {
+    TRANSFER_EFFECT.with(|e| *e)
+}
 
 impl PayloadMassDriver {
     /// `init()`
@@ -505,10 +532,15 @@ impl PayloadDriverBuild {
                             Effect::shake(o.shake.get(), o.shake.get(), this);
                             o.shoot_sound.borrow().at_volume(this.x(), this.y(), Mathf::random_range(0.9, 1.1), o.shoot_sound_volume.get());
 
-                            // PORT-INCOMPLETE: `transferEffect.at(...)` with a `PayloadMassDriverData` (custom drawing Effect)
                             let pay = pb.payload.borrow().clone().expect("payload");
+                            transfer_effect().at_rot_data(
+                                this.x() + cx,
+                                this.y() + cy,
+                                me.turret_rotation.get(),
+                                Some(Rc::new(PayloadMassDriverData { x: this.x() + cx, y: this.y() + cy, ox: link.x() - cx, oy: link.y() - cy, payload: pay.clone() })),
+                            );
                             *other.rec_payload.borrow_mut() = Some(pay.clone());
-                            other.effect_delay_timer.set(TRANSFER_EFFECT_LIFETIME);
+                            other.effect_delay_timer.set(transfer_effect().lifetime.get());
                             link.handle_payload(&me_rc, &pay);
                             *other.last_other.borrow_mut() = Some(me_rc.clone());
                             other.payload_block_build.pay_vector.borrow_mut().set_xy(-cx, -cy);
@@ -622,7 +654,7 @@ impl PayloadMassDriver {
         use arc_core::graphics::g2d::{draw::Draw};
         let ts = crate::vars::Vars::tilesize as f32;
         crate::graphics::drawf::Drawf::dash_circle(x as f32 * ts, y as f32 * ts, this_.range.get(), crate::graphics::pal::Pal::accent);
-        // PORT-INCOMPLETE: the "selected mass driver" link preview needs `control.input.config` (BlockConfigFragment)
+        crate::world::blocks::distribution::mass_driver::MassDriver::draw_link_preview(this, x, y);
         Draw::reset();
     }
 

@@ -1,10 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/logic/LExecutor.java
 
-// PORT-INCOMPLETE: the instructions that wait for their dependencies: 
-// DrawI's `print` command (`Fonts.logic` glyph data), SetRateI, CutsceneI (client camera: a no-op here),
-//  SetRuleI, FlushMessageI, 
-// (`setFlag` remote), SpawnWaveI, PlaySoundI, PlayMusicI, SetMarkerI, MakeMarkerI, LocalePrintI; the `@Remote`
-// methods of this class (setFlag, ...); `PrintCharI` of content (emoji).
+// PORT-INCOMPLETE: DrawI's `print` command (`Fonts.logic` glyph data), the emoji char of content in `PrintCharI` (Fonts), bullets as `Settable`.
 
 //! Port notes: logic variables are shared `LVarRef`s (the Java objects are shared between the instructions and the
 //! executor); instructions are `Rc<dyn LInstruction>` with interior mutability for their own state; the text buffer is
@@ -2535,7 +2531,9 @@ impl LInstruction for SetRuleI {
             R::dragMultiplier => state.rules.drag_multiplier = value.numf().max(0.0),
             R::ban => match value.obj() {
                 Some(LObj::Content(c)) if c.find_class::<crate::world::block::Block>().is_some() => {
-                    // PORT-INCOMPLETE: `ui.hudfrag.blockfrag.rebuild()` (client)
+                    if let Some(h) = Vars::ui_opt().and_then(|u| u.hudfrag.borrow().clone()) {
+                        h.blockfrag.rebuild_blocks();
+                    }
                     state.rules.banned_blocks.add(c.find_class::<crate::ctype::content::Content>().unwrap().id.get() as i32);
                 }
                 Some(LObj::Content(c)) if c.find_class::<crate::type_::unit_type::UnitType>().is_some() => {
@@ -2778,10 +2776,40 @@ impl LInstruction for FlushMessageI {
             return;
         }
 
-        // PORT-INCOMPLETE: the UI cases (`ui.hasAnnouncement()`, `hudfrag.hasToast()`, announce/toast/notify): only `mission` is handled
-        let text = String::from_utf16_lossy(&exec.text_buffer);
-        if self.type_ == M::mission {
-            Vars::state().rules.mission = Some(text);
+        let ui = Vars::ui();
+        let hud = ui.hudfrag.borrow().clone();
+        if self.type_ == M::announce && ui.has_announcement()
+            || self.type_ == M::notify && hud.as_ref().is_some_and(|h| h.has_toast())
+            || self.type_ == M::toast && ui.has_announcement()
+        {
+            // backwards compatibility; if it is @wait, block execution
+            let wait = Vars::logic_vars().wait_var();
+            if std::rc::Rc::ptr_eq(&self.out_success, &wait) {
+                exec.counter().borrow_mut().numval -= 1.0;
+                exec.yield_ = true;
+            } else {
+                // set outSuccess=false to let user retry.
+                self.out_success.borrow_mut().setnum(0.0);
+            }
+            return;
+        }
+
+        let mut text = crate::core::ui::UI::format_icons(&String::from_utf16_lossy(&exec.text_buffer));
+        if let Some(substr) = text.strip_prefix('@') {
+            if arc_core::core::Core::bundle().has(substr) {
+                text = arc_core::core::Core::bundle().get(substr);
+            }
+        }
+
+        match self.type_ {
+            M::notify => {
+                if let Some(h) = &hud {
+                    h.show_toast_icon(crate::gen_::Icon::info(), &text);
+                }
+            }
+            M::announce => ui.announce_duration(&text, self.duration.borrow().numf()),
+            M::toast => ui.show_info_toast(&text, self.duration.borrow().numf()),
+            M::mission => Vars::state().rules.mission = Some(text),
         }
 
         exec.text_buffer.clear();
@@ -2805,9 +2833,28 @@ impl CutsceneI {
 
 impl LInstruction for CutsceneI {
     fn run(&self, _exec: &mut LExecutor) {
+        use crate::logic::cutscene_action::CutsceneAction as A;
         if Vars::headless() {
+            return;
         }
-        // PORT-INCOMPLETE: the camera/HUD control (`control.input.logicCutscene`, `renderer.shake`): client only
+        let input = Vars::control().input();
+
+        match self.action {
+            A::active => self.p1.borrow_mut().setbool(input.logic_cutscene.get()),
+            A::pan => {
+                input.logic_cutscene.set(true);
+                input.logic_cam_pan.borrow_mut().set_xy(crate::core::world::World::unconv(self.p1.borrow().numf()), crate::core::world::World::unconv(self.p2.borrow().numf()));
+                input.logic_cam_speed.set(self.p3.borrow().numf());
+            }
+            A::zoom => {
+                input.logic_cutscene.set(true);
+                input.logic_cutscene_zoom.set(arc_core::math::mathf::Mathf::clamp(self.p1.borrow().numf(), 0.0, 1.0));
+            }
+            A::stop => input.logic_cutscene.set(false),
+            A::shake => Vars::renderer().shake(self.p1.borrow().numf(), self.p2.borrow().numf() * 60.0),
+            A::getHud => self.p1.borrow_mut().setbool(!input.logic_hide_hud.get()),
+            A::setHud => input.logic_hide_hud.set(!self.p1.borrow().bool()),
+        }
     }
 }
 
@@ -2865,8 +2912,12 @@ impl PlayMusicI {
 impl LInstruction for PlayMusicI {
     fn run(&self, _exec: &mut LExecutor) {
         if Vars::headless() {
+            return;
         }
-        // PORT-INCOMPLETE: `control.sound.playMusic(SoundControl.findMusic(name), interrupt)` (client)
+
+        // null music = stop
+        let music = crate::audio::sound_control::SoundControl::find_music(Some(&PrintI::to_string(self.name.borrow().objval.as_ref())));
+        Vars::control().sound.play_music(music, self.interrupt.borrow().bool());
     }
 }
 

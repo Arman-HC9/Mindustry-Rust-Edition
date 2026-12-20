@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/logic/LStatement.java
 
-// PORT-INCOMPLETE: the UI part (`build(Table)`, `field`/`fields`/`col`/`showSelect`/`showAlignSelect`/`tooltip`..., `elem`,
-// `setupUI`/`saveUI`, `bundle`): the scene UI is not ported.
-
 //! A statement is an intermediate representation of an instruction, to be used mostly in UI.
 //! Contains all relevant variable information.
 //!
