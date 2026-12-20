@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/TractorBeamTurret.java
 
-// PORT-INCOMPLETE: the beam loop sound (`control.sound.loop`).
-
 #[allow(unused_imports)]
 use arc_core::graphics::g2d::draw::Draw;
 #[allow(unused_imports)]
@@ -283,7 +281,9 @@ impl TractorBeamBuild {
 
         // look at target
         if let Some(target) = target.filter(|t| t.within_pos(this, range + t.hit_size() / 2.0) && !std::ptr::eq(t.team(), this.team()) && t.check_target(o.target_air.get(), o.target_ground.get()) && this.efficiency() > 0.02) {
-            // PORT-INCOMPLETE: `control.sound.loop(shootSound, this, shootSoundVolume)` (client only)
+            if !Vars::headless() {
+                Vars::control().sound.loop_pos(&o.shoot_sound.borrow(), this, o.shoot_sound_volume.get());
+            }
             let dest = this.angle_to(&*target);
             b.turret_rotation.set(Angles::move_toward(b.turret_rotation.get(), dest, o.rotate_speed.get() * edelta));
             me.last_x.set(target.x());

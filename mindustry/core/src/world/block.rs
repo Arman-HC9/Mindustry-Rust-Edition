@@ -125,6 +125,13 @@ pub struct BlockVt {
     /// `placeEnded(Tile tile, Unit builder, int rotation, Object config)`
     /// `editorPicked(Tile tile)`: called when pick blocked in the editor.
     pub editor_picked: fn(&dyn BlockT, &Rc<Tile>),
+    /// `buildEditorConfig(Table table)`: sets up the configuration UI in the editor (`editorConfigurable` must be true).
+    /// The config value is assigned to `lastConfig`.
+    pub build_editor_config: fn(&dyn BlockT, &Rc<arc_core::scene::ui::layout::table::Table>),
+    /// `onPicked(Tile tile)`: called when the block is picked (middle click). Clientside only!
+    pub on_picked: fn(&dyn BlockT, &Rc<Tile>),
+    /// `getConfig(Tile tile)`: the config value returned when this block is picked on a certain tile (non-buildings only).
+    pub get_config: fn(&dyn BlockT, &Rc<Tile>) -> Option<crate::io::type_io::JObj>,
     pub place_ended: fn(
         &dyn BlockT,
         &Rc<Tile>,
@@ -702,6 +709,9 @@ impl Block {
         can_break: |_, _| true,
         place_began: |_, _, _, _| {},
         editor_picked: |_, _| {},
+        build_editor_config: |_, _| {},
+        on_picked: |_, _| {},
+        get_config: |_, _| None,
         place_ended: |_, _, _, _, _| {},
         before_place_began: |_, _, _| {},
         blends: |_, _, _, _, _, _, _| false,
@@ -1976,6 +1986,21 @@ impl Block {
         builder: Option<&Rc<dyn crate::gen_::Unitc>>,
     ) {
         (self.this().block_vt().place_began)(self.this(), tile, previous, builder)
+    }
+
+    /// `buildEditorConfig(Table table)`
+    pub fn build_editor_config(&self, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        (self.this().block_vt().build_editor_config)(self.this(), table)
+    }
+
+    /// `onPicked(Tile tile)`
+    pub fn on_picked(&self, tile: &Rc<Tile>) {
+        (self.this().block_vt().on_picked)(self.this(), tile)
+    }
+
+    /// `getConfig(Tile tile)`
+    pub fn get_config(&self, tile: &Rc<Tile>) -> Option<crate::io::type_io::JObj> {
+        (self.this().block_vt().get_config)(self.this(), tile)
     }
 
     /// Called when pick blocked in the editor.

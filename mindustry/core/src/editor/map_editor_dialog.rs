@@ -1092,9 +1092,9 @@ impl MapEditorDialog {
                 .update(move |col| {
                     let cur = Vars::editor().draw_block.get();
                     if !lb.get().is_some_and(|b| crate::ctype::content::same(b, cur)) {
-                        // PORT-INCOMPLETE: `buildEditorConfig` (CanvasBlock, CharacterOverlay, RuneOverlay are not ported)
                         if let Some(t) = ct2.borrow().as_ref() {
                             t.clear();
+                            cur.build_editor_config(t);
                         }
                         col.invalidate_hierarchy();
                         lb.set(Some(cur));

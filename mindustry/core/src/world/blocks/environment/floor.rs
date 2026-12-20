@@ -129,6 +129,8 @@ pub struct FloorVt {
     pub draw_main: fn(&Floor, &Rc<Tile>),
     /// `checkAutotileSame(Tile tile, Tile other)`
     pub check_autotile_same: fn(&Floor, &Rc<Tile>, Option<&Rc<Tile>>) -> bool,
+    /// `drawOverlay(Tile tile)`
+    pub draw_overlay: fn(&Floor, &Rc<Tile>),
     /// `updateRender(Tile tile)`
     pub update_render: fn(&Floor, &Rc<Tile>) -> bool,
     /// `renderUpdate(UpdateRenderState tile)`
@@ -179,6 +181,7 @@ impl Floor {
     pub const FVT: FloorVt = FloorVt {
         draw_main: Floor::draw_main_floor,
         check_autotile_same: Floor::check_autotile_same_floor,
+        draw_overlay: Floor::draw_overlay_floor,
         update_render: |_, _| false,
         render_update: |_, _| {},
     };
@@ -479,6 +482,11 @@ impl Floor {
 
     /// `drawOverlay(Tile tile)`
     pub fn draw_overlay(&self, tile: &Rc<Tile>) {
+        (self.fvt.get().draw_overlay)(self, tile)
+    }
+
+    /// `Floor.drawOverlay(Tile tile)`
+    pub fn draw_overlay_floor(&self, tile: &Rc<Tile>) {
         let floor = tile.overlay();
         if !floor.is_air() && !std::ptr::eq(floor, self) {
             floor.draw_base(tile);

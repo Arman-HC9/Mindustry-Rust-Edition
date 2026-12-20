@@ -83,8 +83,8 @@ impl Payload for UnitPayload {
         if self.overlay_time.get() > 0.0 {
             let z = Draw::get_z();
             Draw::z(Layer::groundUnit + 1.0);
-            // PORT-INCOMPLETE: `Icon.warning.getRegion()` when no overlay region is set
-            if let Some(region) = self.overlay_region.borrow().as_ref() {
+            let region = self.overlay_region.borrow().clone().or_else(|| crate::gen_::Icon::warning().as_texture_region_drawable().and_then(|d| d.get_region()));
+            if let Some(region) = region.as_ref() {
                 Draw::color_c(&Color::scarlet);
                 Draw::alpha(0.8 * arc_core::math::interp::exp5Out.apply(self.overlay_time.get()));
 

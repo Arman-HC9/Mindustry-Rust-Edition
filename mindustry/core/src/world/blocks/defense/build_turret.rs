@@ -377,7 +377,7 @@ impl BuildTurretBuild {
         }
 
         if this.efficiency() > 0.0 {
-            // PORT-INCOMPLETE: `unit.drawBuilding()` (BuilderComp.drawBuilding: the build beam is not ported)
+            crate::entities::comp::builder_comp::BuilderComp::draw_building(&*me.unit);
         }
     }
 

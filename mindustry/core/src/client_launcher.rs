@@ -420,7 +420,15 @@ impl ApplicationCoreImpl for ClientLauncher {
                                 Vars::control().play_sector_only(p.sector());
                             }
                             "mods" => Vars::ui().mods.borrow().as_ref().unwrap().show(),
-                            "editor" => Vars::ui().editor.borrow().as_ref().unwrap().show(),
+                            "editor" => {
+                                Vars::ui().editor.borrow().as_ref().unwrap().show();
+                                // test hook: pre-select the block drawn by the editor (`MINDUSTRY_TEST_DRAWBLOCK=<name>`)
+                                if let Ok(name) = std::env::var("MINDUSTRY_TEST_DRAWBLOCK") {
+                                    if let Some(b) = Vars::content().block_by_name(&name) {
+                                        Vars::editor().draw_block.set(b);
+                                    }
+                                }
+                            }
                             "editorgen" => {
                                 let e = Vars::ui().editor.borrow().clone().unwrap();
                                 e.show();

@@ -277,7 +277,11 @@ impl PlacementFragment {
                     };
                 }
 
-                // PORT-INCOMPLETE: `tryBlock.getConfig(tile)`
+                if let Some(tb) = try_block {
+                    if build.is_none() && try_config.is_none() {
+                        try_config = tb.get_config(&tile);
+                    }
+                }
 
                 if let Some(tb) = try_block {
                     if (tb.is_visible() && Self::unlocked(tb)) || Vars::state().rules.editor {
@@ -286,7 +290,7 @@ impl PlacementFragment {
                         if tb.is_visible() {
                             s.current_category.set(tb.category.get());
                         }
-                        // PORT-INCOMPLETE: `tryBlock.onPicked(tile)`
+                        tb.on_picked(&tile);
                         return true;
                     }
                 }
