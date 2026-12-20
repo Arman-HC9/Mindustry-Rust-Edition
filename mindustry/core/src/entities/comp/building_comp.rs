@@ -1,15 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/comp/BuildingComp.java
 
-// PORT-INCOMPLETE:
-// inFogTo/updateFogVisibility (fogControl), addPlan (TeamData, BlockPlan), configure/configureAny/configured/
-// updateLastAccess (Call.tileConfig, Player, block.configurations), deselect/display*/buildConfiguration/getCursor/
-// onConfigure*/shouldShow/HideConfigure/drawConfigure/draw* (control, UI, renderer), calculateHeat (HeatBlock),
-// handleUnitPayload/payloads (Unit, Payload), dumpLiquid/produced/offload (net.client(), Sector), moveLiquidForward/
-// splashLiquid/onDeconstructed (Puddles), placed/playerPlaced/onRepaired (PowerNode, fogControl, net), unitOn*/
-// puddleOn (Unit, Puddle), afterDestroyed/onDestroyed (BulletType, Damage), getDisplayName (player, bundle), collide/
-// collision/damage(Bullet...) (Bullet), changeTeam (indexer, pathfinder), kill/killed (Call, netServer), sense/senseObject/control/setProp
-// (logic: LogicBuild, ControlBlock, payloads; done with the logic package), getAmbientSound/recache (renderer).
-
 //! Port notes: `Building` is the non-final entity definition: the generator writes the base class `Building`, its
 //! class table `BuildingVt` and `impl_building!` (see `gen_entity_open`); the block classes declare their building
 //! class in `BlockVt.build_type`. `tile`/`block` are nullable fields in Java (null before `init`/`create`): their
@@ -1559,8 +1549,18 @@ impl BuildingComp {
     }
 
     /// `produced(Item item, int amount)`
-    /// PORT-INCOMPLETE: the campaign branch (`state.rules.sector.info.handleProduction`) is not ported.
-    pub fn produced<E: Buildingc + ?Sized>(_this: &E, _item: &'static Item, _amount: i32) {}
+    pub fn produced<E: Buildingc + ?Sized>(this: &E, item: &'static Item, amount: i32) {
+        let state = Vars::state();
+        if let Some(sector) = state.rules.sector.clone() {
+            if std::ptr::eq(this.team(), state.rules.default_team) {
+                sector.info.borrow_mut().handle_production(item, amount);
+
+                if !Vars::net().client() {
+                    crate::ctype::unlockable_content::UnlockableExt::unlock(item);
+                }
+            }
+        }
+    }
 
     /// Try dumping a specific item near the building.
     /// `dump(Item todump)`: Item to dump. Can be null to dump anything.
@@ -1896,9 +1896,13 @@ impl BuildingComp {
                 .map_or(0.0, |p| p.graph.get_last_capacity() as f64),
             L::armor => block.armor.get() as f64,
             L::enabled => b(this.enabled()),
-            // PORT-INCOMPLETE: controlled (ControlBlock/GlobalVars.ctrlPlayer), payloadCount (payloads),
-            // cameraX/Y/Width/Height (ControlBlock.unit())
+            L::controlled => match this.as_control_block() {
+                Some(c) if c.is_controlled() => crate::logic::global_vars::GlobalVars::ctrlPlayer as f64,
+                _ => 0.0,
+            },
+            L::payloadCount => (this.get_payloads().map_or(0, |p| p.total()) + i32::from(this.get_payload().is_some())) as f64,
             L::size => block.size.get() as f64,
+            L::cameraX | L::cameraY | L::cameraWidth | L::cameraHeight => this.as_control_block().map_or(0.0, |c| c.unit().sense(sensor)),
             _ => f64::NAN,
         }
     }
@@ -1926,7 +1930,16 @@ impl BuildingComp {
             } else {
                 None
             }),
-            // PORT-INCOMPLETE: payloadType (payloads)
+            L::payloadType => Sensed::Value(match this.get_payload() {
+                Some(p) => {
+                    if let Some(u) = p.as_any().downcast_ref::<crate::world::blocks::payloads::unit_payload::UnitPayload>() {
+                        Some(LObj::Content(u.unit.type_() as &'static dyn crate::ctype::content::ContentT))
+                    } else {
+                        p.as_any().downcast_ref::<crate::world::blocks::payloads::build_payload::BuildPayload>().map(|b| LObj::Content(b.block() as &'static dyn crate::ctype::content::ContentT))
+                    }
+                }
+                None => None,
+            }),
             _ => Sensed::NoSensed,
         }
     }
@@ -1948,7 +1961,11 @@ impl BuildingComp {
                 return liquids.get(l.this()) as f64;
             }
         }
-        // PORT-INCOMPLETE: payload counts (UnitType / Block in getPayloads())
+        if let Some(payloads) = this.get_payloads() {
+            if content.find_class::<crate::type_::unit_type::UnitType>().is_some() || content.find_class::<crate::world::block::Block>().is_some() {
+                return payloads.get(content) as f64;
+            }
+        }
         f64::NAN // invalid sense
     }
 
@@ -2642,6 +2659,10 @@ impl BuildingComp {
         }
     }
 
+    /// Called when a unit that spawned at this tile is removed.
+    /// `unitRemoved(Unit unit)`
+    pub fn unit_removed<E: Buildingc + ?Sized>(_this: &E, _unit: &Rc<dyn Unitc>) {}
+
     /// `puddleOn(Puddle puddle)`
     pub fn puddle_on<E: Buildingc + ?Sized>(_this: &E, _puddle: &Rc<dyn Puddlec>) {}
 
@@ -2714,7 +2735,9 @@ impl BuildingComp {
             other.on_proximity_update();
         }
 
-        // PORT-INCOMPLETE: recache() when !headless && block.drawCached (renderer)
+        if !Vars::headless() && this.block().draw_cached.get() {
+            this.recache();
+        }
     }
 
     /// Called right after this building is picked up.

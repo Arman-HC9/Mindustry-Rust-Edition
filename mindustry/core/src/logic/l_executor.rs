@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/logic/LExecutor.java
 
-// PORT-INCOMPLETE: DrawI's `print` command (`Fonts.logic` glyph data), the emoji char of content in `PrintCharI` (Fonts), bullets as `Settable`.
+// PORT-INCOMPLETE: DrawI's `print` command (`Fonts.logic` glyph data), the emoji char of content in `PrintCharI` (Fonts).
 
 //! Port notes: logic variables are shared `LVarRef`s (the Java objects are shared between the instructions and the
 //! executor); instructions are `Rc<dyn LInstruction>` with interior mutability for their own state; the text buffer is
@@ -852,9 +852,11 @@ impl LInstruction for SenseI {
                 exec.privileged,
                 &self.to,
             )),
-            Some(LObj::Entity(e)) => e.as_unitc().map(|u| {
-                Self::sense_with(|c| u.sense_content(c), |la| u.sense_object(la), |la| u.sense(la), &sense, sense_access, exec.privileged, &self.to)
-            }),
+            Some(LObj::Entity(e)) => match e.as_unitc() {
+                Some(u) => Some(Self::sense_with(|c| u.sense_content(c), |la| u.sense_object(la), |la| u.sense(la), &sense, sense_access, exec.privileged, &self.to)),
+                // bullets are `Senseable` too (`BulletComp.sense`; the default `sense(Content)` is NaN and `senseObject` is `noSensed`)
+                None => e.rc_bulletc().map(|b| Self::sense_with(|_| f64::NAN, |_| Sensed::NoSensed, |la| crate::entities::comp::bullet_comp::BulletComp::sense(&*b, la), &sense, sense_access, exec.privileged, &self.to)),
+            },
             _ => None,
         };
         if sensed == Some(true) {
@@ -2624,7 +2626,18 @@ impl LInstruction for SetPropI {
                         u.set_prop_content(c, value.num());
                     }
                 }
-                // PORT-INCOMPLETE: bullets are `Settable` too (BulletComp.setProp)
+                // bullets are `Settable` too
+                if let Some(b) = e.rc_bulletc() {
+                    if let Some(property) = access {
+                        if value.isobj {
+                            crate::entities::comp::bullet_comp::BulletComp::set_prop_obj(&*b, property, value.objval.clone());
+                        } else {
+                            crate::entities::comp::bullet_comp::BulletComp::set_prop(&*b, property, value.numval);
+                        }
+                    } else if let Some(c) = content {
+                        crate::entities::comp::bullet_comp::BulletComp::set_prop_content(&*b, c.as_unlockable().unwrap(), value.num());
+                    }
+                }
             }
             _ => {}
         }

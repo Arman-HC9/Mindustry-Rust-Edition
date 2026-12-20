@@ -1,11 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/comp/PlayerComp.java
 
-// PORT-INCOMPLETE: closestCore, icon (CoreBlock.unitType, uiIcon), displayAmmo (BlockUnitc), reset's team (fields reset here; the
-// default team and the controller reset need Rules.defaultTeam/UnitType.createController), unit(Unit)'s CommandAI
-// command save/restore, `control.input.block = null` and UnitChangeEvent, draw/drawPing/drawName (renderer, Fonts),
-// sendMessage/sendUnformatted (ui.chatfrag, Call.sendMessage, netServer.chatFormatter), getInfo (netServer.admins),
-// fields previewPlanTree/planEachable (QuadTree of plans, QueryEachable).
-
 //! Port notes: the field `unit` is `unit_ref` (`unit()` is the `UnitController` method) and the method `team(Team)` is
 //! `set_player_team` (the field setter `set_team` only writes the field).
 
@@ -484,6 +478,138 @@ impl PlayerComp {
     /// `kick(String reason, long duration)`
     pub fn kick_message_duration<E: Playerc + ?Sized>(this: &E, reason: &str, duration: i64) {
         Self::con_npe(this).kick_message_duration(reason, duration);
+    }
+
+    /// `draw()`
+    pub fn draw<E: Playerc + ?Sized>(this: &E) {
+        Self::draw_ping(this);
+        Self::draw_name(this);
+    }
+
+    /// `drawPing()`
+    fn draw_ping<E: Playerc + ?Sized>(this: &E) {
+        use arc_core::graphics::color::Color;
+        use arc_core::graphics::g2d::draw::Draw;
+        use arc_core::math::interp::{self, Interp};
+        use arc_core::math::mathf::Mathf;
+        use arc_core::scene::ui::layout::scl::Scl;
+        use crate::graphics::{drawf::Drawf, layer::Layer};
+        let name = this.name();
+        if this.ping_time() <= 0.0 || !Vars::renderer().show_pings.get() || name.is_empty() || (!Vars::state().rules.show_other_team_pings && !std::ptr::eq(this.team(), Vars::player().team())) {
+            return;
+        }
+
+        let ping_time = this.ping_time();
+        let alpha = interp::pow5Out.apply(Mathf::clamp(Mathf::map(ping_time, 1.0 / 20.0, 0.0, 1.0, 0.0), 0.0, 1.0)).min(interp::pow5Out.apply(Mathf::map(ping_time, 1.0, 0.98, 0.0, 1.0)));
+
+        let mut c1: Color = *this.color();
+        c1.a = alpha;
+
+        this.set_ping_time(ping_time - Time::get().delta / Self::pingDuration);
+        let ping_time = this.ping_time();
+
+        let s = Scl::scl(4.0) / Vars::renderer().get_display_scale();
+
+        Draw::z(Layer::playerName);
+        let z = Drawf::text();
+        let hover = Mathf::absin(5.0, 1.0, 1.0);
+        let scaling = 1.0 + Mathf::clamp(interp::pow5In.apply(Mathf::map(ping_time, 1.0, 0.96, 1.0, 0.0)), 0.0, 1.0) * 3.0;
+
+        let mut c3 = Color::darkGray;
+        c3.mul(&this.color());
+        c3.a = c1.a;
+        let (px, py) = (this.ping_x(), this.ping_y());
+        Drawf::square_rotation_color_bg_color_scaling(px, py, 2.0 * scaling * s, 45.0, c1, c3, s);
+        Drawf::fill_poly_bg_color_scl(px, py + 9.0 * s + hover * s, 3, 3.0 * s, -90.0, c1, c3, s);
+
+        match this.ping_text() {
+            Some(text) => {
+                Drawf::text_scale(&name, px, py + (20.0 + hover) * s, &c1, 0.7 * s);
+                Drawf::text_scale(&text, px, py + (16.0 + hover) * s, &{ let mut w = Color::white; w.a = c1.a; w }, s);
+            }
+            None => Drawf::text_scale(&name, px, py + (16.0 + hover) * s, &c1, s),
+        }
+
+        Draw::reset();
+        Draw::z(z);
+    }
+
+    /// `drawName()`
+    fn draw_name<E: Playerc + ?Sized>(this: &E) {
+        use arc_core::graphics::color::Color;
+        use arc_core::graphics::g2d::{draw::Draw, fill::Fill, glyph_layout::GlyphLayout};
+        use arc_core::math::geom::rect::Rect;
+        use arc_core::math::mathf::Mathf;
+        use arc_core::scene::ui::layout::scl::Scl;
+        use arc_core::util::align::Align;
+        use crate::graphics::{drawf::Drawf, layer::Layer};
+        // check clipping for name
+        let Some(unit) = this.unit_ref() else { return };
+        let name = this.name();
+        if name.is_empty() {
+            return;
+        }
+
+        let clip = unit.type_().hit_size.get() * 2.0;
+        let mut bounds = Rect::default();
+        arc_core::core::Core::camera().bounds(&mut bounds);
+        if !bounds.overlaps_xywh(this.x() - clip / 2.0, this.y() - clip / 2.0, clip, clip) || unit.in_fog_to(Vars::player().team()) {
+            return;
+        }
+
+        Draw::z(Layer::playerName);
+        let z = Drawf::text();
+
+        let font = crate::ui::fonts::Fonts::outline();
+        let mut layout = GlyphLayout::new();
+        const NAME_HEIGHT: f32 = 11.0;
+        const TEXT_HEIGHT: f32 = 15.0;
+
+        let ints = font.uses_integer_positions();
+        font.set_use_integer_positions(false);
+        font.get_data().set_scale(0.25 / Scl::scl1());
+        layout.set_text(&font, &name);
+
+        let color: Color = *this.color();
+        let (ux, uy) = (unit.x(), unit.y());
+        if !this.is_local() {
+            Draw::color_rgba(0.0, 0.0, 0.0, 0.3);
+            Fill::rect(ux, uy + NAME_HEIGHT - layout.height / 2.0, layout.width + 2.0, layout.height + 3.0);
+            Draw::color();
+            font.set_color(&color);
+            font.draw_align(&name, ux, uy + NAME_HEIGHT, Align::center);
+
+            if this.admin() {
+                let s = 3.0;
+                let icon = crate::gen_::Icon::adminSmall().as_texture_region_drawable().and_then(|d| d.get_region()).unwrap_or_default();
+                Draw::color_rgba(color.r * 0.5, color.g * 0.5, color.b * 0.5, 1.0);
+                Draw::rect_wh(&icon, ux + layout.width / 2.0 + 2.0 + 1.0, uy + NAME_HEIGHT - 1.5, s, s);
+                Draw::color_c(&color);
+                Draw::rect_wh(&icon, ux + layout.width / 2.0 + 2.0 + 1.0, uy + NAME_HEIGHT - 1.0, s, s);
+            }
+        }
+
+        let (fade, last_text) = (this.text_fade_time(), this.last_text());
+        let has_text = fade > 0.0 && !last_text.is_empty();
+        if arc_core::core::Core::settings().get_bool("playerchat") && (has_text || this.typing()) {
+            let text = if !has_text { format!("[lightgray]{}", arc_core::util::strings::Strings::animated(Time::get().time, 4, 15.0, ".")) } else { last_text };
+            let width = 100.0;
+            let visual_fade_time = 1.0 - Mathf::curve(1.0 - fade, 0.9);
+            font.set_color_rgba(1.0, 1.0, 1.0, if !has_text { 1.0 } else { visual_fade_time });
+
+            layout.set_text_wrap(&font, &text, &Color::white, width, Align::bottom, true);
+
+            Draw::color_rgba(0.0, 0.0, 0.0, 0.3 * if !has_text { 1.0 } else { visual_fade_time });
+            Fill::rect(ux, uy + TEXT_HEIGHT + layout.height - layout.height / 2.0, layout.width + 2.0, layout.height + 3.0);
+            font.draw_wrap(&text, ux - width / 2.0, uy + TEXT_HEIGHT + layout.height, width, Align::center, true);
+        }
+
+        Draw::reset();
+        font.get_data().set_scale(1.0);
+        font.set_color(&Color::white);
+        font.set_use_integer_positions(ints);
+
+        Draw::z(z);
     }
 
     /// `isPinging()`

@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/comp/BulletComp.java
 
-// PORT-INCOMPLETE: draw (renderer), the interfaces Senseable and Settable (sense/setProp: logic).
-
 //! Port notes: `type` is nullable before the bullet is created by its type: `type_opt()` is the field,
 //! `type_()` reads it like Java (NullPointerException when unset).
 
@@ -256,6 +254,77 @@ impl BulletComp {
     pub fn base_set_rotation<E: Bulletc + ?Sized>(this: &E, value: f32) {
         this.set_rotation(value);
     }
+
+    /// `sense(LAccess sensor)`
+    pub fn sense<E: Bulletc + ?Sized>(this: &E, sensor: crate::logic::l_access::LAccess) -> f64 {
+        use crate::core::world::World;
+        use crate::logic::l_access::LAccess as L;
+        let tilesize = Vars::tilesize as f32;
+        match sensor {
+            L::rotation => this.rotation_field() as f64,
+            L::health => this.damage() as f64,
+            L::maxHealth => this.type_().damage.get() as f64,
+            L::x => World::conv(this.x()) as f64,
+            L::y => World::conv(this.y()) as f64,
+            L::velocityX => (this.vel().x * 60.0 / tilesize) as f64,
+            L::velocityY => (this.vel().y * 60.0 / tilesize) as f64,
+            L::dead => {
+                if !this.is_added() {
+                    1.0
+                } else {
+                    0.0
+                }
+            }
+            L::team => this.team().id as f64,
+            L::range => this.type_().range.get() as f64,
+            L::shootX => World::conv(this.aim_x()) as f64,
+            L::shootY => World::conv(this.aim_y()) as f64,
+            L::speed => (this.type_().speed.get() * 60.0 / tilesize) as f64,
+            L::size => (this.type_().hit_size.get() / tilesize) as f64,
+            L::color => {
+                let c = this.team().color.get();
+                arc_core::graphics::color::Color::to_double_bits_f(c.r, c.g, c.b, 1.0)
+            }
+            L::bulletLifetime => this.lifetime() as f64,
+            L::bulletTime => this.time() as f64,
+            _ => f64::NAN,
+        }
+    }
+
+    /// `setProp(LAccess prop, double value)`
+    pub fn set_prop<E: Bulletc + ?Sized>(this: &E, prop: crate::logic::l_access::LAccess, value: f64) {
+        use crate::core::world::World;
+        use crate::logic::l_access::LAccess as L;
+        let tilesize = Vars::tilesize as f64;
+        match prop {
+            L::health => this.set_damage(value as f32),
+            L::x => this.set_x(World::unconv(value as f32)),
+            L::y => this.set_y(World::unconv(value as f32)),
+            L::velocityX => this.vel().x = (value * tilesize / 60.0) as f32,
+            L::velocityY => this.vel().y = (value * tilesize / 60.0) as f32,
+            L::rotation => this.set_rotation(value as f32),
+            L::team => this.set_team(crate::game::team::Team::get(value as i32)),
+            L::speed => {
+                this.vel().set_length(value as f32 * 8.0);
+            }
+            L::bulletLifetime => this.set_lifetime(value as f32),
+            L::bulletTime => this.set_time(value as f32),
+            _ => {}
+        }
+    }
+
+    /// `setProp(UnlockableContent content, double value)`
+    pub fn set_prop_content<E: Bulletc + ?Sized>(_this: &E, _content: &'static dyn crate::ctype::unlockable_content::UnlockableT, _value: f64) {}
+
+    /// `setProp(LAccess prop, Object value)`
+    pub fn set_prop_obj<E: Bulletc + ?Sized>(this: &E, prop: crate::logic::l_access::LAccess, value: Option<crate::logic::l_var::LObj>) {
+        if prop == crate::logic::l_access::LAccess::team {
+            if let Some(crate::logic::l_var::LObj::Team(t)) = value {
+                this.set_team(t);
+            }
+        }
+    }
+
 }
 
     /// `draw()`

@@ -1,13 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/comp/UnitComp.java
 
-// PORT-INCOMPLETE: the interface Displayable (display: UnitType.display), and in methods: isPathImpassable (pathfinder,
-// UnitType.pathCost), isSyncHidden and inFogTo with fog (fogControl), handleSyncHidden (netClient),
-// collisionLayer (PhysicsProcess), count/cap (team data, Units.getCap),
-// add/remove (team data counts, Call.unitCapDeath, unitPhysics, Fx.trailFade), landed's Effect.shake,
-// updateDrowning's kill event, update (UnitType.update, world bounds and state rules handled here; spawner, control
-// sound, Call.unitEnvDeath/unitDestroy/unitDespawn, Building.unitOn/unitOnAny, abilities' update, trail), destroy,
-// getControllerName, draw (UnitType.draw), killed/kill (Call.unitDeath), icon.
-
 //! Port notes: `controller` is `Option<Rc<dyn UnitController>>` (null until the type is set, like Java).
 //! `controller()` reads it (NullPointerException when unset) and `set_controller(next)` is the Java setter method.
 
@@ -669,6 +661,13 @@ impl UnitComp {
         true
     }
 
+    /// `display(Table table)`
+    pub fn display<E: Unitc + ?Sized>(this: &E, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        if let Some(me) = this.rc_unitc() {
+            this.type_().display(&me, table);
+        }
+    }
+
     /// `isPlayer()`
     pub fn is_player<E: Unitc + ?Sized>(this: &E) -> bool {
         this.controller_ref().is_some_and(|c| (*c).controller_any().is::<crate::gen_::Player>())
@@ -1108,11 +1107,11 @@ impl UnitComp {
             L::range => (this.range() / tilesize) as f64,
             L::shootX => World::conv(this.aim_x()) as f64,
             L::shootY => World::conv(this.aim_y()) as f64,
-            // PORT-INCOMPLETE: cameraX/Y/Width/Height of a player without connection (Core.camera)
-            L::cameraX => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or(0.0, |c| c.data().view_x)) as f64),
-            L::cameraY => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or(0.0, |c| c.data().view_y)) as f64),
-            L::cameraWidth => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or(0.0, |c| c.data().view_width)) as f64),
-            L::cameraHeight => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or(0.0, |c| c.data().view_height)) as f64),
+            // a player without connection (the local one) uses the camera
+            L::cameraX => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or_else(|| if arc_core::core::Core::has_camera() { arc_core::core::Core::camera().position.x } else { 0.0 }, |c| c.data().view_x)) as f64),
+            L::cameraY => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or_else(|| if arc_core::core::Core::has_camera() { arc_core::core::Core::camera().position.y } else { 0.0 }, |c| c.data().view_y)) as f64),
+            L::cameraWidth => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or_else(|| if arc_core::core::Core::has_camera() { arc_core::core::Core::camera().width } else { 0.0 }, |c| c.data().view_width)) as f64),
+            L::cameraHeight => as_player.map_or(0.0, |p| World::conv(p.con().as_ref().map_or_else(|| if arc_core::core::Core::has_camera() { arc_core::core::Core::camera().height } else { 0.0 }, |c| c.data().view_height)) as f64),
             L::mining => b(this.mining()),
             L::mineX => if this.mining() { this.mine_tile().unwrap().x.get() as f64 } else { -1.0 },
             L::mineY => if this.mining() { this.mine_tile().unwrap().y.get() as f64 } else { -1.0 },
