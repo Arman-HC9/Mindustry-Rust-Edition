@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/TargetDummy.java
 
-// PORT-INCOMPLETE: setBars/drawDefaultPlanRegion, buildConfiguration/displayDPS strings (UI).
-
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};
@@ -58,6 +56,7 @@ impl TargetDummy {
     pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.defense.TargetDummy", ..Block::VT };
     pub const BVT: BlockVt = BlockVt {
         icons: Self::icons_vt,
+        set_bars: Self::set_bars_vt,
         draw_default_plan_region: Self::draw_default_plan_region_vt,
  build_type: Some(TargetDummyBuild::create), ..Block::BVT };
     pub const maxDummySize: f32 = 30.0;
@@ -150,7 +149,9 @@ crate::gen_::building::impl_building!(TargetDummyBuild, building, TargetDummyBui
 
 impl TargetDummyBuild {
     pub const VT: BuildingVt = BuildingVt {
+        draw: Self::draw_vt,
         draw_select: Self::draw_select_vt,
+        build_configuration: Self::build_configuration,
         as_unit_tether_block: |this| Some(Self::of(this)),
         can_pickup: |_| false,
         created: |this| { let me = Self::of(this); if std::ptr::eq(me.unit_team.get(), Team::derelict()) { me.unit_team.set(this.team()); } },
@@ -358,8 +359,155 @@ impl TargetDummy {
 
 }
 
+impl TargetDummy {
+    /// `setBars()`
+    fn set_bars_vt(this: &dyn BlockT) {
+        use crate::ui::bar::Bar;
+        (Block::BVT.set_bars)(this);
+        let a = (this as &dyn ContentT).find_class::<TargetDummy>().expect("ClassCastException: not a TargetDummy");
+        a.remove_bar("health");
+
+        a.add_bar("dps", Rc::new(|entity| {
+            let (e1, e2) = (entity.clone(), entity.clone());
+            Some(Bar::new_prov(
+                Rc::new(move || TargetDummyBuild::of(&*e1).display_dps(false)),
+                Rc::new(|| crate::graphics::pal::Pal::ammo),
+                Rc::new(move || {
+                    let me = TargetDummyBuild::of(&*e2);
+                    1.0 - (me.reset.get() / me.reset_time.get())
+                }),
+            ))
+        }));
+    }
+}
+
 #[allow(unused_variables, unused_imports)]
 impl TargetDummyBuild {
+    const EMPTY_STR: &'static str = "---";
+
+    /// `draw()`
+    pub fn draw_vt(this: &dyn Buildingc) {
+        use crate::gen_::{Posc, Teamc};
+        use crate::graphics::{drawf::Drawf, layer::Layer};
+        use arc_core::graphics::g2d::draw::Draw;
+        (Building::VT.draw)(this);
+        let me = Self::of(this);
+        let o = me.outer;
+        let (x, y) = (Posc::x(this), Posc::y(this));
+        let team = Teamc::team(this);
+
+        let unit = me.unit.borrow().clone();
+        if let (true, Some(unit)) = (o.tether.borrow().found(), unit) {
+            let ut = o.unit_type.get().expect("NullPointerException: unitType");
+            let z = if unit.elevation() > 0.5 { unit.type_().flying_layer.get() - 0.01 } else { ut.ground_layer.get() + Mathf::clamp(ut.hit_size.get() / 4000.0, 0.0, 0.01) };
+            Draw::z(z - 0.01);
+            Draw::color_c(&team.color.get());
+            Drawf::laser_edge(&o.tether.borrow(), &o.tether_end.borrow(), x, y, unit.x(), unit.y());
+            Draw::color();
+        }
+
+        Draw::z(Layer::overlayUI);
+        let text = format!("{}\n({})\n{}", me.display_dps(true), me.display_total(), me.display_hits());
+        let size = o.size.get() as f32;
+        Drawf::text_scale(&text, x, y + size / (2.5 * 2.0), &team.color.get(), size / 2.5);
+    }
+
+    /// `displayDPS(boolean round)`
+    pub fn display_dps(&self, round: bool) -> String {
+        use arc_core::rt::message_format::FmtArg;
+        let bundle = arc_core::core::Core::bundle();
+        if self.time.get() > 0.0 {
+            let v = if round {
+                if self.dps.get() > 0.0 { Mathf::round(self.dps.get()).to_string() } else { Self::EMPTY_STR.to_string() }
+            } else {
+                arc_core::util::strings::Strings::auto_fixed(self.total.get() / self.time.get() * 60.0, 2)
+            };
+            bundle.format("bar.dps", &[FmtArg::Str(v)])
+        } else {
+            bundle.format("bar.dps", &[FmtArg::Str(Self::EMPTY_STR.to_string())])
+        }
+    }
+
+    /// `displayTotal()`
+    pub fn display_total(&self) -> String {
+        use arc_core::rt::message_format::FmtArg;
+        let bundle = arc_core::core::Core::bundle();
+        if self.time.get() > 0.0 {
+            bundle.format("bar.damagetimetotal", &[FmtArg::Long(Mathf::round(self.total_display.get()) as i64), FmtArg::Str(arc_core::util::strings::Strings::auto_fixed(self.time_display.get(), 2))])
+        } else {
+            bundle.format("bar.damagetimetotal", &[FmtArg::Str(Self::EMPTY_STR.to_string()), FmtArg::Str(Self::EMPTY_STR.to_string())])
+        }
+    }
+
+    /// `displayHits()`
+    pub fn display_hits(&self) -> String {
+        use arc_core::rt::message_format::FmtArg;
+        let bundle = arc_core::core::Core::bundle();
+        if self.time.get() > 0.0 {
+            bundle.format("bar.hits", &[FmtArg::Long(self.hits_display.get() as i64)])
+        } else {
+            bundle.format("bar.hits", &[FmtArg::Str(Self::EMPTY_STR.to_string())])
+        }
+    }
+
+    /// `configureInt(int index, int value)`: helper to send the rest of values, since config does not support arrays
+    pub fn configure_int(this: &dyn Buildingc, index: usize, value: i32) {
+        if let Some(JObj::Ints(mut values)) = Self::config(this) {
+            values[index] = value;
+            this.configure(Some(JObj::Ints(values)));
+        }
+    }
+
+    /// `buildConfiguration(Table table)`
+    pub fn build_configuration(this: &dyn Buildingc, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        use arc_core::scene::ui::text_field::{digits_only, floats_only};
+        use arc_core::util::strings::Strings;
+        use crate::world::meta::stat_unit::StatUnit;
+        let Some(b) = this.rc_buildingc() else { return };
+        let me = Self::of(this);
+        let (enemy, boosting, armor, reset_time, dummy_size) = (!std::ptr::eq(me.unit_team.get(), this.team()), me.boosting.get(), me.unit_armor.get() as i32, me.reset_time.get(), me.dummy_size.get());
+        let bundle = arc_core::core::Core::bundle();
+        let ts = Vars::tilesize as f32;
+        table
+            .table_cons(move |t| {
+                t.background(Some(crate::ui::styles::Styles::black6()));
+                t.defaults().left();
+
+                let b1 = b.clone();
+                t.check(&bundle.get("rules.enemyteam"), Some(Rc::new(move |v| Self::configure_int(&*b1, 0, Mathf::num(v))))).checked(enemy).colspan(3).row();
+                let b1 = b.clone();
+                t.check(&bundle.get("stat.flying"), Some(Rc::new(move |v| Self::configure_int(&*b1, 1, Mathf::num(v))))).checked(boosting).colspan(3).row();
+                t.add_str(&bundle.get("stat.armor"));
+                let b1 = b.clone();
+                t.field_filter(Some(&armor.to_string()), Some(digits_only()), Some(Rc::new(move |s: String| Self::configure_int(&*b1, 2, Strings::parse_int(&s)))))
+                    .valid(Rc::new(|val: &str| Strings::parse_int_or(val, i32::MAX) < 100_000))
+                    .width(200.0)
+                    .pad_left(8.0)
+                    .colspan(2)
+                    .row();
+                t.add_str(&bundle.get("stat.resettime"));
+                let b1 = b.clone();
+                t.field_filter(Some(&Strings::auto_fixed(reset_time / 60.0, 2)), Some(floats_only()), Some(Rc::new(move |s: String| Self::configure_int(&*b1, 3, (Strings::parse_float(&s) * 60.0) as i32))))
+                    .valid(Rc::new(|val: &str| Strings::can_parse_positive_float(val)))
+                    .pad_left(8.0)
+                    .grow_x();
+                t.add_str(&StatUnit::seconds().localized()).pad_left(8.0).row();
+                t.add_str(&bundle.get("stat.hitsize"));
+                let b1 = b.clone();
+                t.field_filter(Some(&(dummy_size / ts).to_string()), Some(floats_only()), Some(Rc::new(move |s: String| Self::configure_int(&*b1, 4, (Strings::parse_float(&s) * ts).to_bits() as i32))))
+                    .valid(Rc::new(|val: &str| {
+                        let parsed = Strings::parse_float_or(val, f32::MAX);
+                        (0.1..=TargetDummy::maxDummySize).contains(&parsed)
+                    }))
+                    .pad_left(8.0)
+                    .grow_x();
+                t.add_str(&StatUnit::blocks().localized()).pad_left(8.0);
+            })
+            .top()
+            .grow()
+            .margin(8.0);
+    }
+
     /// `drawSelect()`
     pub fn draw_select_vt(this: &dyn Buildingc) {
         use crate::gen_::{Posc, Teamc};

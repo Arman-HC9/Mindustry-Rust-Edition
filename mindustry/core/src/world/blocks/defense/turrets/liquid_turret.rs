@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/LiquidTurret.java
 
-// PORT-INCOMPLETE: the consumer display.
-
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};
@@ -131,6 +129,13 @@ impl ConsumeT for LiquidTurretConsumer {
 
     /// `update(Building build)`
     fn update(&self, _build: &dyn Buildingc) {}
+
+    /// `display(Stats stats)`: nothing is displayed
+    fn display(&self, _stats: &mut crate::world::meta::stats::Stats) {}
+
+    fn build(&self, build: &Rc<dyn Buildingc>, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        ConsumeLiquidFilterT::build_filter(self, build, table);
+    }
 
     fn efficiency(&self, build: &dyn Buildingc) -> f32 {
         self.filter.efficiency_base(build)

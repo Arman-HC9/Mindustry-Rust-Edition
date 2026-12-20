@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/PayloadAmmoTurret.java
 
-// PORT-INCOMPLETE: the consumer display/build, displayBars.
-
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};
@@ -132,6 +130,35 @@ impl ConsumeT for PayloadAmmoConsumer {
         }
     }
 
+    /// `build(Building build, Table table)`
+    fn build(&self, build: &Rc<dyn Buildingc>, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        use crate::ctype::unlockable_content::UnlockableExt;
+        use crate::ui::{multi_req_image::MultiReqImage, req_image::ReqImage};
+        use crate::world::meta::stat_values::StatValues;
+        let image = MultiReqImage::new();
+
+        let filter = self.filter.filter.clone();
+        let mut contents: Vec<&'static dyn crate::ctype::unlockable_content::UnlockableT> = Vec::new();
+        contents.extend(crate::vars::Vars::content().blocks().iter().map(|b| *b as &'static dyn crate::ctype::unlockable_content::UnlockableT));
+        contents.extend(crate::vars::Vars::content().units().iter().map(|u| *u as &'static dyn crate::ctype::unlockable_content::UnlockableT));
+        for content in contents {
+            if filter(content) && content.unlocked_now() {
+                let b2 = build.clone();
+                image.add_display(ReqImage::new(
+                    StatValues::stack_content(content, 1),
+                    Rc::new(move || {
+                        b2.find_class::<PayloadTurretBuild>().is_some_and(|it| !it.payloads.is_empty() && PayloadTurretBuild::current_ammo(&*b2).is_some_and(|c| crate::ctype::content::same(c, content)))
+                    }),
+                ));
+            }
+        }
+
+        table.add(image).size(8.0 * 4.0);
+    }
+
+    /// `display(Stats stats)`: don't display
+    fn display(&self, _stats: &mut crate::world::meta::stats::Stats) {}
+
     fn trigger(&self, build: &dyn Buildingc) {
         self.filter.trigger(build);
     }
@@ -157,6 +184,7 @@ crate::gen_::building::impl_building!(PayloadTurretBuild, turret_build, PayloadT
 
 impl PayloadTurretBuild {
     pub const VT: BuildingVt = BuildingVt {
+        display_bars: Self::display_bars,
         accept_payload: |this, _, payload| { let me = Self::of(this); me.payloads.total() < me.outer.max_ammo.get() && me.outer.ammo_type(payload.content()).is_some() },
         handle_payload: |this, _, payload| Self::of(this).payloads.add(payload.content()),
         get_payloads: |this| Some(Self::of(this).payloads.clone()),
@@ -195,6 +223,15 @@ impl PayloadTurretBuild {
         get_ammo_fraction: |this| TurretBuild::of(this).total_ammo.get() as f32 / Self::of(this).outer.max_ammo.get() as f32,
         ..TurretBuild::TVT
     };
+
+    /// `displayBars(Table bars)`
+    pub fn display_bars(this: &dyn Buildingc, bars: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        (TurretBuild::VT.display_bars)(this, bars);
+
+        let b = this.rc_buildingc().expect("building");
+        bars.add(crate::ui::bar::Bar::new("stat.ammo", &crate::graphics::pal::Pal::ammo, Rc::new(move || TurretBuild::of(&*b).total_ammo.get() as f32 / PayloadTurretBuild::of(&*b).outer.max_ammo.get() as f32))).grow_x();
+        bars.row();
+    }
 
     /// `currentAmmo()`
     pub fn current_ammo(this: &dyn Buildingc) -> Option<&'static dyn UnlockableT> {

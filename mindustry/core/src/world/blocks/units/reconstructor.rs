@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/units/Reconstructor.java
-
-// PORT-INCOMPLETE: buildConfiguration/getCursor/shouldShowConfigure (UI); `unlockedNowHost` is always true (campaign not ported); `checkContentArrayCapacity` is not virtual in the port.
+// Deviation: `checkContentArrayCapacity` is not virtual in the port.
 
 #[allow(unused_imports)]
 use arc_core::graphics::g2d::draw::Draw;
@@ -360,11 +359,24 @@ impl ReconstructorBuild {
         }
 
         let upgrade = Self::of(this).outer.upgrade(pay.unit.type_());
-        // PORT-INCOMPLETE: the `unlockedNowHost()` checks and the `showOverlay` icons (campaign, UI)
-        if upgrade.is_some_and(|u| u.is_banned()) {
-            // no overlay icon (UI)
+        use crate::ctype::unlockable_content::UnlockableExt;
+        if let Some(u) = upgrade {
+            if !u.unlocked_now_host() && !this.team().is_ai() {
+                // flash "not researched"
+                if let Some(r) = crate::gen_::Icon::tree().as_texture_region_drawable().and_then(|d| d.get_region()) {
+                    pay.show_overlay(r);
+                }
+                arc_core::events::Events::fire(&crate::game::event_type::Trigger::cannotUpgrade);
+            }
+
+            if u.is_banned() {
+                // flash an X, meaning 'banned'
+                if let Some(r) = crate::gen_::Icon::cancel().as_texture_region_drawable().and_then(|d| d.get_region()) {
+                    pay.show_overlay(r);
+                }
+            }
         }
-        upgrade.is_some_and(|u| !u.is_banned())
+        upgrade.is_some_and(|u| (this.team().is_ai() || u.unlocked_now_host()) && !u.is_banned())
     }
 
     /// `status()`
@@ -474,9 +486,9 @@ impl ReconstructorBuild {
 
     /// `unit()`
     pub fn unit(&self, this: &dyn Buildingc) -> Option<&'static dyn UnitTypeT> {
+        use crate::ctype::unlockable_content::UnlockableExt;
         let t = self.outer.upgrade(Self::payload_unit_type(this)?);
-        // PORT-INCOMPLETE: `t.unlockedNowHost() || team.isAI()` (campaign not ported: always unlocked)
-        t
+        t.filter(|t| t.unlocked_now_host() || this.team().is_ai())
     }
 
     /// `constructing()`
@@ -485,9 +497,10 @@ impl ReconstructorBuild {
     }
 
     /// `hasUpgrade(UnitType type)`
-    pub fn has_upgrade(&self, _this: &dyn Buildingc, type_: &dyn UnitTypeT) -> bool {
+    pub fn has_upgrade(&self, this: &dyn Buildingc, type_: &dyn UnitTypeT) -> bool {
+        use crate::ctype::unlockable_content::UnlockableExt;
         let t = self.outer.upgrade(type_);
-        t.is_some() && !type_.is_banned()
+        t.is_some_and(|t| t.unlocked_now_host() || this.team().is_ai()) && !type_.is_banned()
     }
 
     /// `write(Writes write)`

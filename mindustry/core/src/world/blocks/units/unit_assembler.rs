@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/units/UnitAssembler.java
-
-// PORT-INCOMPLETE: display; `checkContentArrayCapacity` is not virtual in the port; `Call.assemblerUnitSpawned`/`assemblerDroneSpawned` run locally (network not ported).
+// PORT-INCOMPLETE: `Call.assemblerUnitSpawned`/`assemblerDroneSpawned` run locally (network not ported).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -343,6 +342,7 @@ crate::gen_::building::impl_building!(UnitAssemblerBuild, payload_block_build, U
 impl UnitAssemblerBuild {
     pub const VT: BuildingVt = BuildingVt {
         draw_select: Self::draw_select_vt,
+        display: Self::display,
         should_consume: Self::should_consume,
         update_tile: Self::update_tile,
         status: Self::status,
@@ -942,6 +942,46 @@ impl UnitAssembler {
 
 #[allow(unused_variables, unused_imports)]
 impl UnitAssemblerBuild {
+    /// `drawSelect()`
+    pub fn display(this: &dyn Buildingc, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        use crate::ctype::unlockable_content::UnlockableExt;
+        (PayloadBlockBuild::VT.display)(this, table);
+
+        if !std::ptr::eq(this.team(), Vars::player().team()) {
+            return;
+        }
+
+        table.row();
+        let Some(b) = this.rc_buildingc() else { return };
+        table
+            .table_cons(move |t| {
+                t.left().defaults().left();
+
+                let me = Self::of(&*b);
+                let mut prev: Option<&'static dyn BlockT> = None;
+                for m in me.modules.borrow().iter() {
+                    let mb = m.block();
+                    if prev.is_some_and(|p| crate::ctype::content::same(p, mb)) {
+                        continue;
+                    }
+                    // TODO crosses for missing reqs?
+                    t.image_region(&mb.ui_icon.borrow().clone().unwrap_or_default()).size(Vars::iconMed).pad_right(4.0);
+
+                    prev = Some(mb);
+                }
+
+                let b2 = b.clone();
+                t.label(Rc::new(move || {
+                    let u = Self::of(&*b2).unit();
+                    format!("[accent] -> []{} {}", u.emoji(), u.unlockable_part().localized_name.borrow())
+                }));
+            })
+            .pad(4.0)
+            .pad_left(0.0)
+            .fill_x()
+            .left();
+    }
+
     /// `drawSelect()`
     pub fn draw_select_vt(this: &dyn Buildingc) {
         use crate::gen_::{Posc, Teamc};

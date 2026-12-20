@@ -141,14 +141,10 @@ impl ConsumeLiquidFilter {
 
 /// The `ConsumeT` and `ConsumeLiquidBaseT` methods inherited from `ConsumeLiquidFilter`.
 #[macro_export]
-macro_rules! consume_liquid_filter_methods {
+macro_rules! consume_liquid_filter_methods_core {
     () => {
         fn consume(&self) -> &$crate::world::consumers::consume::Consume {
             &$crate::world::consumers::consume_liquid_filter::ConsumeLiquidFilterT::liquid_filter_part(self).consume_liquid_base.consume
-        }
-
-        fn display(&self, stats: &mut $crate::world::meta::stats::Stats) {
-            $crate::world::consumers::consume_liquid_filter::ConsumeLiquidFilterT::display_filter(self, stats);
         }
 
         fn build(&self, build: &std::rc::Rc<dyn $crate::gen_::Buildingc>, table: &std::rc::Rc<arc_core::scene::ui::layout::table::Table>) {
@@ -182,6 +178,21 @@ macro_rules! consume_liquid_filter_methods {
         fn efficiency_multiplier(&self, build: &dyn $crate::gen_::Buildingc) -> f32 {
             $crate::world::consumers::consume_liquid_filter::ConsumeLiquidFilter::efficiency_multiplier_base(self, build)
         }
+    };
+}
+
+/// The `ConsumeT` methods inherited from `ConsumeLiquidFilter`, with `display(Stats)` (`consume_liquid_filter_methods!(no_display)` leaves it to the impl).
+#[macro_export]
+macro_rules! consume_liquid_filter_methods {
+    () => {
+        fn display(&self, stats: &mut $crate::world::meta::stats::Stats) {
+            $crate::world::consumers::consume_liquid_filter::ConsumeLiquidFilterT::display_filter(self, stats);
+        }
+
+        $crate::consume_liquid_filter_methods_core!();
+    };
+    (no_display) => {
+        $crate::consume_liquid_filter_methods_core!();
     };
 }
 

@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/ItemTurret.java
 
-// PORT-INCOMPLETE: the consumer's build/display (UI), `unlockedNow` filter of the display.
-
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};
@@ -160,6 +158,32 @@ impl ConsumeT for ItemTurretConsumer {
     fn efficiency_multiplier(&self, build: &dyn Buildingc) -> f32 {
         ConsumeItemFilter::efficiency_multiplier_base(self, build)
     }
+
+    /// `build(Building build, Table table)`
+    fn build(&self, build: &Rc<dyn Buildingc>, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
+        use crate::ctype::unlockable_content::UnlockableExt;
+        use crate::ui::{multi_req_image::MultiReqImage, req_image::ReqImage};
+        use crate::world::meta::stat_values::StatValues;
+        let image = MultiReqImage::new();
+        let filter = self.filter.filter.borrow().clone();
+        for item in Vars::content().items() {
+            if filter(item) && item.unlocked_now() {
+                let b2 = build.clone();
+                image.add_display(ReqImage::new(
+                    StatValues::stack_content(item, 1),
+                    Rc::new(move || {
+                        b2.find_class::<ItemTurretBuild>().is_some()
+                            && TurretBuild::of(&*b2).ammo.borrow().last().is_some_and(|a| a.as_any().downcast_ref::<ItemEntry>().is_some_and(|e| std::ptr::eq(e.item, item)))
+                    }),
+                ));
+            }
+        }
+
+        table.add(image).size(8.0 * 4.0);
+    }
+
+    /// `display(Stats stats)`: don't display
+    fn display(&self, _stats: &mut crate::world::meta::stats::Stats) {}
 }
 
 impl ConsumeItemFilterT for ItemTurretConsumer {

@@ -125,6 +125,8 @@ pub struct BlockVt {
     /// `placeEnded(Tile tile, Unit builder, int rotation, Object config)`
     /// `editorPicked(Tile tile)`: called when pick blocked in the editor.
     pub editor_picked: fn(&dyn BlockT, &Rc<Tile>),
+    /// `getPlanConfigs(Seq<UnlockableContent> options)`: fills the list with the configuration options this block has (plans only).
+    pub get_plan_configs: fn(&dyn BlockT, &mut Vec<&'static dyn crate::ctype::unlockable_content::UnlockableT>),
     /// `buildEditorConfig(Table table)`: sets up the configuration UI in the editor (`editorConfigurable` must be true).
     /// The config value is assigned to `lastConfig`.
     pub build_editor_config: fn(&dyn BlockT, &Rc<arc_core::scene::ui::layout::table::Table>),
@@ -709,6 +711,16 @@ impl Block {
         can_break: |_, _| true,
         place_began: |_, _, _, _| {},
         editor_picked: |_, _| {},
+        get_plan_configs: |this, options| {
+            use crate::ctype::content_type::ContentType;
+            let b = this.block();
+            if b.configurations.borrow().iter().any(|(k, _)| matches!(k, ConfigKind::Item)) {
+                options.extend(Vars::content().get_by(ContentType::item).iter().filter_map(|c| c.as_unlockable()));
+            }
+            if b.configurations.borrow().iter().any(|(k, _)| matches!(k, ConfigKind::Liquid)) {
+                options.extend(Vars::content().get_by(ContentType::liquid).iter().filter_map(|c| c.as_unlockable()));
+            }
+        },
         build_editor_config: |_, _| {},
         on_picked: |_, _| {},
         get_config: |_, _| None,
@@ -2077,13 +2089,7 @@ impl Block {
     /// Fills the specified array with the list of configuration options this block has. Only used for plans.
     /// `getPlanConfigs(Seq<UnlockableContent> options)`
     pub fn get_plan_configs(&self, options: &mut Vec<&'static dyn crate::ctype::unlockable_content::UnlockableT>) {
-        use crate::ctype::content_type::ContentType;
-        if self.configurations.borrow().iter().any(|(k, _)| matches!(k, ConfigKind::Item)) {
-            options.extend(Vars::content().get_by(ContentType::item).iter().filter_map(|c| c.as_unlockable()));
-        }
-        if self.configurations.borrow().iter().any(|(k, _)| matches!(k, ConfigKind::Liquid)) {
-            options.extend(Vars::content().get_by(ContentType::liquid).iter().filter_map(|c| c.as_unlockable()));
-        }
+        (self.this().block_vt().get_plan_configs)(self.this(), options)
     }
 
     /// `nextConfig()`

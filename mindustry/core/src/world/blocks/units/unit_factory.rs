@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/units/UnitFactory.java
 
-// PORT-INCOMPLETE: display, getPlanConfigs/buildConfiguration (UI); `checkContentArrayCapacity` is not virtual in the port.
-
 #[allow(unused_imports)]
 use arc_core::core::Core;
 use arc_core::scene::element::ElementExt;
@@ -71,6 +69,15 @@ impl UnitFactory {
         set_bars: Self::set_bars_vt,
 
         draw_plan_region: Self::dpr,
+        get_plan_configs: |this, options| {
+            use crate::ctype::unlockable_content::UnlockableExt;
+            let f = (this as &dyn crate::ctype::content::ContentT).find_class::<UnitFactory>().expect("UnitFactory");
+            for plan in f.plans.borrow().iter() {
+                if let Some(u) = plan.unit.filter(|u| !u.is_banned()) {
+                    options.push(u as &'static dyn crate::ctype::unlockable_content::UnlockableT);
+                }
+            }
+        },
  build_type: Some(UnitFactoryBuild::create), outputs_items: |_| false, ..UnitBlock::BVT };
 
     /// The fields and the constructor body of `UnitFactory(String name)`.

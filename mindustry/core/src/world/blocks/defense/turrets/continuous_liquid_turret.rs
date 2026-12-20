@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/ContinuousLiquidTurret.java
 
-// PORT-INCOMPLETE: the consumer display.
-
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};
@@ -114,7 +112,10 @@ pub struct ContinuousLiquidConsumer {
 }
 
 impl ConsumeT for ContinuousLiquidConsumer {
-    crate::consume_liquid_filter_methods!();
+    /// `display(Stats stats)`: nothing is displayed
+    fn display(&self, _stats: &mut crate::world::meta::stats::Stats) {}
+
+    crate::consume_liquid_filter_methods!(no_display);
 }
 
 crate::consume_liquid_filter_base!(ContinuousLiquidConsumer);
