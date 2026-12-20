@@ -332,6 +332,21 @@ impl TextureAtlas {
         self.regionmap.borrow_mut().put(name.to_string(), region);
     }
 
+    /// `atlas.getRegionMap().put(name, region)` only (the region list is not touched).
+    pub fn put_region_map(&self, name: &str, region: TextureRegion) {
+        self.regionmap.borrow_mut().put(name.to_string(), region);
+    }
+
+    /// `atlas.getRegionMap().remove(name)`
+    pub fn remove_region_map(&self, name: &str) {
+        self.regionmap.borrow_mut().remove(&name.to_string());
+    }
+
+    /// `atlas.getTextures().remove(texture)`
+    pub fn remove_texture_ref(&self, texture: &Rc<Texture>) {
+        self.textures.borrow_mut().retain(|t| !Rc::ptr_eq(t, texture));
+    }
+
     /// `atlas.getTextures().add(texture)` (an identity set).
     pub fn add_texture_ref(&self, texture: &Rc<Texture>) {
         self.add_texture(texture);

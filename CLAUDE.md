@@ -227,6 +227,10 @@ Update this section at the end of every session.
 - **Map objectives UI (done)**: `editor/map_objectives_dialog.rs` + `map_objectives_canvas.rs`. Java registers `FieldInterpreter`s per `Class`/annotation: the port
   dispatches on the reflected `Class` of the value and reads the annotations from the `annos_for(field name)` table (Rust fields have no annotations); arrays are
   `DynList`s. Test hooks: `MINDUSTRY_TEST_SHOW=objectives` and `objedit` (+ `MINDUSTRY_TEST_OBJ=quad|text|timer`).
-- **Coverage**: 1251/1415 files (88.4 %); Arc 100 % (outside deferred targets). Still missing: `DataPatcher`/`DataImagePacker`, `editor/data/*`,
-  `MobileInput`, crate `tools` (0/8), the remaining JUnit tests, Steam, and ~150 files whose `PORT-INCOMPLETE` header is stale or waits for
+- **Data patches (done, with limits)**: `mod_/data_patcher.rs` applies content assets (parsed by a dedicated `ContentParser`) and patches `type.name.field` for the fields
+  that the generated `FieldTable`s can read back as JSON (primitives/Strings), and undoes them (`unapply`); nested objects, `+` arrays, maps and `consumes` are reported
+  as patch warnings (Java reaches them by reflection). `DataImagePacker` packs synchronously; `DataManager::regenerate_content_sprites` lacks `createIcons`
+  (needs the sprite generation of `mindustry.tools`). The map assets dialog is `editor/data/*` (patches, content, bundles, images, audio views); test hook
+  `MINDUSTRY_TEST_SHOW=assets` (+ `MINDUSTRY_TEST_ASSETS=content`). Test `data_patcher.rs`.
+- **Coverage**: 1259/1415 files (89.0 %); Arc 100 % (outside deferred targets). Still missing: `MapObjectivesDialog` is done; remaining: `MobileInput`, crate `tools` (0/8), the remaining JUnit tests, Steam, and ~150 files whose `PORT-INCOMPLETE` header is stale or waits for
   those subsystems (`python3 tools/method-audit.py <java dir>` gives the real missing methods).

@@ -469,6 +469,21 @@ impl ApplicationCoreImpl for ClientLauncher {
                                 dialog.add_close_button();
                                 dialog.show();
                             }
+                            "assets" => {
+                                // test hook: the map assets dialog with a sample patch and content (`MINDUSTRY_TEST_ASSETS=content|patch`)
+                                use crate::mod_::data::{content_asset::ContentAsset, patch_asset::PatchAsset};
+                                use crate::mod_::data_manager::DataManager;
+                                let data = &Vars::state().data;
+                                data.add_asset(crate::mod_::data::data_asset_type::DataAssetType::patch, DataManager::wrap(PatchAsset::new(r#"{"name":"sample","block":{"copper-wall":{"health":900}}}"#)));
+                                data.add_asset(crate::mod_::data::data_asset_type::DataAssetType::content, DataManager::wrap(ContentAsset::new("test-item.json", crate::ctype::content_type::ContentType::item, r#"{"color":"ff0000"}"#)));
+                                data.reload_content(false);
+                                let d = crate::editor::data::map_assets_dialog::MapAssetsDialog::new();
+                                d.show();
+                                if std::env::var("MINDUSTRY_TEST_ASSETS").as_deref() == Ok("content") {
+                                    crate::editor::data::map_assets_dialog::MapAssetsDialog::change_type(&d, crate::mod_::data::data_asset_type::DataAssetType::content);
+                                }
+                                std::mem::forget(d);
+                            }
                             "editormaps" => Vars::ui().maps.borrow().as_ref().unwrap().show(),
                             "logic" => {
                                 let code = "set x 10\nop add x x 1\nprint \"hi\"\ndraw clear 0 0 0\nradar enemy any any distance turret1 1 result\njump 0 notEqual x false\nucontrol move 0 0 0 0 0\nsensor r block1 @copper\nend\n";

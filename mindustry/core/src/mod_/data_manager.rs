@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/mod/DataManager.java
 
-// PORT-INCOMPLETE: the image packer (DataImagePacker: reloadImages/addTexture/removeTexture/regenerateContentSprites).
+// PORT-INCOMPLETE: `regenerateContentSprites` (needs `UnlockableContent.createIcons(MultiPacker)`, i.e. the sprite generation of `mindustry.tools`).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -11,6 +11,7 @@ use crate::mod_::data::data_asset_type::DataAssetType;
 /// `DataManager`
 pub struct DataManager {
     patcher: crate::mod_::data_patcher::DataPatcher,
+    packer: crate::mod_::data_image_packer::DataImagePacker,
     sound_loader: RefCell<crate::mod_::data_audio_loader::DataAudioLoader>,
     bundle_loader: RefCell<crate::mod_::data_bundle_loader::DataBundleLoader>,
     assets: RefCell<Vec<Vec<DataAssetRef>>>,
@@ -29,6 +30,7 @@ impl DataManager {
     pub fn new() -> DataManager {
         DataManager {
             patcher: crate::mod_::data_patcher::DataPatcher::new(),
+            packer: crate::mod_::data_image_packer::DataImagePacker::new(),
             sound_loader: RefCell::new(crate::mod_::data_audio_loader::DataAudioLoader::new()),
             bundle_loader: RefCell::new(crate::mod_::data_bundle_loader::DataBundleLoader::new()),
             assets: RefCell::new(vec![Vec::new(); DataAssetType::all().len()]),
@@ -53,8 +55,8 @@ impl DataManager {
         self.sound_loader.borrow_mut().load(&self.get_sounds(), &self.get_music());
         if !crate::vars::Vars::headless() {
             self.bundle_loader.borrow_mut().load(&self.get_bundles());
+            self.packer.pack(&self.get_images());
         }
-        // PORT-INCOMPLETE: packer.pack
         self.patcher.apply(&self.get_patches(), &self.get_content());
 
         self.rebuild_ordered_assets();
@@ -62,17 +64,99 @@ impl DataManager {
 
     /// `unload()`
     pub fn unload(&self) {
+        self.patcher.unapply();
         if !crate::vars::Vars::headless() {
             self.bundle_loader.borrow_mut().unload();
+            self.packer.unload();
         }
         self.sound_loader.borrow_mut().unload();
-        self.patcher.unapply();
-        // PORT-INCOMPLETE: packer unload
         for list in self.assets.borrow_mut().iter_mut() {
             list.clear();
         }
         self.ordered_assets.borrow_mut().clear();
         self.ordered_external_assets.borrow_mut().clear();
+    }
+
+    /// `regenerateContentSprites(boolean forcePack)`: without `createIcons` (see the header) only the packing/icon reload part runs.
+    pub fn regenerate_content_sprites(&self, force_pack: bool) {
+        let all_content = self.patcher.get_added_content();
+
+        // TODO: what to do when headless (server?)
+        if all_content.is_empty() {
+            if force_pack {
+                self.reload_images();
+            }
+            return;
+        }
+
+        if !crate::vars::Vars::headless() && force_pack {
+            self.reload_images();
+
+            for cont in all_content {
+                if cont.as_unlockable().is_none() || cont.content().minfo.borrow().asset.is_none() {
+                    continue;
+                }
+                use crate::ctype::content::ContentExt;
+                let r = arc_core::rt::throwable::try_catch(|| {
+                    cont.load_icon();
+                    cont.load();
+                });
+                if let Err(e) = r {
+                    arc_core::util::log::Log::err("Failed to load icons for @: @", &[&cont.to_string_(), &e.get_message().unwrap_or("null")]);
+                }
+            }
+        }
+    }
+
+    /// `getAssets(type).add(asset)`
+    pub fn add_asset(&self, type_: DataAssetType, asset: DataAssetRef) {
+        self.assets.borrow_mut()[type_.ordinal() as usize].push(asset);
+    }
+
+    /// `getAssets(type).remove(asset)` (by identity)
+    pub fn remove_asset(&self, type_: DataAssetType, asset: &DataAssetRef) {
+        self.assets.borrow_mut()[type_.ordinal() as usize].retain(|a| !Rc::ptr_eq(a, asset));
+    }
+
+    /// `getAssets(type).set(assets)`
+    pub fn set_assets(&self, type_: DataAssetType, assets: Vec<DataAssetRef>) {
+        self.assets.borrow_mut()[type_.ordinal() as usize] = assets;
+    }
+
+    /// `getAssets(type).sort()`
+    pub fn sort_assets(&self, type_: DataAssetType) {
+        self.assets.borrow_mut()[type_.ordinal() as usize].sort_by(|a, b| a.borrow().compare_to(&*b.borrow()).cmp(&0));
+    }
+
+    /// `reloadImages()`
+    pub fn reload_images(&self) {
+        self.packer.unload();
+        self.packer.pack(&self.get_images());
+
+        self.rebuild_ordered_assets();
+    }
+
+    /// `reloadImages(Seq<ImageAsset> images)`
+    pub fn reload_images_with(&self, images: Vec<DataAssetRef>) {
+        self.assets.borrow_mut()[DataAssetType::image.ordinal() as usize] = images;
+
+        self.reload_images();
+    }
+
+    /// Adds/replaces a single image pushed by the server at runtime, independent of map/mod data patches.
+    /// `addTexture(String name, byte[] pngData)`
+    pub fn add_texture(&self, name: &str, png_data: &[u8]) {
+        if !crate::vars::Vars::headless() {
+            self.packer.add_texture(name, png_data);
+        }
+    }
+
+    /// Removes a texture previously added with `addTexture`.
+    /// `removeTexture(String name)`
+    pub fn remove_texture(&self, name: &str) {
+        if !crate::vars::Vars::headless() {
+            self.packer.remove_texture_queued(name);
+        }
     }
 
     /// `reloadContent(boolean reloadArrays)`

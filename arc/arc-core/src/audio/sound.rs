@@ -122,6 +122,11 @@ impl Sound {
         self.lazy_load.store(true, Ordering::Relaxed);
     }
 
+    /// `isLazy()`
+    pub fn is_lazy(&self) -> bool {
+        self.lazy_load.load(Ordering::Relaxed) || self.currently_loading.load(Ordering::Relaxed)
+    }
+
     /// Loads a lazy sound on `Core.executor`, then runs `complete` (on the executor thread, as in Java).
     pub fn check_lazy_load(self: &Arc<Self>, complete: impl FnOnce() + Send + 'static) {
         let file = self.file.read().unwrap().clone();
