@@ -325,8 +325,6 @@ impl BulletComp {
         }
     }
 
-}
-
     /// `draw()`
     pub fn draw<E: Bulletc + ?Sized>(this: &E) {
         use arc_core::graphics::g2d::draw::Draw;
@@ -345,7 +343,6 @@ impl BulletComp {
         Draw::reset();
     }
 
-impl BulletComp {
     /// `update()`
     pub fn update<E: Bulletc + ?Sized>(this: &E) {
         let delta = Time::get().delta;

@@ -231,6 +231,9 @@ impl Effect {
 
     fn create_base(this: &dyn EffectT, x: f32, y: f32, rotation: f32, color: Color, data: Option<AnyObj>) {
         let me = this.effect();
+        if std::env::var_os("MINDUSTRY_TRACE_FX").is_some() {
+            eprintln!("[fx] id={} lifetime={} clip={} at=({:.0},{:.0})", me.id, me.lifetime.get(), me.clip.get(), x, y);
+        }
         if !me.should_create() {
             return;
         }

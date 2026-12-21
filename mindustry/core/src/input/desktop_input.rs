@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/input/DesktopInput.java
 
-// PORT-INCOMPLETE: `ui.planet`/`ui.research`
-// toggles, `buildPlacementUI` buttons (schematics, database, research, planet map), `showSchematicSave`.
 
 //! Port notes: `DesktopInput extends InputHandler`: the state of the subclass is [`DesktopInput`] kept in `InputHandler.sub`, the overridden
 //! methods are the entries of [`DesktopInput::VT`]; `tap`/`touchDown` (the `GestureListener` overrides) are in [`DesktopGestures`].
@@ -325,7 +323,6 @@ impl DesktopInput {
                 Rc::new(|| Vars::ui().schematics.borrow().as_ref().unwrap().show()),
             )
             .tooltip("@schematics");
-        // PORT-INCOMPLETE: the research and planet map buttons
         table
             .button_icon_style(
                 crate::gen_::Icon::book(),
@@ -337,6 +334,33 @@ impl DesktopInput {
                 }),
             )
             .tooltip("@database");
+
+        table
+            .button_icon_style(
+                crate::gen_::Icon::tree(),
+                crate::ui::styles::Styles::clear_nonei(),
+                Rc::new(|| {
+                    if let Some(d) = Vars::ui().research.borrow().as_ref() {
+                        d.show();
+                    }
+                }),
+            )
+            .visible_by(Rc::new(|| Vars::state().is_campaign()))
+            .tooltip("@research");
+
+        table
+            .button_icon_style(
+                crate::gen_::Icon::map(),
+                crate::ui::styles::Styles::clear_nonei(),
+                Rc::new(|| {
+                    let d = Vars::ui().planet.borrow().clone();
+                    if let Some(d) = d {
+                        d.show();
+                    }
+                }),
+            )
+            .visible_by(Rc::new(|| Vars::state().is_campaign()))
+            .tooltip("@planetmap");
     }
 
     /// `drawTop()`
@@ -616,7 +640,18 @@ impl DesktopInput {
                     m.toggle();
                 }
             }
-            // PORT-INCOMPLETE: `ui.planet.toggle()`, `ui.research.toggle()`
+            if input.key_tap_bind(&Binding::planet_map()) && state.is_campaign() {
+                let d = Vars::ui().planet.borrow().clone();
+                if let Some(d) = d {
+                    d.toggle();
+                }
+            }
+            if input.key_tap_bind(&Binding::research()) && state.is_campaign() {
+                let d = Vars::ui().research.borrow().clone();
+                if let Some(d) = d {
+                    d.dialog.toggle();
+                }
+            }
 
             if input.key_tap_bind(&Binding::toggle_block_status()) {
                 settings.put("blockstatus", !settings.get_bool("blockstatus"));

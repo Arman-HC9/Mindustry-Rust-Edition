@@ -254,7 +254,7 @@ impl SdlApplication {
         }
 
         if config.v_sync_enabled {
-            SDL::SDL_GL_SetSwapInterval(1);
+            SDL::SDL_GL_SetSwapInterval(if std::env::var_os("ARC_NO_VSYNC").is_some() { 0 } else { 1 });
         }
 
         let mut ver = [0i32; 3];
@@ -270,14 +270,28 @@ impl SdlApplication {
         // test hook (no Java equivalent): `ARC_INPUT_SCRIPT=<file>` replays input events at given frames. Lines: `<frame> move <x> <y>`,
         // `<frame> down|up left|right|middle <x> <y>`, `<frame> key down|up <char or code>` (window coordinates, y from the top).
         let script: Vec<(i64, Vec<i32>)> = std::env::var("ARC_INPUT_SCRIPT").ok().and_then(|p| std::fs::read_to_string(p).ok()).map(|t| Self::parse_script(&t)).unwrap_or_default();
+        // `ARC_INPUT_START=<file>`: the script frame counter only starts once that file exists (created by the game when a map is playing)
+        let start_flag = std::env::var_os("ARC_INPUT_START");
         let mut frame: i64 = 0;
+        // `ARC_FPS_CAP=<n>` (test hook): sleeps to keep n frames per second when vsync is off
+        let frame_nanos: Option<u128> = std::env::var("ARC_FPS_CAP").ok().and_then(|f| f.parse::<u128>().ok()).filter(|f| *f > 0).map(|f| 1_000_000_000 / f);
+        let mut last_frame = std::time::Instant::now();
         while running.get() {
-            for (f, ev) in &script {
-                if *f == frame {
-                    input.handle_input(ev);
+            if let Some(n) = frame_nanos {
+                let el = last_frame.elapsed().as_nanos();
+                if el < n {
+                    std::thread::sleep(std::time::Duration::from_nanos((n - el) as u64));
                 }
+                last_frame = std::time::Instant::now();
             }
-            frame += 1;
+            if start_flag.as_ref().is_none_or(|f| std::path::Path::new(f).exists()) {
+                for (f, ev) in &script {
+                    if *f == frame {
+                        input.handle_input(ev);
+                    }
+                }
+                frame += 1;
+            }
             while SDL::SDL_PollEvent(&mut inputs) {
                 if inputs[0] == SDL_EVENT_QUIT {
                     running.set(false);

@@ -83,6 +83,7 @@ pub struct ClientLauncher {
     last_target_fps: i64,
     finished: bool,
     shot_frames: i32,
+    game_frame: i32,
     /// `loader`: the loading screen, null once the game has loaded
     loader: Option<crate::graphics::load_renderer::LoadRenderer>,
     /// the platform of this launcher (`platform = this`)
@@ -92,7 +93,7 @@ pub struct ClientLauncher {
 impl ClientLauncher {
     /// `new ClientLauncher()`
     pub fn new(platform: Rc<dyn Platform>) -> ClientLauncher {
-        ClientLauncher { core: ApplicationCore::new(), next_frame: 0, begin_time: 0, last_target_fps: -1, finished: false, shot_frames: 0, loader: None, platform }
+        ClientLauncher { core: ApplicationCore::new(), next_frame: 0, begin_time: 0, last_target_fps: -1, finished: false, shot_frames: 0, game_frame: 0, loader: None, platform }
     }
 
     /// `add(ApplicationListener module)`
@@ -516,24 +517,54 @@ impl ApplicationCoreImpl for ClientLauncher {
                             }
                             w if w.starts_with("play:") => {
                                 let map = Vars::maps().by_name(&w[5..]).expect("map");
-                                Vars::control().play_map(map.clone(), map.rules());
+                                // (a playtest does not create a save slot: the test runs must not fill the saves directory)
+                                Vars::control().play_map_playtest(map.clone(), map.rules(), true);
                             }
                             _ => {}
                         }
                     }
                 }
+                // `ARC_INPUT_START=<file>`: touched when a game starts, so that the input script frames count from there
+                if let Some(f) = std::env::var_os("ARC_INPUT_START") {
+                    if Vars::state().is_game() && !std::path::Path::new(&f).exists() {
+                        let _ = std::fs::write(&f, "go");
+                        self.game_frame = self.shot_frames;
+                    }
+                }
+                // `MINDUSTRY_TEST_SKIPLAND=1`: ends the landing cutscene and respawns the player at frame 70
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 40 && std::env::var_os("MINDUSTRY_TEST_SKIPLAND").is_some() {
+                    Vars::renderer().land_time.set(0.0);
+                    Vars::player().set_death_timer(crate::entities::comp::player_comp::PlayerComp::deathDelay);
+                }
                 // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
                 if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
                     let probe = probe.to_string_lossy().to_string();
-                    if self.shot_frames == std::env::var("MINDUSTRY_PROBE_FRAME").ok().and_then(|f| f.parse().ok()).unwrap_or(80) && probe != "-" {
+                    if self.shot_frames == std::env::var("MINDUSTRY_PROBE_FRAME").ok().and_then(|f| f.parse::<i32>().ok()).unwrap_or(80).saturating_add(self.frame_origin()) && probe != "-" {
                         crate::input::input_handler::InputHandler::set_block(Vars::content().block_by_name(&probe));
                     }
-                    if self.shot_frames >= 32 && self.shot_frames % 20 == 0 {
+                    if self.shot_frames == 60 + self.frame_origin().min(1000000) && std::env::var_os("MINDUSTRY_TEST_UNLOCKED").is_some() {
+                        let names: Vec<String> = Vars::content().blocks().into_iter().filter(|b| crate::ctype::unlockable_content::UnlockableExt::unlocked(*b)).map(|b| b.mappable.name.clone()).collect();
+                        if let Some(root) = crate::content::planets::Planets::serpulo().tech_tree.get() {
+                            let kids: Vec<String> = root.children.borrow().iter().map(|c| format!("{}(req={:?})", c.content.mappable.name, c.requirements.borrow().len())).collect();
+                            Log::info("[tree] root=@ children=@", &[&root.content.mappable.name, &kids.join(",")]);
+                        }
+                        Log::info("[unlocked] @ campaign=@: @", &[&names.len(), &Vars::state().is_campaign(), &names.join(",")]);
+                    }
+                    if self.shot_frames % 20 == 0 && crate::gen_::Groups::bullet().size() > 0 {
+                        use crate::gen_::Bulletc;
+                        for b in crate::gen_::Groups::bullet().iter().take(2) {
+                            let ty = b.type_();
+                            let basic = (ty as &dyn crate::ctype::content::ContentT).find_class::<crate::entities::bullet::basic_bullet_type::BasicBulletType>();
+                            Log::info("@", &[&format!("[bullet] pos=({:.0},{:.0}) rot={:.0} layer={} w={:?} h={:?} front_found={:?} fin={:.2} time={:.1} lifetime={}", b.x(), b.y(), b.rotation(), ty.layer.get(), basic.map(|x| x.width.get()), basic.map(|x| x.height.get()), basic.map(|x| x.front_region.borrow().found()), b.fin(), b.time(), ty.lifetime.get())]);
+                        }
+                    }
+                    if self.shot_frames >= 32 && (self.shot_frames - self.frame_origin().min(self.shot_frames)) % 20 == 0 {
                         use crate::gen_::{Builderc, Groups, Posc, Unitc, Weaponsc};
+                        let mounts: Vec<String> = Vars::player().unit().map(|u| u.mounts().iter().map(|m| { let m = m.borrow(); format!("[reload={:.1} shoot={} aim=({:.0},{:.0}) rot={:.0}]", m.reload, m.shoot, m.aim_x, m.aim_y, m.rotation) }).collect()).unwrap_or_default();
                         match Vars::player().unit() {
                             Some(u) => {
                                 arc_core::util::log::Log::info("@", &[&format!(
-                                    "[probe {}] unit={} pos=({:.0},{:.0}) shooting={} plans={} bullets={} block={:?} input={}",
+                                    "[probe {}] unit={} pos=({:.0},{:.0}) shooting={} plans={} bullets={} block={:?} input={} mounts={}",
                                     self.shot_frames,
                                     u.type_().mappable.name.clone(),
                                     u.x(),
@@ -542,11 +573,34 @@ impl ApplicationCoreImpl for ClientLauncher {
                                     u.plans().len(),
                                     Groups::bullet().size(),
                                     crate::input::input_handler::InputHandler::block().map(|b| b.mappable.name.clone()),
-                                    Vars::control().input_opt().is_some()
+                                    Vars::control().input_opt().is_some(),
+                                    mounts.join("")
                                 )]);
                             }
                             None => arc_core::util::log::Log::info("@", &[&format!("[probe {}] no unit, land={} camscale={}", self.shot_frames, Vars::renderer().land_time.get(), Vars::renderer().camerascale.get())]),
                         }
+                    }
+                }
+                // `MINDUSTRY_TEST_DUMPUI=<x>,<y>` (window coordinates from the top): prints the chain of elements under that point at the screenshot frame
+                if let Some(pt) = std::env::var_os("MINDUSTRY_TEST_DUMPUI") {
+                    if self.shot_frames == std::env::var("MINDUSTRY_SHOT_FRAME").ok().and_then(|f| f.parse::<i32>().ok()).unwrap_or(300).saturating_add(self.frame_origin()) - 1 {
+                        use arc_core::scene::element::ElementExt;
+                        let pt = pt.to_string_lossy().to_string();
+                        let (x, y) = pt.split_once(',').map(|(a, b)| (a.parse::<f32>().unwrap_or(0.0), b.parse::<f32>().unwrap_or(0.0))).unwrap_or((0.0, 0.0));
+                        let mut v = arc_core::math::geom::vec2::Vec2::new(x, y);
+                        Core::scene().screen_to_stage_coordinates(&mut v);
+                        fn dump(e: &arc_core::scene::element::ElementRef, x: f32, y: f32, depth: usize) {
+                            use arc_core::scene::element::ElementExt;
+                            for c in e.get_children() {
+                                let (cx, cy, w, h) = (c.base().x.get(), c.base().y.get(), c.get_width(), c.get_height());
+                                if c.visible() && x >= cx && x <= cx + w && y >= cy && y <= cy + h {
+                                    eprintln!("[ui] {}{} name={} pos=({:.0},{:.0}) size=({:.0},{:.0})", " ".repeat(depth), c.vt().class_name, c.name().unwrap_or_default(), cx, cy, w, h);
+                                    dump(&c, x - cx, y - cy, depth + 1);
+                                }
+                            }
+                        }
+                        let root: arc_core::scene::element::ElementRef = Core::scene().root();
+                        dump(&root, v.x, v.y, 0);
                     }
                 }
                 // `MINDUSTRY_TEST_CANVAS=1` (after `play:`): places a canvas next to the core, draws on it and opens its edit dialog at frame 150
@@ -610,7 +664,7 @@ impl ApplicationCoreImpl for ClientLauncher {
                         Vars::ui().schematics.borrow().as_ref().unwrap().show_info(&added);
                     }
                 }
-                if self.shot_frames == std::env::var("MINDUSTRY_SHOT_FRAME").ok().and_then(|f| f.parse().ok()).unwrap_or(300) {
+                if self.shot_frames == std::env::var("MINDUSTRY_SHOT_FRAME").ok().and_then(|f| f.parse::<i32>().ok()).unwrap_or(300).saturating_add(self.frame_origin()) {
                     // `MINDUSTRY_TEST_PLANET=<name>`: draws that planet over the frame (3D scene check)
                     if let Some(name) = std::env::var_os("MINDUSTRY_TEST_PLANET") {
                         let mut params = crate::graphics::g3d::planet_params::PlanetParams::new();
@@ -712,6 +766,13 @@ impl ClientLauncher {
         let end_time = Time::millis() + millis;
         loop {
             let done = Core::assets().update();
+            if std::env::var_os("MINDUSTRY_LOAD_TRACE").is_some() {
+                thread_local! { static LAST: std::cell::Cell<i64> = const { std::cell::Cell::new(0) }; }
+                if Time::millis() - LAST.with(|l| l.get()) > 3000 {
+                    LAST.with(|l| l.set(Time::millis()));
+                    Log::info("[load] progress=@ queued=@ loaded=@", &[&Core::assets().get_progress(), &Core::assets().get_queued_assets(), &Core::assets().get_loaded_assets()]);
+                }
+            }
             if done || Time::millis() > end_time {
                 return done;
             }
@@ -720,6 +781,17 @@ impl ClientLauncher {
     }
 
     /// Can be called from any thread. The file must exist and not have any permission nonsense guarding it.
+    /// the first frame of the game when the test scripts are relative to it (`ARC_INPUT_START`), 0 otherwise (`i32::MAX` before the game starts)
+    fn frame_origin(&self) -> i32 {
+        if std::env::var_os("ARC_INPUT_START").is_none() {
+            0
+        } else if self.game_frame > 0 {
+            self.game_frame
+        } else {
+            i32::MAX / 2
+        }
+    }
+
     /// `handleFileImport(Fi file)`
     pub fn handle_file_import(file: &Fi) {
         let file = file.clone();

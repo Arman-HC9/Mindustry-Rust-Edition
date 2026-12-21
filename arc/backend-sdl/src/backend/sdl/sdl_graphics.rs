@@ -228,7 +228,8 @@ impl Graphics for SdlGraphics {
     }
 
     fn set_vsync(&mut self, vsync: bool) {
-        SDL::SDL_GL_SetSwapInterval(if vsync { 1 } else { 0 });
+        // `ARC_NO_VSYNC=1` (test hook, no Java equivalent): never wait for the display (e.g. screen off)
+        SDL::SDL_GL_SetSwapInterval(if vsync && std::env::var_os("ARC_NO_VSYNC").is_none() { 1 } else { 0 });
     }
 
     fn supports_extension(&self, extension: &str) -> bool {
