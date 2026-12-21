@@ -790,7 +790,7 @@ impl PlacementFragment {
                         for (i, b) in blocks.iter().enumerate() {
                             let i = i as i32;
                             if same_block(*b, display_block) && (i + 1) / 10 - 1 < selects.len() as i32 {
-                                let key = |k: &Rc<arc_core::input::key_bind::KeyBind>| k.value.get().key.map(|code| code.to_string()).unwrap_or_default();
+                                let key = |k: &Rc<arc_core::input::key_bind::KeyBind>| k.value.get().key.map(|code| code.get_name()).unwrap_or_default();
                                 key_combo = format!(
                                     "{}{}{}]",
                                     Core::bundle().format("placement.blockselectkeys", &[arc_core::rt::message_format::FmtArg::Str(key(&selects[s2.current_category.get() as usize]))]),

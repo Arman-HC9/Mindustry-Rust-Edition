@@ -251,7 +251,7 @@ impl DesktopInput {
                         return String::new();
                     }
                     let player = Vars::player();
-                    let key = |k: &Rc<arc_core::input::key_bind::KeyBind>| k.value.get().key.map(|code| code.to_string()).unwrap_or_default();
+                    let key = |k: &Rc<arc_core::input::key_bind::KeyBind>| k.value.get().key.map(|code| code.get_name()).unwrap_or_default();
                     let fmt = |name: &str, k: String| Core::bundle().format(name, &[arc_core::rt::message_format::FmtArg::Str(k)]);
                     let mut s = String::new();
                     let building = player.unit().is_some_and(|u| u.is_building());
@@ -288,7 +288,7 @@ impl DesktopInput {
             let iw3 = iw.clone();
             t.table_background_cons(Some(crate::ui::styles::Styles::black6()), move |b| {
                 b.defaults().left();
-                let key = |k: &Rc<arc_core::input::key_bind::KeyBind>| k.value.get().key.map(|code| code.to_string()).unwrap_or_default();
+                let key = |k: &Rc<arc_core::input::key_bind::KeyBind>| k.value.get().key.map(|code| code.get_name()).unwrap_or_default();
                 b.label(Rc::new(move || {
                     Core::bundle().format("schematic.flip", &[arc_core::rt::message_format::FmtArg::Str(key(&Binding::schematic_flip_x())), arc_core::rt::message_format::FmtArg::Str(key(&Binding::schematic_flip_y()))])
                 }))

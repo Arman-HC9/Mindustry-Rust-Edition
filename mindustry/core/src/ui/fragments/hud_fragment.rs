@@ -434,7 +434,7 @@ impl HudFragment {
                     let input = Core::input();
                     if input.key_tap_bind(&Binding::toggle_menus()) && !Vars::ui().chatfrag.borrow().as_ref().is_some_and(|c| c.shown()) && !Core::scene().has_dialog() && !Core::scene().has_field() {
                         if Core::settings().get_bool_once("ui-hidden") {
-                            Vars::ui().announce(&Core::bundle().format("showui", &[arc_core::rt::message_format::FmtArg::Str(Binding::toggle_menus().value.get().key.map(|code| code.to_string()).unwrap_or_default()), arc_core::rt::message_format::FmtArg::Long(11)]));
+                            Vars::ui().announce(&Core::bundle().format("showui", &[arc_core::rt::message_format::FmtArg::Str(Binding::toggle_menus().value.get().key.map(|code| code.get_name()).unwrap_or_default()), arc_core::rt::message_format::FmtArg::Long(11)]));
                         }
                         s3.shown.set(!s3.shown.get());
                     }

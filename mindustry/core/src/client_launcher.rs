@@ -643,6 +643,16 @@ impl ApplicationCoreImpl for ClientLauncher {
                         u.kill();
                     }
                 }
+                // `MINDUSTRY_TEST_GIVE=<n>`: adds n of every item to the core at game frame 30
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 30 {
+                    if let Some(n) = std::env::var("MINDUSTRY_TEST_GIVE").ok().and_then(|f| f.parse::<i32>().ok()) {
+                        if let Some(core) = Vars::player().core() {
+                            for item in Vars::content().items().iter() {
+                                if let Some(m) = core.items().as_ref() { m.add(item, n); }
+                            }
+                        }
+                    }
+                }
                 // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
                 if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
                     let probe = probe.to_string_lossy().to_string();
