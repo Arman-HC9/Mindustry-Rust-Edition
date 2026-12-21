@@ -659,6 +659,48 @@ impl ApplicationCoreImpl for ClientLauncher {
                         }
                     }
                 }
+                // `MINDUSTRY_TEST_UNITS=<name,name,...>`: spawns player-team units in a row below the core at game frame 40
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 40 {
+                    if let Ok(names) = std::env::var("MINDUSTRY_TEST_UNITS") {
+                        if let Some(core) = Vars::player().core() {
+                            for (i, name) in names.split(',').enumerate() {
+                                if let Some(u) = Vars::content().get_by_name(crate::ctype::content_type::ContentType::unit, Some(name)).and_then(|u| u.find_class::<crate::type_::unit_type::UnitType>()) {
+                                    u.spawn(Vars::player().team(), core.x() - 150.0 + 40.0 * (i % 8) as f32, core.y() - 80.0 - 40.0 * (i / 8) as f32);
+                                }
+                            }
+                        }
+                    }
+                }
+                // `MINDUSTRY_TEST_MINING=1`: a drill on the nearest copper ore with a conveyor line to the core, at game frame 40
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 40 && std::env::var_os("MINDUSTRY_TEST_MINING").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        let team = Vars::player().team();
+                        let (cx, cy) = (core.tile_x(), core.tile_y());
+                        let mut best: Option<(i32, i32, i32)> = None;
+                        for dx in -25..25i32 {
+                            for dy in -25..25i32 {
+                                let ok = (0..2).all(|i| (0..2).all(|j| Vars::world().tile(cx + dx + i, cy + dy + j).is_some_and(|t| crate::world::tile::Tile::drop(&t).is_some_and(|d| d.mappable.name == "copper") && t.block().is_air())));
+                                let d = dx * dx + dy * dy;
+                                if ok && dx.abs() > 3 && best.is_none_or(|b| d < b.0) {
+                                    best = Some((d, dx, dy));
+                                }
+                            }
+                        }
+                        if let (Some((_, dx, dy)), Some(drill), Some(conv)) = (best, Vars::content().block_by_name("mechanical-drill"), Vars::content().block_by_name("conveyor")) {
+                            if let Some(t) = Vars::world().tile(cx + dx, cy + dy) {
+                                t.set_block_rot(drill, team, 0);
+                            }
+                            // conveyor along x from the drill to the core column, then along y
+                            let (mut x, mut y) = (cx + dx, cy + dy);
+                            let step_x = if dx > 0 { -1 } else { 1 };
+                            x += if dx > 0 { -1 } else { 2 };
+                            while (x - cx).abs() > 2 {
+                                if let Some(t) = Vars::world().tile(x, y) { t.set_block_rot(conv, team, if step_x < 0 { 2 } else { 0 }); }
+                                x += step_x;
+                            }
+                        }
+                    }
+                }
                 // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
                 if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
                     let probe = probe.to_string_lossy().to_string();
