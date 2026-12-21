@@ -145,6 +145,10 @@ impl DesktopInput {
         pan_camera: Self::pan_camera,
         build_ui: Self::build_ui,
         build_placement_ui: Self::build_placement_ui,
+        is_placing: InputHandler::is_placing_base,
+        is_rebuild_selecting: InputHandler::is_rebuild_selecting_base,
+        get_synced_plans: InputHandler::get_synced_plans_base,
+        draw_plan: InputHandler::draw_plan_base,
     };
 
     /// `new DesktopInput()` (installed as the input handler: the processors are added by [`DesktopInput::add`])

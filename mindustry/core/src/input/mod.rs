@@ -2,5 +2,6 @@
 pub mod binding;
 pub mod desktop_input;
 pub mod input_handler;
+pub mod mobile_input;
 pub mod place_mode;
 pub mod placement;

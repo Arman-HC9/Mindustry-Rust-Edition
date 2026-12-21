@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/Control.java
 
-// PORT-INCOMPLETE: `MobileInput` (the desktop input is used on every platform), the UI-scale-changed dialog of `init`,
+// PORT-INCOMPLETE: the UI-scale-changed dialog of `init`,
 // `platform.updateRPC`, the autohost of pvp maps, `renderer.takeMapScreenshot`.
 
 //! Port notes: `Control implements ApplicationListener, Loadable`; its state is interior-mutable and it is reached by
@@ -370,8 +370,7 @@ impl Control {
         player.set_color(color);
         Vars::set_player(Some(player.clone()));
 
-        // PORT-INCOMPLETE: `MobileInput` (the desktop input is used on every platform)
-        let input = crate::input::desktop_input::DesktopInput::new();
+        let input = if Vars::mobile() { crate::input::mobile_input::MobileInput::new() } else { crate::input::desktop_input::DesktopInput::new() };
         *self.input.borrow_mut() = Some(input);
 
         if Vars::state().is_game() {
@@ -379,7 +378,7 @@ impl Control {
         }
 
         Events::on(|_: &crate::game::event_type::ClientLoadEvent| {
-            crate::input::desktop_input::DesktopInput::add(&Vars::control().input());
+            Control::add_input(&Vars::control().input());
         });
     }
 
@@ -390,7 +389,16 @@ impl Control {
         old.remove_base();
         *self.input.borrow_mut() = Some(new_input.clone());
         InputHandler::set_block(block);
-        crate::input::desktop_input::DesktopInput::add(&new_input);
+        Self::add_input(&new_input);
+    }
+
+    /// `input.add()` (the processors of the subclass: `DesktopInput` or `MobileInput`)
+    fn add_input(input: &Rc<InputHandler>) {
+        if input.sub.borrow().as_ref().is_some_and(|s| s.clone().downcast::<crate::input::mobile_input::MobileInput>().is_ok()) {
+            crate::input::mobile_input::MobileInput::add(input);
+        } else {
+            crate::input::desktop_input::DesktopInput::add(input);
+        }
     }
 
     /// `playMap(Map map, Rules rules)`

@@ -69,6 +69,8 @@ pub struct InputHandler {
     pub sub: RefCell<Option<Rc<dyn std::any::Any>>>,
     /// `detector`: the gesture detector of the subclass (`add()`/`remove()`)
     pub detector: RefCell<Option<arc_core::input::input_processor::InputProcessorRef>>,
+    /// the handler itself as an `InputProcessor` (`Core.input.addProcessor(this)`): only `MobileInput` overrides `touchDown`/`touchUp`
+    pub processor: RefCell<Option<arc_core::input::input_processor::InputProcessorRef>>,
     /// If true, there is a cutscene currently occurring in logic.
     pub logic_cutscene: std::cell::Cell<bool>,
     pub logic_hide_hud: std::cell::Cell<bool>,
@@ -158,6 +160,14 @@ pub struct InputHandlerVt {
     pub build_ui: fn(&Rc<InputHandler>, &dyn arc_core::scene::element::Element),
     /// `buildPlacementUI(Table table)`
     pub build_placement_ui: fn(&Rc<InputHandler>, &arc_core::scene::ui::layout::table::Table),
+    /// `isPlacing()`
+    pub is_placing: fn(&InputHandler) -> bool,
+    /// `isRebuildSelecting()`
+    pub is_rebuild_selecting: fn(&InputHandler) -> bool,
+    /// `getSyncedPlans(Seq<BuildPlan> out)`
+    pub get_synced_plans: fn(&InputHandler, &mut Vec<Rc<crate::entities::units::build_plan::BuildPlan>>),
+    /// `drawPlan(BuildPlan plan)` (protected)
+    pub draw_plan: fn(&InputHandler, &Rc<crate::entities::units::build_plan::BuildPlan>),
 }
 
 
@@ -1205,6 +1215,10 @@ impl InputHandler {
         },
         build_ui: |_, _| {},
         build_placement_ui: |_, _| {},
+        is_placing: Self::is_placing_base,
+        is_rebuild_selecting: Self::is_rebuild_selecting_base,
+        get_synced_plans: Self::get_synced_plans_base,
+        draw_plan: Self::draw_plan_base,
     };
 
     /// The `controlGroupBindings`
@@ -1235,6 +1249,7 @@ impl InputHandler {
             vt: std::cell::Cell::new(&Self::VT),
             sub: RefCell::new(None),
             detector: RefCell::new(None),
+            processor: RefCell::new(None),
             logic_cutscene: std::cell::Cell::new(false),
             logic_hide_hud: std::cell::Cell::new(false),
             logic_cam_pan: RefCell::new(Vec2::new(0.0, 0.0)),
@@ -1400,6 +1415,11 @@ impl InputHandler {
 
     /// `getSyncedPlans(Seq<BuildPlan> out)`
     pub fn get_synced_plans(&self, out: &mut Vec<Rc<crate::entities::units::build_plan::BuildPlan>>) {
+        (self.vt.get().get_synced_plans)(self, out)
+    }
+
+    /// `getSyncedPlans(Seq<BuildPlan> out)` of `InputHandler` (`super`)
+    pub fn get_synced_plans_base(&self, out: &mut Vec<Rc<crate::entities::units::build_plan::BuildPlan>>) {
         for plan in self.last_plans.borrow().iter() {
             if !plan.breaking.get() {
                 out.push(plan.clone());
@@ -1601,6 +1621,11 @@ impl InputHandler {
 
     /// `isPlacing()`
     pub fn is_placing(&self) -> bool {
+        (self.vt.get().is_placing)(self)
+    }
+
+    /// `isPlacing()` of `InputHandler` (`super`)
+    pub fn is_placing_base(&self) -> bool {
         Self::block().is_some()
     }
 
@@ -1611,6 +1636,11 @@ impl InputHandler {
 
     /// `isRebuildSelecting()`
     pub fn is_rebuild_selecting(&self) -> bool {
+        (self.vt.get().is_rebuild_selecting)(self)
+    }
+
+    /// `isRebuildSelecting()` of `InputHandler` (`super`)
+    pub fn is_rebuild_selecting_base(&self) -> bool {
         arc_core::core::Core::input().key_down_bind(&crate::input::binding::Binding::rebuild_select())
     }
 
@@ -2266,6 +2296,9 @@ impl InputHandler {
         if let Some(d) = self.detector.borrow_mut().take() {
             arc_core::core::Core::input().remove_processor(&d);
         }
+        if let Some(p) = self.processor.borrow_mut().take() {
+            arc_core::core::Core::input().remove_processor(&p);
+        }
         if let Some(table) = arc_core::core::Core::scene().find("inputTable") {
             if let Some(t) = table.find_class::<arc_core::scene::ui::layout::table::Table>() {
                 t.clear();
@@ -2758,6 +2791,11 @@ impl InputHandler {
 
     /// `drawPlan(BuildPlan plan)`
     pub fn draw_plan(&self, plan: &Rc<crate::entities::units::build_plan::BuildPlan>) {
+        (self.vt.get().draw_plan)(self, plan)
+    }
+
+    /// `drawPlan(BuildPlan plan)` of `InputHandler` (`super`)
+    pub fn draw_plan_base(&self, plan: &Rc<crate::entities::units::build_plan::BuildPlan>) {
         let valid = self.valid_place(plan.x.get(), plan.y.get(), plan.block(), plan.rotation.get());
         plan.cached_valid.set(valid);
         self.draw_plan_valid(plan, valid);
