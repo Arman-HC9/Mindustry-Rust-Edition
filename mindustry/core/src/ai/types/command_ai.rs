@@ -403,7 +403,7 @@ impl CommandAI {
 
                 // try to pick up what's under it
                 if cmd_is(UnitCommand::load_units_command()) {
-                    self.try_pickup_unit(&*pay);
+                    self.try_pickup_unit(pay);
                 }
 
                 // try to pick up a block
@@ -734,7 +734,7 @@ impl CommandAI {
                     let mut prev = -1;
                     while prev != pay.payloads().len() as i32 {
                         prev = pay.payloads().len() as i32;
-                        self.try_pickup_unit(&*pay);
+                        self.try_pickup_unit(pay);
                     }
 
                     // wait to load things before running code below
