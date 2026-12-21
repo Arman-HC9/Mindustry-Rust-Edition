@@ -256,8 +256,9 @@ impl GameOverDialog {
                         if let Some(d) = dw.upgrade() {
                             d.hide();
                         }
-                        // PORT-INCOMPLETE: `if(!ui.paused.checkPlaytest())`
-                        Vars::logic().reset();
+                        if !Vars::ui().paused.borrow().clone().is_some_and(|p| p.check_playtest()) {
+                            Vars::logic().reset();
+                        }
                     })),
                 )
                 .size_wh(140.0, 60.0);

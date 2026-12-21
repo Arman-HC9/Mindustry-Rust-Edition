@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/PausedDialog.java
 
-// PORT-INCOMPLETE: `MapProcessorsDialog` and `CustomRulesDialog` (the rules button of the corner), the Steam lobby options, `state.playtestingMap`'s `ui.editor.resumeAfterPlaytest`, `ui.editor.resumeEditing`.
+// PORT-INCOMPLETE: the Steam lobby options.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -38,7 +38,23 @@ impl PausedDialog {
 
         let rules_corner = Table::create();
         rules_corner.bottom().left();
-        // PORT-INCOMPLETE: the `@customize` button (CustomRulesDialog)
+        {
+            let rules_dialog = Rc::new(crate::ui::dialogs::custom_rules_dialog::CustomRulesDialog::new());
+            rules_corner
+                .button_icon(Some(Icon::book()), Some(Rc::new(move || {
+                    let to_edit = Rc::new(RefCell::new(Vars::state().rules.clone()));
+                    rules_dialog.show(to_edit.clone(), Rc::new(|| Vars::state().rules.clone()));
+                    // apply rule changes only once it is hidden
+                    rules_dialog.dialog.hidden(Rc::new(move || {
+                        let rules = to_edit.borrow().clone();
+                        Vars::state().rules = rules.clone();
+                        crate::gen_::call::Call::set_rules(rules);
+                    }));
+                })))
+                .size(70.0)
+                .tooltip("@customize")
+                .visible_by(Rc::new(|| Vars::state().rules.allow_edit_rules && (Vars::net().server() || !Vars::net().active())));
+        }
         dialog.stack(vec![dialog.cont.clone() as _, rules_corner as _]).grow().row();
 
         let (dw, sv, ld) = (Rc::downgrade(&dialog), save.clone(), load.clone());
@@ -169,7 +185,13 @@ impl PausedDialog {
             .colspan(if is_editor { 1 } else { 2 })
             .width(if is_editor { dwid } else { dwid * 2.0 + 10.0 });
 
-            // PORT-INCOMPLETE: `@editor.worldprocessors`
+            if is_editor {
+                let (h, processors) = (hide.clone(), crate::editor::map_processors_dialog::MapProcessorsDialog::new());
+                cont.button_image("@editor.worldprocessors", Icon::logic(), Rc::new(move || {
+                    h();
+                    processors.show();
+                }));
+            }
 
             cont.row();
 
@@ -261,7 +283,16 @@ impl PausedDialog {
 
     /// `checkPlaytest()`
     pub fn check_playtest(&self) -> bool {
-        // PORT-INCOMPLETE: `state.playtestingMap` (the editor is not ported)
+        let testing = Vars::state().playtesting_map.clone();
+        if let Some(testing) = testing {
+            // no exit save here
+            Vars::logic().reset();
+            let editor = Vars::ui().editor.borrow().clone();
+            if let Some(editor) = editor {
+                editor.resume_after_playtest(&testing);
+            }
+            return true;
+        }
         false
     }
 
@@ -279,7 +310,15 @@ impl PausedDialog {
         }
 
         let state = Vars::state();
-        // PORT-INCOMPLETE: `if(state.isEditor() && !wasClient) ui.editor.resumeEditing()` and `checkPlaytest()`
+        if state.is_editor() && !was_client {
+            let editor = Vars::ui().editor.borrow().clone();
+            if let Some(editor) = editor {
+                editor.resume_editing();
+                return;
+            }
+        } else if Vars::ui().paused.borrow().clone().is_some_and(|p| p.check_playtest()) {
+            return;
+        }
 
         let cur = Vars::control().saves.get_current();
         if cur.as_ref().is_none_or(|c| !c.is_autosave()) || was_client || state.game_over || Vars::disable_save() {
