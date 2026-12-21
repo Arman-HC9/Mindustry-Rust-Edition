@@ -341,6 +341,7 @@ impl LogicBuild {
         update_tile: Self::update_tile,
         config: Self::config,
         should_show_configure: |this, _| Self::of(this).outer.accessible(),
+        displayable: |this| Self::of(this).outer.accessible(),
         build_configuration: Self::build_configuration,
         on_configure_build_tapped: Self::on_configure_build_tapped,
         draw_configure: Self::draw_configure,

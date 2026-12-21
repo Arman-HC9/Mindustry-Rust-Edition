@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/Turret.java
 
-// PORT-INCOMPLETE: getRegionsToOutline; rules.fog range update, the unit `team(Team)` setter.
 
 use crate::audio::sound_loop::SoundLoop;
 use crate::content::unit_types::UnitTypes;

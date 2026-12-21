@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/environment/SpawnBlock.java
 
-// PORT-INCOMPLETE: `tile instanceof EditorTile` in drawBase (the editor is not ported).
-
 
 use crate::ctype::content::{leak, ContentVt};
 use crate::world::block::{Block, BlockVt};
@@ -51,7 +49,10 @@ impl SpawnBlock {
 #[allow(unused_variables)]
 impl SpawnBlock {
     fn draw_base_vt(this: &dyn crate::world::block::BlockT, tile: &std::rc::Rc<crate::world::tile::Tile>) {
-        // PORT-INCOMPLETE: `tile instanceof EditorTile` (the editor is not ported: only the editor draws the spawn)
+        // only the editor draws the spawn
+        if tile.is_editor_tile() {
+            (OverlayFloor::BVT.draw_base)(this, tile);
+        }
     }
 
 }

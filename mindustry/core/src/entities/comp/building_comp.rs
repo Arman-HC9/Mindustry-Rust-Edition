@@ -755,7 +755,7 @@ impl BuildingComp {
             Draw::color_ca(&Pal::gray, crate::graphics::lod::STATE.get().alpha2);
             Fill::square_rot(brcx, brcy, 2.5 * multiplier, 45.0);
             Draw::color_ca(
-                &Self::status(this).color(),
+                &this.status().color(),
                 crate::graphics::lod::STATE.get().alpha2,
             );
             Fill::square_rot(brcx, brcy, 1.5 * multiplier, 45.0);
@@ -875,7 +875,7 @@ impl BuildingComp {
                 &block.region.borrow(),
                 this.x(),
                 this.y(),
-                Self::drawrot(this),
+                this.drawrot(),
             );
         } else {
             let i = Mathf::random_seed_int(
@@ -887,12 +887,12 @@ impl BuildingComp {
                 &variants[i as usize],
                 this.x(),
                 this.y(),
-                Self::drawrot(this),
+                this.drawrot(),
             );
         }
         drop(variants);
 
-        Self::draw_team_top(this);
+        this.draw_team_top();
     }
 
     /// Called only if `Block.drawCached` is true (off by default).
@@ -3430,7 +3430,7 @@ impl BuildingComp {
     /// `updateFogVisibility()`
     pub fn update_fog_visibility<E: Buildingc + ?Sized>(this: &E) {
         let team = Vars::player().team();
-        if !this.was_visible() && !Self::in_fog_to(this, team) {
+        if !this.was_visible() && !this.in_fog_to(team) {
             this.set_visible_flags(this.visible_flags() | (1i64 << team.id));
             this.set_was_visible(true);
             Vars::renderer().blocks.update_shadow(&*Self::self_(this));

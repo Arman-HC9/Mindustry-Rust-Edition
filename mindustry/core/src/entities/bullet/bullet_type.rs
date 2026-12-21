@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/bullet/BulletType.java
 
-// PORT-INCOMPLETE: the homing towards allies of a healing bullet (`Units.closestTarget(null, ...)`: a null team), `Call.createBullet` (network
-// broadcast: createNet runs locally), the shooter of `ControlBlock` for spawned missiles.
 
 //! An extended BulletType for most ammo-based bullets shot from turrets and units.
 //!
@@ -1659,7 +1657,10 @@ impl BulletType {
                     if let Some(unit) = shooter.as_ref().and_then(|s| s.rc_unitc()) {
                         *ai.shooter.borrow_mut() = Some(unit);
                     }
-                    // PORT-INCOMPLETE: `shooter instanceof ControlBlock control` -> `ai.shooter = control.unit()`
+
+                    if let Some(control) = shooter.as_ref().and_then(|s| s.as_control_block()) {
+                        *ai.shooter.borrow_mut() = Some(control.unit());
+                    }
                 }
                 spawned.add();
                 Units::notify_unit_spawn(&spawned);

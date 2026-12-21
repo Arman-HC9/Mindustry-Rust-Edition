@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/BaseTurret.java
 
-// PORT-INCOMPLETE: `reinitializeConsumers` override (not virtual in the port).
 
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
@@ -54,7 +53,13 @@ impl BaseTurret {
         set_bars: Self::set_bars_vt,
 
         draw_place: Self::draw_place_vt,
- build_type: Some(BaseTurretBuild::create), ..Block::BVT };
+        build_type: Some(BaseTurretBuild::create),
+        reinitialize_consumers: |this| {
+            (this as &dyn ContentT).find_class::<BaseTurret>().expect("ClassCastException: not a BaseTurret").check_init_coolant();
+            (Block::BVT.reinitialize_consumers)(this);
+        },
+        ..Block::BVT
+    };
 
     /// The fields and the constructor body of `BaseTurret(String name)`.
     pub fn new_part(name: &str) -> BaseTurret {

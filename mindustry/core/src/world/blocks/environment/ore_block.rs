@@ -1,5 +1,4 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/environment/OreBlock.java
-// PORT-INCOMPLETE: createIcons (MultiPacker: the sprite pipeline of mindustry.tools).
 
 use arc_core::core::Core;
 

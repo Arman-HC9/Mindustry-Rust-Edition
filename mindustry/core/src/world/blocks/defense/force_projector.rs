@@ -200,6 +200,7 @@ impl ForceBuild {
         overwrote: Self::overwrote,
         write: Self::write,
         read_revision: Self::read_revision,
+        in_fog_to: |_, _| false,
         simple_class_name: |_| "ForceBuild".to_string(),
         ..Building::VT
     };

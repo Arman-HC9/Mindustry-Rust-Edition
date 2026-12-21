@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/payloads/PayloadDeconstructor.java
 
-// PORT-INCOMPLETE: `UnitPayload.requirements` is empty until the unit factories are ported.
 
 #[allow(unused_imports)]
 use arc_core::math::mathf::java_fmax;
@@ -178,8 +177,21 @@ impl PayloadDeconstructorBuild {
 
         // draw warning
         if me.overlay_time.get() > 0.0 && me.deconstructing.borrow().is_none() {
-            // PORT-INCOMPLETE: `Icon.warning.getRegion()` (Fonts): the warning icon is not drawn
+            use arc_core::math::interp::Interp;
+            let z = Draw::get_z();
+            Draw::z(Layer::flyingUnitLow + 2.0);
+            if let Some(region) = crate::gen_::Icon::warning().as_texture_region_drawable().and_then(|d| d.get_region()) {
+                Draw::color_c(&arc_core::graphics::color::Color::scarlet);
+                Draw::alpha(0.8 * arc_core::math::interp::exp5Out.apply(me.overlay_time.get()));
+
+                let size = 8.0;
+                Draw::rect_wh(&region, this.x(), this.y(), size, size);
+            }
+
+            Draw::reset();
+
             me.overlay_time.set(java_fmax(me.overlay_time.get() - Time::get().delta / UnitPayload::overlayDuration, 0.0));
+            Draw::z(z);
         }
 
         Draw::rect_region(&pbk.top_region.borrow(), this.x(), this.y());

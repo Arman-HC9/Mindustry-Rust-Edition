@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/environment/ShallowLiquid.java
 
-// PORT-INCOMPLETE: skeleton. Missing: method createIcons (drawing).
 
 use std::cell::Cell;
 

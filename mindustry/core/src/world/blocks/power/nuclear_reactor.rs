@@ -352,9 +352,16 @@ impl NuclearReactor {
         if a.has_items.get() {
             stats.add_num(Stat::productionTime(), a.item_duration.get() / 60.0, StatUnit::seconds());
         }
-        let vars_state = crate::vars::Vars::state();
-        // PORT-INCOMPLETE: `ui.planet.isShown() ? ui.planet.state.planet` (PlanetDialog) is not consulted
-        if a.heat_output.get() > 0.0 && vars_state.is_game() && vars_state.get_planet().is_some_and(|p| std::ptr::eq(p, crate::content::planets::Planets::erekir())) {
+        let planet = crate::vars::Vars::ui_opt().and_then(|ui| {
+            let dialog = ui.planet.borrow().clone();
+            let state = crate::vars::Vars::state();
+            match dialog {
+                Some(d) if d.dialog.is_shown() => Some(d.state.borrow().planet),
+                _ if state.is_game() => state.get_planet(),
+                _ => None,
+            }
+        });
+        if a.heat_output.get() > 0.0 && planet.is_some_and(|p| std::ptr::eq(p, crate::content::planets::Planets::erekir())) {
             // using StatUnit.localized() strips the icon
             let ho = a.heat_output.get();
             stats.add(Stat::output(), std::rc::Rc::new(move |table: &std::rc::Rc<arc_core::scene::ui::layout::table::Table>| {

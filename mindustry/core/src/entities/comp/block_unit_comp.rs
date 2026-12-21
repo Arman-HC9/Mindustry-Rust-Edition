@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/comp/BlockUnitComp.java
 
-// PORT-INCOMPLETE: the `team(Team)` replacement (the generated setter is used:
-// the unit follows `tile.team` in `update()` and `Building.changeTeam` is not called back).
 
 use std::rc::Rc;
 
@@ -43,6 +41,21 @@ impl BlockUnitComp {
     pub fn update<E: BlockUnitc + ?Sized>(this: &E) {
         if let Some(tile) = this.tile() {
             this.set_team(tile.team());
+        }
+    }
+
+    /// `team(Team team)`: the block follows its unit (a unit without block only gets its field assigned, `unit.team = team`).
+    #[replace]
+    pub fn set_team<E: BlockUnitc + ?Sized>(this: &E, team: &'static crate::game::team::Team) {
+        let unit = this.as_any().downcast_ref::<BlockUnitUnit>().expect("ClassCastException: BlockUnitUnit");
+        if std::ptr::eq(unit.team.get(), team) {
+            return;
+        }
+        unit.team.set(team);
+        if let Some(tile) = this.tile() {
+            if !std::ptr::eq(tile.team(), team) {
+                tile.change_team(team);
+            }
         }
     }
 

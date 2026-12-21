@@ -48,7 +48,16 @@ impl PayloadSource {
     pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.payloads.PayloadSource", ..PayloadBlock::VT };
     pub const BVT: BlockVt = BlockVt {
         draw_plan_region: Self::dpr,
- build_type: Some(PayloadSourceBuild::create),  icons: Self::icons_vt, ..PayloadBlock::BVT };
+        build_type: Some(PayloadSourceBuild::create),
+        icons: Self::icons_vt,
+        get_plan_configs: |this, options| {
+            use crate::ctype::unlockable_content::UnlockableT;
+            let s = (this as &dyn ContentT).find_class::<PayloadSource>().expect("ClassCastException: not a PayloadSource");
+            options.extend(Vars::content().blocks().into_iter().map(|b| Block::of(b).this()).filter(|b| s.can_produce_block(*b)).map(|b| b as &'static dyn UnlockableT));
+            options.extend(Vars::content().units().into_iter().map(|u| crate::type_::unit_type::UnitType::of(u).this()).filter(|u| s.can_produce_unit(*u)).map(|u| u as &'static dyn UnlockableT));
+        },
+        ..PayloadBlock::BVT
+    };
 
     /// `icons()`
     pub fn icons_vt(this: &dyn BlockT) -> Vec<arc_core::graphics::g2d::texture_region::TextureRegion> {

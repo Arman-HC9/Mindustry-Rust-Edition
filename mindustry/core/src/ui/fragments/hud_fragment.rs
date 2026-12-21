@@ -706,7 +706,7 @@ impl HudFragment {
     pub fn set_player_team_editor(player: Option<Rc<dyn Playerc>>, team: Option<&'static Team>) {
         if Vars::state().is_editor() {
             if let (Some(p), Some(t)) = (player, team) {
-                p.set_team(t);
+                p.set_player_team(t);
             }
         }
     }

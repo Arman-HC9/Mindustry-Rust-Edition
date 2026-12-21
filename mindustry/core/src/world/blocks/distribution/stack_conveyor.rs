@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/distribution/StackConveyor.java
 
-// PORT-INCOMPLETE: regions and the drawing of the building (renderer).
 
 #[allow(unused_imports)]
 use arc_core::math::geom::vector::Vector;
@@ -205,6 +204,11 @@ impl StackConveyorBuild {
         accept_item: Self::accept_item,
         write: Self::write,
         read_revision: Self::read_revision,
+        draw_cracks: |this| {
+            Draw::z(Layer::block - 0.15);
+            (Building::VT.draw_cracks)(this);
+        },
+        payload_draw: |this| Draw::rect_region(&this.block().full_icon.borrow().clone().unwrap_or_default(), this.x(), this.y()),
         simple_class_name: |_| "StackConveyorBuild".to_string(),
         ..Building::VT
     };

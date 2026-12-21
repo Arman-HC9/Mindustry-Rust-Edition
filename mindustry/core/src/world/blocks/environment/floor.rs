@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/environment/Floor.java
 
-// PORT-INCOMPLETE: createIcons (MultiPacker: the sprite pipeline of mindustry.tools produces the edge sprites), getDisplayIcon/getDisplayName.
 
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;

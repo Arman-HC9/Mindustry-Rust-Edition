@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/Planet.java
 
-// PORT-INCOMPLETE: `launchMusic`/`ambientMusic`/`darkMusic` (audio containers) and the `PlanetData` JSON file read by getData (JsonIO).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

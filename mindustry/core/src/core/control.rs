@@ -87,7 +87,7 @@ impl Control {
         std::mem::forget(Events::on(|_: &PlayEvent| {
             let player = Vars::player();
             if let Some(team) = Vars::net_server().assign_team(&player) {
-                player.set_team(team);
+                player.set_player_team(team);
             }
             player.add();
 

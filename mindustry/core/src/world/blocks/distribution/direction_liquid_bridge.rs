@@ -94,6 +94,7 @@ crate::gen_::building::impl_building!(DuctBridgeBuild, direction_bridge_build, D
 impl DuctBridgeBuild {
     pub const VT: BuildingVt = BuildingVt {
         draw: Self::draw,
+        draw_cached: |this| Draw::rect_region(&Self::of(this).outer.bottom_region.borrow(), this.x(), this.y()),
         update_tile: Self::update_tile,
         accept_liquid: Self::accept_liquid,
         simple_class_name: |_| "DuctBridgeBuild".to_string(),

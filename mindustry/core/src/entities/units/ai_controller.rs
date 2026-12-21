@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/units/AIController.java
 
-// PORT-INCOMPLETE: the unit-avoidance of pathfind (AvoidanceProcess).
 
 //! Port notes: AI controllers are shared `Rc<dyn AIControllerT>` (upcast to `Rc<dyn UnitController>`), with
 //! embedded base fields and a static [`AIControllerVt`] virtual table for Java subclass overrides.

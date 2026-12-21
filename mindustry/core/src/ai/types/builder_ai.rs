@@ -53,6 +53,8 @@ impl BuilderAI {
         update_movement: Self::update_movement,
         fallback: Self::fallback,
         use_fallback: Self::use_fallback,
+        should_fire: Self::should_fire,
+        should_shoot: Self::should_shoot,
         ..AIController::VT
     };
 
@@ -92,6 +94,22 @@ impl BuilderAI {
         if s.rebuild_period.get() == Self::defaultRebuildPeriod && unit.team().rules().build_ai {
             s.rebuild_period.set(10.0);
         }
+    }
+
+    /// `shouldFire()`
+    pub fn should_fire(this: &dyn AIControllerT) -> bool {
+        let unit = this.find_class::<Self>().unwrap().base.unit();
+        let controller = unit.controller_opt();
+        match controller.as_ref().and_then(|c| c.controller_any().downcast_ref::<crate::ai::types::command_ai::CommandAI>()) {
+            Some(ai) => crate::ai::types::command_ai::CommandAI::should_fire(ai),
+            None => true,
+        }
+    }
+
+    /// `shouldShoot()`
+    pub fn should_shoot(this: &dyn AIControllerT) -> bool {
+        let unit = this.find_class::<Self>().unwrap().base.unit();
+        !unit.is_building() && unit.type_().can_attack.get()
     }
 
     /// `updateMovement()`

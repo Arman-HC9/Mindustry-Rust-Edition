@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/StatusEffect.java
 
-// PORT-INCOMPLETE: update's visual effect (`unit.inFogTo(player.team())`: TeamComp.inFogTo waits for fogControl;
-// the effect is skipped like on a headless server), setStats' opposites/affinities/reactive lines need
-// UnlockableContent.emoji (Fonts); createIcons (MultiPacker).
 
 //! Port notes: `affinities`/`opposites` are Java `ObjectSet<StatusEffect>` hashed by identity (an order that changes
 //! with every run in Java too); they are kept as lists without duplicates, only ever read sorted or by membership.
@@ -11,10 +8,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use arc_core::math::geom::vec2::Vec2;
+use arc_core::math::mathf::Mathf;
 use arc_core::util::time::Time;
 
 use crate::entities::units::status_entry::StatusEntry;
 use crate::gen_::Unitc;
+use crate::vars::Vars;
 
 use arc_core::graphics::color::Color;
 
@@ -292,8 +292,13 @@ impl StatusEffect {
             }
         }
 
-        // PORT-INCOMPLETE: `!headless && effect != Fx.none && chanceDelta(effectChance) && !unit.inFogTo(player.team())`:
-        // the random visual effect (TeamComp.inFogTo waits for fogControl); a headless server never shows it.
+        let effect = self.effect.get();
+        if !Vars::headless() && !std::ptr::addr_eq(effect as *const dyn EffectT, Fx::none().this() as *const dyn EffectT) && Mathf::chance_delta(self.effect_chance.get() as f64) && !unit.in_fog_to(Vars::player().team()) {
+            let mut v = Vec2::default();
+            v.rnd(Mathf::range(unit.type_().hit_size.get() / 2.0));
+            let data = if self.parentize_effect.get() { unit.rc_entityc().map(crate::entities::effect_class::entity_data) } else { None };
+            effect.at_full(unit.x() + v.x, unit.y() + v.y, 0.0, self.color.get(), data);
+        }
     }
 
     /// `onRemoved(Unit unit)`

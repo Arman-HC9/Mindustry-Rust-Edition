@@ -117,6 +117,7 @@ impl BaseShieldBuild {
         version: |_| 1,
         write: Self::write,
         read_revision: Self::read_revision,
+        in_fog_to: |_, _| false,
         simple_class_name: |_| "BaseShieldBuild".to_string(),
         ..Building::VT
     };

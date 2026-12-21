@@ -1,5 +1,4 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/units/UnitAssembler.java
-// PORT-INCOMPLETE: `Call.assemblerUnitSpawned`/`assemblerDroneSpawned` run locally (network not ported).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -160,6 +159,11 @@ impl UnitAssembler {
         draw_plan_region: Self::dpr,
 
         build_type: Some(UnitAssemblerBuild::create),
+        check_content_array_capacity: |this, items, liquids| {
+            (PayloadBlock::BVT.check_content_array_capacity)(this, items, liquids);
+            let a = (this as &dyn ContentT).find_class::<UnitAssembler>().expect("ClassCastException: not a UnitAssembler");
+            a.capacities.borrow_mut().resize(items as usize, 0);
+        },
         can_place_on: Self::can_place_on_assembler,
         ..PayloadBlock::BVT
     };

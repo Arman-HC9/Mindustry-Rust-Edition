@@ -89,7 +89,15 @@ impl UnitFactory {
                 }
             }
         },
- build_type: Some(UnitFactoryBuild::create), outputs_items: |_| false, ..UnitBlock::BVT };
+        build_type: Some(UnitFactoryBuild::create),
+        outputs_items: |_| false,
+        check_content_array_capacity: |this, items, liquids| {
+            (UnitBlock::BVT.check_content_array_capacity)(this, items, liquids);
+            let f = (this as &dyn crate::ctype::content::ContentT).find_class::<UnitFactory>().expect("ClassCastException: not a UnitFactory");
+            f.capacities.borrow_mut().resize(items as usize, 0);
+        },
+        ..UnitBlock::BVT
+    };
 
     /// The fields and the constructor body of `UnitFactory(String name)`.
     pub fn new_part(name: &str) -> UnitFactory {

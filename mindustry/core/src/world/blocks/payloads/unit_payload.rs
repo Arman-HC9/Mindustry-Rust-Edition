@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/payloads/UnitPayload.java
 
-// PORT-INCOMPLETE: the warning icon of the overlay (`Icon.warning`, Fonts); the assembler requirements of `UnitType.getRequirements`.
 
 use std::any::Any;
 use std::cell::Cell;

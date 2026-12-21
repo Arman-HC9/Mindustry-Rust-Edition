@@ -170,6 +170,7 @@ crate::gen_::building::impl_building!(BuildTurretBuild, base_turret_build, Build
 impl BuildTurretBuild {
     pub const VT: BuildingVt = BuildingVt {
         as_control_block: |this| Some(Self::of(this)),
+        as_rot_block: |this| Some(Self::of(this)),
         update_tile: Self::update_tile,
         should_consume: |this| !Self::of(this).unit.plans().is_empty() && !this.is_heal_suppressed(),
         draw: Self::draw,
@@ -435,6 +436,13 @@ impl BuildTurretBuild {
             LAccess::building | LAccess::breaking => Self::of(this).unit.sense_object(sensor),
             _ => (BaseTurretBuild::VT.sense_object)(this, sensor),
         }
+    }
+}
+
+impl crate::world::blocks::rot_block::RotBlock for BuildTurretBuild {
+    /// `buildRotation()`
+    fn build_rotation(&self) -> f32 {
+        self.unit.rotation()
     }
 }
 

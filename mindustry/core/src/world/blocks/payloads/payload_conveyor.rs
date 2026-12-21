@@ -160,6 +160,7 @@ impl PayloadConveyorBuild {
         on_removed: Self::on_removed,
         write: Self::write,
         read_revision: Self::read_revision,
+        payload_draw: |this| Draw::rect_region(&this.block().full_icon.borrow().clone().unwrap_or_default(), this.x(), this.y()),
         simple_class_name: |_| "PayloadConveyorBuild".to_string(),
         ..Building::VT
     };

@@ -42,7 +42,14 @@ impl Constructor {
     pub const VT: ContentVt = ContentVt {
         set_stats: Self::set_stats_vt,
  class_name: "mindustry.world.blocks.payloads.Constructor", ..BlockProducer::VT };
-    pub const BVT: BlockVt = BlockVt { build_type: Some(ConstructorBuild::create), ..BlockProducer::BVT };
+    pub const BVT: BlockVt = BlockVt {
+        build_type: Some(ConstructorBuild::create),
+        get_plan_configs: |this, options| {
+            let c = (this as &dyn ContentT).find_class::<Constructor>().expect("ClassCastException: not a Constructor");
+            options.extend(Vars::content().blocks().into_iter().map(|b| Block::of(b).this()).filter(|b| c.can_produce(*b)).map(|b| b as &'static dyn crate::ctype::unlockable_content::UnlockableT));
+        },
+        ..BlockProducer::BVT
+    };
 
     /// The fields and the constructor body of `Constructor(String name)`.
     pub fn new_part(name: &str) -> Constructor {

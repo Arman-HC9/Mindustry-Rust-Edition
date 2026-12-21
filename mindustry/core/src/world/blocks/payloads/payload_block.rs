@@ -211,6 +211,7 @@ impl PayloadBlockBuild {
         handle_payload: Self::handle_payload,
         get_payload: |this| Self::of(this).payload.borrow().clone(),
         picked_up: |this| Self::of(this).carried.set(true),
+        draw_team_top: |this| Self::of(this).carried.set(false),
         take_payload: |this| Self::of(this).payload.borrow_mut().take(),
         on_removed: Self::on_removed,
         update_tile: Self::update_tile,

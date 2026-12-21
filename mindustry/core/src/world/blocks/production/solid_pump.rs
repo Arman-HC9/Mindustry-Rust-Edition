@@ -139,6 +139,8 @@ crate::gen_::building::impl_building!(SolidPumpBuild, pump_build, SolidPumpBuild
 impl SolidPumpBuild {
     pub const VT: BuildingVt = BuildingVt {
         draw: Self::draw,
+        // (`draw` draws them under the rotator)
+        draw_cracks: |_| {},
         picked_up: |this| { let me = Self::of(this); me.valid_tiles.set(0.0); me.boost.set(0.0); },
         should_consume: |this| this.liquids().as_ref().unwrap().get(Self::of(this).outer.result.get().unwrap()) < this.block().liquid_capacity.get() - 0.01,
         update_tile: Self::update_tile,

@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/distribution/Conveyor.java
 
-// PORT-INCOMPLETE: regions, ConveyorBuild.payloadDraw (renderer), Placement.calculateBridges/BuildPlan lists, the logic writes `setProp(UnlockableContent, double)`.
 
 #[allow(unused_imports)]
 use arc_core::graphics::g2d::draw::Draw;
@@ -207,6 +206,24 @@ impl ConveyorBuild {
         sense: Self::sense,
         sense_object: Self::sense_object,
         as_chained_building: |this| Some(Self::of(this)),
+        set_prop_content: |this, content, value| {
+            let items = this.items().clone();
+            match (content.find_class::<Item>(), items) {
+                (Some(item), Some(items)) => {
+                    let amount = std::cmp::min(value as i32, Conveyor::capacity);
+                    let current = items.get(item);
+                    if current != amount {
+                        if current < amount {
+                            this.handle_stack(item, amount - current, None);
+                        } else if amount >= 0 {
+                            this.remove_stack(item, current - amount);
+                        }
+                    }
+                }
+                _ => (Building::VT.set_prop_content)(this, content, value),
+            }
+        },
+        payload_draw: |this| Draw::rect_region(&this.block().full_icon.borrow().clone().unwrap_or_default(), this.x(), this.y()),
         simple_class_name: |_| "ConveyorBuild".to_string(),
         ..Building::VT
     };

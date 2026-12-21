@@ -1304,8 +1304,8 @@ fn gen_entity(model: &Model, d: &EntityDefinition, groups: &[GroupDef], declared
         let n = &f.name;
         let ty = &f.ty;
         match f.kind {
-            FieldKind::Copy => quote!(#n: std::cell::Cell<#ty>),
-            _ => quote!(#n: std::cell::RefCell<#ty>),
+            FieldKind::Copy => quote!(pub(crate) #n: std::cell::Cell<#ty>),
+            _ => quote!(pub(crate) #n: std::cell::RefCell<#ty>),
         }
     });
     let field_value = |f: &FieldDef| -> TokenStream {

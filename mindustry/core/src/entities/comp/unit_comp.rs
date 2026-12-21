@@ -1246,7 +1246,7 @@ impl UnitComp {
                             p.set_player_team(team);
                         }
                         drop(ctrl);
-                        this.set_team(team);
+                        Self::assign_team(this, team);
                     }
                 }
             }
@@ -1254,6 +1254,14 @@ impl UnitComp {
             L::speed => this.status_speed(Mathf::clamp(value as f32, 0.0, 1000.0)),
             L::armor => this.status_armor((value as f32).max(0.0)),
             _ => {}
+        }
+    }
+
+    /// `this.team = team`: only the field (the setter of a block unit also changes the team of its block).
+    fn assign_team<E: Unitc + ?Sized>(this: &E, team: &'static crate::game::team::Team) {
+        match this.as_any().downcast_ref::<BlockUnitUnit>() {
+            Some(unit) => unit.team.set(team),
+            None => this.set_team(team),
         }
     }
 
@@ -1270,7 +1278,7 @@ impl UnitComp {
                             p.set_player_team(t);
                         }
                         drop(ctrl);
-                        this.set_team(t);
+                        Self::assign_team(this, t);
                     }
                 }
             }

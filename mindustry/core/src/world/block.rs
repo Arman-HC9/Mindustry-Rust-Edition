@@ -130,6 +130,10 @@ pub struct BlockVt {
     pub editor_picked: fn(&dyn BlockT, &Rc<Tile>),
     /// `LegacyBlock.removeSelf(Tile tile)`: removes this block from the world, or replaces it with something else (only legacy blocks).
     pub remove_self: Option<fn(&dyn BlockT, &Rc<Tile>)>,
+    /// `reinitializeConsumers()`
+    pub reinitialize_consumers: fn(&dyn BlockT),
+    /// `checkContentArrayCapacity(int items, int liquids)`
+    pub check_content_array_capacity: fn(&dyn BlockT, i32, i32),
     /// `getPlanConfigs(Seq<UnlockableContent> options)`: fills the list with the configuration options this block has (plans only).
     pub get_plan_configs: fn(&dyn BlockT, &mut Vec<&'static dyn crate::ctype::unlockable_content::UnlockableT>),
     /// `buildEditorConfig(Table table)`: sets up the configuration UI in the editor (`editorConfigurable` must be true).
@@ -739,6 +743,8 @@ impl Block {
         place_began: |_, _, _, _| {},
         editor_picked: |_, _| {},
         remove_self: None,
+        reinitialize_consumers: |this| this.block().reinitialize_consumers_base(),
+        check_content_array_capacity: |this, items, liquids| this.block().check_content_array_capacity_base(items, liquids),
         get_plan_configs: |this, options| {
             use crate::ctype::content_type::ContentType;
             let b = this.block();
@@ -2515,6 +2521,11 @@ impl Block {
 
     /// `reinitializeConsumers()`
     pub fn reinitialize_consumers(&self) {
+        (self.this().block_vt().reinitialize_consumers)(self.this())
+    }
+
+    /// `reinitializeConsumers()` of `Block`
+    pub fn reinitialize_consumers_base(&self) {
         let this = self.this();
         let builder = self.consume_builder.borrow().clone();
         self.cons_power
@@ -2553,6 +2564,11 @@ impl Block {
 
     /// `checkContentArrayCapacity(int items, int liquids)`
     pub fn check_content_array_capacity(&self, items: i32, liquids: i32) {
+        (self.this().block_vt().check_content_array_capacity)(self.this(), items, liquids)
+    }
+
+    /// `checkContentArrayCapacity(int items, int liquids)` of `Block`
+    pub fn check_content_array_capacity_base(&self, items: i32, liquids: i32) {
         let mut lf = self.liquid_filter.borrow_mut();
         if lf.len() as i32 != liquids {
             lf.resize(liquids as usize, false);

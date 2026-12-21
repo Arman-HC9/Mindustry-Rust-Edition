@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/Weapon.java
 
-// PORT-INCOMPLETE: addStats, hasStats (stats table)
-// (`control.sound`) and the sound loop of continuous weapons (`!headless`).
 
 //! Port notes: weapons are configuration objects of unit types (leaked, `&'static dyn WeaponT`); `copy()` is
 //! `Object.clone()` (a shallow copy: the bullet, pattern and parts are shared), every class derives `Clone`.
@@ -772,7 +770,12 @@ impl Weapon {
                 v.trns(mb.rotation() + 180.0, mb.type_().recoil.get() * delta);
                 unit.vel().add(&v);
 
-                // PORT-INCOMPLETE: the shoot sound loop (`!headless`)
+                if !Vars::headless() && !std::sync::Arc::ptr_eq(&this.shoot_sound.borrow(), &crate::gen_::Sounds::none()) {
+                    let mut m = mount.borrow_mut();
+                    m.sound
+                        .get_or_insert_with(|| crate::audio::sound_loop::SoundLoop::new(this.shoot_sound.borrow().clone(), 1.0))
+                        .update(bullet_x, bullet_y, true);
+                }
 
                 let (aim_x, aim_y) = {
                     let m = mount.borrow();

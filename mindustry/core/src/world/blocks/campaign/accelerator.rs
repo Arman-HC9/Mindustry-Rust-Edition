@@ -107,7 +107,13 @@ crate::impl_block!(Accelerator, Accelerator::BVT);
 
 impl Accelerator {
     pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.campaign.Accelerator", init: Self::init_vt, ..Block::VT };
-    pub const BVT: BlockVt = BlockVt { build_type: Some(AcceleratorBuild::create), set_bars: Self::set_bars_vt, outputs_items: |_| false, ..Block::BVT };
+    pub const BVT: BlockVt = BlockVt {
+        check_content_array_capacity: |this, items, liquids| {
+            (Block::BVT.check_content_array_capacity)(this, items, liquids);
+            let a = (this as &dyn ContentT).find_class::<Accelerator>().expect("ClassCastException: not an Accelerator");
+            a.capacities.borrow_mut().resize(items as usize, 0);
+        },
+        build_type: Some(AcceleratorBuild::create), set_bars: Self::set_bars_vt, outputs_items: |_| false, ..Block::BVT };
 
     /// The fields and the constructor body of `Accelerator(String name)`.
     pub fn new_part(name: &str) -> Accelerator {

@@ -138,6 +138,14 @@ impl MessageBuild {
         collide: |this, _| !this.block().privileged.get(),
         draw_select: Self::draw_select,
         should_show_configure: |this, _| MessageBlock::accessible_of(this.block()),
+        on_configure_build_tapped: |this, other| {
+            if this.rc_buildingc().is_some_and(|b| Rc::ptr_eq(&b, other)) || !MessageBlock::accessible_of(this.block()) {
+                this.deselect();
+                return false;
+            }
+
+            true
+        },
         build_configuration: Self::build_configuration,
         update_table_align: Self::update_table_align,
         config: |this| Some(JObj::Str(String::from_utf16_lossy(&Self::of(this).message.borrow()))),

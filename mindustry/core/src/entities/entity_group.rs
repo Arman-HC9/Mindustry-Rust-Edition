@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/EntityGroup.java
 
-// PORT-INCOMPLETE: collide/updatePhysics (EntityCollisions, Vars.collisions).
 
 //! Port notes: a group holds `Rc<T>` for an entity trait object `T` (`dyn Unitc`...). Its methods take `&self`
 //! (interior mutability): an entity's `update()` removes itself (or others) from the groups while they iterate, and

@@ -5,7 +5,7 @@ use crate::ctype::content::ContentT;
 use crate::gen_::building::{Building, BuildingVt};
 use crate::gen_::Buildingc;
 use crate::world::block::BlockT;
-use arc_core::math::mathf::Mathf;
+use arc_core::math::mathf::{java_fmin, Mathf};
 use crate::game::team::Team;
 use crate::world::blocks::power::power_generator::GeneratorBuild;
 use crate::world::tile::Tile;
@@ -133,6 +133,13 @@ impl ThermalGeneratorBuild {
         update_tile: Self::update_tile,
         after_picked_up: Self::after_picked_up,
         total_progress: Self::total_progress,
+        draw_light: |this| crate::graphics::drawf::Drawf::light(
+            this.x(),
+            this.y(),
+            (40.0 + Mathf::absin_time(10.0, 5.0)) * java_fmin(GeneratorBuild::of(this).production_efficiency.get(), 2.0) * this.block().size.get() as f32,
+            &arc_core::graphics::color::Color::scarlet,
+            0.4,
+        ),
         on_proximity_added: Self::on_proximity_added,
         simple_class_name: |_| "ThermalGeneratorBuild".to_string(),
         ..GeneratorBuild::VT

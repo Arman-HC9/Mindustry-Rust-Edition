@@ -61,7 +61,14 @@ impl PayloadRouter {
     pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.payloads.PayloadRouter", ..PayloadConveyor::VT };
     pub const BVT: BlockVt = BlockVt {
         draw_plan_region: Self::dpr,
- build_type: Some(PayloadRouterBuild::create), ..PayloadConveyor::BVT };
+        build_type: Some(PayloadRouterBuild::create),
+        get_plan_configs: |this, options| {
+            let r = (this as &dyn ContentT).find_class::<PayloadRouter>().expect("ClassCastException: not a PayloadRouter");
+            options.extend(Vars::content().blocks().into_iter().map(|b| Block::of(b).this()).filter(|b| r.can_sort_block(*b)).map(|b| b as &'static dyn UnlockableT));
+            options.extend(Vars::content().units().into_iter().map(|u| crate::type_::unit_type::UnitType::of(u).this()).filter(|u| r.can_sort_unit(*u)).map(|u| u as &'static dyn UnlockableT));
+        },
+        ..PayloadConveyor::BVT
+    };
 
     /// The fields and the constructor body of `PayloadRouter(String name)`.
     pub fn new_part(name: &str) -> PayloadRouter {

@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/weapons/PointDefenseWeapon.java
 
-// PORT-INCOMPLETE: addStats (stats table).
 
 use std::cell::Cell;
 use std::rc::Rc;

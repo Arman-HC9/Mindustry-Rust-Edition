@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/power/Battery.java
 
-// PORT-INCOMPLETE: getRegionsToOutline (the outline pass of the sprite packer is not ported).
 
 use std::cell::Cell;
 use std::rc::Rc;

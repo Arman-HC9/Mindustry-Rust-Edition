@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/ItemSeq.java
 
-// PORT-INCOMPLETE: add(ItemModule) is ItemModule::add_to_seq (ItemModule.each).
 
 use arc_core::rt::reflect::{self as r, Class, ClassOf, FromValue, Reflect, ToValue, Value};
 use arc_core::struct_::seq::Seq;

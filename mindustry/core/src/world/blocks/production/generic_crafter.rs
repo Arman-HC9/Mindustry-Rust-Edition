@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/production/GenericCrafter.java
 
-// PORT-INCOMPLETE: drawOverlay/getRegionsToOutline (renderer).
 
 use std::rc::Rc;
 use crate::ctype::content::ContentT;
