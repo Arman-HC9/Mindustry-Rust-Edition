@@ -284,12 +284,12 @@ impl Fonts {
         let regions = font.get_regions();
         let mut regions = regions.borrow_mut();
         for i in 0..regions.size() {
-            if regions.get(i as i32).texture.as_ref().is_some_and(|t| Rc::ptr_eq(t, &tex)) {
-                return i as i32;
+            if regions.get(i).texture.as_ref().is_some_and(|t| Rc::ptr_eq(t, &tex)) {
+                return i;
             }
         }
         regions.add(TextureRegion::new_texture(&tex));
-        regions.size() as i32 - 1
+        regions.size() - 1
     }
 
     /// `loadContentIcons()`
