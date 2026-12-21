@@ -92,7 +92,8 @@ impl MinerComp {
 
         if let (Some(core), Some(item)) = (&core, item) {
             if !this.accepts_item(item) && this.within_pos(&**core, Vars::mineTransferRange) && !this.offload_immediately() {
-                let accepted = core.accept_stack(this.item(), this.stack().amount, Some(&*me as &dyn Teamc));
+                let amount = this.stack().amount;
+                let accepted = core.accept_stack(this.item(), amount, Some(&*me as &dyn Teamc));
                 if accepted > 0 {
                     Call::transfer_item_to(
                         Some(me.clone()),
