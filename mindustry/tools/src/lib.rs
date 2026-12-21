@@ -9,6 +9,7 @@ pub mod tools;
 pub fn run(args: Vec<String>) {
     match args.first().map(|s| s.as_str()) {
         Some("map-fixer") => tools::map_fixer::main(),
+        Some("image-packer") => tools::image_packer::main(),
         Some("icon-converter") => tools::icon_converter::IconConverter::main(),
         other => {
             eprintln!("usage: mindustry-tools <map-fixer|icon-converter|...> (got {other:?})");

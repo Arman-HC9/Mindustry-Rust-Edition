@@ -171,6 +171,8 @@ pub struct BlockVt {
     pub draw_base_cached: fn(&dyn BlockT, &Rc<Tile>),
     /// `icons()`
     pub icons: fn(&dyn BlockT) -> Vec<TextureRegion>,
+    /// `getRegionsToOutline(Seq<TextureRegion> out)`
+    pub get_regions_to_outline: fn(&dyn BlockT, &mut Vec<TextureRegion>),
     /// `drawShadow(Tile tile)`
     pub draw_shadow: fn(&dyn BlockT, &Rc<Tile>),
     /// `drawEnvironmentLight(Tile tile)`
@@ -745,6 +747,7 @@ impl Block {
         draw_base: Self::draw_base_block,
         draw_base_cached: Self::draw_base_cached_block,
         icons: Self::icons_base,
+        get_regions_to_outline: |_, _| {},
         draw_shadow: Self::draw_shadow_block,
         draw_environment_light: |this, tile| {
             let b = this.block();
@@ -1042,6 +1045,16 @@ impl Block {
     /// `icons()`
     pub fn icons(&self) -> Vec<TextureRegion> {
         (self.this().block_vt().icons)(self.this())
+    }
+
+    /// `getRegionsToOutline(Seq<TextureRegion> out)`
+    pub fn get_regions_to_outline(&self, out: &mut Vec<TextureRegion>) {
+        (self.this().block_vt().get_regions_to_outline)(self.this(), out)
+    }
+
+    /// `makeIconRegions()`: special icons to outline and save with an -outline variant (vanilla only; nothing overrides it).
+    pub fn make_icon_regions(&self) -> Vec<TextureRegion> {
+        Vec::new()
     }
 
     /// `getGeneratedIcons()`

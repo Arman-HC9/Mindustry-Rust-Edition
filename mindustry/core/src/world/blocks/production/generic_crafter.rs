@@ -67,6 +67,10 @@ impl GenericCrafter {
 
         draw_plan_region: Self::dpr,
         draw_overlay: Self::draw_overlay_vt,
+        get_regions_to_outline: |this, out| {
+            let c: &dyn crate::ctype::content::ContentT = this;
+            c.find_class::<GenericCrafter>().expect("ClassCastException: not a GenericCrafter").drawer.get().get_regions_to_outline(this, out)
+        },
  build_type: Some(GenericCrafterBuild::create), outputs_items: Self::outputs_items_vt, rotated_output_dest: Self::rotated_output_dest_vt, icons: Self::icons_vt, ..Block::BVT };
 
     /// `icons()`

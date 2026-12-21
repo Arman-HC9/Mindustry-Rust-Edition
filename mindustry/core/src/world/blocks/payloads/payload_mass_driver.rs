@@ -82,6 +82,11 @@ impl PayloadMassDriver {
  class_name: "mindustry.world.blocks.payloads.PayloadMassDriver", init: Self::init_content, ..PayloadBlock::VT };
     pub const BVT: BlockVt = BlockVt {
         icons: Self::icons_vt,
+        get_regions_to_outline: |this, out| {
+            let c: &dyn crate::ctype::content::ContentT = this;
+            let b = c.find_class::<PayloadMassDriver>().expect("ClassCastException: not a PayloadMassDriver");
+            out.extend([b.left_region.borrow().clone(), b.right_region.borrow().clone(), b.cap_region.borrow().clone()]);
+        },
         draw_plan_region: Self::dpr,
         draw_place: Self::draw_place_vt,
  build_type: Some(PayloadDriverBuild::create), ..PayloadBlock::BVT };

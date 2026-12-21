@@ -76,6 +76,12 @@ impl Battery {
 
     pub const BVT: BlockVt = BlockVt {
         icons: Self::icons_vt,
+        get_regions_to_outline: |this, out| {
+            let c: &dyn crate::ctype::content::ContentT = this;
+            if let Some(d) = c.find_class::<Battery>().expect("ClassCastException: not a Battery").drawer.get() {
+                d.get_regions_to_outline(this, out)
+            }
+        },
         draw_plan_region: Self::dpr,
  build_type: Some(BatteryBuild::create), ..PowerDistributor::BVT };
 

@@ -1757,6 +1757,23 @@ impl UnitType {
         }
     }
 
+    /// `getRegionsToOutline(Seq<TextureRegion> out)`
+    pub fn get_regions_to_outline(&self, out: &mut Vec<TextureRegion>) {
+        for weapon in self.weapons.borrow().iter() {
+            for part in weapon.weapon().parts.borrow().iter() {
+                part.get_outlines(out);
+            }
+        }
+        for part in self.parts.borrow().iter() {
+            part.get_outlines(out);
+        }
+    }
+
+    /// `needsBodyOutline()`
+    pub fn needs_body_outline(&self) -> bool {
+        self.always_create_outline.get()
+    }
+
     /// `load()`
     pub fn load_unit_type(this: &dyn ContentT) {
         use arc_core::core::Core;

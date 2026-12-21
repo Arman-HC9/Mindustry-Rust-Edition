@@ -210,6 +210,10 @@ impl Turret {
         rotated_output: |_, _, _| false,
         place_ended: Self::place_ended_vt,
         icons: Self::icons_vt,
+        get_regions_to_outline: |this, out| {
+            let c: &dyn crate::ctype::content::ContentT = this;
+            c.find_class::<Turret>().expect("ClassCastException: not a Turret").drawer.get().get_regions_to_outline(this, out)
+        },
         ..ReloadTurret::BVT
     };
 

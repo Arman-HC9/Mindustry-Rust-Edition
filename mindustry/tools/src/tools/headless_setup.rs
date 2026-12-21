@@ -66,3 +66,18 @@ pub fn setup() {
     Vars::load_bases();
     // `editor = new MapEditor()`: created by Vars.init
 }
+
+/// `ImagePacker.main` content setup: `new ContentLoader()`, `createBaseContent()`, `init()` with no mods, no logic, no scripts.
+pub fn setup_content_only() {
+    arc_core::rt::jfile::register_default_roots(Some((concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources"))));
+    Core::set_files(Arc::new(arc_core::mock::mock_files::MockFiles::new()));
+    Core::set_settings(Settings::new());
+    Core::set_app(Box::new(arc_core::mock::mock_application::MockApplication::new()));
+    Core::set_audio(arc_core::mock::mock_audio::MockAudio::new());
+    Core::settings().set_data_directory(Fi::new("../../tools/build/test_data"));
+    Core::set_bundle(arc_core::util::i18_n_bundle::I18NBundle::create_bundle_locale(&Core::files().internal("bundles/bundle"), &arc_core::rt::locale::Locale::new("en")));
+    Vars::set_net(Net::new(Box::new(NoNet)));
+    Vars::init();
+    ContentLoader::create_base_content();
+    Vars::content().init();
+}
