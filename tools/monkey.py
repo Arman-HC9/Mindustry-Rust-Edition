@@ -44,9 +44,14 @@ def run(work, screen, seed, frames):
     env = {"HOME": d, "XDG_DATA_HOME": os.path.join(d, "data"), "DBUS_SESSION_BUS_ADDRESS": "/dev/null", "MINDUSTRY_NO_DIALOG": "1",
            "ARC_NO_VSYNC": "1", "ARC_FPS_CAP": "120", "ARC_INPUT_SCRIPT": os.path.join(d, "input.txt"), "MINDUSTRY_SHOT_FRAME": str(frames),
            "MINDUSTRY_SCREENSHOT": os.path.join(d, "end.png"), "MINDUSTRY_TEST_SHOW": screen, "RUST_BACKTRACE": "1", "BROWSER": "true"}
-    cmd = ["bwrap", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--bind", work, work, "--unshare-net", "--die-with-parent", "env"]
+    cmd = ["bwrap", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--bind", work, work, "--unshare-net", "--die-with-parent"]
+    # no native file dialogs: they would open on the screen of whoever runs this
+    for tool in ("zenity", "kdialog", "yad", "qarma", "matedialog", "Xdialog", "xdg-open"):
+        if shutil.which(tool):
+            cmd += ["--bind", "/dev/null", os.path.realpath(shutil.which(tool))]
+    cmd += ["env"]
     cmd += [f"{k}={v}" for k, v in env.items()] + ["timeout", "300", BIN]
-    p = subprocess.run(cmd, cwd=d, capture_output=True, text=True, errors="replace")
+    p = subprocess.run(cmd, cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
     out = p.stdout + p.stderr
     open(os.path.join(d, "log.txt"), "w").write(out)
     shutil.rmtree(os.path.join(d, "data"), ignore_errors=True)
