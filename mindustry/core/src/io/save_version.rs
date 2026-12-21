@@ -1,9 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/io/SaveVersion.java
 
-// PORT-INCOMPLETE: campaign data in writeMeta (`SectorInfo.prepare`, `Sector.saveInfo`); the client-side parts of readMeta
-// (camera/player/controlGroups/controlledType: Core.camera, Vars.control not ported); `GameStats` and `MapLocales` JSON (the stats counters of blocks and items
-// are not saved/read); data patches (`DataPatcher`: `readDataPatches` only builds the asset list); markers (`MapMarkers`).
-
 //! Port notes: Java's abstract class `SaveVersion` is the trait `SaveVersionT` (the methods overridden by `Save*` subclasses
 //! are default methods that the subclasses replace); streams are `&mut dyn DataInput`/`DataOutput`, IO errors `io::Result`.
 
@@ -187,6 +183,10 @@ pub trait SaveVersionT: SaveFileReaderT {
             v.to_string()
         };
         let controlled_type = if headless { "null".to_string() } else { Vars::control_opt().and_then(|c| c.input_opt()).and_then(|i| i.controlled_type.get()).map_or("null".to_string(), |t| t.name.clone()) };
+        let control_groups = match Vars::control_opt().and_then(|c| c.input_opt()) {
+            Some(i) if !headless => control_groups_json(&i.control_groups.borrow()),
+            _ => "null".to_string(),
+        };
         let rules_json = crate::io::json_io::JsonIO::write(&state.rules.to_value());
         let preset = state.rules.sector.as_ref().and_then(|s| s.preset.get()).map_or(String::new(), |p| p.name.clone());
         let map_name = state.map.as_ref().map_or_else(|| "unknown".to_string(), |m| m.name());
@@ -207,7 +207,7 @@ pub trait SaveVersionT: SaveFileReaderT {
             ("sectorPreset", &preset), // empty string is a placeholder for null (null is possible but may be finicky)
             ("locales", &state.map_locales.to_json()),
             ("mods", &mods_json),
-            ("controlGroups", &"null"),
+            ("controlGroups", &control_groups),
             ("width", &Vars::world().width()),
             ("height", &Vars::world().height()),
             ("viewpos", &viewpos),
@@ -261,7 +261,12 @@ pub trait SaveVersionT: SaveFileReaderT {
                     crate::entities::comp::player_comp::PlayerComp::set_player_team(&*p, team);
                 }
             }
-            // PORT-INCOMPLETE: `controlGroups` (JSON of `IntSeq[]`)
+            if let Some(i) = Vars::control_opt().and_then(|c| c.input_opt()) {
+                let groups = control_groups_read(map.get(&"controlGroups".to_string()).map_or("null", |s| s.as_str()));
+                if groups.len() == i.control_groups.borrow().len() {
+                    *i.control_groups.borrow_mut() = groups;
+                }
+            }
         }
 
         let worldmap = Vars::maps_opt().and_then(|m| m.by_name(map.get(&"mapname".to_string()).map_or("\\\\\\", |s| s.as_str())));
@@ -856,13 +861,44 @@ pub trait SaveVersionT: SaveFileReaderT {
     }
 }
 
-/// `JsonIO.write(state.stats)`
+/// `JsonIO.write(state.stats)`: like `Json`, the fields that still have their default value are left out.
 fn state_stats_json(s: &crate::game::game_stats::GameStats) -> String {
-    // PORT-INCOMPLETE: the block/item counters (ObjectIntMap<Block>/<Item>) are written empty
-    format!(
-        "{{enemyUnitsDestroyed:{},wavesLasted:{},buildingsBuilt:{},buildingsDeconstructed:{},buildingsDestroyed:{},unitsCreated:{},placedBlockCount:{{}},destroyedBlockCount:{{}},coreItemCount:{{}}}}",
-        s.enemy_units_destroyed, s.waves_lasted, s.buildings_built, s.buildings_deconstructed, s.buildings_destroyed, s.units_created
-    )
+    let mut fields: Vec<String> = [
+        ("enemyUnitsDestroyed", s.enemy_units_destroyed),
+        ("wavesLasted", s.waves_lasted),
+        ("buildingsBuilt", s.buildings_built),
+        ("buildingsDeconstructed", s.buildings_deconstructed),
+        ("buildingsDestroyed", s.buildings_destroyed),
+        ("unitsCreated", s.units_created),
+    ]
+    .iter()
+    .filter(|(_, v)| *v != 0)
+    .map(|(k, v)| format!("{k}:{v}"))
+    .collect();
+
+    // the `ObjectIntMap<Block>`/`<Item>` counters, by content name (in content order: the Java order is by identity hash)
+    for (name, map) in [("placedBlockCount", &s.placed_block_count), ("destroyedBlockCount", &s.destroyed_block_count), ("coreItemCount", &s.core_item_count)] {
+        let ctype = if name == "coreItemCount" { ContentType::item } else { ContentType::block };
+        let entries: std::collections::HashMap<usize, i32> = map.entries().into_iter().collect();
+        if entries.is_empty() {
+            continue;
+        }
+        let parts: Vec<String> = Vars::content()
+            .get_content_map()[ctype.ordinal() as usize]
+            .iter()
+            .filter_map(|c| {
+                let value = if ctype == ContentType::item {
+                    c.find_class::<crate::type_::item::Item>().map(|i| i as *const crate::type_::item::Item as *const () as usize)
+                } else {
+                    c.find_class::<crate::world::block::Block>().map(|b| b.this() as *const dyn BlockT as *const () as usize)
+                }
+                .and_then(|key| entries.get(&key))?;
+                c.as_mappable().map(|m| format!("{}:{value}", m.name))
+            })
+            .collect();
+        fields.push(format!("{name}:{{{}}}", parts.join(",")));
+    }
+    format!("{{{}}}", fields.join(","))
 }
 
 /// `JsonIO.read(GameStats.class, text)`
@@ -876,6 +912,55 @@ fn state_stats_read(s: &mut crate::game::game_stats::GameStats, text: &str) {
     s.buildings_deconstructed = get("buildingsDeconstructed");
     s.buildings_destroyed = get("buildingsDestroyed");
     s.units_created = get("unitsCreated");
+
+    for (name, map) in [("placedBlockCount", &mut s.placed_block_count), ("destroyedBlockCount", &mut s.destroyed_block_count), ("coreItemCount", &mut s.core_item_count)] {
+        let mut child = json.get(name).and_then(|v| v.child());
+        while let Some(c) = child {
+            let key = c.name().unwrap_or_default();
+            let value = c.as_int();
+            if name == "coreItemCount" {
+                if let Some(i) = Vars::content().get_by_name(ContentType::item, Some(&key)).and_then(|c| c.find_class::<crate::type_::item::Item>()) {
+                    map.put(i, value);
+                }
+            } else if let Some(b) = Vars::content().get_by_name(ContentType::block, Some(&key)).and_then(|c| c.find_class::<crate::world::block::Block>()) {
+                map.put(b.this(), value);
+            }
+            child = c.next();
+        }
+    }
+}
+
+/// `JsonIO.write(control.input.controlGroups)` (`IntSeq[]`)
+fn control_groups_json(groups: &[Option<arc_core::struct_::int_seq::IntSeq>]) -> String {
+    let parts: Vec<String> = groups
+        .iter()
+        .map(|g| match g {
+            Some(g) => format!("[{}]", (0..g.size).map(|i| g.get(i).to_string()).collect::<Vec<_>>().join(",")),
+            None => "null".to_string(),
+        })
+        .collect();
+    format!("[{}]", parts.join(","))
+}
+
+/// `JsonIO.read(IntSeq[].class, text)`
+fn control_groups_read(text: &str) -> Vec<Option<arc_core::struct_::int_seq::IntSeq>> {
+    let json = JsonReader::new().parse(text);
+    let mut groups = Vec::new();
+    let mut child = json.child();
+    while let Some(c) = child {
+        let group = c.is_array().then(|| {
+            let mut seq = arc_core::struct_::int_seq::IntSeq::new();
+            let mut id = c.child();
+            while let Some(v) = id {
+                seq.add(v.as_int());
+                id = v.next();
+            }
+            seq
+        });
+        groups.push(group);
+        child = c.next();
+    }
+    groups
 }
 
 #[allow(dead_code)]
