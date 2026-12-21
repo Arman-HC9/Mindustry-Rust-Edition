@@ -433,7 +433,7 @@ impl MassDriverBuild {
         outer.receive_sound.borrow().at_volume(this.x(), this.y(), 1.0 + Mathf::range(0.2), outer.shoot_sound_volume.get());
 
         me.reload_counter.set(1.0);
-        bullet.remove();
+        // (`bullet.remove()` is done by the caller: removing reads the data that is borrowed here)
     }
 
     fn shooter_valid(&self, this: &dyn Buildingc, other: &Rc<dyn Buildingc>) -> bool {

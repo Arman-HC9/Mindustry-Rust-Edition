@@ -34,8 +34,8 @@ for f in sorted(glob.glob(RS + "/mindustry/*/src/**/*.rs", recursive=True)):
                     body.append(lines[j].split("//")[0])
                     depth += body[-1].count("{") - body[-1].count("}")
                     j += 1
-                after = code[m.end():]
-                if ".clone()" not in after and ".len()" not in after and re.search(r"\b%s\b" % obj, "\n".join(body)):
+                # (even `.clone()` keeps the guard alive: the temporary of the head lives until the end of the block)
+                if re.search(r"\b%s\b" % obj, "\n".join(body)):
                     why = "held over the block"
             else:
                 rest = code[:m.start()] + " " + code[m.end():]

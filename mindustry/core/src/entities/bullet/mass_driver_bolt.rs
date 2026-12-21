@@ -114,8 +114,8 @@ impl MassDriverBolt {
         } // else, bullet has gone off course, does not get received.
 
         if intersect {
-            let mut d = data.borrow_mut();
-            MassDriverBuild::handle_payload(&*to, b, &mut d);
+            MassDriverBuild::handle_payload(&*to, b, &mut data.borrow_mut());
+            b.remove();
         }
     }
 

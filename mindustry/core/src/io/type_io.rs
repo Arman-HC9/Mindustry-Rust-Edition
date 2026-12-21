@@ -1,8 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/io/TypeIO.java
 
-// PORT-INCOMPLETE: writeUnit/readUnit for block units (BlockUnitc), the
-// payload, logic, rules/objectives, marker, trace, kick and spawn serializers wait for their classes; in readObject,
-// techNodeType (TechTree) and the unit type without boxing (Groups.unit) panic.
+// PORT-INCOMPLETE: the payload, logic, rules/objectives, marker, trace, kick and spawn serializers wait for their classes.
 
 //! Port notes: the Java `Object`s of `writeObject/readObject` (block configs, logic values sent over the network)
 //! are [`JObj`]; `null` is `None`. Readers that mutate their argument in Java (`readItems(read, stack)`,
@@ -33,6 +31,7 @@ use crate::type_::unit_type::{UnitType, UnitTypeT};
 use crate::world::block::BlockT;
 use crate::world::tile::Tile;
 use arc_core::graphics::color::Color;
+use crate::ctype::unlockable_content::UnlockableExt;
 use crate::ctype::content::{ContentExt, ContentT};
 use crate::ctype::content_type::ContentType;
 use crate::game::team::Team;
@@ -67,6 +66,9 @@ pub enum JObj {
     Ints(Vec<i32>),
     Objects(Vec<Option<JObj>>),
     UnitCommand(&'static UnitCommand),
+    /// a unit read without boxing
+    Unit(Rc<dyn crate::gen_::Unitc>),
+    TechNode(&'static crate::content::tech_tree::TechNode),
     /// bullets and `Seq`s are written as null
     WrittenAsNull,
 }
@@ -131,6 +133,8 @@ impl JObj {
             JObj::Vec2Array(_) => "Vec2[]".into(),
             JObj::Ints(_) => "int[]".into(),
             JObj::Objects(_) => "Object[]".into(),
+            JObj::Unit(u) => format!("Unit#{}", u.id()),
+            JObj::TechNode(n) => format!("TechNode({})", (n.content as &dyn ContentT).to_string()),
             JObj::WrittenAsNull => "null".into(),
         }
     }
@@ -304,6 +308,16 @@ impl TypeIO {
                 write.b(ContentType::unitCommand.ordinal() as i8 as i32);
                 write.s(command.id.get() as i32);
             }
+            JObj::Unit(u) => {
+                write.b(Self::unitType as i32);
+                write.i(u.id());
+            }
+            JObj::TechNode(n) => {
+                let content: &dyn ContentT = n.content;
+                write.b(Self::techNodeType as i32);
+                write.b(content.get_content_type().ordinal() as i8 as i32);
+                write.s(content.content().id.get() as i32);
+            }
             // write bullets as null
             JObj::WrittenAsNull => write.b(0),
         }
@@ -409,7 +423,13 @@ impl TypeIO {
                 let len = read.ub();
                 JObj::Point2Array((0..len).map(|_| Point2::unpack(read.i())).collect())
             }
-            Self::techNodeType => panic!("PORT-INCOMPLETE: TypeIO.readObject techNodeType (TechTree)"),
+            Self::techNodeType => {
+                let type_ = read.b() as usize;
+                let id = read.s() as i32;
+                let content = Vars::content().get_by_id(ContentType::all[type_], id);
+                let node = content.and_then(|c| c.as_unlockable()).and_then(|u| u.unlockable_part().tech_node.get());
+                JObj::TechNode(node?)
+            }
             Self::booleanType => JObj::Bool(read.bool()),
             Self::doubleType => JObj::Double(read.d()),
             Self::buildingType => {
@@ -447,10 +467,7 @@ impl TypeIO {
             }
             Self::unitType => {
                 let id = read.i();
-                if !box_ {
-                    panic!("PORT-INCOMPLETE: TypeIO.readObject unitType without boxing (Groups.unit.getByID({id}))");
-                }
-                JObj::UnitBox(id)
+                if !box_ { JObj::Unit(crate::gen_::Groups::unit().get_by_id(id)?) } else { JObj::UnitBox(id) }
             }
             Self::vec2ArrayType => {
                 no_arrays();
@@ -1106,16 +1123,22 @@ impl TypeIO {
 
     /// `writeUnit(Writes write, Unit unit)`
     pub fn write_unit(write: &mut Writes, unit: Option<&dyn crate::gen_::Unitc>) {
-        // PORT-INCOMPLETE: block units (type 1, `BlockUnitc.tile().pos()`): BlockUnitComp is not ported
         match unit {
             None => {
                 write.b(0);
                 write.i(0);
             }
-            Some(unit) => {
-                write.b(2);
-                write.i(unit.id());
-            }
+            // block units are special: written as the position of their building
+            Some(unit) => match unit.as_block_unitc().and_then(|b| b.tile()) {
+                Some(tile) => {
+                    write.b(1);
+                    write.i(tile.pos());
+                }
+                None => {
+                    write.b(2);
+                    write.i(unit.id());
+                }
+            },
         }
     }
 
@@ -1129,7 +1152,7 @@ impl TypeIO {
             // standard unit
             2 => crate::gen_::Groups::unit().get_by_id(id),
             // block
-            1 => panic!("PORT-INCOMPLETE: TypeIO.readUnit of a block unit (ControlBlock)"),
+            1 => Vars::world().build_pos(id).and_then(|b| b.as_control_block().map(|c| c.unit())),
             _ => None,
         }
     }

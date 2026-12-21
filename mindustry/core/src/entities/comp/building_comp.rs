@@ -2066,7 +2066,9 @@ impl BuildingComp {
         value: f64,
     ) {
         if let Some(item) = content.find_class::<crate::type_::item::Item>() {
-            if let Some(items) = this.items().clone() {
+            // bound first: the guard of `this.items()` in an `if let` head would live over the whole block
+            let items = this.items().clone();
+            if let Some(items) = items {
                 let amount = value as i32;
                 if items.get(item) != amount {
                     if items.get(item) < amount {
