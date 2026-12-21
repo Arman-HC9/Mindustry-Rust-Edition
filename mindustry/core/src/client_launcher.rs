@@ -680,7 +680,7 @@ impl ApplicationCoreImpl for ClientLauncher {
                             Log::info("@", &[&format!("[bullet] pos=({:.0},{:.0}) rot={:.0} layer={} w={:?} h={:?} front_found={:?} fin={:.2} time={:.1} lifetime={}", b.x(), b.y(), b.rotation(), ty.layer.get(), basic.map(|x| x.width.get()), basic.map(|x| x.height.get()), basic.map(|x| x.front_region.borrow().found()), b.fin(), b.time(), ty.lifetime.get())]);
                         }
                     }
-                    if self.shot_frames >= 32 && (self.shot_frames - self.frame_origin().min(self.shot_frames)) % 20 == 0 {
+                    if self.shot_frames >= 32 && (self.shot_frames - self.frame_origin().min(self.shot_frames)) % std::env::var("MINDUSTRY_PROBE_EVERY").ok().and_then(|v| v.parse::<i32>().ok()).unwrap_or(20) == 0 {
                         use crate::gen_::Groups;
                         let mounts: Vec<String> = Vars::player().unit().map(|u| u.mounts().iter().map(|m| { let m = m.borrow(); format!("[reload={:.1} shoot={} aim=({:.0},{:.0}) rot={:.0}]", m.reload, m.shoot, m.aim_x, m.aim_y, m.rotation) }).collect()).unwrap_or_default();
                         match Vars::player().unit() {
