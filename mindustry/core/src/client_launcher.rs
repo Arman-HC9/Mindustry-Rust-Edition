@@ -593,6 +593,12 @@ impl ApplicationCoreImpl for ClientLauncher {
                         place(-8, 0, "combustion-generator", 0);
                         place(-8, 3, "power-node", 0);
                         place(8, 0, "scatter", 0);
+                        place(-2, -9, "ground-factory", 0);
+                        if let Some(b) = Vars::world().tile(cx - 2, cy - 9).and_then(|t| t.build()) {
+                            if let Some(d) = Vars::content().get_by_name(crate::ctype::content_type::ContentType::unit, Some("dagger")) {
+                                b.configure_any(Some(crate::io::type_io::JObj::Content(d)));
+                            }
+                        }
                         for (i, name) in ["flare", "dagger", "flare", "dagger"].iter().enumerate() {
                             if let Some(u) = Vars::content().get_by_name(crate::ctype::content_type::ContentType::unit, Some(name)).and_then(|u| u.find_class::<crate::type_::unit_type::UnitType>()) {
                                 u.spawn(crate::game::team::Team::crux(), core.x() + 100.0 + 20.0 * i as f32, core.y() + 60.0);

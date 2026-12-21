@@ -570,7 +570,13 @@ impl PlacementFragment {
                     .table_background_cons(Some(Tex::buttonEdge2()), move |top| {
                         *s2.top_table.borrow_mut() = Some(top.clone());
                         let s3 = s2.clone();
-                        top.add(Table::create()).grow_x().update(move |top_table| Self::update_top_table(&s3, top_table));
+                        let inner = Table::create();
+                        let weak = Rc::downgrade(&inner);
+                        top.add(inner).grow_x().update(move |_| {
+                            if let Some(t) = weak.upgrade() {
+                                Self::update_top_table(&s3, &t);
+                            }
+                        });
                     })
                     .colspan(3)
                     .fill_x()
@@ -749,7 +755,7 @@ impl PlacementFragment {
     }
 
     /// the `update` of the top (hover info) table
-    fn update_top_table(s: &Rc<PState>, top_table: &Table) {
+    fn update_top_table(s: &Rc<PState>, top_table: &Rc<Table>) {
         // find current hovered thing
         let hovered = s.hover.borrow().clone();
         let display_block = s.menu_hover_block.get().or_else(InputHandler::block);
@@ -893,9 +899,8 @@ impl PlacementFragment {
                 .left();
         } else if hovered.is_some() {
             // show hovered item, whatever that may be
-            let table = s.top_table.borrow().clone();
-            if let (Some(h), Some(table)) = (&hovered, table) {
-                Self::display_hovered(h, &table);
+            if let Some(h) = &hovered {
+                Self::display_hovered(h, top_table);
             }
         }
     }
