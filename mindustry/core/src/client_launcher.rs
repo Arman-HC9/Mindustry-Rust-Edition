@@ -637,6 +637,13 @@ impl ApplicationCoreImpl for ClientLauncher {
                         }
                     }
                 }
+                // `MINDUSTRY_TEST_KILL=1`: kills the player's unit at game frame 60
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 60 && std::env::var_os("MINDUSTRY_TEST_KILL").is_some() {
+                    if let Some(u) = Vars::player().unit() {
+                        use crate::gen_::Healthc;
+                        u.kill();
+                    }
+                }
                 // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
                 if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
                     let probe = probe.to_string_lossy().to_string();
