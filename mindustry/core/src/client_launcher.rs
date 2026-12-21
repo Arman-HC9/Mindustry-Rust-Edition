@@ -404,6 +404,8 @@ impl ApplicationCoreImpl for ClientLauncher {
                     if let Some(what) = std::env::var_os("MINDUSTRY_TEST_SHOW") {
                         let what = what.to_string_lossy().to_string();
                         match what.as_str() {
+                            "settings" => Vars::ui().settings.borrow().as_ref().unwrap().show(),
+                            "schematics" => Vars::ui().schematics.borrow().as_ref().unwrap().show(),
                             "loaddialog" => Vars::ui().load.borrow().as_ref().unwrap().show(),
                             "custom" => Vars::ui().custom.borrow().as_ref().unwrap().show(),
                             "planet" => {

@@ -169,6 +169,11 @@ impl EnergyFieldAbility {
         this
     }
 
+    /// `EnergyFieldAbility()`: the default values of the fields (JSON content).
+    pub fn new_default() -> &'static EnergyFieldAbility {
+        Self::new(1.0, 100.0, 60.0)
+    }
+
     /// `EnergyFieldAbility(float damage, float reload, float range)`
     pub fn new(damage: f32, reload: f32, range: f32) -> &'static EnergyFieldAbility {
         leak(Self::new_part(damage, reload, range))

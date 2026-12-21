@@ -24,6 +24,14 @@ use crate::vars::Vars;
 /// `ContentParser.ParseListener`: called with the class name of each parsed JSON object.
 pub type ParseListener = Rc<dyn Fn(&str)>;
 
+/// What happens while a value is parsed for a data patch: Java overrides `warnContext` and adds a `ParseListener`; the port collects the
+/// events and `DataPatcher` handles them right after the read, in order.
+pub enum ParseEvent {
+    /// A warning, with the content that was being parsed.
+    Warning(Option<&'static dyn ContentT>, String),
+    Created(crate::mod_::patch_fields::Created),
+}
+
 /// A deferred read (`reads`/`postreads`): runs with the mod, file and content that were current when it was queued.
 type Read = Box<dyn FnOnce(&ContentParser) -> Result<(), String>>;
 
@@ -40,6 +48,8 @@ pub struct ContentParser {
     pub current_mod: RefCell<Option<Rc<LoadedMod>>>,
     pub current_content: Cell<Option<&'static dyn ContentT>>,
     pub current_file: RefCell<Option<Fi>>,
+    /// The collected events, when `DataPatcher` listens.
+    pub events: RefCell<Option<Vec<ParseEvent>>>,
     reads: RefCell<Vec<(Option<Rc<LoadedMod>>, Option<&'static dyn ContentT>, Option<Fi>, Read)>>,
     postreads: RefCell<Vec<(Option<Rc<LoadedMod>>, Option<&'static dyn ContentT>, Option<Fi>, Read)>>,
 }
@@ -55,6 +65,7 @@ impl ContentParser {
             current_mod: RefCell::new(None),
             current_content: Cell::new(None),
             current_file: RefCell::new(None),
+            events: RefCell::new(None),
             reads: RefCell::new(Vec::new()),
             postreads: RefCell::new(Vec::new()),
         }
@@ -62,13 +73,28 @@ impl ContentParser {
 
     /// `warn(String string, Object... format)`
     pub fn warn(&self, message: &str) {
+        if let Some(events) = self.events.borrow_mut().as_mut() {
+            events.push(ParseEvent::Warning(self.current_content.get(), message.to_string()));
+            return;
+        }
         Log::warn(&message.replace('@', "@@"), &[]);
     }
 
     /// The `Unknown field '@' for class '@'` warning of `readFields`.
     pub fn warn_unknown_field(&self, field: &str, class: &str) {
+        if self.events.borrow().is_some() {
+            self.warn(&format!("Unknown field '{field}' for class '{class}'"));
+            return;
+        }
         let prefix = self.current_content.get().and_then(|c| c.content().minfo.borrow().source_file.as_ref().map(|f| format!("[{}]: ", f.name()))).unwrap_or_default();
         Log::warn("@Unknown field '@' for class '@'", &[&prefix, &field, &class]);
+    }
+
+    /// `listeners.each(hook -> hook.parsed(type, jsonData, t))` for the objects that patches have to initialize.
+    pub fn created(&self, object: crate::mod_::patch_fields::Created) {
+        if let Some(events) = self.events.borrow_mut().as_mut() {
+            events.push(ParseEvent::Created(object));
+        }
     }
 
     /// `Reflect.get(Env.class, field)`: the bit of an `Env` constant.
@@ -574,7 +600,7 @@ impl crate::mod_::parse_fields::FromJson for UnitReq {
 
 impl ContentParser {
     /// `unitType(JsonValue value)`
-    fn unit_type_constructor(&self, value: Option<&JsonValue>) -> Result<crate::gen_::entity_mapping::EntityProv, String> {
+    pub(crate) fn unit_type_constructor(&self, value: Option<&JsonValue>) -> Result<crate::gen_::entity_mapping::EntityProv, String> {
         use crate::gen_::*;
         let Some(value) = value else { return Ok(|| unit_entity::UnitEntity::create() as std::rc::Rc<dyn Entityc>) };
         let s = value.as_string().unwrap_or_default();
@@ -594,7 +620,7 @@ impl ContentParser {
     }
 
     /// `resolveController(String type)`
-    fn resolve_controller(&self, type_: &str) -> Result<fn() -> std::rc::Rc<dyn crate::entities::units::unit_controller::UnitController>, String> {
+    pub(crate) fn resolve_controller(&self, type_: &str) -> Result<fn() -> std::rc::Rc<dyn crate::entities::units::unit_controller::UnitController>, String> {
         let wanted = if type_.chars().next().is_some_and(|c| c.is_lowercase()) { Strings::capitalize(type_) } else { type_.to_string() };
         if let Some((_, f)) = class_map::AI.iter().find(|(n, _)| *n == wanted) {
             return Ok(*f);

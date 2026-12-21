@@ -65,6 +65,11 @@ impl ShieldRegenFieldAbility {
         this
     }
 
+    /// `ShieldRegenFieldAbility()`: the default values of the fields (JSON content).
+    pub fn new_default() -> &'static ShieldRegenFieldAbility {
+        Self::new(1.0, 100.0, 100.0, 60.0)
+    }
+
     /// `ShieldRegenFieldAbility(float amount, float max, float reload, float range)`
     pub fn new(amount: f32, max: f32, reload: f32, range: f32) -> &'static ShieldRegenFieldAbility {
         leak(Self::new_part(amount, max, reload, range))

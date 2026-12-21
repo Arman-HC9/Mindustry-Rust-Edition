@@ -684,7 +684,27 @@ fn effect(e: &'static crate::entities::effect_class::Effect) -> &'static dyn Eff
 }
 
 impl Block {
+    /// `afterPatch()`
+    fn after_patch_block(c: &dyn crate::ctype::content::ContentT) {
+        (UnlockableContent::VT.after_patch)(c);
+        let b = c.find_class::<Block>().expect("ClassCastException: not a Block");
+        b.bar_map.borrow_mut().clear();
+        b.set_bars();
+        let size = b.size.get();
+        b.offset.set(((size + 1) % 2) as f32 * Vars::tilesize as f32 / 2.0);
+        b.size_offset.set(-((size - 1) / 2));
+
+        *b.item_filter.borrow_mut() = vec![false; Vars::content().items().len()];
+        *b.liquid_filter.borrow_mut() = vec![false; Vars::content().liquids().len()];
+
+        let builder = b.consume_builder.borrow().clone();
+        for consume in builder {
+            consume.apply(b.this());
+        }
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_block,
         class_name: "mindustry.world.Block",
         get_content_type: |_| ContentType::block,
         init: Self::init_block,

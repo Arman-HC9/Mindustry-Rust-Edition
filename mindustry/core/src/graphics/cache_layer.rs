@@ -133,6 +133,22 @@ fn leak(l: impl CacheLayerT + 'static) -> &'static dyn CacheLayerT {
 }
 
 impl CacheLayer {
+    /// `CacheLayer.class.getField(name)`: a built-in layer by its field name.
+    pub fn by_name(name: &str) -> Option<&'static dyn CacheLayerT> {
+        Some(match name {
+            "water" => Self::water(),
+            "mud" => Self::mud(),
+            "cryofluid" => Self::cryofluid(),
+            "tar" => Self::tar(),
+            "slag" => Self::slag(),
+            "arkycite" => Self::arkycite(),
+            "space" => Self::space(),
+            "normal" => Self::normal(),
+            "walls" => Self::walls(),
+            _ => return None,
+        })
+    }
+
     /// `all`
     pub fn all() -> &'static Vec<&'static dyn CacheLayerT> {
         &STATICS.get().all

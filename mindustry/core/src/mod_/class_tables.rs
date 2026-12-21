@@ -6,6 +6,7 @@
 use arc_core::util::serialization::json_value::JsonValue;
 
 use crate::mod_::parse_fields::{FieldTable, JsonSlot, ParseCx};
+use crate::mod_::patch_fields::{patch_map_entries, PatchCx, PatchSlot};
 
 impl FieldTable for crate::entities::abilities::ability::Ability {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
@@ -22,6 +23,14 @@ impl FieldTable for crate::entities::abilities::ability::Ability {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "display" => PatchSlot::patch_slot(&self.display, at, path, v, cx),
+            "data" => PatchSlot::patch_slot(&self.data, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "Ability" }
 }
 
@@ -32,6 +41,7 @@ impl FieldTable for crate::world::blocks::campaign::accelerator::Accelerator {
             "selectArrowRegion" => self.select_arrow_region.set_json(v, cx),
             "launchBlock" => self.launch_block.set_json(v, cx),
             "powerBufferRequirement" => self.power_buffer_requirement.set_json(v, cx),
+            "launchCandidates" => self.launch_candidates.set_json(v, cx),
             "lightningSound" => self.lightning_sound.set_json(v, cx),
             "lightningSoundVolume" => self.lightning_sound_volume.set_json(v, cx),
             "chargeSound" => self.charge_sound.set_json(v, cx),
@@ -62,6 +72,7 @@ impl FieldTable for crate::world::blocks::campaign::accelerator::Accelerator {
             "lightningOffset" => self.lightning_offset.set_json(v, cx),
             "lightningLengthMin" => self.lightning_length_min.set_json(v, cx),
             "lightningLengthMax" => self.lightning_length_max.set_json(v, cx),
+            "lightningLaunchChance" => self.lightning_launch_chance.set_json(v, cx),
             "capacities" => self.capacities.set_json(v, cx),
             _ => return None,
         })
@@ -93,6 +104,49 @@ impl FieldTable for crate::world::blocks::campaign::accelerator::Accelerator {
             "lightningLengthMax" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lightning_length_max),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "arrowRegion" => PatchSlot::patch_slot(&self.arrow_region, at, path, v, cx),
+            "selectArrowRegion" => PatchSlot::patch_slot(&self.select_arrow_region, at, path, v, cx),
+            "launchBlock" => PatchSlot::patch_slot(&self.launch_block, at, path, v, cx),
+            "powerBufferRequirement" => PatchSlot::patch_slot(&self.power_buffer_requirement, at, path, v, cx),
+            "launchCandidates" => PatchSlot::patch_slot(&self.launch_candidates, at, path, v, cx),
+            "lightningSound" => PatchSlot::patch_slot(&self.lightning_sound, at, path, v, cx),
+            "lightningSoundVolume" => PatchSlot::patch_slot(&self.lightning_sound_volume, at, path, v, cx),
+            "chargeSound" => PatchSlot::patch_slot(&self.charge_sound, at, path, v, cx),
+            "launchSound" => PatchSlot::patch_slot(&self.launch_sound, at, path, v, cx),
+            "constructSound" => PatchSlot::patch_slot(&self.construct_sound, at, path, v, cx),
+            "launchDuration" => PatchSlot::patch_slot(&self.launch_duration, at, path, v, cx),
+            "chargeDuration" => PatchSlot::patch_slot(&self.charge_duration, at, path, v, cx),
+            "buildDuration" => PatchSlot::patch_slot(&self.build_duration, at, path, v, cx),
+            "landZoomInterp" => PatchSlot::patch_slot(&self.land_zoom_interp, at, path, v, cx),
+            "chargeZoomInterp" => PatchSlot::patch_slot(&self.charge_zoom_interp, at, path, v, cx),
+            "landZoomFrom" => PatchSlot::patch_slot(&self.land_zoom_from, at, path, v, cx),
+            "landZoomTo" => PatchSlot::patch_slot(&self.land_zoom_to, at, path, v, cx),
+            "chargeZoomTo" => PatchSlot::patch_slot(&self.charge_zoom_to, at, path, v, cx),
+            "chargeRings" => PatchSlot::patch_slot(&self.charge_rings, at, path, v, cx),
+            "ringRadBase" => PatchSlot::patch_slot(&self.ring_rad_base, at, path, v, cx),
+            "ringRadSpacing" => PatchSlot::patch_slot(&self.ring_rad_spacing, at, path, v, cx),
+            "ringRadPow" => PatchSlot::patch_slot(&self.ring_rad_pow, at, path, v, cx),
+            "ringStroke" => PatchSlot::patch_slot(&self.ring_stroke, at, path, v, cx),
+            "ringSpeedup" => PatchSlot::patch_slot(&self.ring_speedup, at, path, v, cx),
+            "chargeRingMerge" => PatchSlot::patch_slot(&self.charge_ring_merge, at, path, v, cx),
+            "ringArrowRad" => PatchSlot::patch_slot(&self.ring_arrow_rad, at, path, v, cx),
+            "ringHandleTilt" => PatchSlot::patch_slot(&self.ring_handle_tilt, at, path, v, cx),
+            "ringHandleLen" => PatchSlot::patch_slot(&self.ring_handle_len, at, path, v, cx),
+            "ringColor" => PatchSlot::patch_slot(&self.ring_color, at, path, v, cx),
+            "launchLightning" => PatchSlot::patch_slot(&self.launch_lightning, at, path, v, cx),
+            "lightningColor" => PatchSlot::patch_slot(&self.lightning_color, at, path, v, cx),
+            "lightningDamage" => PatchSlot::patch_slot(&self.lightning_damage, at, path, v, cx),
+            "lightningOffset" => PatchSlot::patch_slot(&self.lightning_offset, at, path, v, cx),
+            "lightningLengthMin" => PatchSlot::patch_slot(&self.lightning_length_min, at, path, v, cx),
+            "lightningLengthMax" => PatchSlot::patch_slot(&self.lightning_length_max, at, path, v, cx),
+            "lightningLaunchChance" => PatchSlot::patch_slot(&self.lightning_launch_chance, at, path, v, cx),
+            "capacities" => PatchSlot::patch_slot(&self.capacities, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Accelerator" }
@@ -137,6 +191,23 @@ impl FieldTable for crate::entities::abilities::armor_plate_ability::ArmorPlateA
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "plateRegion" => PatchSlot::patch_slot(&self.plate_region, at, path, v, cx),
+            "shineRegion" => PatchSlot::patch_slot(&self.shine_region, at, path, v, cx),
+            "plateSuffix" => PatchSlot::patch_slot(&self.plate_suffix, at, path, v, cx),
+            "shineSuffix" => PatchSlot::patch_slot(&self.shine_suffix, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "shineSpeed" => PatchSlot::patch_slot(&self.shine_speed, at, path, v, cx),
+            "z" => PatchSlot::patch_slot(&self.z, at, path, v, cx),
+            "drawPlate" => PatchSlot::patch_slot(&self.draw_plate, at, path, v, cx),
+            "drawShine" => PatchSlot::patch_slot(&self.draw_shine, at, path, v, cx),
+            "healthMultiplier" => PatchSlot::patch_slot(&self.health_multiplier, at, path, v, cx),
+            "warmup" => PatchSlot::patch_slot(&self.warmup, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ArmorPlateAbility" }
 }
@@ -174,6 +245,14 @@ impl FieldTable for crate::entities::bullet::artillery_bullet_type::ArtilleryBul
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "trailMult" => PatchSlot::patch_slot(&self.trail_mult, at, path, v, cx),
+            "trailSize" => PatchSlot::patch_slot(&self.trail_size, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
     fn class_name(&self) -> &'static str { "ArtilleryBulletType" }
 }
@@ -189,6 +268,7 @@ impl FieldTable for crate::world::meta::attribute::Attribute {
 impl FieldTable for crate::world::blocks::production::attribute_crafter::AttributeCrafter {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
+            "attribute" => self.attribute.set_json(v, cx),
             "baseEfficiency" => self.base_efficiency.set_json(v, cx),
             "maxBoost" => self.max_boost.set_json(v, cx),
             "minEfficiency" => self.min_efficiency.set_json(v, cx),
@@ -212,6 +292,21 @@ impl FieldTable for crate::world::blocks::production::attribute_crafter::Attribu
             "boostScale" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.boost_scale),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "attribute" => PatchSlot::patch_slot(&self.attribute, at, path, v, cx),
+            "baseEfficiency" => PatchSlot::patch_slot(&self.base_efficiency, at, path, v, cx),
+            "maxBoost" => PatchSlot::patch_slot(&self.max_boost, at, path, v, cx),
+            "minEfficiency" => PatchSlot::patch_slot(&self.min_efficiency, at, path, v, cx),
+            "displayEfficiency" => PatchSlot::patch_slot(&self.display_efficiency, at, path, v, cx),
+            "displayScaledOutput" => PatchSlot::patch_slot(&self.display_scaled_output, at, path, v, cx),
+            "scaleLiquidConsumption" => PatchSlot::patch_slot(&self.scale_liquid_consumption, at, path, v, cx),
+            "outputScale" => PatchSlot::patch_slot(&self.output_scale, at, path, v, cx),
+            "boostScale" => PatchSlot::patch_slot(&self.boost_scale, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
     fn class_name(&self) -> &'static str { "AttributeCrafter" }
@@ -246,6 +341,19 @@ impl FieldTable for crate::world::blocks::defense::auto_door::AutoDoor {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerToggle" => PatchSlot::patch_slot(&self.timer_toggle, at, path, v, cx),
+            "checkInterval" => PatchSlot::patch_slot(&self.check_interval, at, path, v, cx),
+            "openfx" => PatchSlot::patch_slot(&self.openfx, at, path, v, cx),
+            "closefx" => PatchSlot::patch_slot(&self.closefx, at, path, v, cx),
+            "doorSound" => PatchSlot::patch_slot(&self.door_sound, at, path, v, cx),
+            "openRegion" => PatchSlot::patch_slot(&self.open_region, at, path, v, cx),
+            "triggerMargin" => PatchSlot::patch_slot(&self.trigger_margin, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
     fn class_name(&self) -> &'static str { "AutoDoor" }
 }
@@ -266,6 +374,15 @@ impl FieldTable for crate::world::blocks::defense::base_shield::BaseShield {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "shieldColor" => PatchSlot::patch_slot(&self.shield_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "BaseShield" }
 }
@@ -281,6 +398,7 @@ impl FieldTable for crate::world::blocks::defense::turrets::base_turret::BaseTur
             "activationTime" => self.activation_time.set_json(v, cx),
             "coolEffect" => self.cool_effect.set_json(v, cx),
             "coolantMultiplier" => self.coolant_multiplier.set_json(v, cx),
+            "coolant" => self.coolant.set_json(v, cx),
             _ => return None,
         })
     }
@@ -295,6 +413,21 @@ impl FieldTable for crate::world::blocks::defense::turrets::base_turret::BaseTur
             "coolantMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant_multiplier),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "placeOverlapMargin" => PatchSlot::patch_slot(&self.place_overlap_margin, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "fogRadiusMultiplier" => PatchSlot::patch_slot(&self.fog_radius_multiplier, at, path, v, cx),
+            "disableOverlapCheck" => PatchSlot::patch_slot(&self.disable_overlap_check, at, path, v, cx),
+            "activationTime" => PatchSlot::patch_slot(&self.activation_time, at, path, v, cx),
+            "coolEffect" => PatchSlot::patch_slot(&self.cool_effect, at, path, v, cx),
+            "coolantMultiplier" => PatchSlot::patch_slot(&self.coolant_multiplier, at, path, v, cx),
+            "coolant" => PatchSlot::patch_slot(&self.coolant, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "BaseTurret" }
@@ -333,6 +466,27 @@ impl FieldTable for crate::entities::bullet::basic_bullet_type::BasicBulletType 
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "backColor" => PatchSlot::patch_slot(&self.back_color, at, path, v, cx),
+            "frontColor" => PatchSlot::patch_slot(&self.front_color, at, path, v, cx),
+            "mixColorFrom" => PatchSlot::patch_slot(&self.mix_color_from, at, path, v, cx),
+            "mixColorTo" => PatchSlot::patch_slot(&self.mix_color_to, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "height" => PatchSlot::patch_slot(&self.height, at, path, v, cx),
+            "shrinkX" => PatchSlot::patch_slot(&self.shrink_x, at, path, v, cx),
+            "shrinkY" => PatchSlot::patch_slot(&self.shrink_y, at, path, v, cx),
+            "shrinkInterp" => PatchSlot::patch_slot(&self.shrink_interp, at, path, v, cx),
+            "spin" => PatchSlot::patch_slot(&self.spin, at, path, v, cx),
+            "rotationOffset" => PatchSlot::patch_slot(&self.rotation_offset, at, path, v, cx),
+            "sprite" => PatchSlot::patch_slot(&self.sprite, at, path, v, cx),
+            "backSprite" => PatchSlot::patch_slot(&self.back_sprite, at, path, v, cx),
+            "backRegion" => PatchSlot::patch_slot(&self.back_region, at, path, v, cx),
+            "frontRegion" => PatchSlot::patch_slot(&self.front_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "BasicBulletType" }
 }
@@ -345,6 +499,15 @@ impl FieldTable for crate::world::blocks::power::battery::Battery {
             "fullLightColor" => self.full_light_color.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            "emptyLightColor" => PatchSlot::patch_slot(&self.empty_light_color, at, path, v, cx),
+            "fullLightColor" => PatchSlot::patch_slot(&self.full_light_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_distributor) }
     fn class_name(&self) -> &'static str { "Battery" }
@@ -366,6 +529,7 @@ impl FieldTable for crate::world::blocks::production::beam_drill::BeamDrill {
             "tier" => self.tier.set_json(v, cx),
             "laserWidth" => self.laser_width.set_json(v, cx),
             "optionalBoostIntensity" => self.optional_boost_intensity.set_json(v, cx),
+            "drillMultipliers" => self.drill_multipliers.set_json(v, cx),
             "blockedItem" => self.blocked_item.set_json(v, cx),
             "blockedItems" => self.blocked_items.set_json(v, cx),
             "sparkColor" => self.spark_color.set_json(v, cx),
@@ -407,6 +571,43 @@ impl FieldTable for crate::world::blocks::production::beam_drill::BeamDrill {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "laser" => PatchSlot::patch_slot(&self.laser, at, path, v, cx),
+            "laserEnd" => PatchSlot::patch_slot(&self.laser_end, at, path, v, cx),
+            "laserCenter" => PatchSlot::patch_slot(&self.laser_center, at, path, v, cx),
+            "laserBoost" => PatchSlot::patch_slot(&self.laser_boost, at, path, v, cx),
+            "laserEndBoost" => PatchSlot::patch_slot(&self.laser_end_boost, at, path, v, cx),
+            "laserCenterBoost" => PatchSlot::patch_slot(&self.laser_center_boost, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "glowRegion" => PatchSlot::patch_slot(&self.glow_region, at, path, v, cx),
+            "drillTime" => PatchSlot::patch_slot(&self.drill_time, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "tier" => PatchSlot::patch_slot(&self.tier, at, path, v, cx),
+            "laserWidth" => PatchSlot::patch_slot(&self.laser_width, at, path, v, cx),
+            "optionalBoostIntensity" => PatchSlot::patch_slot(&self.optional_boost_intensity, at, path, v, cx),
+            "drillMultipliers" => PatchSlot::patch_slot(&self.drill_multipliers, at, path, v, cx),
+            "blockedItem" => PatchSlot::patch_slot(&self.blocked_item, at, path, v, cx),
+            "blockedItems" => PatchSlot::patch_slot(&self.blocked_items, at, path, v, cx),
+            "sparkColor" => PatchSlot::patch_slot(&self.spark_color, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "glowIntensity" => PatchSlot::patch_slot(&self.glow_intensity, at, path, v, cx),
+            "pulseIntensity" => PatchSlot::patch_slot(&self.pulse_intensity, at, path, v, cx),
+            "glowScl" => PatchSlot::patch_slot(&self.glow_scl, at, path, v, cx),
+            "sparks" => PatchSlot::patch_slot(&self.sparks, at, path, v, cx),
+            "sparkRange" => PatchSlot::patch_slot(&self.spark_range, at, path, v, cx),
+            "sparkLife" => PatchSlot::patch_slot(&self.spark_life, at, path, v, cx),
+            "sparkRecurrence" => PatchSlot::patch_slot(&self.spark_recurrence, at, path, v, cx),
+            "sparkSpread" => PatchSlot::patch_slot(&self.spark_spread, at, path, v, cx),
+            "sparkSize" => PatchSlot::patch_slot(&self.spark_size, at, path, v, cx),
+            "boostHeatColor" => PatchSlot::patch_slot(&self.boost_heat_color, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "heatPulse" => PatchSlot::patch_slot(&self.heat_pulse, at, path, v, cx),
+            "heatPulseScl" => PatchSlot::patch_slot(&self.heat_pulse_scl, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "BeamDrill" }
 }
@@ -433,6 +634,20 @@ impl FieldTable for crate::world::blocks::power::beam_node::BeamNode {
             "laserWidth" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.laser_width),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "laser" => PatchSlot::patch_slot(&self.laser, at, path, v, cx),
+            "laserEnd" => PatchSlot::patch_slot(&self.laser_end, at, path, v, cx),
+            "laserColor1" => PatchSlot::patch_slot(&self.laser_color1, at, path, v, cx),
+            "laserColor2" => PatchSlot::patch_slot(&self.laser_color2, at, path, v, cx),
+            "pulseScl" => PatchSlot::patch_slot(&self.pulse_scl, at, path, v, cx),
+            "pulseMag" => PatchSlot::patch_slot(&self.pulse_mag, at, path, v, cx),
+            "laserWidth" => PatchSlot::patch_slot(&self.laser_width, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_block) }
     fn class_name(&self) -> &'static str { "BeamNode" }
@@ -532,6 +747,7 @@ impl FieldTable for crate::world::block::Block {
             "crushDamageMultiplier" => self.crush_damage_multiplier.set_json(v, cx),
             "crushFragile" => self.crush_fragile.set_json(v, cx),
             "timers" => self.timers.set_json(v, cx),
+            "cacheLayer" => self.cache_layer.set_json(v, cx),
             "drawDynamic" => self.draw_dynamic.set_json(v, cx),
             "drawCached" => self.draw_cached.set_json(v, cx),
             "buildingCacheLayer" => self.building_cache_layer.set_json(v, cx),
@@ -595,6 +811,7 @@ impl FieldTable for crate::world::block::Block {
             "requirements" => self.requirements.set_json(v, cx),
             "category" => self.category.set_json(v, cx),
             "buildTime" => self.build_time.set_json(v, cx),
+            "buildVisibility" => self.build_visibility.set_json(v, cx),
             "buildCostMultiplier" => self.build_cost_multiplier.set_json(v, cx),
             "deconstructThreshold" => self.deconstruct_threshold.set_json(v, cx),
             "instantDeconstruct" => self.instant_deconstruct.set_json(v, cx),
@@ -604,7 +821,9 @@ impl FieldTable for crate::world::block::Block {
             "breakEffect" => self.break_effect.set_json(v, cx),
             "destroyEffect" => self.destroy_effect.set_json(v, cx),
             "researchCostMultiplier" => self.research_cost_multiplier.set_json(v, cx),
+            "researchCostMultipliers" => self.research_cost_multipliers.set_json(v, cx),
             "researchCost" => self.research_cost.set_json(v, cx),
+            "forceTeam" => self.force_team.set_json(v, cx),
             "instantTransfer" => self.instant_transfer.set_json(v, cx),
             "maxConsecutive" => self.max_consecutive.set_json(v, cx),
             "quickRotate" => self.quick_rotate.set_json(v, cx),
@@ -612,7 +831,12 @@ impl FieldTable for crate::world::block::Block {
             "selectScroll" => self.select_scroll.set_json(v, cx),
             "itemFilter" => self.item_filter.set_json(v, cx),
             "liquidFilter" => self.liquid_filter.set_json(v, cx),
+            "consumers" => self.consumers.set_json(v, cx),
+            "optionalConsumers" => self.optional_consumers.set_json(v, cx),
+            "nonOptionalConsumers" => self.non_optional_consumers.set_json(v, cx),
+            "updateConsumers" => self.update_consumers.set_json(v, cx),
             "hasConsumers" => self.has_consumers.set_json(v, cx),
+            "consumeBuilder" => self.consume_builder.set_json(v, cx),
             "generatedIcons" => self.generated_icons.set_json(v, cx),
             "regionRotated1" => self.region_rotated1.set_json(v, cx),
             "regionRotated2" => self.region_rotated2.set_json(v, cx),
@@ -786,6 +1010,192 @@ impl FieldTable for crate::world::block::Block {
             _ => return None,
         })
     }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "hasItems" | "hasLiquids" | "hasPower" | "lastConfig" | "update" | "size" | "buildType" | "configurations" | "itemFilter" | "liquidFilter" | "consumers" | "optionalConsumers" | "nonOptionalConsumers" | "updateConsumers" | "hasConsumers" | "consPower" | "barMap" | "consumeBuilder") }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "outputsLiquid" => PatchSlot::patch_slot(&self.outputs_liquid, at, path, v, cx),
+            "consumesPower" => PatchSlot::patch_slot(&self.consumes_power, at, path, v, cx),
+            "outputsPower" => PatchSlot::patch_slot(&self.outputs_power, at, path, v, cx),
+            "connectedPower" => PatchSlot::patch_slot(&self.connected_power, at, path, v, cx),
+            "conductivePower" => PatchSlot::patch_slot(&self.conductive_power, at, path, v, cx),
+            "outputsPayload" => PatchSlot::patch_slot(&self.outputs_payload, at, path, v, cx),
+            "acceptsUnitPayloads" => PatchSlot::patch_slot(&self.accepts_unit_payloads, at, path, v, cx),
+            "acceptsPayload" => PatchSlot::patch_slot(&self.accepts_payload, at, path, v, cx),
+            "acceptsItems" => PatchSlot::patch_slot(&self.accepts_items, at, path, v, cx),
+            "alwaysAllowDeposit" => PatchSlot::patch_slot(&self.always_allow_deposit, at, path, v, cx),
+            "allowedInPayloads" => PatchSlot::patch_slot(&self.allowed_in_payloads, at, path, v, cx),
+            "depositCooldown" => PatchSlot::patch_slot(&self.deposit_cooldown, at, path, v, cx),
+            "separateItemCapacity" => PatchSlot::patch_slot(&self.separate_item_capacity, at, path, v, cx),
+            "itemCapacity" => PatchSlot::patch_slot(&self.item_capacity, at, path, v, cx),
+            "liquidCapacity" => PatchSlot::patch_slot(&self.liquid_capacity, at, path, v, cx),
+            "liquidPressure" => PatchSlot::patch_slot(&self.liquid_pressure, at, path, v, cx),
+            "outputFacing" => PatchSlot::patch_slot(&self.output_facing, at, path, v, cx),
+            "noSideBlend" => PatchSlot::patch_slot(&self.no_side_blend, at, path, v, cx),
+            "displayFlow" => PatchSlot::patch_slot(&self.display_flow, at, path, v, cx),
+            "inEditor" => PatchSlot::patch_slot(&self.in_editor, at, path, v, cx),
+            "editorConfigurable" => PatchSlot::patch_slot(&self.editor_configurable, at, path, v, cx),
+            "saveConfig" => PatchSlot::patch_slot(&self.save_config, at, path, v, cx),
+            "copyConfig" => PatchSlot::patch_slot(&self.copy_config, at, path, v, cx),
+            "clearOnDoubleTap" => PatchSlot::patch_slot(&self.clear_on_double_tap, at, path, v, cx),
+            "destructible" => PatchSlot::patch_slot(&self.destructible, at, path, v, cx),
+            "unloadable" => PatchSlot::patch_slot(&self.unloadable, at, path, v, cx),
+            "isDuct" => PatchSlot::patch_slot(&self.is_duct, at, path, v, cx),
+            "allowResupply" => PatchSlot::patch_slot(&self.allow_resupply, at, path, v, cx),
+            "solid" => PatchSlot::patch_slot(&self.solid, at, path, v, cx),
+            "solidifes" => PatchSlot::patch_slot(&self.solidifes, at, path, v, cx),
+            "teamPassable" => PatchSlot::patch_slot(&self.team_passable, at, path, v, cx),
+            "underBullets" => PatchSlot::patch_slot(&self.under_bullets, at, path, v, cx),
+            "rotate" => PatchSlot::patch_slot(&self.rotate, at, path, v, cx),
+            "rotateDraw" => PatchSlot::patch_slot(&self.rotate_draw, at, path, v, cx),
+            "rotateDrawEditor" => PatchSlot::patch_slot(&self.rotate_draw_editor, at, path, v, cx),
+            "visualRotationOffset" => PatchSlot::patch_slot(&self.visual_rotation_offset, at, path, v, cx),
+            "lockRotation" => PatchSlot::patch_slot(&self.lock_rotation, at, path, v, cx),
+            "ignoreLineRotation" => PatchSlot::patch_slot(&self.ignore_line_rotation, at, path, v, cx),
+            "invertFlip" => PatchSlot::patch_slot(&self.invert_flip, at, path, v, cx),
+            "variants" => PatchSlot::patch_slot(&self.variants, at, path, v, cx),
+            "drawArrow" => PatchSlot::patch_slot(&self.draw_arrow, at, path, v, cx),
+            "drawTeamOverlay" => PatchSlot::patch_slot(&self.draw_team_overlay, at, path, v, cx),
+            "saveData" => PatchSlot::patch_slot(&self.save_data, at, path, v, cx),
+            "breakable" => PatchSlot::patch_slot(&self.breakable, at, path, v, cx),
+            "unitMoveBreakable" => PatchSlot::patch_slot(&self.unit_move_breakable, at, path, v, cx),
+            "rebuildable" => PatchSlot::patch_slot(&self.rebuildable, at, path, v, cx),
+            "privileged" => PatchSlot::patch_slot(&self.privileged, at, path, v, cx),
+            "requiresWater" => PatchSlot::patch_slot(&self.requires_water, at, path, v, cx),
+            "placeableLiquid" => PatchSlot::patch_slot(&self.placeable_liquid, at, path, v, cx),
+            "placeablePlayer" => PatchSlot::patch_slot(&self.placeable_player, at, path, v, cx),
+            "placeableOn" => PatchSlot::patch_slot(&self.placeable_on, at, path, v, cx),
+            "insulated" => PatchSlot::patch_slot(&self.insulated, at, path, v, cx),
+            "squareSprite" => PatchSlot::patch_slot(&self.square_sprite, at, path, v, cx),
+            "absorbLasers" => PatchSlot::patch_slot(&self.absorb_lasers, at, path, v, cx),
+            "enableDrawStatus" => PatchSlot::patch_slot(&self.enable_draw_status, at, path, v, cx),
+            "drawDisabled" => PatchSlot::patch_slot(&self.draw_disabled, at, path, v, cx),
+            "autoResetEnabled" => PatchSlot::patch_slot(&self.auto_reset_enabled, at, path, v, cx),
+            "noUpdateDisabled" => PatchSlot::patch_slot(&self.no_update_disabled, at, path, v, cx),
+            "updateInUnits" => PatchSlot::patch_slot(&self.update_in_units, at, path, v, cx),
+            "alwaysUpdateInUnits" => PatchSlot::patch_slot(&self.always_update_in_units, at, path, v, cx),
+            "canPickup" => PatchSlot::patch_slot(&self.can_pickup, at, path, v, cx),
+            "deconstructDropAllLiquid" => PatchSlot::patch_slot(&self.deconstruct_drop_all_liquid, at, path, v, cx),
+            "useColor" => PatchSlot::patch_slot(&self.use_color, at, path, v, cx),
+            "itemDrop" => PatchSlot::patch_slot(&self.item_drop, at, path, v, cx),
+            "playerUnmineable" => PatchSlot::patch_slot(&self.player_unmineable, at, path, v, cx),
+            "attributes" => PatchSlot::patch_slot(&self.attributes, at, path, v, cx),
+            "scaledHealth" => PatchSlot::patch_slot(&self.scaled_health, at, path, v, cx),
+            "health" => PatchSlot::patch_slot(&self.health, at, path, v, cx),
+            "armor" => PatchSlot::patch_slot(&self.armor, at, path, v, cx),
+            "baseExplosiveness" => PatchSlot::patch_slot(&self.base_explosiveness, at, path, v, cx),
+            "explosivenessScale" => PatchSlot::patch_slot(&self.explosiveness_scale, at, path, v, cx),
+            "flammabilityScale" => PatchSlot::patch_slot(&self.flammability_scale, at, path, v, cx),
+            "baseShake" => PatchSlot::patch_slot(&self.base_shake, at, path, v, cx),
+            "destroyBulletSameTeam" => PatchSlot::patch_slot(&self.destroy_bullet_same_team, at, path, v, cx),
+            "lightLiquid" => PatchSlot::patch_slot(&self.light_liquid, at, path, v, cx),
+            "drawCracks" => PatchSlot::patch_slot(&self.draw_cracks, at, path, v, cx),
+            "createRubble" => PatchSlot::patch_slot(&self.create_rubble, at, path, v, cx),
+            "floating" => PatchSlot::patch_slot(&self.floating, at, path, v, cx),
+            "offset" => PatchSlot::patch_slot(&self.offset, at, path, v, cx),
+            "sizeOffset" => PatchSlot::patch_slot(&self.size_offset, at, path, v, cx),
+            "clipSize" => PatchSlot::patch_slot(&self.clip_size, at, path, v, cx),
+            "lightClipSize" => PatchSlot::patch_slot(&self.light_clip_size, at, path, v, cx),
+            "placeOverlapRange" => PatchSlot::patch_slot(&self.place_overlap_range, at, path, v, cx),
+            "crushDamageMultiplier" => PatchSlot::patch_slot(&self.crush_damage_multiplier, at, path, v, cx),
+            "crushFragile" => PatchSlot::patch_slot(&self.crush_fragile, at, path, v, cx),
+            "timers" => PatchSlot::patch_slot(&self.timers, at, path, v, cx),
+            "cacheLayer" => PatchSlot::patch_slot(&self.cache_layer, at, path, v, cx),
+            "drawDynamic" => PatchSlot::patch_slot(&self.draw_dynamic, at, path, v, cx),
+            "drawCached" => PatchSlot::patch_slot(&self.draw_cached, at, path, v, cx),
+            "buildingCacheLayer" => PatchSlot::patch_slot(&self.building_cache_layer, at, path, v, cx),
+            "fillsTile" => PatchSlot::patch_slot(&self.fills_tile, at, path, v, cx),
+            "forceDark" => PatchSlot::patch_slot(&self.force_dark, at, path, v, cx),
+            "alwaysReplace" => PatchSlot::patch_slot(&self.always_replace, at, path, v, cx),
+            "replaceable" => PatchSlot::patch_slot(&self.replaceable, at, path, v, cx),
+            "group" => PatchSlot::patch_slot(&self.group, at, path, v, cx),
+            "flags" => PatchSlot::patch_slot(&self.flags, at, path, v, cx),
+            "priority" => PatchSlot::patch_slot(&self.priority, at, path, v, cx),
+            "unitCapModifier" => PatchSlot::patch_slot(&self.unit_cap_modifier, at, path, v, cx),
+            "configurable" => PatchSlot::patch_slot(&self.configurable, at, path, v, cx),
+            "configureSound" => PatchSlot::patch_slot(&self.configure_sound, at, path, v, cx),
+            "ignoreResizeConfig" => PatchSlot::patch_slot(&self.ignore_resize_config, at, path, v, cx),
+            "commandable" => PatchSlot::patch_slot(&self.commandable, at, path, v, cx),
+            "allowConfigInventory" => PatchSlot::patch_slot(&self.allow_config_inventory, at, path, v, cx),
+            "diagonalConfigInventory" => PatchSlot::patch_slot(&self.diagonal_config_inventory, at, path, v, cx),
+            "selectionRows" => PatchSlot::patch_slot(&self.selection_rows, at, path, v, cx),
+            "selectionColumns" => PatchSlot::patch_slot(&self.selection_columns, at, path, v, cx),
+            "logicConfigurable" => PatchSlot::patch_slot(&self.logic_configurable, at, path, v, cx),
+            "delayLandingConfig" => PatchSlot::patch_slot(&self.delay_landing_config, at, path, v, cx),
+            "consumesTap" => PatchSlot::patch_slot(&self.consumes_tap, at, path, v, cx),
+            "drawLiquidLight" => PatchSlot::patch_slot(&self.draw_liquid_light, at, path, v, cx),
+            "envRequired" => PatchSlot::patch_slot(&self.env_required, at, path, v, cx),
+            "envEnabled" => PatchSlot::patch_slot(&self.env_enabled, at, path, v, cx),
+            "envDisabled" => PatchSlot::patch_slot(&self.env_disabled, at, path, v, cx),
+            "sync" => PatchSlot::patch_slot(&self.sync, at, path, v, cx),
+            "conveyorPlacement" => PatchSlot::patch_slot(&self.conveyor_placement, at, path, v, cx),
+            "allowDiagonal" => PatchSlot::patch_slot(&self.allow_diagonal, at, path, v, cx),
+            "swapDiagonalPlacement" => PatchSlot::patch_slot(&self.swap_diagonal_placement, at, path, v, cx),
+            "allowRectanglePlacement" => PatchSlot::patch_slot(&self.allow_rectangle_placement, at, path, v, cx),
+            "schematicPriority" => PatchSlot::patch_slot(&self.schematic_priority, at, path, v, cx),
+            "mapColor" => PatchSlot::patch_slot(&self.map_color, at, path, v, cx),
+            "hasColor" => PatchSlot::patch_slot(&self.has_color, at, path, v, cx),
+            "targetable" => PatchSlot::patch_slot(&self.targetable, at, path, v, cx),
+            "attacks" => PatchSlot::patch_slot(&self.attacks, at, path, v, cx),
+            "suppressable" => PatchSlot::patch_slot(&self.suppressable, at, path, v, cx),
+            "canOverdrive" => PatchSlot::patch_slot(&self.can_overdrive, at, path, v, cx),
+            "outlineColor" => PatchSlot::patch_slot(&self.outline_color, at, path, v, cx),
+            "outlineIcon" => PatchSlot::patch_slot(&self.outline_icon, at, path, v, cx),
+            "outlineRadius" => PatchSlot::patch_slot(&self.outline_radius, at, path, v, cx),
+            "outlinedIcon" => PatchSlot::patch_slot(&self.outlined_icon, at, path, v, cx),
+            "hasShadow" => PatchSlot::patch_slot(&self.has_shadow, at, path, v, cx),
+            "customShadow" => PatchSlot::patch_slot(&self.custom_shadow, at, path, v, cx),
+            "placePitchChange" => PatchSlot::patch_slot(&self.place_pitch_change, at, path, v, cx),
+            "breakPitchChange" => PatchSlot::patch_slot(&self.break_pitch_change, at, path, v, cx),
+            "placeSound" => PatchSlot::patch_slot(&self.place_sound, at, path, v, cx),
+            "breakSound" => PatchSlot::patch_slot(&self.break_sound, at, path, v, cx),
+            "destroySound" => PatchSlot::patch_slot(&self.destroy_sound, at, path, v, cx),
+            "destroySoundVolume" => PatchSlot::patch_slot(&self.destroy_sound_volume, at, path, v, cx),
+            "destroyPitchMin" => PatchSlot::patch_slot(&self.destroy_pitch_min, at, path, v, cx),
+            "destroyPitchMax" => PatchSlot::patch_slot(&self.destroy_pitch_max, at, path, v, cx),
+            "albedo" => PatchSlot::patch_slot(&self.albedo, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "emitLight" => PatchSlot::patch_slot(&self.emit_light, at, path, v, cx),
+            "obstructsLight" => PatchSlot::patch_slot(&self.obstructs_light, at, path, v, cx),
+            "lightRadius" => PatchSlot::patch_slot(&self.light_radius, at, path, v, cx),
+            "fogRadius" => PatchSlot::patch_slot(&self.fog_radius, at, path, v, cx),
+            "ambientSound" => PatchSlot::patch_slot(&self.ambient_sound, at, path, v, cx),
+            "ambientSoundVolume" => PatchSlot::patch_slot(&self.ambient_sound_volume, at, path, v, cx),
+            "requirements" => PatchSlot::patch_slot(&self.requirements, at, path, v, cx),
+            "category" => PatchSlot::patch_slot(&self.category, at, path, v, cx),
+            "buildTime" => PatchSlot::patch_slot(&self.build_time, at, path, v, cx),
+            "buildVisibility" => PatchSlot::patch_slot(&self.build_visibility, at, path, v, cx),
+            "buildCostMultiplier" => PatchSlot::patch_slot(&self.build_cost_multiplier, at, path, v, cx),
+            "deconstructThreshold" => PatchSlot::patch_slot(&self.deconstruct_threshold, at, path, v, cx),
+            "instantDeconstruct" => PatchSlot::patch_slot(&self.instant_deconstruct, at, path, v, cx),
+            "instantBuild" => PatchSlot::patch_slot(&self.instant_build, at, path, v, cx),
+            "ignoreBuildDarkness" => PatchSlot::patch_slot(&self.ignore_build_darkness, at, path, v, cx),
+            "placeEffect" => PatchSlot::patch_slot(&self.place_effect, at, path, v, cx),
+            "breakEffect" => PatchSlot::patch_slot(&self.break_effect, at, path, v, cx),
+            "destroyEffect" => PatchSlot::patch_slot(&self.destroy_effect, at, path, v, cx),
+            "researchCostMultiplier" => PatchSlot::patch_slot(&self.research_cost_multiplier, at, path, v, cx),
+            "researchCostMultipliers" => PatchSlot::patch_slot(&self.research_cost_multipliers, at, path, v, cx),
+            "researchCost" => PatchSlot::patch_slot(&self.research_cost, at, path, v, cx),
+            "forceTeam" => PatchSlot::patch_slot(&self.force_team, at, path, v, cx),
+            "instantTransfer" => PatchSlot::patch_slot(&self.instant_transfer, at, path, v, cx),
+            "maxConsecutive" => PatchSlot::patch_slot(&self.max_consecutive, at, path, v, cx),
+            "quickRotate" => PatchSlot::patch_slot(&self.quick_rotate, at, path, v, cx),
+            "allowDerelictRepair" => PatchSlot::patch_slot(&self.allow_derelict_repair, at, path, v, cx),
+            "selectScroll" => PatchSlot::patch_slot(&self.select_scroll, at, path, v, cx),
+            "generatedIcons" => PatchSlot::patch_slot(&self.generated_icons, at, path, v, cx),
+            "regionRotated1" => PatchSlot::patch_slot(&self.region_rotated1, at, path, v, cx),
+            "regionRotated2" => PatchSlot::patch_slot(&self.region_rotated2, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "customShadowRegion" => PatchSlot::patch_slot(&self.custom_shadow_region, at, path, v, cx),
+            "teamRegion" => PatchSlot::patch_slot(&self.team_region, at, path, v, cx),
+            "teamRegions" => PatchSlot::patch_slot(&self.team_regions, at, path, v, cx),
+            "variantRegions" => PatchSlot::patch_slot(&self.variant_regions, at, path, v, cx),
+            "variantShadowRegions" => PatchSlot::patch_slot(&self.variant_shadow_regions, at, path, v, cx),
+            "timerDump" => PatchSlot::patch_slot(&self.timer_dump, at, path, v, cx),
+            "dumpTime" => PatchSlot::patch_slot(&self.dump_time, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Block" }
 }
@@ -802,6 +1212,13 @@ impl FieldTable for crate::world::blocks::payloads::block_producer::BlockProduce
             "buildSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.build_speed),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "buildSpeed" => PatchSlot::patch_slot(&self.build_speed, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "BlockProducer" }
@@ -834,6 +1251,16 @@ impl FieldTable for crate::world::blocks::distribution::buffered_item_bridge::Bu
             "displayedSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.displayed_speed),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerAccept" => PatchSlot::patch_slot(&self.timer_accept, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "bufferCapacity" => PatchSlot::patch_slot(&self.buffer_capacity, at, path, v, cx),
+            "displayedSpeed" => PatchSlot::patch_slot(&self.displayed_speed, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.item_bridge) }
     fn class_name(&self) -> &'static str { "BufferedItemBridge" }
@@ -873,6 +1300,22 @@ impl FieldTable for crate::world::blocks::defense::build_turret::BuildTurret {
             "elevation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.elevation),
             _ => return None,
         })
+    }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "unitType") }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerTarget" => PatchSlot::patch_slot(&self.timer_target, at, path, v, cx),
+            "timerTarget2" => PatchSlot::patch_slot(&self.timer_target2, at, path, v, cx),
+            "targetInterval" => PatchSlot::patch_slot(&self.target_interval, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            "glowRegion" => PatchSlot::patch_slot(&self.glow_region, at, path, v, cx),
+            "buildSpeed" => PatchSlot::patch_slot(&self.build_speed, at, path, v, cx),
+            "buildBeamOffset" => PatchSlot::patch_slot(&self.build_beam_offset, at, path, v, cx),
+            "elevation" => PatchSlot::patch_slot(&self.elevation, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.base_turret) }
     fn class_name(&self) -> &'static str { "BuildTurret" }
@@ -947,6 +1390,7 @@ impl FieldTable for crate::entities::bullet::bullet_type::BulletType {
             "impact" => self.impact.set_json(v, cx),
             "status" => self.status.set_json(v, cx),
             "statusDuration" => self.status_duration.set_json(v, cx),
+            "unitSort" => self.unit_sort.set_json(v, cx),
             "statusChance" => self.status_chance.set_json(v, cx),
             "targetBlocks" => self.target_blocks.set_json(v, cx),
             "targetMissiles" => self.target_missiles.set_json(v, cx),
@@ -1234,6 +1678,191 @@ impl FieldTable for crate::entities::bullet::bullet_type::BulletType {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "lifetime" => PatchSlot::patch_slot(&self.lifetime, at, path, v, cx),
+            "lifeScaleRandMin" => PatchSlot::patch_slot(&self.life_scale_rand_min, at, path, v, cx),
+            "lifeScaleRandMax" => PatchSlot::patch_slot(&self.life_scale_rand_max, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "velocityScaleRandMin" => PatchSlot::patch_slot(&self.velocity_scale_rand_min, at, path, v, cx),
+            "velocityScaleRandMax" => PatchSlot::patch_slot(&self.velocity_scale_rand_max, at, path, v, cx),
+            "damage" => PatchSlot::patch_slot(&self.damage, at, path, v, cx),
+            "hitSize" => PatchSlot::patch_slot(&self.hit_size, at, path, v, cx),
+            "drawSize" => PatchSlot::patch_slot(&self.draw_size, at, path, v, cx),
+            "angleOffset" => PatchSlot::patch_slot(&self.angle_offset, at, path, v, cx),
+            "randomAngleOffset" => PatchSlot::patch_slot(&self.random_angle_offset, at, path, v, cx),
+            "drag" => PatchSlot::patch_slot(&self.drag, at, path, v, cx),
+            "accel" => PatchSlot::patch_slot(&self.accel, at, path, v, cx),
+            "pierce" => PatchSlot::patch_slot(&self.pierce, at, path, v, cx),
+            "pierceBuilding" => PatchSlot::patch_slot(&self.pierce_building, at, path, v, cx),
+            "pierceCap" => PatchSlot::patch_slot(&self.pierce_cap, at, path, v, cx),
+            "pierceDamageFactor" => PatchSlot::patch_slot(&self.pierce_damage_factor, at, path, v, cx),
+            "maxDamageFraction" => PatchSlot::patch_slot(&self.max_damage_fraction, at, path, v, cx),
+            "removeAfterPierce" => PatchSlot::patch_slot(&self.remove_after_pierce, at, path, v, cx),
+            "laserAbsorb" => PatchSlot::patch_slot(&self.laser_absorb, at, path, v, cx),
+            "laserBullet" => PatchSlot::patch_slot(&self.laser_bullet, at, path, v, cx),
+            "optimalLifeFract" => PatchSlot::patch_slot(&self.optimal_life_fract, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "hitEffect" => PatchSlot::patch_slot(&self.hit_effect, at, path, v, cx),
+            "despawnEffect" => PatchSlot::patch_slot(&self.despawn_effect, at, path, v, cx),
+            "shootEffect" => PatchSlot::patch_slot(&self.shoot_effect, at, path, v, cx),
+            "shootPattern" => PatchSlot::patch_slot(&self.shoot_pattern, at, path, v, cx),
+            "chargeEffect" => PatchSlot::patch_slot(&self.charge_effect, at, path, v, cx),
+            "smokeEffect" => PatchSlot::patch_slot(&self.smoke_effect, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "hitSound" => PatchSlot::patch_slot(&self.hit_sound, at, path, v, cx),
+            "despawnSound" => PatchSlot::patch_slot(&self.despawn_sound, at, path, v, cx),
+            "hitSoundPitch" => PatchSlot::patch_slot(&self.hit_sound_pitch, at, path, v, cx),
+            "hitSoundPitchRange" => PatchSlot::patch_slot(&self.hit_sound_pitch_range, at, path, v, cx),
+            "hitSoundVolume" => PatchSlot::patch_slot(&self.hit_sound_volume, at, path, v, cx),
+            "inaccuracy" => PatchSlot::patch_slot(&self.inaccuracy, at, path, v, cx),
+            "ammoMultiplier" => PatchSlot::patch_slot(&self.ammo_multiplier, at, path, v, cx),
+            "reloadMultiplier" => PatchSlot::patch_slot(&self.reload_multiplier, at, path, v, cx),
+            "buildingDamageMultiplier" => PatchSlot::patch_slot(&self.building_damage_multiplier, at, path, v, cx),
+            "shieldDamageMultiplier" => PatchSlot::patch_slot(&self.shield_damage_multiplier, at, path, v, cx),
+            "recoil" => PatchSlot::patch_slot(&self.recoil, at, path, v, cx),
+            "killShooter" => PatchSlot::patch_slot(&self.kill_shooter, at, path, v, cx),
+            "instantDisappear" => PatchSlot::patch_slot(&self.instant_disappear, at, path, v, cx),
+            "splashDamage" => PatchSlot::patch_slot(&self.splash_damage, at, path, v, cx),
+            "scaledSplashDamage" => PatchSlot::patch_slot(&self.scaled_splash_damage, at, path, v, cx),
+            "knockback" => PatchSlot::patch_slot(&self.knockback, at, path, v, cx),
+            "impact" => PatchSlot::patch_slot(&self.impact, at, path, v, cx),
+            "status" => PatchSlot::patch_slot(&self.status, at, path, v, cx),
+            "statusDuration" => PatchSlot::patch_slot(&self.status_duration, at, path, v, cx),
+            "unitSort" => PatchSlot::patch_slot(&self.unit_sort, at, path, v, cx),
+            "statusChance" => PatchSlot::patch_slot(&self.status_chance, at, path, v, cx),
+            "targetBlocks" => PatchSlot::patch_slot(&self.target_blocks, at, path, v, cx),
+            "targetMissiles" => PatchSlot::patch_slot(&self.target_missiles, at, path, v, cx),
+            "collidesTiles" => PatchSlot::patch_slot(&self.collides_tiles, at, path, v, cx),
+            "collidesTeam" => PatchSlot::patch_slot(&self.collides_team, at, path, v, cx),
+            "collidesAir" => PatchSlot::patch_slot(&self.collides_air, at, path, v, cx),
+            "collidesGround" => PatchSlot::patch_slot(&self.collides_ground, at, path, v, cx),
+            "collides" => PatchSlot::patch_slot(&self.collides, at, path, v, cx),
+            "collideFloor" => PatchSlot::patch_slot(&self.collide_floor, at, path, v, cx),
+            "collideTerrain" => PatchSlot::patch_slot(&self.collide_terrain, at, path, v, cx),
+            "keepVelocity" => PatchSlot::patch_slot(&self.keep_velocity, at, path, v, cx),
+            "scaleKeepVelocity" => PatchSlot::patch_slot(&self.scale_keep_velocity, at, path, v, cx),
+            "scaleLife" => PatchSlot::patch_slot(&self.scale_life, at, path, v, cx),
+            "hittable" => PatchSlot::patch_slot(&self.hittable, at, path, v, cx),
+            "reflectable" => PatchSlot::patch_slot(&self.reflectable, at, path, v, cx),
+            "absorbable" => PatchSlot::patch_slot(&self.absorbable, at, path, v, cx),
+            "ignoreSpawnAngle" => PatchSlot::patch_slot(&self.ignore_spawn_angle, at, path, v, cx),
+            "createChance" => PatchSlot::patch_slot(&self.create_chance, at, path, v, cx),
+            "maxRange" => PatchSlot::patch_slot(&self.max_range, at, path, v, cx),
+            "rangeOverride" => PatchSlot::patch_slot(&self.range_override, at, path, v, cx),
+            "rangeChange" => PatchSlot::patch_slot(&self.range_change, at, path, v, cx),
+            "extraRangeMargin" => PatchSlot::patch_slot(&self.extra_range_margin, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "minRangeChange" => PatchSlot::patch_slot(&self.min_range_change, at, path, v, cx),
+            "healPercent" => PatchSlot::patch_slot(&self.heal_percent, at, path, v, cx),
+            "healAmount" => PatchSlot::patch_slot(&self.heal_amount, at, path, v, cx),
+            "healSound" => PatchSlot::patch_slot(&self.heal_sound, at, path, v, cx),
+            "healSoundVolume" => PatchSlot::patch_slot(&self.heal_sound_volume, at, path, v, cx),
+            "lifesteal" => PatchSlot::patch_slot(&self.lifesteal, at, path, v, cx),
+            "makeFire" => PatchSlot::patch_slot(&self.make_fire, at, path, v, cx),
+            "hitUnder" => PatchSlot::patch_slot(&self.hit_under, at, path, v, cx),
+            "despawnHit" => PatchSlot::patch_slot(&self.despawn_hit, at, path, v, cx),
+            "fragOnHit" => PatchSlot::patch_slot(&self.frag_on_hit, at, path, v, cx),
+            "fragOnDespawn" => PatchSlot::patch_slot(&self.frag_on_despawn, at, path, v, cx),
+            "fragOnAbsorb" => PatchSlot::patch_slot(&self.frag_on_absorb, at, path, v, cx),
+            "pierceArmor" => PatchSlot::patch_slot(&self.pierce_armor, at, path, v, cx),
+            "armorMultiplier" => PatchSlot::patch_slot(&self.armor_multiplier, at, path, v, cx),
+            "blockArmorMultiplier" => PatchSlot::patch_slot(&self.block_armor_multiplier, at, path, v, cx),
+            "sticky" => PatchSlot::patch_slot(&self.sticky, at, path, v, cx),
+            "stickyExtraLifetime" => PatchSlot::patch_slot(&self.sticky_extra_lifetime, at, path, v, cx),
+            "setDefaults" => PatchSlot::patch_slot(&self.set_defaults, at, path, v, cx),
+            "hitShake" => PatchSlot::patch_slot(&self.hit_shake, at, path, v, cx),
+            "despawnShake" => PatchSlot::patch_slot(&self.despawn_shake, at, path, v, cx),
+            "fragBullet" => PatchSlot::patch_slot(&self.frag_bullet, at, path, v, cx),
+            "delayFrags" => PatchSlot::patch_slot(&self.delay_frags, at, path, v, cx),
+            "fragRandomSpread" => PatchSlot::patch_slot(&self.frag_random_spread, at, path, v, cx),
+            "fragSpread" => PatchSlot::patch_slot(&self.frag_spread, at, path, v, cx),
+            "fragAngle" => PatchSlot::patch_slot(&self.frag_angle, at, path, v, cx),
+            "fragBullets" => PatchSlot::patch_slot(&self.frag_bullets, at, path, v, cx),
+            "fragVelocityMin" => PatchSlot::patch_slot(&self.frag_velocity_min, at, path, v, cx),
+            "fragVelocityMax" => PatchSlot::patch_slot(&self.frag_velocity_max, at, path, v, cx),
+            "fragLifeMin" => PatchSlot::patch_slot(&self.frag_life_min, at, path, v, cx),
+            "fragLifeMax" => PatchSlot::patch_slot(&self.frag_life_max, at, path, v, cx),
+            "fragOffsetMin" => PatchSlot::patch_slot(&self.frag_offset_min, at, path, v, cx),
+            "fragOffsetMax" => PatchSlot::patch_slot(&self.frag_offset_max, at, path, v, cx),
+            "pierceFragCap" => PatchSlot::patch_slot(&self.pierce_frag_cap, at, path, v, cx),
+            "intervalBullet" => PatchSlot::patch_slot(&self.interval_bullet, at, path, v, cx),
+            "bulletInterval" => PatchSlot::patch_slot(&self.bullet_interval, at, path, v, cx),
+            "intervalBullets" => PatchSlot::patch_slot(&self.interval_bullets, at, path, v, cx),
+            "intervalRandomSpread" => PatchSlot::patch_slot(&self.interval_random_spread, at, path, v, cx),
+            "intervalSpread" => PatchSlot::patch_slot(&self.interval_spread, at, path, v, cx),
+            "intervalAngle" => PatchSlot::patch_slot(&self.interval_angle, at, path, v, cx),
+            "intervalDelay" => PatchSlot::patch_slot(&self.interval_delay, at, path, v, cx),
+            "underwater" => PatchSlot::patch_slot(&self.underwater, at, path, v, cx),
+            "hitColor" => PatchSlot::patch_slot(&self.hit_color, at, path, v, cx),
+            "healColor" => PatchSlot::patch_slot(&self.heal_color, at, path, v, cx),
+            "healEffect" => PatchSlot::patch_slot(&self.heal_effect, at, path, v, cx),
+            "spawnBullets" => PatchSlot::patch_slot(&self.spawn_bullets, at, path, v, cx),
+            "showStats" => PatchSlot::patch_slot(&self.show_stats, at, path, v, cx),
+            "spawnBulletRandomSpread" => PatchSlot::patch_slot(&self.spawn_bullet_random_spread, at, path, v, cx),
+            "spawnUnit" => PatchSlot::patch_slot(&self.spawn_unit, at, path, v, cx),
+            "despawnUnit" => PatchSlot::patch_slot(&self.despawn_unit, at, path, v, cx),
+            "despawnUnitChance" => PatchSlot::patch_slot(&self.despawn_unit_chance, at, path, v, cx),
+            "despawnUnitCount" => PatchSlot::patch_slot(&self.despawn_unit_count, at, path, v, cx),
+            "despawnUnitRadius" => PatchSlot::patch_slot(&self.despawn_unit_radius, at, path, v, cx),
+            "faceOutwards" => PatchSlot::patch_slot(&self.face_outwards, at, path, v, cx),
+            "parts" => PatchSlot::patch_slot(&self.parts, at, path, v, cx),
+            "trailColor" => PatchSlot::patch_slot(&self.trail_color, at, path, v, cx),
+            "trailChance" => PatchSlot::patch_slot(&self.trail_chance, at, path, v, cx),
+            "trailInterval" => PatchSlot::patch_slot(&self.trail_interval, at, path, v, cx),
+            "trailMinVelocity" => PatchSlot::patch_slot(&self.trail_min_velocity, at, path, v, cx),
+            "trailEffect" => PatchSlot::patch_slot(&self.trail_effect, at, path, v, cx),
+            "trailSpread" => PatchSlot::patch_slot(&self.trail_spread, at, path, v, cx),
+            "trailParam" => PatchSlot::patch_slot(&self.trail_param, at, path, v, cx),
+            "trailRotation" => PatchSlot::patch_slot(&self.trail_rotation, at, path, v, cx),
+            "trailInterp" => PatchSlot::patch_slot(&self.trail_interp, at, path, v, cx),
+            "trailLength" => PatchSlot::patch_slot(&self.trail_length, at, path, v, cx),
+            "trailWidth" => PatchSlot::patch_slot(&self.trail_width, at, path, v, cx),
+            "trailSinMag" => PatchSlot::patch_slot(&self.trail_sin_mag, at, path, v, cx),
+            "trailSinScl" => PatchSlot::patch_slot(&self.trail_sin_scl, at, path, v, cx),
+            "circleShooter" => PatchSlot::patch_slot(&self.circle_shooter, at, path, v, cx),
+            "circleShooterRadius" => PatchSlot::patch_slot(&self.circle_shooter_radius, at, path, v, cx),
+            "circleShooterRadiusSmooth" => PatchSlot::patch_slot(&self.circle_shooter_radius_smooth, at, path, v, cx),
+            "circleShooterRotateSpeed" => PatchSlot::patch_slot(&self.circle_shooter_rotate_speed, at, path, v, cx),
+            "splashDamageRadius" => PatchSlot::patch_slot(&self.splash_damage_radius, at, path, v, cx),
+            "splashDamagePierce" => PatchSlot::patch_slot(&self.splash_damage_pierce, at, path, v, cx),
+            "incendAmount" => PatchSlot::patch_slot(&self.incend_amount, at, path, v, cx),
+            "incendSpread" => PatchSlot::patch_slot(&self.incend_spread, at, path, v, cx),
+            "incendChance" => PatchSlot::patch_slot(&self.incend_chance, at, path, v, cx),
+            "homingPower" => PatchSlot::patch_slot(&self.homing_power, at, path, v, cx),
+            "homingRange" => PatchSlot::patch_slot(&self.homing_range, at, path, v, cx),
+            "homingDelay" => PatchSlot::patch_slot(&self.homing_delay, at, path, v, cx),
+            "followAimSpeed" => PatchSlot::patch_slot(&self.follow_aim_speed, at, path, v, cx),
+            "suppressionRange" => PatchSlot::patch_slot(&self.suppression_range, at, path, v, cx),
+            "suppressionDuration" => PatchSlot::patch_slot(&self.suppression_duration, at, path, v, cx),
+            "suppressionEffectChance" => PatchSlot::patch_slot(&self.suppression_effect_chance, at, path, v, cx),
+            "suppressColor" => PatchSlot::patch_slot(&self.suppress_color, at, path, v, cx),
+            "lightningColor" => PatchSlot::patch_slot(&self.lightning_color, at, path, v, cx),
+            "lightning" => PatchSlot::patch_slot(&self.lightning, at, path, v, cx),
+            "lightningLength" => PatchSlot::patch_slot(&self.lightning_length, at, path, v, cx),
+            "lightningLengthRand" => PatchSlot::patch_slot(&self.lightning_length_rand, at, path, v, cx),
+            "lightningDamage" => PatchSlot::patch_slot(&self.lightning_damage, at, path, v, cx),
+            "lightningCone" => PatchSlot::patch_slot(&self.lightning_cone, at, path, v, cx),
+            "lightningAngle" => PatchSlot::patch_slot(&self.lightning_angle, at, path, v, cx),
+            "lightningType" => PatchSlot::patch_slot(&self.lightning_type, at, path, v, cx),
+            "weaveScale" => PatchSlot::patch_slot(&self.weave_scale, at, path, v, cx),
+            "weaveMag" => PatchSlot::patch_slot(&self.weave_mag, at, path, v, cx),
+            "weaveRandom" => PatchSlot::patch_slot(&self.weave_random, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "puddles" => PatchSlot::patch_slot(&self.puddles, at, path, v, cx),
+            "puddleRange" => PatchSlot::patch_slot(&self.puddle_range, at, path, v, cx),
+            "puddleAmount" => PatchSlot::patch_slot(&self.puddle_amount, at, path, v, cx),
+            "puddleLiquid" => PatchSlot::patch_slot(&self.puddle_liquid, at, path, v, cx),
+            "displayAmmoMultiplier" => PatchSlot::patch_slot(&self.display_ammo_multiplier, at, path, v, cx),
+            "statLiquidConsumed" => PatchSlot::patch_slot(&self.stat_liquid_consumed, at, path, v, cx),
+            "lightRadius" => PatchSlot::patch_slot(&self.light_radius, at, path, v, cx),
+            "lightOpacity" => PatchSlot::patch_slot(&self.light_opacity, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "cachedDps" => PatchSlot::patch_slot(&self.cached_dps, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.content) }
     fn class_name(&self) -> &'static str { "BulletType" }
 }
@@ -1272,6 +1901,28 @@ impl FieldTable for crate::world::blocks::production::burst_drill::BurstDrill {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            "speedCurve" => PatchSlot::patch_slot(&self.speed_curve, at, path, v, cx),
+            "topInvertRegion" => PatchSlot::patch_slot(&self.top_invert_region, at, path, v, cx),
+            "glowRegion" => PatchSlot::patch_slot(&self.glow_region, at, path, v, cx),
+            "arrowRegion" => PatchSlot::patch_slot(&self.arrow_region, at, path, v, cx),
+            "arrowBlurRegion" => PatchSlot::patch_slot(&self.arrow_blur_region, at, path, v, cx),
+            "invertedTime" => PatchSlot::patch_slot(&self.inverted_time, at, path, v, cx),
+            "arrowSpacing" => PatchSlot::patch_slot(&self.arrow_spacing, at, path, v, cx),
+            "arrowOffset" => PatchSlot::patch_slot(&self.arrow_offset, at, path, v, cx),
+            "arrows" => PatchSlot::patch_slot(&self.arrows, at, path, v, cx),
+            "arrowColor" => PatchSlot::patch_slot(&self.arrow_color, at, path, v, cx),
+            "baseArrowColor" => PatchSlot::patch_slot(&self.base_arrow_color, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "drillSound" => PatchSlot::patch_slot(&self.drill_sound, at, path, v, cx),
+            "drillSoundVolume" => PatchSlot::patch_slot(&self.drill_sound_volume, at, path, v, cx),
+            "drillSoundPitchRand" => PatchSlot::patch_slot(&self.drill_sound_pitch_rand, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.drill) }
     fn class_name(&self) -> &'static str { "BurstDrill" }
 }
@@ -1299,6 +1950,21 @@ impl FieldTable for crate::world::blocks::logic::canvas_block::CanvasBlock {
             "tempBlend" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.temp_blend),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "padding" => PatchSlot::patch_slot(&self.padding, at, path, v, cx),
+            "canvasSize" => PatchSlot::patch_slot(&self.canvas_size, at, path, v, cx),
+            "palette" => PatchSlot::patch_slot(&self.palette, at, path, v, cx),
+            "bitsPerPixel" => PatchSlot::patch_slot(&self.bits_per_pixel, at, path, v, cx),
+            "side1" => PatchSlot::patch_slot(&self.side1, at, path, v, cx),
+            "side2" => PatchSlot::patch_slot(&self.side2, at, path, v, cx),
+            "corner1" => PatchSlot::patch_slot(&self.corner1, at, path, v, cx),
+            "corner2" => PatchSlot::patch_slot(&self.corner2, at, path, v, cx),
+            "tempBlend" => PatchSlot::patch_slot(&self.temp_blend, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "CanvasBlock" }
@@ -1328,6 +1994,20 @@ impl FieldTable for crate::type_::cell_liquid::CellLiquid {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "colorFrom" => PatchSlot::patch_slot(&self.color_from, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "cells" => PatchSlot::patch_slot(&self.cells, at, path, v, cx),
+            "spreadTarget" => PatchSlot::patch_slot(&self.spread_target, at, path, v, cx),
+            "maxSpread" => PatchSlot::patch_slot(&self.max_spread, at, path, v, cx),
+            "spreadConversion" => PatchSlot::patch_slot(&self.spread_conversion, at, path, v, cx),
+            "spreadDamage" => PatchSlot::patch_slot(&self.spread_damage, at, path, v, cx),
+            "removeScaling" => PatchSlot::patch_slot(&self.remove_scaling, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid) }
     fn class_name(&self) -> &'static str { "CellLiquid" }
 }
@@ -1339,6 +2019,14 @@ impl FieldTable for crate::world::blocks::environment::character_overlay::Charac
             "color" => self.color.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "letterRegions" => PatchSlot::patch_slot(&self.letter_regions, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.overlay_floor) }
     fn class_name(&self) -> &'static str { "CharacterOverlay" }
@@ -1358,6 +2046,14 @@ impl FieldTable for crate::world::blocks::environment::cliff::Cliff {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "size" => PatchSlot::patch_slot(&self.size, at, path, v, cx),
+            "cliffs" => PatchSlot::patch_slot(&self.cliffs, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Cliff" }
 }
@@ -1376,6 +2072,14 @@ impl FieldTable for crate::world::blocks::environment::colored_floor::ColoredFlo
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "defaultColor" => PatchSlot::patch_slot(&self.default_color, at, path, v, cx),
+            "defaultColorRgba" => PatchSlot::patch_slot(&self.default_color_rgba, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
     fn class_name(&self) -> &'static str { "ColoredFloor" }
 }
@@ -1393,6 +2097,14 @@ impl FieldTable for crate::world::blocks::environment::colored_wall::ColoredWall
             "defaultColorRgba" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.default_color_rgba),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "defaultColor" => PatchSlot::patch_slot(&self.default_color, at, path, v, cx),
+            "defaultColorRgba" => PatchSlot::patch_slot(&self.default_color_rgba, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.static_wall) }
     fn class_name(&self) -> &'static str { "ColoredWall" }
@@ -1423,6 +2135,23 @@ impl FieldTable for crate::world::blocks::liquid::conduit::Conduit {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerFlow" => PatchSlot::patch_slot(&self.timer_flow, at, path, v, cx),
+            "botColor" => PatchSlot::patch_slot(&self.bot_color, at, path, v, cx),
+            "topRegions" => PatchSlot::patch_slot(&self.top_regions, at, path, v, cx),
+            "botRegions" => PatchSlot::patch_slot(&self.bot_regions, at, path, v, cx),
+            "capRegion" => PatchSlot::patch_slot(&self.cap_region, at, path, v, cx),
+            "rotateRegions" => PatchSlot::patch_slot(&self.rotate_regions, at, path, v, cx),
+            "padCorners" => PatchSlot::patch_slot(&self.pad_corners, at, path, v, cx),
+            "leaks" => PatchSlot::patch_slot(&self.leaks, at, path, v, cx),
+            "junctionReplacement" => PatchSlot::patch_slot(&self.junction_replacement, at, path, v, cx),
+            "bridgeReplacement" => PatchSlot::patch_slot(&self.bridge_replacement, at, path, v, cx),
+            "rotBridgeReplacement" => PatchSlot::patch_slot(&self.rot_bridge_replacement, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid_block) }
     fn class_name(&self) -> &'static str { "Conduit" }
 }
@@ -1452,6 +2181,15 @@ impl FieldTable for crate::world::blocks::payloads::constructor::Constructor {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "filter" => PatchSlot::patch_slot(&self.filter, at, path, v, cx),
+            "minBlockSize" => PatchSlot::patch_slot(&self.min_block_size, at, path, v, cx),
+            "maxBlockSize" => PatchSlot::patch_slot(&self.max_block_size, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block_producer) }
     fn class_name(&self) -> &'static str { "Constructor" }
 }
@@ -1472,6 +2210,15 @@ impl FieldTable for crate::world::consumers::consume::Consume {
             "update" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.update),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "optional" => PatchSlot::patch_slot(&self.optional, at, path, v, cx),
+            "booster" => PatchSlot::patch_slot(&self.booster, at, path, v, cx),
+            "update" => PatchSlot::patch_slot(&self.update, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "Consume" }
 }
@@ -1495,6 +2242,16 @@ impl FieldTable for crate::world::consumers::consume_coolant::ConsumeCoolant {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "maxTemp" => PatchSlot::patch_slot(&self.max_temp, at, path, v, cx),
+            "maxFlammability" => PatchSlot::patch_slot(&self.max_flammability, at, path, v, cx),
+            "allowLiquid" => PatchSlot::patch_slot(&self.allow_liquid, at, path, v, cx),
+            "allowGas" => PatchSlot::patch_slot(&self.allow_gas, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "ConsumeCoolant" }
 }
 
@@ -1510,6 +2267,9 @@ impl FieldTable for crate::world::blocks::power::consume_generator::ConsumeGener
             "baseLightRadius" => self.base_light_radius.set_json(v, cx),
             "outputLiquid" => self.output_liquid.set_json(v, cx),
             "explodeOnFull" => self.explode_on_full.set_json(v, cx),
+            "filterItem" => self.filter_item.set_json(v, cx),
+            "filterLiquid" => self.filter_liquid.set_json(v, cx),
+            "itemDurationMultipliers" => self.item_duration_multipliers.set_json(v, cx),
             _ => return None,
         })
     }
@@ -1523,6 +2283,24 @@ impl FieldTable for crate::world::blocks::power::consume_generator::ConsumeGener
             "explodeOnFull" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.explode_on_full),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "itemDuration" => PatchSlot::patch_slot(&self.item_duration, at, path, v, cx),
+            "warmupSpeed" => PatchSlot::patch_slot(&self.warmup_speed, at, path, v, cx),
+            "effectChance" => PatchSlot::patch_slot(&self.effect_chance, at, path, v, cx),
+            "generateEffect" => PatchSlot::patch_slot(&self.generate_effect, at, path, v, cx),
+            "consumeEffect" => PatchSlot::patch_slot(&self.consume_effect, at, path, v, cx),
+            "generateEffectRange" => PatchSlot::patch_slot(&self.generate_effect_range, at, path, v, cx),
+            "baseLightRadius" => PatchSlot::patch_slot(&self.base_light_radius, at, path, v, cx),
+            "outputLiquid" => PatchSlot::patch_slot(&self.output_liquid, at, path, v, cx),
+            "explodeOnFull" => PatchSlot::patch_slot(&self.explode_on_full, at, path, v, cx),
+            "filterItem" => PatchSlot::patch_slot(&self.filter_item, at, path, v, cx),
+            "filterLiquid" => PatchSlot::patch_slot(&self.filter_liquid, at, path, v, cx),
+            "itemDurationMultipliers" => PatchSlot::patch_slot(&self.item_duration_multipliers, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
     fn class_name(&self) -> &'static str { "ConsumeGenerator" }
@@ -1541,6 +2319,13 @@ impl FieldTable for crate::world::consumers::consume_item_charged::ConsumeItemCh
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "minCharge" => PatchSlot::patch_slot(&self.min_charge, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "ConsumeItemCharged" }
 }
 
@@ -1554,8 +2339,17 @@ impl FieldTable for crate::world::consumers::consume_item_dynamic::ConsumeItemDy
 
 impl FieldTable for crate::world::consumers::consume_item_efficiency::ConsumeItemEfficiency {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
-        let _ = (name, v, cx);
-        None
+        Some(match name {
+            "itemDurationMultipliers" => self.item_duration_multipliers.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "itemDurationMultipliers" => PatchSlot::patch_slot(&self.item_duration_multipliers, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "ConsumeItemEfficiency" }
 }
@@ -1578,6 +2372,16 @@ impl FieldTable for crate::world::consumers::consume_item_explode::ConsumeItemEx
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "damage" => PatchSlot::patch_slot(&self.damage, at, path, v, cx),
+            "threshold" => PatchSlot::patch_slot(&self.threshold, at, path, v, cx),
+            "baseChance" => PatchSlot::patch_slot(&self.base_chance, at, path, v, cx),
+            "explodeEffect" => PatchSlot::patch_slot(&self.explode_effect, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "ConsumeItemExplode" }
 }
 
@@ -1593,6 +2397,13 @@ impl FieldTable for crate::world::consumers::consume_item_explosive::ConsumeItem
             "minExplosiveness" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_explosiveness),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "minExplosiveness" => PatchSlot::patch_slot(&self.min_explosiveness, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "ConsumeItemExplosive" }
 }
@@ -1618,13 +2429,29 @@ impl FieldTable for crate::world::consumers::consume_item_flammable::ConsumeItem
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "minFlammability" => PatchSlot::patch_slot(&self.min_flammability, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "ConsumeItemFlammable" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_list::ConsumeItemList {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
-        let _ = (name, v, cx);
-        None
+        Some(match name {
+            "itemMultipliers" => self.item_multipliers.set_json(v, cx),
+            _ => return None,
+        })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "itemMultipliers" => PatchSlot::patch_slot(&self.item_multipliers, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "ConsumeItemList" }
 }
@@ -1641,6 +2468,13 @@ impl FieldTable for crate::world::consumers::consume_item_radioactive::ConsumeIt
             "minRadioactivity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_radioactivity),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "minRadioactivity" => PatchSlot::patch_slot(&self.min_radioactivity, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "ConsumeItemRadioactive" }
 }
@@ -1674,6 +2508,13 @@ impl FieldTable for crate::world::consumers::consume_liquid_base::ConsumeLiquidB
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "ConsumeLiquidBase" }
 }
 
@@ -1697,6 +2538,13 @@ impl FieldTable for crate::world::consumers::consume_liquid_flammable::ConsumeLi
             "minFlammability" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.min_flammability),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "minFlammability" => PatchSlot::patch_slot(&self.min_flammability, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "ConsumeLiquidFlammable" }
 }
@@ -1758,6 +2606,15 @@ impl FieldTable for crate::world::consumers::consume_power::ConsumePower {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "usage" => PatchSlot::patch_slot(&self.usage, at, path, v, cx),
+            "capacity" => PatchSlot::patch_slot(&self.capacity, at, path, v, cx),
+            "buffered" => PatchSlot::patch_slot(&self.buffered, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "ConsumePower" }
 }
 
@@ -1782,6 +2639,7 @@ impl FieldTable for crate::ctype::content::Content {
         let _ = (name, v, cx);
         None
     }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "id" | "minfo" | "removed") }
     fn class_name(&self) -> &'static str { "Content" }
 }
 
@@ -1807,6 +2665,18 @@ impl FieldTable for crate::entities::bullet::continuous_bullet_type::ContinuousB
             "timescaleDamage" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timescale_damage),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            "damageInterval" => PatchSlot::patch_slot(&self.damage_interval, at, path, v, cx),
+            "largeHit" => PatchSlot::patch_slot(&self.large_hit, at, path, v, cx),
+            "continuous" => PatchSlot::patch_slot(&self.continuous, at, path, v, cx),
+            "timescaleDamage" => PatchSlot::patch_slot(&self.timescale_damage, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "ContinuousBulletType" }
@@ -1853,6 +2723,29 @@ impl FieldTable for crate::entities::bullet::continuous_flame_bullet_type::Conti
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "lightStroke" => PatchSlot::patch_slot(&self.light_stroke, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "oscScl" => PatchSlot::patch_slot(&self.osc_scl, at, path, v, cx),
+            "oscMag" => PatchSlot::patch_slot(&self.osc_mag, at, path, v, cx),
+            "divisions" => PatchSlot::patch_slot(&self.divisions, at, path, v, cx),
+            "drawFlare" => PatchSlot::patch_slot(&self.draw_flare, at, path, v, cx),
+            "flareColor" => PatchSlot::patch_slot(&self.flare_color, at, path, v, cx),
+            "flareWidth" => PatchSlot::patch_slot(&self.flare_width, at, path, v, cx),
+            "flareInnerScl" => PatchSlot::patch_slot(&self.flare_inner_scl, at, path, v, cx),
+            "flareLength" => PatchSlot::patch_slot(&self.flare_length, at, path, v, cx),
+            "flareInnerLenScl" => PatchSlot::patch_slot(&self.flare_inner_len_scl, at, path, v, cx),
+            "flareLayer" => PatchSlot::patch_slot(&self.flare_layer, at, path, v, cx),
+            "flareRotSpeed" => PatchSlot::patch_slot(&self.flare_rot_speed, at, path, v, cx),
+            "rotateFlare" => PatchSlot::patch_slot(&self.rotate_flare, at, path, v, cx),
+            "lengthInterp" => PatchSlot::patch_slot(&self.length_interp, at, path, v, cx),
+            "lengthWidthPans" => PatchSlot::patch_slot(&self.length_width_pans, at, path, v, cx),
+            "colors" => PatchSlot::patch_slot(&self.colors, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_bullet_type) }
     fn class_name(&self) -> &'static str { "ContinuousFlameBulletType" }
 }
@@ -1891,6 +2784,24 @@ impl FieldTable for crate::entities::bullet::continuous_laser_bullet_type::Conti
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "fadeTime" => PatchSlot::patch_slot(&self.fade_time, at, path, v, cx),
+            "lightStroke" => PatchSlot::patch_slot(&self.light_stroke, at, path, v, cx),
+            "divisions" => PatchSlot::patch_slot(&self.divisions, at, path, v, cx),
+            "colors" => PatchSlot::patch_slot(&self.colors, at, path, v, cx),
+            "strokeFrom" => PatchSlot::patch_slot(&self.stroke_from, at, path, v, cx),
+            "strokeTo" => PatchSlot::patch_slot(&self.stroke_to, at, path, v, cx),
+            "pointyScaling" => PatchSlot::patch_slot(&self.pointy_scaling, at, path, v, cx),
+            "backLength" => PatchSlot::patch_slot(&self.back_length, at, path, v, cx),
+            "frontLength" => PatchSlot::patch_slot(&self.front_length, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "oscScl" => PatchSlot::patch_slot(&self.osc_scl, at, path, v, cx),
+            "oscMag" => PatchSlot::patch_slot(&self.osc_mag, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_bullet_type) }
     fn class_name(&self) -> &'static str { "ContinuousLaserBulletType" }
 }
@@ -1908,6 +2819,14 @@ impl FieldTable for crate::world::blocks::defense::turrets::continuous_liquid_tu
             "liquidConsumed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_consumed),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "ammoTypes" => patch_map_entries(&self.ammo_types, at, path, v, cx),
+            "liquidConsumed" => PatchSlot::patch_slot(&self.liquid_consumed, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_turret) }
     fn class_name(&self) -> &'static str { "ContinuousLiquidTurret" }
@@ -1928,6 +2847,15 @@ impl FieldTable for crate::world::blocks::defense::turrets::continuous_turret::C
             "scaleDamageEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.scale_damage_efficiency),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "shootType" => PatchSlot::patch_slot(&self.shoot_type, at, path, v, cx),
+            "aimChangeSpeed" => PatchSlot::patch_slot(&self.aim_change_speed, at, path, v, cx),
+            "scaleDamageEfficiency" => PatchSlot::patch_slot(&self.scale_damage_efficiency, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "ContinuousTurret" }
@@ -1952,6 +2880,18 @@ impl FieldTable for crate::world::blocks::distribution::conveyor::Conveyor {
             "pushUnits" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.push_units),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "regions" => PatchSlot::patch_slot(&self.regions, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "displayedSpeed" => PatchSlot::patch_slot(&self.displayed_speed, at, path, v, cx),
+            "pushUnits" => PatchSlot::patch_slot(&self.push_units, at, path, v, cx),
+            "junctionReplacement" => PatchSlot::patch_slot(&self.junction_replacement, at, path, v, cx),
+            "bridgeReplacement" => PatchSlot::patch_slot(&self.bridge_replacement, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Conveyor" }
@@ -1999,6 +2939,31 @@ impl FieldTable for crate::world::blocks::storage::core_block::CoreBlock {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "thruster1" => PatchSlot::patch_slot(&self.thruster1, at, path, v, cx),
+            "thruster2" => PatchSlot::patch_slot(&self.thruster2, at, path, v, cx),
+            "thrusterLength" => PatchSlot::patch_slot(&self.thruster_length, at, path, v, cx),
+            "thrusterOffset" => PatchSlot::patch_slot(&self.thruster_offset, at, path, v, cx),
+            "isFirstTier" => PatchSlot::patch_slot(&self.is_first_tier, at, path, v, cx),
+            "allowSpawn" => PatchSlot::patch_slot(&self.allow_spawn, at, path, v, cx),
+            "requiresCoreZone" => PatchSlot::patch_slot(&self.requires_core_zone, at, path, v, cx),
+            "incinerateNonBuildable" => PatchSlot::patch_slot(&self.incinerate_non_buildable, at, path, v, cx),
+            "unitType" => PatchSlot::patch_slot(&self.unit_type, at, path, v, cx),
+            "landDuration" => PatchSlot::patch_slot(&self.land_duration, at, path, v, cx),
+            "launchSoundVolume" => PatchSlot::patch_slot(&self.launch_sound_volume, at, path, v, cx),
+            "landSoundVolume" => PatchSlot::patch_slot(&self.land_sound_volume, at, path, v, cx),
+            "launchSound" => PatchSlot::patch_slot(&self.launch_sound, at, path, v, cx),
+            "landSound" => PatchSlot::patch_slot(&self.land_sound, at, path, v, cx),
+            "launchEffect" => PatchSlot::patch_slot(&self.launch_effect, at, path, v, cx),
+            "landZoomInterp" => PatchSlot::patch_slot(&self.land_zoom_interp, at, path, v, cx),
+            "landZoomFrom" => PatchSlot::patch_slot(&self.land_zoom_from, at, path, v, cx),
+            "landZoomTo" => PatchSlot::patch_slot(&self.land_zoom_to, at, path, v, cx),
+            "captureInvicibility" => PatchSlot::patch_slot(&self.capture_invicibility, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.storage_block) }
     fn class_name(&self) -> &'static str { "CoreBlock" }
 }
@@ -2023,6 +2988,19 @@ impl FieldTable for crate::world::blocks::distribution::direction_bridge::Direct
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "otherDst" => PatchSlot::patch_slot(&self.other_dst, at, path, v, cx),
+            "bridgeRegion" => PatchSlot::patch_slot(&self.bridge_region, at, path, v, cx),
+            "bridgeBotRegion" => PatchSlot::patch_slot(&self.bridge_bot_region, at, path, v, cx),
+            "bridgeLiquidRegion" => PatchSlot::patch_slot(&self.bridge_liquid_region, at, path, v, cx),
+            "arrowRegion" => PatchSlot::patch_slot(&self.arrow_region, at, path, v, cx),
+            "dirRegion" => PatchSlot::patch_slot(&self.dir_region, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "DirectionBridge" }
 }
@@ -2044,6 +3022,16 @@ impl FieldTable for crate::world::blocks::distribution::direction_liquid_bridge:
             "liquidPadding" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_padding),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerFlow" => PatchSlot::patch_slot(&self.timer_flow, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "liquidPadding" => PatchSlot::patch_slot(&self.liquid_padding, at, path, v, cx),
+            "bottomRegion" => PatchSlot::patch_slot(&self.bottom_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.direction_bridge) }
     fn class_name(&self) -> &'static str { "DirectionLiquidBridge" }
@@ -2075,6 +3063,17 @@ impl FieldTable for crate::world::blocks::distribution::directional_unloader::Di
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "centerRegion" => PatchSlot::patch_slot(&self.center_region, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "arrowRegion" => PatchSlot::patch_slot(&self.arrow_region, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "allowCoreUnload" => PatchSlot::patch_slot(&self.allow_core_unload, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "DirectionalUnloader" }
 }
@@ -2097,6 +3096,18 @@ impl FieldTable for crate::world::blocks::defense::door::Door {
             "chainEffect" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.chain_effect),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerToggle" => PatchSlot::patch_slot(&self.timer_toggle, at, path, v, cx),
+            "openfx" => PatchSlot::patch_slot(&self.openfx, at, path, v, cx),
+            "closefx" => PatchSlot::patch_slot(&self.closefx, at, path, v, cx),
+            "doorSound" => PatchSlot::patch_slot(&self.door_sound, at, path, v, cx),
+            "chainEffect" => PatchSlot::patch_slot(&self.chain_effect, at, path, v, cx),
+            "openRegion" => PatchSlot::patch_slot(&self.open_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
     fn class_name(&self) -> &'static str { "Door" }
@@ -2144,6 +3155,29 @@ impl FieldTable for crate::world::draw::draw_arc_smelt::DrawArcSmelt {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "flameColor" => PatchSlot::patch_slot(&self.flame_color, at, path, v, cx),
+            "midColor" => PatchSlot::patch_slot(&self.mid_color, at, path, v, cx),
+            "flameRad" => PatchSlot::patch_slot(&self.flame_rad, at, path, v, cx),
+            "circleSpace" => PatchSlot::patch_slot(&self.circle_space, at, path, v, cx),
+            "flameRadiusScl" => PatchSlot::patch_slot(&self.flame_radius_scl, at, path, v, cx),
+            "flameRadiusMag" => PatchSlot::patch_slot(&self.flame_radius_mag, at, path, v, cx),
+            "circleStroke" => PatchSlot::patch_slot(&self.circle_stroke, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            "particles" => PatchSlot::patch_slot(&self.particles, at, path, v, cx),
+            "particleLife" => PatchSlot::patch_slot(&self.particle_life, at, path, v, cx),
+            "particleRad" => PatchSlot::patch_slot(&self.particle_rad, at, path, v, cx),
+            "particleStroke" => PatchSlot::patch_slot(&self.particle_stroke, at, path, v, cx),
+            "particleLen" => PatchSlot::patch_slot(&self.particle_len, at, path, v, cx),
+            "drawCenter" => PatchSlot::patch_slot(&self.draw_center, at, path, v, cx),
+            "blending" => PatchSlot::patch_slot(&self.blending, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawArcSmelt" }
 }
@@ -2155,6 +3189,13 @@ impl FieldTable for crate::world::draw::draw_block::DrawBlock {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "iconOverride" => PatchSlot::patch_slot(&self.icon_override, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "DrawBlock" }
 }
 
@@ -2165,6 +3206,14 @@ impl FieldTable for crate::world::draw::draw_block_parts::DrawBlockParts {
             "preview" => self.preview.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "parts" => PatchSlot::patch_slot(&self.parts, at, path, v, cx),
+            "preview" => PatchSlot::patch_slot(&self.preview, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawBlockParts" }
@@ -2192,6 +3241,19 @@ impl FieldTable for crate::world::draw::draw_blur_spin::DrawBlurSpin {
             "blurThresh" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.blur_thresh),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "blurRegion" => PatchSlot::patch_slot(&self.blur_region, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "blurThresh" => PatchSlot::patch_slot(&self.blur_thresh, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawBlurSpin" }
@@ -2225,6 +3287,21 @@ impl FieldTable for crate::world::draw::draw_bubbles::DrawBubbles {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "strokeMin" => PatchSlot::patch_slot(&self.stroke_min, at, path, v, cx),
+            "spread" => PatchSlot::patch_slot(&self.spread, at, path, v, cx),
+            "timeScl" => PatchSlot::patch_slot(&self.time_scl, at, path, v, cx),
+            "recurrence" => PatchSlot::patch_slot(&self.recurrence, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "fill" => PatchSlot::patch_slot(&self.fill, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawBubbles" }
 }
@@ -2253,6 +3330,21 @@ impl FieldTable for crate::world::draw::draw_cells::DrawCells {
             "lifetime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.lifetime),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "middle" => PatchSlot::patch_slot(&self.middle, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "particleColorFrom" => PatchSlot::patch_slot(&self.particle_color_from, at, path, v, cx),
+            "particleColorTo" => PatchSlot::patch_slot(&self.particle_color_to, at, path, v, cx),
+            "particles" => PatchSlot::patch_slot(&self.particles, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "recurrence" => PatchSlot::patch_slot(&self.recurrence, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "lifetime" => PatchSlot::patch_slot(&self.lifetime, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCells" }
@@ -2288,6 +3380,23 @@ impl FieldTable for crate::world::draw::draw_circles::DrawCircles {
             "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "strokeMin" => PatchSlot::patch_slot(&self.stroke_min, at, path, v, cx),
+            "strokeMax" => PatchSlot::patch_slot(&self.stroke_max, at, path, v, cx),
+            "timeScl" => PatchSlot::patch_slot(&self.time_scl, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "radiusOffset" => PatchSlot::patch_slot(&self.radius_offset, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "strokeInterp" => PatchSlot::patch_slot(&self.stroke_interp, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCircles" }
@@ -2335,6 +3444,29 @@ impl FieldTable for crate::world::draw::draw_crucible_flame::DrawCrucibleFlame {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "flameColor" => PatchSlot::patch_slot(&self.flame_color, at, path, v, cx),
+            "midColor" => PatchSlot::patch_slot(&self.mid_color, at, path, v, cx),
+            "flameRad" => PatchSlot::patch_slot(&self.flame_rad, at, path, v, cx),
+            "circleSpace" => PatchSlot::patch_slot(&self.circle_space, at, path, v, cx),
+            "flameRadiusScl" => PatchSlot::patch_slot(&self.flame_radius_scl, at, path, v, cx),
+            "flameRadiusMag" => PatchSlot::patch_slot(&self.flame_radius_mag, at, path, v, cx),
+            "circleStroke" => PatchSlot::patch_slot(&self.circle_stroke, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            "particles" => PatchSlot::patch_slot(&self.particles, at, path, v, cx),
+            "particleLife" => PatchSlot::patch_slot(&self.particle_life, at, path, v, cx),
+            "particleRad" => PatchSlot::patch_slot(&self.particle_rad, at, path, v, cx),
+            "particleSize" => PatchSlot::patch_slot(&self.particle_size, at, path, v, cx),
+            "fadeMargin" => PatchSlot::patch_slot(&self.fade_margin, at, path, v, cx),
+            "rotateScl" => PatchSlot::patch_slot(&self.rotate_scl, at, path, v, cx),
+            "particleInterp" => PatchSlot::patch_slot(&self.particle_interp, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCrucibleFlame" }
 }
@@ -2372,6 +3504,25 @@ impl FieldTable for crate::world::draw::draw_cultivator::DrawCultivator {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "plantColor" => PatchSlot::patch_slot(&self.plant_color, at, path, v, cx),
+            "plantColorLight" => PatchSlot::patch_slot(&self.plant_color_light, at, path, v, cx),
+            "bottomColor" => PatchSlot::patch_slot(&self.bottom_color, at, path, v, cx),
+            "bubbles" => PatchSlot::patch_slot(&self.bubbles, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "strokeMin" => PatchSlot::patch_slot(&self.stroke_min, at, path, v, cx),
+            "spread" => PatchSlot::patch_slot(&self.spread, at, path, v, cx),
+            "timeScl" => PatchSlot::patch_slot(&self.time_scl, at, path, v, cx),
+            "recurrence" => PatchSlot::patch_slot(&self.recurrence, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "middle" => PatchSlot::patch_slot(&self.middle, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCultivator" }
 }
@@ -2406,6 +3557,18 @@ impl FieldTable for crate::world::draw::draw_fade::DrawFade {
             "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            "scale" => PatchSlot::patch_slot(&self.scale, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFade" }
@@ -2446,6 +3609,25 @@ impl FieldTable for crate::world::draw::draw_flame::DrawFlame {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "flameColor" => PatchSlot::patch_slot(&self.flame_color, at, path, v, cx),
+            "top" => PatchSlot::patch_slot(&self.top, at, path, v, cx),
+            "lightRadius" => PatchSlot::patch_slot(&self.light_radius, at, path, v, cx),
+            "lightAlpha" => PatchSlot::patch_slot(&self.light_alpha, at, path, v, cx),
+            "lightSinScl" => PatchSlot::patch_slot(&self.light_sin_scl, at, path, v, cx),
+            "lightSinMag" => PatchSlot::patch_slot(&self.light_sin_mag, at, path, v, cx),
+            "flameRadius" => PatchSlot::patch_slot(&self.flame_radius, at, path, v, cx),
+            "flameRadiusIn" => PatchSlot::patch_slot(&self.flame_radius_in, at, path, v, cx),
+            "flameRadiusScl" => PatchSlot::patch_slot(&self.flame_radius_scl, at, path, v, cx),
+            "flameRadiusMag" => PatchSlot::patch_slot(&self.flame_radius_mag, at, path, v, cx),
+            "flameRadiusInMag" => PatchSlot::patch_slot(&self.flame_radius_in_mag, at, path, v, cx),
+            "flameX" => PatchSlot::patch_slot(&self.flame_x, at, path, v, cx),
+            "flameY" => PatchSlot::patch_slot(&self.flame_y, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFlame" }
 }
@@ -2467,6 +3649,16 @@ impl FieldTable for crate::world::draw::draw_frames::DrawFrames {
             "sine" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sine),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "frames" => PatchSlot::patch_slot(&self.frames, at, path, v, cx),
+            "interval" => PatchSlot::patch_slot(&self.interval, at, path, v, cx),
+            "sine" => PatchSlot::patch_slot(&self.sine, at, path, v, cx),
+            "regions" => PatchSlot::patch_slot(&self.regions, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFrames" }
@@ -2500,6 +3692,22 @@ impl FieldTable for crate::world::draw::draw_glow_region::DrawGlowRegion {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "blending" => PatchSlot::patch_slot(&self.blending, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            "glowScale" => PatchSlot::patch_slot(&self.glow_scale, at, path, v, cx),
+            "glowIntensity" => PatchSlot::patch_slot(&self.glow_intensity, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "rotate" => PatchSlot::patch_slot(&self.rotate, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawGlowRegion" }
 }
@@ -2522,6 +3730,17 @@ impl FieldTable for crate::world::draw::draw_heat_input::DrawHeatInput {
             "heatPulseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heat_pulse_scl),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "heatPulse" => PatchSlot::patch_slot(&self.heat_pulse, at, path, v, cx),
+            "heatPulseScl" => PatchSlot::patch_slot(&self.heat_pulse_scl, at, path, v, cx),
+            "heat" => PatchSlot::patch_slot(&self.heat, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawHeatInput" }
@@ -2553,6 +3772,22 @@ impl FieldTable for crate::world::draw::draw_heat_output::DrawHeatOutput {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "heat" => PatchSlot::patch_slot(&self.heat, at, path, v, cx),
+            "glow" => PatchSlot::patch_slot(&self.glow, at, path, v, cx),
+            "top1" => PatchSlot::patch_slot(&self.top1, at, path, v, cx),
+            "top2" => PatchSlot::patch_slot(&self.top2, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "heatPulse" => PatchSlot::patch_slot(&self.heat_pulse, at, path, v, cx),
+            "heatPulseScl" => PatchSlot::patch_slot(&self.heat_pulse_scl, at, path, v, cx),
+            "glowMult" => PatchSlot::patch_slot(&self.glow_mult, at, path, v, cx),
+            "rotOffset" => PatchSlot::patch_slot(&self.rot_offset, at, path, v, cx),
+            "drawGlow" => PatchSlot::patch_slot(&self.draw_glow, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawHeatOutput" }
 }
@@ -2577,6 +3812,18 @@ impl FieldTable for crate::world::draw::draw_heat_region::DrawHeatRegion {
             "suffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.suffix),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "pulse" => PatchSlot::patch_slot(&self.pulse, at, path, v, cx),
+            "pulseScl" => PatchSlot::patch_slot(&self.pulse_scl, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "heat" => PatchSlot::patch_slot(&self.heat, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawHeatRegion" }
@@ -2608,6 +3855,16 @@ impl FieldTable for crate::world::draw::draw_liquid_region::DrawLiquidRegion {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "drawLiquid" => PatchSlot::patch_slot(&self.draw_liquid, at, path, v, cx),
+            "liquid" => PatchSlot::patch_slot(&self.liquid, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawLiquidRegion" }
 }
@@ -2636,6 +3893,19 @@ impl FieldTable for crate::world::draw::draw_liquid_tile::DrawLiquidTile {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "drawLiquid" => PatchSlot::patch_slot(&self.draw_liquid, at, path, v, cx),
+            "padding" => PatchSlot::patch_slot(&self.padding, at, path, v, cx),
+            "padLeft" => PatchSlot::patch_slot(&self.pad_left, at, path, v, cx),
+            "padRight" => PatchSlot::patch_slot(&self.pad_right, at, path, v, cx),
+            "padTop" => PatchSlot::patch_slot(&self.pad_top, at, path, v, cx),
+            "padBottom" => PatchSlot::patch_slot(&self.pad_bottom, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawLiquidTile" }
 }
@@ -2646,6 +3916,13 @@ impl FieldTable for crate::world::draw::draw_multi::DrawMulti {
             "drawers" => self.drawers.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "drawers" => PatchSlot::patch_slot(&self.drawers, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawMulti" }
@@ -2676,6 +3953,21 @@ impl FieldTable for crate::world::draw::draw_multi_weave::DrawMultiWeave {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "weave" => PatchSlot::patch_slot(&self.weave, at, path, v, cx),
+            "glow" => PatchSlot::patch_slot(&self.glow, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "rotateSpeed2" => PatchSlot::patch_slot(&self.rotate_speed2, at, path, v, cx),
+            "fadeWeave" => PatchSlot::patch_slot(&self.fade_weave, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "weaveColor" => PatchSlot::patch_slot(&self.weave_color, at, path, v, cx),
+            "pulse" => PatchSlot::patch_slot(&self.pulse, at, path, v, cx),
+            "pulseScl" => PatchSlot::patch_slot(&self.pulse_scl, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawMultiWeave" }
 }
@@ -2698,6 +3990,16 @@ impl FieldTable for crate::entities::part::draw_part::DrawPart {
             "recoilIndex" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recoil_index),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "turretShading" => PatchSlot::patch_slot(&self.turret_shading, at, path, v, cx),
+            "under" => PatchSlot::patch_slot(&self.under, at, path, v, cx),
+            "weaponIndex" => PatchSlot::patch_slot(&self.weapon_index, at, path, v, cx),
+            "recoilIndex" => PatchSlot::patch_slot(&self.recoil_index, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "DrawPart" }
 }
@@ -2743,6 +4045,29 @@ impl FieldTable for crate::world::draw::draw_particles::DrawParticles {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            "particles" => PatchSlot::patch_slot(&self.particles, at, path, v, cx),
+            "particleRotation" => PatchSlot::patch_slot(&self.particle_rotation, at, path, v, cx),
+            "particleLife" => PatchSlot::patch_slot(&self.particle_life, at, path, v, cx),
+            "particleRad" => PatchSlot::patch_slot(&self.particle_rad, at, path, v, cx),
+            "particleSize" => PatchSlot::patch_slot(&self.particle_size, at, path, v, cx),
+            "fadeMargin" => PatchSlot::patch_slot(&self.fade_margin, at, path, v, cx),
+            "rotateScl" => PatchSlot::patch_slot(&self.rotate_scl, at, path, v, cx),
+            "reverse" => PatchSlot::patch_slot(&self.reverse, at, path, v, cx),
+            "poly" => PatchSlot::patch_slot(&self.poly, at, path, v, cx),
+            "particleInterp" => PatchSlot::patch_slot(&self.particle_interp, at, path, v, cx),
+            "particleSizeInterp" => PatchSlot::patch_slot(&self.particle_size_interp, at, path, v, cx),
+            "blending" => PatchSlot::patch_slot(&self.blending, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawParticles" }
 }
@@ -2784,6 +4109,27 @@ impl FieldTable for crate::world::draw::draw_pistons::DrawPistons {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sinMag" => PatchSlot::patch_slot(&self.sin_mag, at, path, v, cx),
+            "sinScl" => PatchSlot::patch_slot(&self.sin_scl, at, path, v, cx),
+            "sinOffset" => PatchSlot::patch_slot(&self.sin_offset, at, path, v, cx),
+            "sideOffset" => PatchSlot::patch_slot(&self.side_offset, at, path, v, cx),
+            "lenOffset" => PatchSlot::patch_slot(&self.len_offset, at, path, v, cx),
+            "horiOffset" => PatchSlot::patch_slot(&self.hori_offset, at, path, v, cx),
+            "angleOffset" => PatchSlot::patch_slot(&self.angle_offset, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "region1" => PatchSlot::patch_slot(&self.region1, at, path, v, cx),
+            "region2" => PatchSlot::patch_slot(&self.region2, at, path, v, cx),
+            "regiont" => PatchSlot::patch_slot(&self.regiont, at, path, v, cx),
+            "iconRegion" => PatchSlot::patch_slot(&self.icon_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPistons" }
 }
@@ -2809,6 +4155,19 @@ impl FieldTable for crate::world::draw::draw_plasma::DrawPlasma {
             "plasmas" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.plasmas),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "regions" => PatchSlot::patch_slot(&self.regions, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "plasmas" => PatchSlot::patch_slot(&self.plasmas, at, path, v, cx),
+            "plasma1" => PatchSlot::patch_slot(&self.plasma1, at, path, v, cx),
+            "plasma2" => PatchSlot::patch_slot(&self.plasma2, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_flame) }
     fn class_name(&self) -> &'static str { "DrawPlasma" }
@@ -2836,6 +4195,20 @@ impl FieldTable for crate::world::draw::draw_power::DrawPower {
             "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "emptyRegion" => PatchSlot::patch_slot(&self.empty_region, at, path, v, cx),
+            "fullRegion" => PatchSlot::patch_slot(&self.full_region, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "drawPlan" => PatchSlot::patch_slot(&self.draw_plan, at, path, v, cx),
+            "mixcol" => PatchSlot::patch_slot(&self.mixcol, at, path, v, cx),
+            "emptyLightColor" => PatchSlot::patch_slot(&self.empty_light_color, at, path, v, cx),
+            "fullLightColor" => PatchSlot::patch_slot(&self.full_light_color, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPower" }
@@ -2869,6 +4242,21 @@ impl FieldTable for crate::world::draw::draw_pulse_shape::DrawPulseShape {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "stroke" => PatchSlot::patch_slot(&self.stroke, at, path, v, cx),
+            "timeScl" => PatchSlot::patch_slot(&self.time_scl, at, path, v, cx),
+            "minStroke" => PatchSlot::patch_slot(&self.min_stroke, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "radiusScl" => PatchSlot::patch_slot(&self.radius_scl, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "square" => PatchSlot::patch_slot(&self.square, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPulseShape" }
 }
@@ -2879,6 +4267,13 @@ impl FieldTable for crate::world::draw::draw_pump_liquid::DrawPumpLiquid {
             "liquid" => self.liquid.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "liquid" => PatchSlot::patch_slot(&self.liquid, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPumpLiquid" }
@@ -2916,6 +4311,24 @@ impl FieldTable for crate::world::draw::draw_region::DrawRegion {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "name" => PatchSlot::patch_slot(&self.name, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "spinSprite" => PatchSlot::patch_slot(&self.spin_sprite, at, path, v, cx),
+            "drawPlan" => PatchSlot::patch_slot(&self.draw_plan, at, path, v, cx),
+            "buildingRotate" => PatchSlot::patch_slot(&self.building_rotate, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawRegion" }
 }
@@ -2946,6 +4359,20 @@ impl FieldTable for crate::world::draw::draw_shape::DrawShape {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "timeScl" => PatchSlot::patch_slot(&self.time_scl, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "useWarmupRadius" => PatchSlot::patch_slot(&self.use_warmup_radius, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawShape" }
 }
@@ -2957,6 +4384,14 @@ impl FieldTable for crate::world::draw::draw_side_region::DrawSideRegion {
             "top2" => self.top2.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "top1" => PatchSlot::patch_slot(&self.top1, at, path, v, cx),
+            "top2" => PatchSlot::patch_slot(&self.top2, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawSideRegion" }
@@ -2995,6 +4430,25 @@ impl FieldTable for crate::world::draw::draw_soft_particles::DrawSoftParticles {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "color2" => PatchSlot::patch_slot(&self.color2, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            "particles" => PatchSlot::patch_slot(&self.particles, at, path, v, cx),
+            "particleLife" => PatchSlot::patch_slot(&self.particle_life, at, path, v, cx),
+            "particleRad" => PatchSlot::patch_slot(&self.particle_rad, at, path, v, cx),
+            "particleSize" => PatchSlot::patch_slot(&self.particle_size, at, path, v, cx),
+            "fadeMargin" => PatchSlot::patch_slot(&self.fade_margin, at, path, v, cx),
+            "rotateScl" => PatchSlot::patch_slot(&self.rotate_scl, at, path, v, cx),
+            "particleInterp" => PatchSlot::patch_slot(&self.particle_interp, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawSoftParticles" }
 }
@@ -3029,6 +4483,22 @@ impl FieldTable for crate::world::draw::draw_spikes::DrawSpikes {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "layers" => PatchSlot::patch_slot(&self.layers, at, path, v, cx),
+            "stroke" => PatchSlot::patch_slot(&self.stroke, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "layerSpeed" => PatchSlot::patch_slot(&self.layer_speed, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawSpikes" }
 }
@@ -3060,6 +4530,24 @@ impl FieldTable for crate::world::draw::draw_turret::DrawTurret {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "parts" => PatchSlot::patch_slot(&self.parts, at, path, v, cx),
+            "basePrefix" => PatchSlot::patch_slot(&self.base_prefix, at, path, v, cx),
+            "liquidDraw" => PatchSlot::patch_slot(&self.liquid_draw, at, path, v, cx),
+            "turretLayer" => PatchSlot::patch_slot(&self.turret_layer, at, path, v, cx),
+            "shadowLayer" => PatchSlot::patch_slot(&self.shadow_layer, at, path, v, cx),
+            "heatLayer" => PatchSlot::patch_slot(&self.heat_layer, at, path, v, cx),
+            "base" => PatchSlot::patch_slot(&self.base, at, path, v, cx),
+            "liquid" => PatchSlot::patch_slot(&self.liquid, at, path, v, cx),
+            "top" => PatchSlot::patch_slot(&self.top, at, path, v, cx),
+            "heat" => PatchSlot::patch_slot(&self.heat, at, path, v, cx),
+            "preview" => PatchSlot::patch_slot(&self.preview, at, path, v, cx),
+            "outline" => PatchSlot::patch_slot(&self.outline, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawTurret" }
 }
@@ -3081,6 +4569,16 @@ impl FieldTable for crate::world::draw::draw_warmup_region::DrawWarmupRegion {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sinMag" => PatchSlot::patch_slot(&self.sin_mag, at, path, v, cx),
+            "sinScl" => PatchSlot::patch_slot(&self.sin_scl, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawWarmupRegion" }
 }
@@ -3100,6 +4598,15 @@ impl FieldTable for crate::world::draw::draw_weave::DrawWeave {
             "y" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.y),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "weave" => PatchSlot::patch_slot(&self.weave, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawWeave" }
@@ -3124,6 +4631,7 @@ impl FieldTable for crate::world::blocks::production::drill::Drill {
             "rotateSpeed" => self.rotate_speed.set_json(v, cx),
             "updateEffect" => self.update_effect.set_json(v, cx),
             "updateEffectChance" => self.update_effect_chance.set_json(v, cx),
+            "drillMultipliers" => self.drill_multipliers.set_json(v, cx),
             "drawRim" => self.draw_rim.set_json(v, cx),
             "drawSpinSprite" => self.draw_spin_sprite.set_json(v, cx),
             "heatColor" => self.heat_color.set_json(v, cx),
@@ -3152,6 +4660,36 @@ impl FieldTable for crate::world::blocks::production::drill::Drill {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "hardnessDrillMultiplier" => PatchSlot::patch_slot(&self.hardness_drill_multiplier, at, path, v, cx),
+            "tier" => PatchSlot::patch_slot(&self.tier, at, path, v, cx),
+            "drillTime" => PatchSlot::patch_slot(&self.drill_time, at, path, v, cx),
+            "liquidBoostIntensity" => PatchSlot::patch_slot(&self.liquid_boost_intensity, at, path, v, cx),
+            "warmupSpeed" => PatchSlot::patch_slot(&self.warmup_speed, at, path, v, cx),
+            "blockedItem" => PatchSlot::patch_slot(&self.blocked_item, at, path, v, cx),
+            "blockedItems" => PatchSlot::patch_slot(&self.blocked_items, at, path, v, cx),
+            "returnItem" => PatchSlot::patch_slot(&self.return_item, at, path, v, cx),
+            "returnCount" => PatchSlot::patch_slot(&self.return_count, at, path, v, cx),
+            "drawMineItem" => PatchSlot::patch_slot(&self.draw_mine_item, at, path, v, cx),
+            "drillEffect" => PatchSlot::patch_slot(&self.drill_effect, at, path, v, cx),
+            "drillEffectRnd" => PatchSlot::patch_slot(&self.drill_effect_rnd, at, path, v, cx),
+            "drillEffectChance" => PatchSlot::patch_slot(&self.drill_effect_chance, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "updateEffect" => PatchSlot::patch_slot(&self.update_effect, at, path, v, cx),
+            "updateEffectChance" => PatchSlot::patch_slot(&self.update_effect_chance, at, path, v, cx),
+            "drillMultipliers" => PatchSlot::patch_slot(&self.drill_multipliers, at, path, v, cx),
+            "drawRim" => PatchSlot::patch_slot(&self.draw_rim, at, path, v, cx),
+            "drawSpinSprite" => PatchSlot::patch_slot(&self.draw_spin_sprite, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "rimRegion" => PatchSlot::patch_slot(&self.rim_region, at, path, v, cx),
+            "rotatorRegion" => PatchSlot::patch_slot(&self.rotator_region, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "itemRegion" => PatchSlot::patch_slot(&self.item_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Drill" }
 }
@@ -3176,6 +4714,19 @@ impl FieldTable for crate::world::blocks::distribution::duct::Duct {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "armored" => PatchSlot::patch_slot(&self.armored, at, path, v, cx),
+            "topRegions" => PatchSlot::patch_slot(&self.top_regions, at, path, v, cx),
+            "botRegions" => PatchSlot::patch_slot(&self.bot_regions, at, path, v, cx),
+            "capRegion" => PatchSlot::patch_slot(&self.cap_region, at, path, v, cx),
+            "bridgeReplacement" => PatchSlot::patch_slot(&self.bridge_replacement, at, path, v, cx),
+            "junctionReplacement" => PatchSlot::patch_slot(&self.junction_replacement, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Duct" }
 }
@@ -3192,6 +4743,13 @@ impl FieldTable for crate::world::blocks::distribution::duct_bridge::DuctBridge 
             "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.direction_bridge) }
     fn class_name(&self) -> &'static str { "DuctBridge" }
@@ -3213,6 +4771,16 @@ impl FieldTable for crate::world::blocks::distribution::duct_junction::DuctJunct
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "transparentColor" => PatchSlot::patch_slot(&self.transparent_color, at, path, v, cx),
+            "bottomRegion" => PatchSlot::patch_slot(&self.bottom_region, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "DuctJunction" }
 }
@@ -3230,6 +4798,14 @@ impl FieldTable for crate::world::blocks::distribution::duct_router::DuctRouter 
             "speed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.speed),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "DuctRouter" }
@@ -3261,6 +4837,20 @@ impl FieldTable for crate::entities::effect_class::Effect {
             "layerDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_duration),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "lifetime" => PatchSlot::patch_slot(&self.lifetime, at, path, v, cx),
+            "clip" => PatchSlot::patch_slot(&self.clip, at, path, v, cx),
+            "startDelay" => PatchSlot::patch_slot(&self.start_delay, at, path, v, cx),
+            "baseRotation" => PatchSlot::patch_slot(&self.base_rotation, at, path, v, cx),
+            "followParent" => PatchSlot::patch_slot(&self.follow_parent, at, path, v, cx),
+            "rotWithParent" => PatchSlot::patch_slot(&self.rot_with_parent, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "layerDuration" => PatchSlot::patch_slot(&self.layer_duration, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "Effect" }
 }
@@ -3307,6 +4897,29 @@ impl FieldTable for crate::entities::part::effect_spawner_part::EffectSpawnerPar
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "height" => PatchSlot::patch_slot(&self.height, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "mirror" => PatchSlot::patch_slot(&self.mirror, at, path, v, cx),
+            "effectRot" => PatchSlot::patch_slot(&self.effect_rot, at, path, v, cx),
+            "effectRandRot" => PatchSlot::patch_slot(&self.effect_rand_rot, at, path, v, cx),
+            "effectInterval" => PatchSlot::patch_slot(&self.effect_interval, at, path, v, cx),
+            "effectIntervalFrom" => PatchSlot::patch_slot(&self.effect_interval_from, at, path, v, cx),
+            "effectChance" => PatchSlot::patch_slot(&self.effect_chance, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "effectColor" => PatchSlot::patch_slot(&self.effect_color, at, path, v, cx),
+            "useProgress" => PatchSlot::patch_slot(&self.use_progress, at, path, v, cx),
+            "progress" => PatchSlot::patch_slot(&self.progress, at, path, v, cx),
+            "debugDraw" => PatchSlot::patch_slot(&self.debug_draw, at, path, v, cx),
+            "effectIntervalState" => PatchSlot::patch_slot(&self.effect_interval_state, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "EffectSpawnerPart" }
 }
@@ -3338,6 +4951,22 @@ impl FieldTable for crate::entities::bullet::emp_bullet_type::EmpBulletType {
             "unitDamageScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.unit_damage_scl),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "timeIncrease" => PatchSlot::patch_slot(&self.time_increase, at, path, v, cx),
+            "timeDuration" => PatchSlot::patch_slot(&self.time_duration, at, path, v, cx),
+            "powerDamageScl" => PatchSlot::patch_slot(&self.power_damage_scl, at, path, v, cx),
+            "powerSclDecrease" => PatchSlot::patch_slot(&self.power_scl_decrease, at, path, v, cx),
+            "hitPowerEffect" => PatchSlot::patch_slot(&self.hit_power_effect, at, path, v, cx),
+            "chainEffect" => PatchSlot::patch_slot(&self.chain_effect, at, path, v, cx),
+            "applyEffect" => PatchSlot::patch_slot(&self.apply_effect, at, path, v, cx),
+            "hitUnits" => PatchSlot::patch_slot(&self.hit_units, at, path, v, cx),
+            "unitDamageScl" => PatchSlot::patch_slot(&self.unit_damage_scl, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
     fn class_name(&self) -> &'static str { "EmpBulletType" }
@@ -3437,6 +5066,43 @@ impl FieldTable for crate::entities::abilities::energy_field_ability::EnergyFiel
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "damage" => PatchSlot::patch_slot(&self.damage, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "healEffect" => PatchSlot::patch_slot(&self.heal_effect, at, path, v, cx),
+            "hitEffect" => PatchSlot::patch_slot(&self.hit_effect, at, path, v, cx),
+            "damageEffect" => PatchSlot::patch_slot(&self.damage_effect, at, path, v, cx),
+            "status" => PatchSlot::patch_slot(&self.status, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "statusDuration" => PatchSlot::patch_slot(&self.status_duration, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "targetGround" => PatchSlot::patch_slot(&self.target_ground, at, path, v, cx),
+            "targetAir" => PatchSlot::patch_slot(&self.target_air, at, path, v, cx),
+            "hitBuildings" => PatchSlot::patch_slot(&self.hit_buildings, at, path, v, cx),
+            "hitUnits" => PatchSlot::patch_slot(&self.hit_units, at, path, v, cx),
+            "maxTargets" => PatchSlot::patch_slot(&self.max_targets, at, path, v, cx),
+            "healPercent" => PatchSlot::patch_slot(&self.heal_percent, at, path, v, cx),
+            "sameTypeHealMult" => PatchSlot::patch_slot(&self.same_type_heal_mult, at, path, v, cx),
+            "displayHeal" => PatchSlot::patch_slot(&self.display_heal, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "blinkScl" => PatchSlot::patch_slot(&self.blink_scl, at, path, v, cx),
+            "blinkSize" => PatchSlot::patch_slot(&self.blink_size, at, path, v, cx),
+            "effectRadius" => PatchSlot::patch_slot(&self.effect_radius, at, path, v, cx),
+            "sectorRad" => PatchSlot::patch_slot(&self.sector_rad, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "sectors" => PatchSlot::patch_slot(&self.sectors, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "useAmmo" => PatchSlot::patch_slot(&self.use_ammo, at, path, v, cx),
+            "timer" => PatchSlot::patch_slot(&self.timer, at, path, v, cx),
+            "curStroke" => PatchSlot::patch_slot(&self.cur_stroke, at, path, v, cx),
+            "anyNearby" => PatchSlot::patch_slot(&self.any_nearby, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "EnergyFieldAbility" }
 }
@@ -3505,6 +5171,27 @@ impl FieldTable for crate::entities::effect::explosion_effect::ExplosionEffect {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "waveColor" => PatchSlot::patch_slot(&self.wave_color, at, path, v, cx),
+            "smokeColor" => PatchSlot::patch_slot(&self.smoke_color, at, path, v, cx),
+            "sparkColor" => PatchSlot::patch_slot(&self.spark_color, at, path, v, cx),
+            "waveLife" => PatchSlot::patch_slot(&self.wave_life, at, path, v, cx),
+            "waveStroke" => PatchSlot::patch_slot(&self.wave_stroke, at, path, v, cx),
+            "waveRad" => PatchSlot::patch_slot(&self.wave_rad, at, path, v, cx),
+            "waveRadBase" => PatchSlot::patch_slot(&self.wave_rad_base, at, path, v, cx),
+            "sparkStroke" => PatchSlot::patch_slot(&self.spark_stroke, at, path, v, cx),
+            "sparkRad" => PatchSlot::patch_slot(&self.spark_rad, at, path, v, cx),
+            "sparkLen" => PatchSlot::patch_slot(&self.spark_len, at, path, v, cx),
+            "smokeSize" => PatchSlot::patch_slot(&self.smoke_size, at, path, v, cx),
+            "smokeSizeBase" => PatchSlot::patch_slot(&self.smoke_size_base, at, path, v, cx),
+            "smokeRad" => PatchSlot::patch_slot(&self.smoke_rad, at, path, v, cx),
+            "smokes" => PatchSlot::patch_slot(&self.smokes, at, path, v, cx),
+            "sparks" => PatchSlot::patch_slot(&self.sparks, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "ExplosionEffect" }
 }
@@ -3536,6 +5223,22 @@ impl FieldTable for crate::entities::bullet::fire_bullet_type::FireBulletType {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "colorFrom" => PatchSlot::patch_slot(&self.color_from, at, path, v, cx),
+            "colorMid" => PatchSlot::patch_slot(&self.color_mid, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "velMin" => PatchSlot::patch_slot(&self.vel_min, at, path, v, cx),
+            "velMax" => PatchSlot::patch_slot(&self.vel_max, at, path, v, cx),
+            "fireTrailChance" => PatchSlot::patch_slot(&self.fire_trail_chance, at, path, v, cx),
+            "trailEffect2" => PatchSlot::patch_slot(&self.trail_effect2, at, path, v, cx),
+            "fireEffectChance" => PatchSlot::patch_slot(&self.fire_effect_chance, at, path, v, cx),
+            "fireEffectChance2" => PatchSlot::patch_slot(&self.fire_effect_chance2, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "FireBulletType" }
 }
@@ -3558,6 +5261,16 @@ impl FieldTable for crate::entities::bullet::flak_bullet_type::FlakBulletType {
             "flakInterval" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.flak_interval),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "explodeRange" => PatchSlot::patch_slot(&self.explode_range, at, path, v, cx),
+            "explodeDelay" => PatchSlot::patch_slot(&self.explode_delay, at, path, v, cx),
+            "flakDelay" => PatchSlot::patch_slot(&self.flak_delay, at, path, v, cx),
+            "flakInterval" => PatchSlot::patch_slot(&self.flak_interval, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
     fn class_name(&self) -> &'static str { "FlakBulletType" }
@@ -3604,6 +5317,29 @@ impl FieldTable for crate::entities::part::flare_part::FlarePart {
             "layer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "radiusTo" => PatchSlot::patch_slot(&self.radius_to, at, path, v, cx),
+            "stroke" => PatchSlot::patch_slot(&self.stroke, at, path, v, cx),
+            "innerScl" => PatchSlot::patch_slot(&self.inner_scl, at, path, v, cx),
+            "innerRadScl" => PatchSlot::patch_slot(&self.inner_rad_scl, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "rotMove" => PatchSlot::patch_slot(&self.rot_move, at, path, v, cx),
+            "spinSpeed" => PatchSlot::patch_slot(&self.spin_speed, at, path, v, cx),
+            "followRotation" => PatchSlot::patch_slot(&self.follow_rotation, at, path, v, cx),
+            "color1" => PatchSlot::patch_slot(&self.color1, at, path, v, cx),
+            "color2" => PatchSlot::patch_slot(&self.color2, at, path, v, cx),
+            "clampProgress" => PatchSlot::patch_slot(&self.clamp_progress, at, path, v, cx),
+            "progress" => PatchSlot::patch_slot(&self.progress, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "FlarePart" }
@@ -3696,6 +5432,57 @@ impl FieldTable for crate::world::blocks::environment::floor::Floor {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "edge" => PatchSlot::patch_slot(&self.edge, at, path, v, cx),
+            "speedMultiplier" => PatchSlot::patch_slot(&self.speed_multiplier, at, path, v, cx),
+            "dragMultiplier" => PatchSlot::patch_slot(&self.drag_multiplier, at, path, v, cx),
+            "damageTaken" => PatchSlot::patch_slot(&self.damage_taken, at, path, v, cx),
+            "drownTime" => PatchSlot::patch_slot(&self.drown_time, at, path, v, cx),
+            "walkEffect" => PatchSlot::patch_slot(&self.walk_effect, at, path, v, cx),
+            "walkSound" => PatchSlot::patch_slot(&self.walk_sound, at, path, v, cx),
+            "walkSoundVolume" => PatchSlot::patch_slot(&self.walk_sound_volume, at, path, v, cx),
+            "walkSoundPitchMin" => PatchSlot::patch_slot(&self.walk_sound_pitch_min, at, path, v, cx),
+            "walkSoundPitchMax" => PatchSlot::patch_slot(&self.walk_sound_pitch_max, at, path, v, cx),
+            "drownUpdateEffect" => PatchSlot::patch_slot(&self.drown_update_effect, at, path, v, cx),
+            "status" => PatchSlot::patch_slot(&self.status, at, path, v, cx),
+            "statusDuration" => PatchSlot::patch_slot(&self.status_duration, at, path, v, cx),
+            "liquidDrop" => PatchSlot::patch_slot(&self.liquid_drop, at, path, v, cx),
+            "liquidMultiplier" => PatchSlot::patch_slot(&self.liquid_multiplier, at, path, v, cx),
+            "isLiquid" => PatchSlot::patch_slot(&self.is_liquid, at, path, v, cx),
+            "overlayAlpha" => PatchSlot::patch_slot(&self.overlay_alpha, at, path, v, cx),
+            "supportsOverlay" => PatchSlot::patch_slot(&self.supports_overlay, at, path, v, cx),
+            "supportsBeingOverlaid" => PatchSlot::patch_slot(&self.supports_being_overlaid, at, path, v, cx),
+            "shallow" => PatchSlot::patch_slot(&self.shallow, at, path, v, cx),
+            "blendGroup" => PatchSlot::patch_slot(&self.blend_group, at, path, v, cx),
+            "oreDefault" => PatchSlot::patch_slot(&self.ore_default, at, path, v, cx),
+            "oreScale" => PatchSlot::patch_slot(&self.ore_scale, at, path, v, cx),
+            "oreThreshold" => PatchSlot::patch_slot(&self.ore_threshold, at, path, v, cx),
+            "wall" => PatchSlot::patch_slot(&self.wall, at, path, v, cx),
+            "decoration" => PatchSlot::patch_slot(&self.decoration, at, path, v, cx),
+            "canShadow" => PatchSlot::patch_slot(&self.can_shadow, at, path, v, cx),
+            "forceDrawLight" => PatchSlot::patch_slot(&self.force_draw_light, at, path, v, cx),
+            "needsSurface" => PatchSlot::patch_slot(&self.needs_surface, at, path, v, cx),
+            "allowCorePlacement" => PatchSlot::patch_slot(&self.allow_core_placement, at, path, v, cx),
+            "wallOre" => PatchSlot::patch_slot(&self.wall_ore, at, path, v, cx),
+            "blendId" => PatchSlot::patch_slot(&self.blend_id, at, path, v, cx),
+            "tilingVariants" => PatchSlot::patch_slot(&self.tiling_variants, at, path, v, cx),
+            "autotile" => PatchSlot::patch_slot(&self.autotile, at, path, v, cx),
+            "autotileMidVariants" => PatchSlot::patch_slot(&self.autotile_mid_variants, at, path, v, cx),
+            "autotileVariants" => PatchSlot::patch_slot(&self.autotile_variants, at, path, v, cx),
+            "drawEdgeIn" => PatchSlot::patch_slot(&self.draw_edge_in, at, path, v, cx),
+            "drawEdgeOut" => PatchSlot::patch_slot(&self.draw_edge_out, at, path, v, cx),
+            "tilingRegions" => PatchSlot::patch_slot(&self.tiling_regions, at, path, v, cx),
+            "autotileRegions" => PatchSlot::patch_slot(&self.autotile_regions, at, path, v, cx),
+            "autotileMidRegions" => PatchSlot::patch_slot(&self.autotile_mid_regions, at, path, v, cx),
+            "autotileVariantRegions" => PatchSlot::patch_slot(&self.autotile_variant_regions, at, path, v, cx),
+            "tilingSize" => PatchSlot::patch_slot(&self.tiling_size, at, path, v, cx),
+            "edges" => PatchSlot::patch_slot(&self.edges, at, path, v, cx),
+            "edgeRegion" => PatchSlot::patch_slot(&self.edge_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Floor" }
 }
@@ -3733,6 +5520,24 @@ impl FieldTable for crate::entities::abilities::force_field_ability::ForceFieldA
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "regen" => PatchSlot::patch_slot(&self.regen, at, path, v, cx),
+            "max" => PatchSlot::patch_slot(&self.max, at, path, v, cx),
+            "cooldown" => PatchSlot::patch_slot(&self.cooldown, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "breakSound" => PatchSlot::patch_slot(&self.break_sound, at, path, v, cx),
+            "hitSound" => PatchSlot::patch_slot(&self.hit_sound, at, path, v, cx),
+            "hitSoundVolume" => PatchSlot::patch_slot(&self.hit_sound_volume, at, path, v, cx),
+            "radiusScale" => PatchSlot::patch_slot(&self.radius_scale, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            "wasBroken" => PatchSlot::patch_slot(&self.was_broken, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ForceFieldAbility" }
 }
@@ -3761,6 +5566,8 @@ impl FieldTable for crate::world::blocks::defense::force_projector::ForceProject
             "shieldBreakEffect" => self.shield_break_effect.set_json(v, cx),
             "forceShrinkEffect" => self.force_shrink_effect.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
+            "itemConsumer" => self.item_consumer.set_json(v, cx),
+            "coolantConsumer" => self.coolant_consumer.set_json(v, cx),
             _ => return None,
         })
     }
@@ -3784,6 +5591,35 @@ impl FieldTable for crate::world::blocks::defense::force_projector::ForceProject
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerUse" => PatchSlot::patch_slot(&self.timer_use, at, path, v, cx),
+            "phaseUseTime" => PatchSlot::patch_slot(&self.phase_use_time, at, path, v, cx),
+            "phaseRadiusBoost" => PatchSlot::patch_slot(&self.phase_radius_boost, at, path, v, cx),
+            "phaseShieldBoost" => PatchSlot::patch_slot(&self.phase_shield_boost, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "shieldRotation" => PatchSlot::patch_slot(&self.shield_rotation, at, path, v, cx),
+            "shieldHealth" => PatchSlot::patch_slot(&self.shield_health, at, path, v, cx),
+            "cooldownNormal" => PatchSlot::patch_slot(&self.cooldown_normal, at, path, v, cx),
+            "cooldownLiquid" => PatchSlot::patch_slot(&self.cooldown_liquid, at, path, v, cx),
+            "cooldownBrokenBase" => PatchSlot::patch_slot(&self.cooldown_broken_base, at, path, v, cx),
+            "coolantConsumption" => PatchSlot::patch_slot(&self.coolant_consumption, at, path, v, cx),
+            "consumeCoolant" => PatchSlot::patch_slot(&self.consume_coolant, at, path, v, cx),
+            "crashDamageMultiplier" => PatchSlot::patch_slot(&self.crash_damage_multiplier, at, path, v, cx),
+            "breakSound" => PatchSlot::patch_slot(&self.break_sound, at, path, v, cx),
+            "hitSound" => PatchSlot::patch_slot(&self.hit_sound, at, path, v, cx),
+            "hitSoundVolume" => PatchSlot::patch_slot(&self.hit_sound_volume, at, path, v, cx),
+            "absorbEffect" => PatchSlot::patch_slot(&self.absorb_effect, at, path, v, cx),
+            "shieldBreakEffect" => PatchSlot::patch_slot(&self.shield_break_effect, at, path, v, cx),
+            "forceShrinkEffect" => PatchSlot::patch_slot(&self.force_shrink_effect, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "itemConsumer" => PatchSlot::patch_slot(&self.item_consumer, at, path, v, cx),
+            "coolantConsumer" => PatchSlot::patch_slot(&self.coolant_consumer, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ForceProjector" }
 }
@@ -3800,6 +5636,13 @@ impl FieldTable for crate::world::blocks::production::fracker::Fracker {
             "itemUseTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_use_time),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "itemUseTime" => PatchSlot::patch_slot(&self.item_use_time, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.solid_pump) }
     fn class_name(&self) -> &'static str { "Fracker" }
@@ -3837,6 +5680,27 @@ impl FieldTable for crate::world::blocks::production::generic_crafter::GenericCr
             "legacyReadWarmup" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.legacy_read_warmup),
             _ => return None,
         })
+    }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "legacyReadWarmup") }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "outputItem" => PatchSlot::patch_slot(&self.output_item, at, path, v, cx),
+            "outputItems" => PatchSlot::patch_slot(&self.output_items, at, path, v, cx),
+            "outputLiquid" => PatchSlot::patch_slot(&self.output_liquid, at, path, v, cx),
+            "outputLiquids" => PatchSlot::patch_slot(&self.output_liquids, at, path, v, cx),
+            "liquidOutputDirections" => PatchSlot::patch_slot(&self.liquid_output_directions, at, path, v, cx),
+            "dumpExtraLiquid" => PatchSlot::patch_slot(&self.dump_extra_liquid, at, path, v, cx),
+            "ignoreLiquidFullness" => PatchSlot::patch_slot(&self.ignore_liquid_fullness, at, path, v, cx),
+            "craftTime" => PatchSlot::patch_slot(&self.craft_time, at, path, v, cx),
+            "craftEffect" => PatchSlot::patch_slot(&self.craft_effect, at, path, v, cx),
+            "updateEffect" => PatchSlot::patch_slot(&self.update_effect, at, path, v, cx),
+            "updateEffectChance" => PatchSlot::patch_slot(&self.update_effect_chance, at, path, v, cx),
+            "updateEffectSpread" => PatchSlot::patch_slot(&self.update_effect_spread, at, path, v, cx),
+            "warmupSpeed" => PatchSlot::patch_slot(&self.warmup_speed, at, path, v, cx),
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "GenericCrafter" }
@@ -3906,6 +5770,40 @@ impl FieldTable for crate::entities::part::halo_part::HaloPart {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "hollow" => PatchSlot::patch_slot(&self.hollow, at, path, v, cx),
+            "tri" => PatchSlot::patch_slot(&self.tri, at, path, v, cx),
+            "shapes" => PatchSlot::patch_slot(&self.shapes, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "radiusTo" => PatchSlot::patch_slot(&self.radius_to, at, path, v, cx),
+            "stroke" => PatchSlot::patch_slot(&self.stroke, at, path, v, cx),
+            "strokeTo" => PatchSlot::patch_slot(&self.stroke_to, at, path, v, cx),
+            "triLength" => PatchSlot::patch_slot(&self.tri_length, at, path, v, cx),
+            "triLengthTo" => PatchSlot::patch_slot(&self.tri_length_to, at, path, v, cx),
+            "haloRadius" => PatchSlot::patch_slot(&self.halo_radius, at, path, v, cx),
+            "haloRadiusTo" => PatchSlot::patch_slot(&self.halo_radius_to, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "shapeRotation" => PatchSlot::patch_slot(&self.shape_rotation, at, path, v, cx),
+            "moveX" => PatchSlot::patch_slot(&self.move_x, at, path, v, cx),
+            "moveY" => PatchSlot::patch_slot(&self.move_y, at, path, v, cx),
+            "shapeMoveRot" => PatchSlot::patch_slot(&self.shape_move_rot, at, path, v, cx),
+            "haloRotateSpeed" => PatchSlot::patch_slot(&self.halo_rotate_speed, at, path, v, cx),
+            "haloRotation" => PatchSlot::patch_slot(&self.halo_rotation, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "mirror" => PatchSlot::patch_slot(&self.mirror, at, path, v, cx),
+            "clampProgress" => PatchSlot::patch_slot(&self.clamp_progress, at, path, v, cx),
+            "progress" => PatchSlot::patch_slot(&self.progress, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "layerOffset" => PatchSlot::patch_slot(&self.layer_offset, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "HaloPart" }
 }
@@ -3925,6 +5823,15 @@ impl FieldTable for crate::world::blocks::heat::heat_conductor::HeatConductor {
             "splitHeat" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.split_heat),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "visualMaxHeat" => PatchSlot::patch_slot(&self.visual_max_heat, at, path, v, cx),
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            "splitHeat" => PatchSlot::patch_slot(&self.split_heat, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "HeatConductor" }
@@ -3947,6 +5854,15 @@ impl FieldTable for crate::world::blocks::production::heat_crafter::HeatCrafter 
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "heatRequirement" => PatchSlot::patch_slot(&self.heat_requirement, at, path, v, cx),
+            "overheatScale" => PatchSlot::patch_slot(&self.overheat_scale, at, path, v, cx),
+            "maxEfficiency" => PatchSlot::patch_slot(&self.max_efficiency, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
     fn class_name(&self) -> &'static str { "HeatCrafter" }
 }
@@ -3966,6 +5882,14 @@ impl FieldTable for crate::world::blocks::heat::heat_producer::HeatProducer {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "heatOutput" => PatchSlot::patch_slot(&self.heat_output, at, path, v, cx),
+            "warmupRate" => PatchSlot::patch_slot(&self.warmup_rate, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
     fn class_name(&self) -> &'static str { "HeatProducer" }
 }
@@ -3984,6 +5908,14 @@ impl FieldTable for crate::world::blocks::power::heater_generator::HeaterGenerat
             "warmupRate" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_rate),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "heatOutput" => PatchSlot::patch_slot(&self.heat_output, at, path, v, cx),
+            "warmupRate" => PatchSlot::patch_slot(&self.warmup_rate, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_generator) }
     fn class_name(&self) -> &'static str { "HeaterGenerator" }
@@ -4025,6 +5957,25 @@ impl FieldTable for crate::entities::part::hover_part::HoverPart {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "phase" => PatchSlot::patch_slot(&self.phase, at, path, v, cx),
+            "stroke" => PatchSlot::patch_slot(&self.stroke, at, path, v, cx),
+            "minStroke" => PatchSlot::patch_slot(&self.min_stroke, at, path, v, cx),
+            "circles" => PatchSlot::patch_slot(&self.circles, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "mirror" => PatchSlot::patch_slot(&self.mirror, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "layerOffset" => PatchSlot::patch_slot(&self.layer_offset, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "HoverPart" }
 }
@@ -4046,6 +5997,15 @@ impl FieldTable for crate::world::blocks::power::impact_reactor::ImpactReactor {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerUse" => PatchSlot::patch_slot(&self.timer_use, at, path, v, cx),
+            "warmupSpeed" => PatchSlot::patch_slot(&self.warmup_speed, at, path, v, cx),
+            "itemDuration" => PatchSlot::patch_slot(&self.item_duration, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
     fn class_name(&self) -> &'static str { "ImpactReactor" }
 }
@@ -4057,6 +6017,14 @@ impl FieldTable for crate::world::blocks::production::incinerator::Incinerator {
             "flameColor" => self.flame_color.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "flameColor" => PatchSlot::patch_slot(&self.flame_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Incinerator" }
@@ -4109,6 +6077,26 @@ impl FieldTable for crate::type_::item::Item {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "explosiveness" => PatchSlot::patch_slot(&self.explosiveness, at, path, v, cx),
+            "flammability" => PatchSlot::patch_slot(&self.flammability, at, path, v, cx),
+            "radioactivity" => PatchSlot::patch_slot(&self.radioactivity, at, path, v, cx),
+            "charge" => PatchSlot::patch_slot(&self.charge, at, path, v, cx),
+            "hardness" => PatchSlot::patch_slot(&self.hardness, at, path, v, cx),
+            "cost" => PatchSlot::patch_slot(&self.cost, at, path, v, cx),
+            "healthScaling" => PatchSlot::patch_slot(&self.health_scaling, at, path, v, cx),
+            "lowPriority" => PatchSlot::patch_slot(&self.low_priority, at, path, v, cx),
+            "frames" => PatchSlot::patch_slot(&self.frames, at, path, v, cx),
+            "transitionFrames" => PatchSlot::patch_slot(&self.transition_frames, at, path, v, cx),
+            "frameTime" => PatchSlot::patch_slot(&self.frame_time, at, path, v, cx),
+            "buildable" => PatchSlot::patch_slot(&self.buildable, at, path, v, cx),
+            "hidden" => PatchSlot::patch_slot(&self.hidden, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Item" }
 }
@@ -4153,6 +6141,28 @@ impl FieldTable for crate::world::blocks::distribution::item_bridge::ItemBridge 
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerCheckMoved" => PatchSlot::patch_slot(&self.timer_check_moved, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "transportTime" => PatchSlot::patch_slot(&self.transport_time, at, path, v, cx),
+            "endRegion" => PatchSlot::patch_slot(&self.end_region, at, path, v, cx),
+            "bridgeRegion" => PatchSlot::patch_slot(&self.bridge_region, at, path, v, cx),
+            "arrowRegion" => PatchSlot::patch_slot(&self.arrow_region, at, path, v, cx),
+            "fadeIn" => PatchSlot::patch_slot(&self.fade_in, at, path, v, cx),
+            "moveArrows" => PatchSlot::patch_slot(&self.move_arrows, at, path, v, cx),
+            "pulse" => PatchSlot::patch_slot(&self.pulse, at, path, v, cx),
+            "linkSameType" => PatchSlot::patch_slot(&self.link_same_type, at, path, v, cx),
+            "arrowSpacing" => PatchSlot::patch_slot(&self.arrow_spacing, at, path, v, cx),
+            "arrowOffset" => PatchSlot::patch_slot(&self.arrow_offset, at, path, v, cx),
+            "arrowPeriod" => PatchSlot::patch_slot(&self.arrow_period, at, path, v, cx),
+            "arrowTimeScl" => PatchSlot::patch_slot(&self.arrow_time_scl, at, path, v, cx),
+            "bridgeWidth" => PatchSlot::patch_slot(&self.bridge_width, at, path, v, cx),
+            "noAcceptDisabled" => PatchSlot::patch_slot(&self.no_accept_disabled, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ItemBridge" }
 }
@@ -4181,6 +6191,16 @@ impl FieldTable for crate::world::blocks::production::item_incinerator::ItemInci
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "effectChance" => PatchSlot::patch_slot(&self.effect_chance, at, path, v, cx),
+            "liquidRegion" => PatchSlot::patch_slot(&self.liquid_region, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ItemIncinerator" }
 }
@@ -4206,6 +6226,13 @@ impl FieldTable for crate::world::blocks::sandbox::item_source::ItemSource {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "itemsPerSecond" => PatchSlot::patch_slot(&self.items_per_second, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ItemSource" }
 }
@@ -4224,6 +6251,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::item_turret::ItemTur
             "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "ammoTypes" => patch_map_entries(&self.ammo_types, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "ItemTurret" }
@@ -4254,6 +6288,15 @@ impl FieldTable for crate::world::blocks::distribution::junction::Junction {
             "displayedSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.displayed_speed),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "capacity" => PatchSlot::patch_slot(&self.capacity, at, path, v, cx),
+            "displayedSpeed" => PatchSlot::patch_slot(&self.displayed_speed, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Junction" }
@@ -4287,6 +6330,23 @@ impl FieldTable for crate::world::blocks::campaign::landing_pad::LandingPad {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "arrivalDuration" => PatchSlot::patch_slot(&self.arrival_duration, at, path, v, cx),
+            "cooldownTime" => PatchSlot::patch_slot(&self.cooldown_time, at, path, v, cx),
+            "consumeLiquidAmount" => PatchSlot::patch_slot(&self.consume_liquid_amount, at, path, v, cx),
+            "consumeLiquid" => PatchSlot::patch_slot(&self.consume_liquid, at, path, v, cx),
+            "landEffect" => PatchSlot::patch_slot(&self.land_effect, at, path, v, cx),
+            "coolingEffect" => PatchSlot::patch_slot(&self.cooling_effect, at, path, v, cx),
+            "coolingEffectChance" => PatchSlot::patch_slot(&self.cooling_effect_chance, at, path, v, cx),
+            "liquidPad" => PatchSlot::patch_slot(&self.liquid_pad, at, path, v, cx),
+            "bottomColor" => PatchSlot::patch_slot(&self.bottom_color, at, path, v, cx),
+            "landSoundVolume" => PatchSlot::patch_slot(&self.land_sound_volume, at, path, v, cx),
+            "landSound" => PatchSlot::patch_slot(&self.land_sound, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LandingPad" }
 }
@@ -4305,6 +6365,14 @@ impl FieldTable for crate::entities::bullet::laser_bolt_bullet_type::LaserBoltBu
             "height" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.height),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "height" => PatchSlot::patch_slot(&self.height, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
     fn class_name(&self) -> &'static str { "LaserBoltBulletType" }
@@ -4343,6 +6411,24 @@ impl FieldTable for crate::entities::bullet::laser_bullet_type::LaserBulletType 
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "colors" => PatchSlot::patch_slot(&self.colors, at, path, v, cx),
+            "laserEffect" => PatchSlot::patch_slot(&self.laser_effect, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "lengthFalloff" => PatchSlot::patch_slot(&self.length_falloff, at, path, v, cx),
+            "sideLength" => PatchSlot::patch_slot(&self.side_length, at, path, v, cx),
+            "sideWidth" => PatchSlot::patch_slot(&self.side_width, at, path, v, cx),
+            "sideAngle" => PatchSlot::patch_slot(&self.side_angle, at, path, v, cx),
+            "lightningSpacing" => PatchSlot::patch_slot(&self.lightning_spacing, at, path, v, cx),
+            "lightningDelay" => PatchSlot::patch_slot(&self.lightning_delay, at, path, v, cx),
+            "lightningAngleRand" => PatchSlot::patch_slot(&self.lightning_angle_rand, at, path, v, cx),
+            "largeHit" => PatchSlot::patch_slot(&self.large_hit, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "LaserBulletType" }
 }
@@ -4361,6 +6447,14 @@ impl FieldTable for crate::world::blocks::defense::turrets::laser_turret::LaserT
             "shootDuration" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shoot_duration),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "firingMoveFract" => PatchSlot::patch_slot(&self.firing_move_fract, at, path, v, cx),
+            "shootDuration" => PatchSlot::patch_slot(&self.shoot_duration, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_turret) }
     fn class_name(&self) -> &'static str { "LaserTurret" }
@@ -4395,6 +6489,25 @@ impl FieldTable for crate::world::blocks::campaign::launch_pad::LaunchPad {
             "liquidPad" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_pad),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "launchTime" => PatchSlot::patch_slot(&self.launch_time, at, path, v, cx),
+            "launchSoundPitchRand" => PatchSlot::patch_slot(&self.launch_sound_pitch_rand, at, path, v, cx),
+            "launchSound" => PatchSlot::patch_slot(&self.launch_sound, at, path, v, cx),
+            "lightRegion" => PatchSlot::patch_slot(&self.light_region, at, path, v, cx),
+            "podRegion" => PatchSlot::patch_slot(&self.pod_region, at, path, v, cx),
+            "previewRegion" => PatchSlot::patch_slot(&self.preview_region, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "acceptMultipleItems" => PatchSlot::patch_slot(&self.accept_multiple_items, at, path, v, cx),
+            "lightStep" => PatchSlot::patch_slot(&self.light_step, at, path, v, cx),
+            "lightSteps" => PatchSlot::patch_slot(&self.light_steps, at, path, v, cx),
+            "liquidPad" => PatchSlot::patch_slot(&self.liquid_pad, at, path, v, cx),
+            "drawLiquid" => PatchSlot::patch_slot(&self.draw_liquid, at, path, v, cx),
+            "bottomColor" => PatchSlot::patch_slot(&self.bottom_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LaunchPad" }
@@ -4434,6 +6547,13 @@ impl FieldTable for crate::world::blocks::legacy::legacy_unit_factory::LegacyUni
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "replacement" => PatchSlot::patch_slot(&self.replacement, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.legacy_block) }
     fn class_name(&self) -> &'static str { "LegacyUnitFactory" }
 }
@@ -4453,6 +6573,15 @@ impl FieldTable for crate::world::blocks::power::light_block::LightBlock {
             "radius" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.radius),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "brightness" => PatchSlot::patch_slot(&self.brightness, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LightBlock" }
@@ -4514,6 +6643,34 @@ impl FieldTable for crate::type_::liquid::Liquid {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "gas" => PatchSlot::patch_slot(&self.gas, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "gasColor" => PatchSlot::patch_slot(&self.gas_color, at, path, v, cx),
+            "barColor" => PatchSlot::patch_slot(&self.bar_color, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "flammability" => PatchSlot::patch_slot(&self.flammability, at, path, v, cx),
+            "temperature" => PatchSlot::patch_slot(&self.temperature, at, path, v, cx),
+            "heatCapacity" => PatchSlot::patch_slot(&self.heat_capacity, at, path, v, cx),
+            "viscosity" => PatchSlot::patch_slot(&self.viscosity, at, path, v, cx),
+            "explosiveness" => PatchSlot::patch_slot(&self.explosiveness, at, path, v, cx),
+            "blockReactive" => PatchSlot::patch_slot(&self.block_reactive, at, path, v, cx),
+            "coolant" => PatchSlot::patch_slot(&self.coolant, at, path, v, cx),
+            "moveThroughBlocks" => PatchSlot::patch_slot(&self.move_through_blocks, at, path, v, cx),
+            "incinerable" => PatchSlot::patch_slot(&self.incinerable, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "particleEffect" => PatchSlot::patch_slot(&self.particle_effect, at, path, v, cx),
+            "particleSpacing" => PatchSlot::patch_slot(&self.particle_spacing, at, path, v, cx),
+            "boilPoint" => PatchSlot::patch_slot(&self.boil_point, at, path, v, cx),
+            "capPuddles" => PatchSlot::patch_slot(&self.cap_puddles, at, path, v, cx),
+            "vaporEffect" => PatchSlot::patch_slot(&self.vapor_effect, at, path, v, cx),
+            "hidden" => PatchSlot::patch_slot(&self.hidden, at, path, v, cx),
+            "canStayOn" => PatchSlot::patch_slot(&self.can_stay_on, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Liquid" }
 }
@@ -4526,6 +6683,15 @@ impl FieldTable for crate::world::blocks::liquid::liquid_block::LiquidBlock {
             "bottomRegion" => self.bottom_region.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "liquidRegion" => PatchSlot::patch_slot(&self.liquid_region, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "bottomRegion" => PatchSlot::patch_slot(&self.bottom_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LiquidBlock" }
@@ -4558,6 +6724,16 @@ impl FieldTable for crate::entities::bullet::liquid_bullet_type::LiquidBulletTyp
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "liquid" => PatchSlot::patch_slot(&self.liquid, at, path, v, cx),
+            "puddleSize" => PatchSlot::patch_slot(&self.puddle_size, at, path, v, cx),
+            "orbSize" => PatchSlot::patch_slot(&self.orb_size, at, path, v, cx),
+            "boilTime" => PatchSlot::patch_slot(&self.boil_time, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "LiquidBulletType" }
 }
@@ -4583,6 +6759,18 @@ impl FieldTable for crate::entities::abilities::liquid_explode_ability::LiquidEx
             "noiseScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.noise_scl),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "liquid" => PatchSlot::patch_slot(&self.liquid, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "radAmountScale" => PatchSlot::patch_slot(&self.rad_amount_scale, at, path, v, cx),
+            "radScale" => PatchSlot::patch_slot(&self.rad_scale, at, path, v, cx),
+            "noiseMag" => PatchSlot::patch_slot(&self.noise_mag, at, path, v, cx),
+            "noiseScl" => PatchSlot::patch_slot(&self.noise_scl, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "LiquidExplodeAbility" }
@@ -4624,6 +6812,17 @@ impl FieldTable for crate::entities::abilities::liquid_regen_ability::LiquidRege
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "liquid" => PatchSlot::patch_slot(&self.liquid, at, path, v, cx),
+            "slurpSpeed" => PatchSlot::patch_slot(&self.slurp_speed, at, path, v, cx),
+            "regenPerSlurp" => PatchSlot::patch_slot(&self.regen_per_slurp, at, path, v, cx),
+            "slurpEffectChance" => PatchSlot::patch_slot(&self.slurp_effect_chance, at, path, v, cx),
+            "slurpEffect" => PatchSlot::patch_slot(&self.slurp_effect, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "LiquidRegenAbility" }
 }
@@ -4641,6 +6840,13 @@ impl FieldTable for crate::world::blocks::liquid::liquid_router::LiquidRouter {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "liquidPadding" => PatchSlot::patch_slot(&self.liquid_padding, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid_block) }
     fn class_name(&self) -> &'static str { "LiquidRouter" }
 }
@@ -4652,6 +6858,14 @@ impl FieldTable for crate::world::blocks::sandbox::liquid_source::LiquidSource {
             "bottomRegion" => self.bottom_region.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "crossRegion" => PatchSlot::patch_slot(&self.cross_region, at, path, v, cx),
+            "bottomRegion" => PatchSlot::patch_slot(&self.bottom_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LiquidSource" }
@@ -4678,6 +6892,14 @@ impl FieldTable for crate::world::blocks::defense::turrets::liquid_turret::Liqui
             "extinguish" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.extinguish),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "ammoTypes" => patch_map_entries(&self.ammo_types, at, path, v, cx),
+            "extinguish" => PatchSlot::patch_slot(&self.extinguish, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "LiquidTurret" }
@@ -4711,6 +6933,16 @@ impl FieldTable for crate::world::blocks::logic::logic_block::LogicBlock {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "maxInstructionScale" => PatchSlot::patch_slot(&self.max_instruction_scale, at, path, v, cx),
+            "instructionsPerTick" => PatchSlot::patch_slot(&self.instructions_per_tick, at, path, v, cx),
+            "maxInstructionsPerTick" => PatchSlot::patch_slot(&self.max_instructions_per_tick, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LogicBlock" }
 }
@@ -4733,6 +6965,16 @@ impl FieldTable for crate::world::blocks::logic::logic_display::LogicDisplay {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "maxSides" => PatchSlot::patch_slot(&self.max_sides, at, path, v, cx),
+            "displaySize" => PatchSlot::patch_slot(&self.display_size, at, path, v, cx),
+            "scaleFactor" => PatchSlot::patch_slot(&self.scale_factor, at, path, v, cx),
+            "backgroundColor" => PatchSlot::patch_slot(&self.background_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "LogicDisplay" }
 }
@@ -4753,6 +6995,16 @@ impl FieldTable for crate::world::blocks::power::long_power_node::LongPowerNode 
             "glowMag" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_mag),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "glow" => PatchSlot::patch_slot(&self.glow, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "glowScl" => PatchSlot::patch_slot(&self.glow_scl, at, path, v, cx),
+            "glowMag" => PatchSlot::patch_slot(&self.glow_mag, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_node) }
     fn class_name(&self) -> &'static str { "LongPowerNode" }
@@ -4780,6 +7032,7 @@ impl FieldTable for crate::ctype::mappable_content::MappableContent {
         let _ = (name, v, cx);
         None
     }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "name") }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.content) }
     fn class_name(&self) -> &'static str { "MappableContent" }
 }
@@ -4821,6 +7074,28 @@ impl FieldTable for crate::world::blocks::distribution::mass_driver::MassDriver 
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "translation" => PatchSlot::patch_slot(&self.translation, at, path, v, cx),
+            "minDistribute" => PatchSlot::patch_slot(&self.min_distribute, at, path, v, cx),
+            "knockback" => PatchSlot::patch_slot(&self.knockback, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "bulletSpeed" => PatchSlot::patch_slot(&self.bullet_speed, at, path, v, cx),
+            "bulletLifetime" => PatchSlot::patch_slot(&self.bullet_lifetime, at, path, v, cx),
+            "shootEffect" => PatchSlot::patch_slot(&self.shoot_effect, at, path, v, cx),
+            "smokeEffect" => PatchSlot::patch_slot(&self.smoke_effect, at, path, v, cx),
+            "receiveEffect" => PatchSlot::patch_slot(&self.receive_effect, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "receiveSound" => PatchSlot::patch_slot(&self.receive_sound, at, path, v, cx),
+            "shootSoundVolume" => PatchSlot::patch_slot(&self.shoot_sound_volume, at, path, v, cx),
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "MassDriver" }
 }
@@ -4846,6 +7121,13 @@ impl FieldTable for crate::world::blocks::logic::memory_block::MemoryBlock {
             "memoryCapacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.memory_capacity),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "memoryCapacity" => PatchSlot::patch_slot(&self.memory_capacity, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "MemoryBlock" }
@@ -4884,6 +7166,25 @@ impl FieldTable for crate::world::blocks::defense::mend_projector::MendProjector
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerUse" => PatchSlot::patch_slot(&self.timer_use, at, path, v, cx),
+            "baseColor" => PatchSlot::patch_slot(&self.base_color, at, path, v, cx),
+            "phaseColor" => PatchSlot::patch_slot(&self.phase_color, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "healPercent" => PatchSlot::patch_slot(&self.heal_percent, at, path, v, cx),
+            "phaseBoost" => PatchSlot::patch_slot(&self.phase_boost, at, path, v, cx),
+            "phaseRangeBoost" => PatchSlot::patch_slot(&self.phase_range_boost, at, path, v, cx),
+            "useTime" => PatchSlot::patch_slot(&self.use_time, at, path, v, cx),
+            "mendSound" => PatchSlot::patch_slot(&self.mend_sound, at, path, v, cx),
+            "mendSoundVolume" => PatchSlot::patch_slot(&self.mend_sound_volume, at, path, v, cx),
+            "any" => PatchSlot::patch_slot(&self.any, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "MendProjector" }
 }
@@ -4902,6 +7203,14 @@ impl FieldTable for crate::world::blocks::logic::message_block::MessageBlock {
             "maxNewlines" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_newlines),
             _ => return None,
         })
+    }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "maxTextLength") }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "maxNewlines" => PatchSlot::patch_slot(&self.max_newlines, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "MessageBlock" }
@@ -4979,6 +7288,30 @@ impl FieldTable for crate::entities::abilities::move_effect_ability::MoveEffectA
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "minVelocity" => PatchSlot::patch_slot(&self.min_velocity, at, path, v, cx),
+            "interval" => PatchSlot::patch_slot(&self.interval, at, path, v, cx),
+            "chance" => PatchSlot::patch_slot(&self.chance, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "rangeX" => PatchSlot::patch_slot(&self.range_x, at, path, v, cx),
+            "rangeY" => PatchSlot::patch_slot(&self.range_y, at, path, v, cx),
+            "rangeLengthMin" => PatchSlot::patch_slot(&self.range_length_min, at, path, v, cx),
+            "rangeLengthMax" => PatchSlot::patch_slot(&self.range_length_max, at, path, v, cx),
+            "rotateEffect" => PatchSlot::patch_slot(&self.rotate_effect, at, path, v, cx),
+            "effectParam" => PatchSlot::patch_slot(&self.effect_param, at, path, v, cx),
+            "teamColor" => PatchSlot::patch_slot(&self.team_color, at, path, v, cx),
+            "parentizeEffects" => PatchSlot::patch_slot(&self.parentize_effects, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "counter" => PatchSlot::patch_slot(&self.counter, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "MoveEffectAbility" }
 }
@@ -5024,6 +7357,29 @@ impl FieldTable for crate::entities::abilities::move_lightning_ability::MoveLigh
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "damage" => PatchSlot::patch_slot(&self.damage, at, path, v, cx),
+            "chance" => PatchSlot::patch_slot(&self.chance, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "minSpeed" => PatchSlot::patch_slot(&self.min_speed, at, path, v, cx),
+            "maxSpeed" => PatchSlot::patch_slot(&self.max_speed, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "alternate" => PatchSlot::patch_slot(&self.alternate, at, path, v, cx),
+            "heatRegion" => PatchSlot::patch_slot(&self.heat_region, at, path, v, cx),
+            "bullet" => PatchSlot::patch_slot(&self.bullet, at, path, v, cx),
+            "bulletAngle" => PatchSlot::patch_slot(&self.bullet_angle, at, path, v, cx),
+            "bulletSpread" => PatchSlot::patch_slot(&self.bullet_spread, at, path, v, cx),
+            "shootEffect" => PatchSlot::patch_slot(&self.shoot_effect, at, path, v, cx),
+            "parentizeEffects" => PatchSlot::patch_slot(&self.parentize_effects, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "side" => PatchSlot::patch_slot(&self.side, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "MoveLightningAbility" }
 }
@@ -5042,6 +7398,14 @@ impl FieldTable for crate::entities::bullet::multi_bullet_type::MultiBulletType 
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "bullets" => PatchSlot::patch_slot(&self.bullets, at, path, v, cx),
+            "repeat" => PatchSlot::patch_slot(&self.repeat, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "MultiBulletType" }
 }
@@ -5052,6 +7416,13 @@ impl FieldTable for crate::entities::effect::multi_effect::MultiEffect {
             "effects" => self.effects.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "effects" => PatchSlot::patch_slot(&self.effects, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "MultiEffect" }
@@ -5102,6 +7473,25 @@ impl FieldTable for crate::entities::effect::noise_effect::NoiseEffect {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "noisePath" => PatchSlot::patch_slot(&self.noise_path, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "noiseScl" => PatchSlot::patch_slot(&self.noise_scl, at, path, v, cx),
+            "opacity" => PatchSlot::patch_slot(&self.opacity, at, path, v, cx),
+            "baseSpeed" => PatchSlot::patch_slot(&self.base_speed, at, path, v, cx),
+            "intensity" => PatchSlot::patch_slot(&self.intensity, at, path, v, cx),
+            "windX" => PatchSlot::patch_slot(&self.wind_x, at, path, v, cx),
+            "windY" => PatchSlot::patch_slot(&self.wind_y, at, path, v, cx),
+            "layers" => PatchSlot::patch_slot(&self.layers, at, path, v, cx),
+            "layerSpeedMul" => PatchSlot::patch_slot(&self.layer_speed_mul, at, path, v, cx),
+            "layerAlphaMul" => PatchSlot::patch_slot(&self.layer_alpha_mul, at, path, v, cx),
+            "layerSclMul" => PatchSlot::patch_slot(&self.layer_scl_mul, at, path, v, cx),
+            "layerColorMul" => PatchSlot::patch_slot(&self.layer_color_mul, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "NoiseEffect" }
 }
@@ -5142,6 +7532,28 @@ impl FieldTable for crate::world::blocks::power::nuclear_reactor::NuclearReactor
             "coolantPower" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.coolant_power),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerFuel" => PatchSlot::patch_slot(&self.timer_fuel, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "coolColor" => PatchSlot::patch_slot(&self.cool_color, at, path, v, cx),
+            "hotColor" => PatchSlot::patch_slot(&self.hot_color, at, path, v, cx),
+            "itemDuration" => PatchSlot::patch_slot(&self.item_duration, at, path, v, cx),
+            "heating" => PatchSlot::patch_slot(&self.heating, at, path, v, cx),
+            "heatOutput" => PatchSlot::patch_slot(&self.heat_output, at, path, v, cx),
+            "heatWarmupRate" => PatchSlot::patch_slot(&self.heat_warmup_rate, at, path, v, cx),
+            "heatConsumeRate" => PatchSlot::patch_slot(&self.heat_consume_rate, at, path, v, cx),
+            "ambientCooldownTime" => PatchSlot::patch_slot(&self.ambient_cooldown_time, at, path, v, cx),
+            "smokeThreshold" => PatchSlot::patch_slot(&self.smoke_threshold, at, path, v, cx),
+            "flashThreshold" => PatchSlot::patch_slot(&self.flash_threshold, at, path, v, cx),
+            "coolantPower" => PatchSlot::patch_slot(&self.coolant_power, at, path, v, cx),
+            "fuelItem" => PatchSlot::patch_slot(&self.fuel_item, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "lightsRegion" => PatchSlot::patch_slot(&self.lights_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
     fn class_name(&self) -> &'static str { "NuclearReactor" }
@@ -5184,6 +7596,22 @@ impl FieldTable for crate::world::blocks::defense::overdrive_projector::Overdriv
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "speedBoost" => PatchSlot::patch_slot(&self.speed_boost, at, path, v, cx),
+            "speedBoostPhase" => PatchSlot::patch_slot(&self.speed_boost_phase, at, path, v, cx),
+            "useTime" => PatchSlot::patch_slot(&self.use_time, at, path, v, cx),
+            "phaseRangeBoost" => PatchSlot::patch_slot(&self.phase_range_boost, at, path, v, cx),
+            "hasBoost" => PatchSlot::patch_slot(&self.has_boost, at, path, v, cx),
+            "baseColor" => PatchSlot::patch_slot(&self.base_color, at, path, v, cx),
+            "phaseColor" => PatchSlot::patch_slot(&self.phase_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "OverdriveProjector" }
 }
@@ -5204,6 +7632,15 @@ impl FieldTable for crate::world::blocks::distribution::overflow_duct::OverflowD
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "invert" => PatchSlot::patch_slot(&self.invert, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "OverflowDuct" }
 }
@@ -5222,6 +7659,14 @@ impl FieldTable for crate::world::blocks::distribution::overflow_gate::OverflowG
             "invert" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "invert" => PatchSlot::patch_slot(&self.invert, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "OverflowGate" }
@@ -5314,6 +7759,50 @@ impl FieldTable for crate::entities::effect::particle_effect::ParticleEffect {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "colorFrom" => PatchSlot::patch_slot(&self.color_from, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "particles" => PatchSlot::patch_slot(&self.particles, at, path, v, cx),
+            "randLength" => PatchSlot::patch_slot(&self.rand_length, at, path, v, cx),
+            "casingFlip" => PatchSlot::patch_slot(&self.casing_flip, at, path, v, cx),
+            "cone" => PatchSlot::patch_slot(&self.cone, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "baseLength" => PatchSlot::patch_slot(&self.base_length, at, path, v, cx),
+            "interp" => PatchSlot::patch_slot(&self.interp, at, path, v, cx),
+            "sizeInterp" => PatchSlot::patch_slot(&self.size_interp, at, path, v, cx),
+            "colorInterp" => PatchSlot::patch_slot(&self.color_interp, at, path, v, cx),
+            "offsetX" => PatchSlot::patch_slot(&self.offset_x, at, path, v, cx),
+            "offsetY" => PatchSlot::patch_slot(&self.offset_y, at, path, v, cx),
+            "lightScl" => PatchSlot::patch_slot(&self.light_scl, at, path, v, cx),
+            "lightOpacity" => PatchSlot::patch_slot(&self.light_opacity, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "spin" => PatchSlot::patch_slot(&self.spin, at, path, v, cx),
+            "sizeFrom" => PatchSlot::patch_slot(&self.size_from, at, path, v, cx),
+            "sizeTo" => PatchSlot::patch_slot(&self.size_to, at, path, v, cx),
+            "sizeChangeStart" => PatchSlot::patch_slot(&self.size_change_start, at, path, v, cx),
+            "widthChangeStart" => PatchSlot::patch_slot(&self.width_change_start, at, path, v, cx),
+            "heightChangeStart" => PatchSlot::patch_slot(&self.height_change_start, at, path, v, cx),
+            "useRotation" => PatchSlot::patch_slot(&self.use_rotation, at, path, v, cx),
+            "offset" => PatchSlot::patch_slot(&self.offset, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "widthFrom" => PatchSlot::patch_slot(&self.width_from, at, path, v, cx),
+            "widthTo" => PatchSlot::patch_slot(&self.width_to, at, path, v, cx),
+            "heightFrom" => PatchSlot::patch_slot(&self.height_from, at, path, v, cx),
+            "heightTo" => PatchSlot::patch_slot(&self.height_to, at, path, v, cx),
+            "widthInterp" => PatchSlot::patch_slot(&self.width_interp, at, path, v, cx),
+            "heightInterp" => PatchSlot::patch_slot(&self.height_interp, at, path, v, cx),
+            "line" => PatchSlot::patch_slot(&self.line, at, path, v, cx),
+            "strokeFrom" => PatchSlot::patch_slot(&self.stroke_from, at, path, v, cx),
+            "strokeTo" => PatchSlot::patch_slot(&self.stroke_to, at, path, v, cx),
+            "lenFrom" => PatchSlot::patch_slot(&self.len_from, at, path, v, cx),
+            "lenTo" => PatchSlot::patch_slot(&self.len_to, at, path, v, cx),
+            "cap" => PatchSlot::patch_slot(&self.cap, at, path, v, cx),
+            "tex" => PatchSlot::patch_slot(&self.tex, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "ParticleEffect" }
 }
@@ -5384,6 +7873,41 @@ impl FieldTable for crate::type_::weather::particle_weather::ParticleWeather {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "particleRegion" => PatchSlot::patch_slot(&self.particle_region, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "yspeed" => PatchSlot::patch_slot(&self.yspeed, at, path, v, cx),
+            "xspeed" => PatchSlot::patch_slot(&self.xspeed, at, path, v, cx),
+            "padding" => PatchSlot::patch_slot(&self.padding, at, path, v, cx),
+            "sizeMin" => PatchSlot::patch_slot(&self.size_min, at, path, v, cx),
+            "sizeMax" => PatchSlot::patch_slot(&self.size_max, at, path, v, cx),
+            "density" => PatchSlot::patch_slot(&self.density, at, path, v, cx),
+            "minAlpha" => PatchSlot::patch_slot(&self.min_alpha, at, path, v, cx),
+            "maxAlpha" => PatchSlot::patch_slot(&self.max_alpha, at, path, v, cx),
+            "force" => PatchSlot::patch_slot(&self.force, at, path, v, cx),
+            "noiseScale" => PatchSlot::patch_slot(&self.noise_scale, at, path, v, cx),
+            "baseSpeed" => PatchSlot::patch_slot(&self.base_speed, at, path, v, cx),
+            "sinSclMin" => PatchSlot::patch_slot(&self.sin_scl_min, at, path, v, cx),
+            "sinSclMax" => PatchSlot::patch_slot(&self.sin_scl_max, at, path, v, cx),
+            "sinMagMin" => PatchSlot::patch_slot(&self.sin_mag_min, at, path, v, cx),
+            "sinMagMax" => PatchSlot::patch_slot(&self.sin_mag_max, at, path, v, cx),
+            "noiseColor" => PatchSlot::patch_slot(&self.noise_color, at, path, v, cx),
+            "drawNoise" => PatchSlot::patch_slot(&self.draw_noise, at, path, v, cx),
+            "drawParticles" => PatchSlot::patch_slot(&self.draw_particles, at, path, v, cx),
+            "useWindVector" => PatchSlot::patch_slot(&self.use_wind_vector, at, path, v, cx),
+            "randomParticleRotation" => PatchSlot::patch_slot(&self.random_particle_rotation, at, path, v, cx),
+            "noiseLayers" => PatchSlot::patch_slot(&self.noise_layers, at, path, v, cx),
+            "noiseLayerSpeedM" => PatchSlot::patch_slot(&self.noise_layer_speed_m, at, path, v, cx),
+            "noiseLayerAlphaM" => PatchSlot::patch_slot(&self.noise_layer_alpha_m, at, path, v, cx),
+            "noiseLayerSclM" => PatchSlot::patch_slot(&self.noise_layer_scl_m, at, path, v, cx),
+            "noiseLayerColorM" => PatchSlot::patch_slot(&self.noise_layer_color_m, at, path, v, cx),
+            "noisePath" => PatchSlot::patch_slot(&self.noise_path, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
     fn class_name(&self) -> &'static str { "ParticleWeather" }
 }
@@ -5395,6 +7919,14 @@ impl FieldTable for crate::world::blocks::defense::turrets::payload_ammo_turret:
             "ammoKeys" => self.ammo_keys.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "ammoTypes" => patch_map_entries(&self.ammo_types, at, path, v, cx),
+            "ammoKeys" => PatchSlot::patch_slot(&self.ammo_keys, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "PayloadAmmoTurret" }
@@ -5419,6 +7951,18 @@ impl FieldTable for crate::world::blocks::payloads::payload_block::PayloadBlock 
             "regionSuffix" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.region_suffix),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "payloadSpeed" => PatchSlot::patch_slot(&self.payload_speed, at, path, v, cx),
+            "payloadRotateSpeed" => PatchSlot::patch_slot(&self.payload_rotate_speed, at, path, v, cx),
+            "regionSuffix" => PatchSlot::patch_slot(&self.region_suffix, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "outRegion" => PatchSlot::patch_slot(&self.out_region, at, path, v, cx),
+            "inRegion" => PatchSlot::patch_slot(&self.in_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "PayloadBlock" }
@@ -5446,6 +7990,19 @@ impl FieldTable for crate::world::blocks::payloads::payload_conveyor::PayloadCon
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "moveTime" => PatchSlot::patch_slot(&self.move_time, at, path, v, cx),
+            "moveForce" => PatchSlot::patch_slot(&self.move_force, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "edgeRegion" => PatchSlot::patch_slot(&self.edge_region, at, path, v, cx),
+            "interp" => PatchSlot::patch_slot(&self.interp, at, path, v, cx),
+            "payloadLimit" => PatchSlot::patch_slot(&self.payload_limit, at, path, v, cx),
+            "pushUnits" => PatchSlot::patch_slot(&self.push_units, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "PayloadConveyor" }
 }
@@ -5468,6 +8025,16 @@ impl FieldTable for crate::world::blocks::payloads::payload_deconstructor::Paylo
             "itemBuffer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.item_buffer),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "maxPayloadSize" => PatchSlot::patch_slot(&self.max_payload_size, at, path, v, cx),
+            "deconstructSpeed" => PatchSlot::patch_slot(&self.deconstruct_speed, at, path, v, cx),
+            "dumpRate" => PatchSlot::patch_slot(&self.dump_rate, at, path, v, cx),
+            "itemBuffer" => PatchSlot::patch_slot(&self.item_buffer, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "PayloadDeconstructor" }
@@ -5500,6 +8067,21 @@ impl FieldTable for crate::world::blocks::payloads::payload_loader::PayloadLoade
             "basePowerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_power_use),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerLoad" => PatchSlot::patch_slot(&self.timer_load, at, path, v, cx),
+            "loadTime" => PatchSlot::patch_slot(&self.load_time, at, path, v, cx),
+            "itemsLoaded" => PatchSlot::patch_slot(&self.items_loaded, at, path, v, cx),
+            "liquidsLoaded" => PatchSlot::patch_slot(&self.liquids_loaded, at, path, v, cx),
+            "maxBlockSize" => PatchSlot::patch_slot(&self.max_block_size, at, path, v, cx),
+            "maxPowerConsumption" => PatchSlot::patch_slot(&self.max_power_consumption, at, path, v, cx),
+            "loadPowerDynamic" => PatchSlot::patch_slot(&self.load_power_dynamic, at, path, v, cx),
+            "overRegion" => PatchSlot::patch_slot(&self.over_region, at, path, v, cx),
+            "basePowerUse" => PatchSlot::patch_slot(&self.base_power_use, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "PayloadLoader" }
@@ -5551,6 +8133,36 @@ impl FieldTable for crate::world::blocks::payloads::payload_mass_driver::Payload
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "knockback" => PatchSlot::patch_slot(&self.knockback, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "chargeTime" => PatchSlot::patch_slot(&self.charge_time, at, path, v, cx),
+            "maxPayloadSize" => PatchSlot::patch_slot(&self.max_payload_size, at, path, v, cx),
+            "grabWidth" => PatchSlot::patch_slot(&self.grab_width, at, path, v, cx),
+            "grabHeight" => PatchSlot::patch_slot(&self.grab_height, at, path, v, cx),
+            "shootEffect" => PatchSlot::patch_slot(&self.shoot_effect, at, path, v, cx),
+            "smokeEffect" => PatchSlot::patch_slot(&self.smoke_effect, at, path, v, cx),
+            "receiveEffect" => PatchSlot::patch_slot(&self.receive_effect, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "receiveSound" => PatchSlot::patch_slot(&self.receive_sound, at, path, v, cx),
+            "shootSoundVolume" => PatchSlot::patch_slot(&self.shoot_sound_volume, at, path, v, cx),
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            "capRegion" => PatchSlot::patch_slot(&self.cap_region, at, path, v, cx),
+            "leftRegion" => PatchSlot::patch_slot(&self.left_region, at, path, v, cx),
+            "rightRegion" => PatchSlot::patch_slot(&self.right_region, at, path, v, cx),
+            "capOutlineRegion" => PatchSlot::patch_slot(&self.cap_outline_region, at, path, v, cx),
+            "leftOutlineRegion" => PatchSlot::patch_slot(&self.left_outline_region, at, path, v, cx),
+            "rightOutlineRegion" => PatchSlot::patch_slot(&self.right_outline_region, at, path, v, cx),
+            "arrow" => PatchSlot::patch_slot(&self.arrow, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "PayloadMassDriver" }
 }
@@ -5568,6 +8180,14 @@ impl FieldTable for crate::world::blocks::payloads::payload_router::PayloadRoute
             "invert" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "invert" => PatchSlot::patch_slot(&self.invert, at, path, v, cx),
+            "overRegion" => PatchSlot::patch_slot(&self.over_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_conveyor) }
     fn class_name(&self) -> &'static str { "PayloadRouter" }
@@ -5613,6 +8233,14 @@ impl FieldTable for crate::world::blocks::payloads::payload_unloader::PayloadUnl
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "offloadSpeed" => PatchSlot::patch_slot(&self.offload_speed, at, path, v, cx),
+            "maxPowerUnload" => PatchSlot::patch_slot(&self.max_power_unload, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_loader) }
     fn class_name(&self) -> &'static str { "PayloadUnloader" }
 }
@@ -5624,6 +8252,14 @@ impl FieldTable for crate::world::blocks::payloads::payload_void::PayloadVoid {
             "incinerateSound" => self.incinerate_sound.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "incinerateEffect" => PatchSlot::patch_slot(&self.incinerate_effect, at, path, v, cx),
+            "incinerateSound" => PatchSlot::patch_slot(&self.incinerate_sound, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "PayloadVoid" }
@@ -5683,9 +8319,15 @@ impl FieldTable for crate::type_::planet::Planet {
             "icon" => self.icon.set_json(v, cx),
             "alwaysPlayMusic" => self.always_play_music.set_json(v, cx),
             "defaultCore" => self.default_core.set_json(v, cx),
+            "parent" => self.parent.set_json(v, cx),
+            "solarSystem" => self.solar_system.set_json(v, cx),
+            "children" => self.children.set_json(v, cx),
+            "launchCandidates" => self.launch_candidates.set_json(v, cx),
             "allowSelfSectorLaunch" => self.allow_self_sector_launch.set_json(v, cx),
             "autoAssignPlanet" => self.auto_assign_planet.set_json(v, cx),
             "unlockedOnLand" => self.unlocked_on_land.set_json(v, cx),
+            "statParent" => self.stat_parent.set_json(v, cx),
+            "updateGroup" => self.update_group.set_json(v, cx),
             "sectorCaptureReplacements" => crate::mod_::parse_fields::set_map_entries(&self.sector_capture_replacements, v, cx),
             "showRtsAIRule" => self.show_rts_ai_rule.set_json(v, cx),
             "loadPlanetData" => self.load_planet_data.set_json(v, cx),
@@ -5745,6 +8387,75 @@ impl FieldTable for crate::type_::planet::Planet {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "position" => PatchSlot::patch_slot(&self.position, at, path, v, cx),
+            "orbitSpacing" => PatchSlot::patch_slot(&self.orbit_spacing, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "camRadius" => PatchSlot::patch_slot(&self.cam_radius, at, path, v, cx),
+            "minZoom" => PatchSlot::patch_slot(&self.min_zoom, at, path, v, cx),
+            "maxZoom" => PatchSlot::patch_slot(&self.max_zoom, at, path, v, cx),
+            "drawOrbit" => PatchSlot::patch_slot(&self.draw_orbit, at, path, v, cx),
+            "atmosphereRadIn" => PatchSlot::patch_slot(&self.atmosphere_rad_in, at, path, v, cx),
+            "atmosphereRadOut" => PatchSlot::patch_slot(&self.atmosphere_rad_out, at, path, v, cx),
+            "clipRadius" => PatchSlot::patch_slot(&self.clip_radius, at, path, v, cx),
+            "orbitRadius" => PatchSlot::patch_slot(&self.orbit_radius, at, path, v, cx),
+            "totalRadius" => PatchSlot::patch_slot(&self.total_radius, at, path, v, cx),
+            "orbitTime" => PatchSlot::patch_slot(&self.orbit_time, at, path, v, cx),
+            "rotateTime" => PatchSlot::patch_slot(&self.rotate_time, at, path, v, cx),
+            "orbitOffset" => PatchSlot::patch_slot(&self.orbit_offset, at, path, v, cx),
+            "sectorApproxRadius" => PatchSlot::patch_slot(&self.sector_approx_radius, at, path, v, cx),
+            "tidalLock" => PatchSlot::patch_slot(&self.tidal_lock, at, path, v, cx),
+            "accessible" => PatchSlot::patch_slot(&self.accessible, at, path, v, cx),
+            "defaultEnv" => PatchSlot::patch_slot(&self.default_env, at, path, v, cx),
+            "defaultAttributes" => PatchSlot::patch_slot(&self.default_attributes, at, path, v, cx),
+            "updateLighting" => PatchSlot::patch_slot(&self.update_lighting, at, path, v, cx),
+            "lightSrcFrom" => PatchSlot::patch_slot(&self.light_src_from, at, path, v, cx),
+            "lightSrcTo" => PatchSlot::patch_slot(&self.light_src_to, at, path, v, cx),
+            "lightDstFrom" => PatchSlot::patch_slot(&self.light_dst_from, at, path, v, cx),
+            "lightDstTo" => PatchSlot::patch_slot(&self.light_dst_to, at, path, v, cx),
+            "startSector" => PatchSlot::patch_slot(&self.start_sector, at, path, v, cx),
+            "sectorSeed" => PatchSlot::patch_slot(&self.sector_seed, at, path, v, cx),
+            "launchCapacityMultiplier" => PatchSlot::patch_slot(&self.launch_capacity_multiplier, at, path, v, cx),
+            "bloom" => PatchSlot::patch_slot(&self.bloom, at, path, v, cx),
+            "visible" => PatchSlot::patch_slot(&self.visible, at, path, v, cx),
+            "landCloudColor" => PatchSlot::patch_slot(&self.land_cloud_color, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "atmosphereColor" => PatchSlot::patch_slot(&self.atmosphere_color, at, path, v, cx),
+            "iconColor" => PatchSlot::patch_slot(&self.icon_color, at, path, v, cx),
+            "hasAtmosphere" => PatchSlot::patch_slot(&self.has_atmosphere, at, path, v, cx),
+            "allowLaunchSchematics" => PatchSlot::patch_slot(&self.allow_launch_schematics, at, path, v, cx),
+            "allowLaunchLoadout" => PatchSlot::patch_slot(&self.allow_launch_loadout, at, path, v, cx),
+            "allowSectorInvasion" => PatchSlot::patch_slot(&self.allow_sector_invasion, at, path, v, cx),
+            "allowLegacyLaunchPads" => PatchSlot::patch_slot(&self.allow_legacy_launch_pads, at, path, v, cx),
+            "clearSectorOnLose" => PatchSlot::patch_slot(&self.clear_sector_on_lose, at, path, v, cx),
+            "enemyBuildSpeedMultiplier" => PatchSlot::patch_slot(&self.enemy_build_speed_multiplier, at, path, v, cx),
+            "enemyFactoryActivationDelay" => PatchSlot::patch_slot(&self.enemy_factory_activation_delay, at, path, v, cx),
+            "enemyInfiniteItems" => PatchSlot::patch_slot(&self.enemy_infinite_items, at, path, v, cx),
+            "enemyCoreSpawnReplace" => PatchSlot::patch_slot(&self.enemy_core_spawn_replace, at, path, v, cx),
+            "prebuildBase" => PatchSlot::patch_slot(&self.prebuild_base, at, path, v, cx),
+            "allowWaves" => PatchSlot::patch_slot(&self.allow_waves, at, path, v, cx),
+            "allowLaunchToNumbered" => PatchSlot::patch_slot(&self.allow_launch_to_numbered, at, path, v, cx),
+            "allowCampaignRules" => PatchSlot::patch_slot(&self.allow_campaign_rules, at, path, v, cx),
+            "icon" => PatchSlot::patch_slot(&self.icon, at, path, v, cx),
+            "alwaysPlayMusic" => PatchSlot::patch_slot(&self.always_play_music, at, path, v, cx),
+            "defaultCore" => PatchSlot::patch_slot(&self.default_core, at, path, v, cx),
+            "parent" => PatchSlot::patch_slot(&self.parent, at, path, v, cx),
+            "solarSystem" => PatchSlot::patch_slot(&self.solar_system, at, path, v, cx),
+            "children" => PatchSlot::patch_slot(&self.children, at, path, v, cx),
+            "launchCandidates" => PatchSlot::patch_slot(&self.launch_candidates, at, path, v, cx),
+            "allowSelfSectorLaunch" => PatchSlot::patch_slot(&self.allow_self_sector_launch, at, path, v, cx),
+            "autoAssignPlanet" => PatchSlot::patch_slot(&self.auto_assign_planet, at, path, v, cx),
+            "unlockedOnLand" => PatchSlot::patch_slot(&self.unlocked_on_land, at, path, v, cx),
+            "statParent" => PatchSlot::patch_slot(&self.stat_parent, at, path, v, cx),
+            "updateGroup" => PatchSlot::patch_slot(&self.update_group, at, path, v, cx),
+            "sectorCaptureReplacements" => patch_map_entries(&self.sector_capture_replacements, at, path, v, cx),
+            "showRtsAIRule" => PatchSlot::patch_slot(&self.show_rts_ai_rule, at, path, v, cx),
+            "loadPlanetData" => PatchSlot::patch_slot(&self.load_planet_data, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Planet" }
 }
@@ -5762,6 +8473,13 @@ impl FieldTable for crate::entities::bullet::point_bullet_type::PointBulletType 
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "trailSpacing" => PatchSlot::patch_slot(&self.trail_spacing, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "PointBulletType" }
 }
@@ -5778,6 +8496,13 @@ impl FieldTable for crate::type_::weapons::point_defense_bullet_weapon::PointDef
             "damageTargetWeight" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.damage_target_weight),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "damageTargetWeight" => PatchSlot::patch_slot(&self.damage_target_weight, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "PointDefenseBulletWeapon" }
@@ -5810,6 +8535,23 @@ impl FieldTable for crate::world::blocks::defense::turrets::point_defense_turret
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerTarget" => PatchSlot::patch_slot(&self.timer_target, at, path, v, cx),
+            "retargetTime" => PatchSlot::patch_slot(&self.retarget_time, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "beamEffect" => PatchSlot::patch_slot(&self.beam_effect, at, path, v, cx),
+            "hitEffect" => PatchSlot::patch_slot(&self.hit_effect, at, path, v, cx),
+            "shootEffect" => PatchSlot::patch_slot(&self.shoot_effect, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "shootCone" => PatchSlot::patch_slot(&self.shoot_cone, at, path, v, cx),
+            "bulletDamage" => PatchSlot::patch_slot(&self.bullet_damage, at, path, v, cx),
+            "shootLength" => PatchSlot::patch_slot(&self.shoot_length, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.reload_turret) }
     fn class_name(&self) -> &'static str { "PointDefenseTurret" }
 }
@@ -5821,6 +8563,14 @@ impl FieldTable for crate::type_::weapons::point_defense_weapon::PointDefenseWea
             "beamEffect" => self.beam_effect.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "beamEffect" => PatchSlot::patch_slot(&self.beam_effect, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "PointDefenseWeapon" }
@@ -5855,6 +8605,23 @@ impl FieldTable for crate::entities::bullet::point_laser_bullet_type::PointLaser
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sprite" => PatchSlot::patch_slot(&self.sprite, at, path, v, cx),
+            "laser" => PatchSlot::patch_slot(&self.laser, at, path, v, cx),
+            "laserEnd" => PatchSlot::patch_slot(&self.laser_end, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "beamEffect" => PatchSlot::patch_slot(&self.beam_effect, at, path, v, cx),
+            "beamEffectInterval" => PatchSlot::patch_slot(&self.beam_effect_interval, at, path, v, cx),
+            "beamEffectSize" => PatchSlot::patch_slot(&self.beam_effect_size, at, path, v, cx),
+            "oscScl" => PatchSlot::patch_slot(&self.osc_scl, at, path, v, cx),
+            "oscMag" => PatchSlot::patch_slot(&self.osc_mag, at, path, v, cx),
+            "damageInterval" => PatchSlot::patch_slot(&self.damage_interval, at, path, v, cx),
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "PointLaserBulletType" }
 }
@@ -5874,6 +8641,13 @@ impl FieldTable for crate::world::blocks::power::power_diode::PowerDiode {
             "arrow" => self.arrow.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "arrow" => PatchSlot::patch_slot(&self.arrow, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "PowerDiode" }
@@ -5933,6 +8707,31 @@ impl FieldTable for crate::world::blocks::power::power_generator::PowerGenerator
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "powerProduction" => PatchSlot::patch_slot(&self.power_production, at, path, v, cx),
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            "explosionRadius" => PatchSlot::patch_slot(&self.explosion_radius, at, path, v, cx),
+            "explosionDamage" => PatchSlot::patch_slot(&self.explosion_damage, at, path, v, cx),
+            "explodeEffect" => PatchSlot::patch_slot(&self.explode_effect, at, path, v, cx),
+            "explodeSound" => PatchSlot::patch_slot(&self.explode_sound, at, path, v, cx),
+            "explosionPuddles" => PatchSlot::patch_slot(&self.explosion_puddles, at, path, v, cx),
+            "explosionPuddleRange" => PatchSlot::patch_slot(&self.explosion_puddle_range, at, path, v, cx),
+            "explosionPuddleAmount" => PatchSlot::patch_slot(&self.explosion_puddle_amount, at, path, v, cx),
+            "explosionPuddleLiquid" => PatchSlot::patch_slot(&self.explosion_puddle_liquid, at, path, v, cx),
+            "explosionMinWarmup" => PatchSlot::patch_slot(&self.explosion_min_warmup, at, path, v, cx),
+            "explosionShake" => PatchSlot::patch_slot(&self.explosion_shake, at, path, v, cx),
+            "explosionShakeDuration" => PatchSlot::patch_slot(&self.explosion_shake_duration, at, path, v, cx),
+            "explosionBreaksProps" => PatchSlot::patch_slot(&self.explosion_breaks_props, at, path, v, cx),
+            "explosionScorchSize" => PatchSlot::patch_slot(&self.explosion_scorch_size, at, path, v, cx),
+            "explosionIgnitionChance" => PatchSlot::patch_slot(&self.explosion_ignition_chance, at, path, v, cx),
+            "explosionScaleIgnitionChance" => PatchSlot::patch_slot(&self.explosion_scale_ignition_chance, at, path, v, cx),
+            "explosionSpeed" => PatchSlot::patch_slot(&self.explosion_speed, at, path, v, cx),
+            "explosionFireballs" => PatchSlot::patch_slot(&self.explosion_fireballs, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_distributor) }
     fn class_name(&self) -> &'static str { "PowerGenerator" }
 }
@@ -5984,6 +8783,24 @@ impl FieldTable for crate::world::blocks::power::power_node::PowerNode {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "laser" => PatchSlot::patch_slot(&self.laser, at, path, v, cx),
+            "laserEnd" => PatchSlot::patch_slot(&self.laser_end, at, path, v, cx),
+            "laserRange" => PatchSlot::patch_slot(&self.laser_range, at, path, v, cx),
+            "maxNodes" => PatchSlot::patch_slot(&self.max_nodes, at, path, v, cx),
+            "autolink" => PatchSlot::patch_slot(&self.autolink, at, path, v, cx),
+            "drawRange" => PatchSlot::patch_slot(&self.draw_range, at, path, v, cx),
+            "sameBlockConnection" => PatchSlot::patch_slot(&self.same_block_connection, at, path, v, cx),
+            "laserScale" => PatchSlot::patch_slot(&self.laser_scale, at, path, v, cx),
+            "useLod" => PatchSlot::patch_slot(&self.use_lod, at, path, v, cx),
+            "powerLayer" => PatchSlot::patch_slot(&self.power_layer, at, path, v, cx),
+            "laserColor1" => PatchSlot::patch_slot(&self.laser_color1, at, path, v, cx),
+            "laserColor2" => PatchSlot::patch_slot(&self.laser_color2, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_block) }
     fn class_name(&self) -> &'static str { "PowerNode" }
 }
@@ -6001,6 +8818,13 @@ impl FieldTable for crate::world::blocks::sandbox::power_source::PowerSource {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "powerProduction" => PatchSlot::patch_slot(&self.power_production, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_node) }
     fn class_name(&self) -> &'static str { "PowerSource" }
 }
@@ -6011,6 +8835,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::power_turret::PowerT
             "shootType" => self.shoot_type.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "shootType" => PatchSlot::patch_slot(&self.shoot_type, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
     fn class_name(&self) -> &'static str { "PowerTurret" }
@@ -6038,6 +8869,13 @@ impl FieldTable for crate::world::blocks::environment::prop::Prop {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Prop" }
 }
@@ -6059,6 +8897,16 @@ impl FieldTable for crate::world::blocks::production::pump::Pump {
             "warmupSpeed" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.warmup_speed),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "pumpAmount" => PatchSlot::patch_slot(&self.pump_amount, at, path, v, cx),
+            "consumeTime" => PatchSlot::patch_slot(&self.consume_time, at, path, v, cx),
+            "warmupSpeed" => PatchSlot::patch_slot(&self.warmup_speed, at, path, v, cx),
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid_block) }
     fn class_name(&self) -> &'static str { "Pump" }
@@ -6086,6 +8934,19 @@ impl FieldTable for crate::world::blocks::defense::radar::Radar {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "discoveryTime" => PatchSlot::patch_slot(&self.discovery_time, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            "glowRegion" => PatchSlot::patch_slot(&self.glow_region, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "glowScl" => PatchSlot::patch_slot(&self.glow_scl, at, path, v, cx),
+            "glowMag" => PatchSlot::patch_slot(&self.glow_mag, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Radar" }
 }
@@ -6112,6 +8973,18 @@ impl FieldTable for crate::entities::effect::radial_effect::RadialEffect {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "rotationSpacing" => PatchSlot::patch_slot(&self.rotation_spacing, at, path, v, cx),
+            "rotationOffset" => PatchSlot::patch_slot(&self.rotation_offset, at, path, v, cx),
+            "effectRotationOffset" => PatchSlot::patch_slot(&self.effect_rotation_offset, at, path, v, cx),
+            "lengthOffset" => PatchSlot::patch_slot(&self.length_offset, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
     fn class_name(&self) -> &'static str { "RadialEffect" }
 }
@@ -6134,6 +9007,18 @@ impl FieldTable for crate::entities::bullet::rail_bullet_type::RailBulletType {
             "pointEffectSpace" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.point_effect_space),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "pierceEffect" => PatchSlot::patch_slot(&self.pierce_effect, at, path, v, cx),
+            "pointEffect" => PatchSlot::patch_slot(&self.point_effect, at, path, v, cx),
+            "lineEffect" => PatchSlot::patch_slot(&self.line_effect, at, path, v, cx),
+            "endEffect" => PatchSlot::patch_slot(&self.end_effect, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "pointEffectSpace" => PatchSlot::patch_slot(&self.point_effect_space, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "RailBulletType" }
@@ -6169,6 +9054,23 @@ impl FieldTable for crate::type_::weather::rain_weather::RainWeather {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "yspeed" => PatchSlot::patch_slot(&self.yspeed, at, path, v, cx),
+            "xspeed" => PatchSlot::patch_slot(&self.xspeed, at, path, v, cx),
+            "padding" => PatchSlot::patch_slot(&self.padding, at, path, v, cx),
+            "density" => PatchSlot::patch_slot(&self.density, at, path, v, cx),
+            "stroke" => PatchSlot::patch_slot(&self.stroke, at, path, v, cx),
+            "sizeMin" => PatchSlot::patch_slot(&self.size_min, at, path, v, cx),
+            "sizeMax" => PatchSlot::patch_slot(&self.size_max, at, path, v, cx),
+            "splashTimeScale" => PatchSlot::patch_slot(&self.splash_time_scale, at, path, v, cx),
+            "liquid" => PatchSlot::patch_slot(&self.liquid, at, path, v, cx),
+            "splashes" => PatchSlot::patch_slot(&self.splashes, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
     fn class_name(&self) -> &'static str { "RainWeather" }
 }
@@ -6193,6 +9095,18 @@ impl FieldTable for crate::world::blocks::units::reconstructor::Reconstructor {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "constructTime" => PatchSlot::patch_slot(&self.construct_time, at, path, v, cx),
+            "upgrades" => PatchSlot::patch_slot(&self.upgrades, at, path, v, cx),
+            "capacities" => PatchSlot::patch_slot(&self.capacities, at, path, v, cx),
+            "createSound" => PatchSlot::patch_slot(&self.create_sound, at, path, v, cx),
+            "createSoundVolume" => PatchSlot::patch_slot(&self.create_sound_volume, at, path, v, cx),
+            "showAllCommands" => PatchSlot::patch_slot(&self.show_all_commands, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_block) }
     fn class_name(&self) -> &'static str { "Reconstructor" }
 }
@@ -6211,6 +9125,14 @@ impl FieldTable for crate::entities::abilities::regen_ability::RegenAbility {
             "amount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.amount),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "percentAmount" => PatchSlot::patch_slot(&self.percent_amount, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "RegenAbility" }
@@ -6239,6 +9161,20 @@ impl FieldTable for crate::world::blocks::defense::regen_projector::RegenProject
             "effectChance" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.effect_chance),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "healPercent" => PatchSlot::patch_slot(&self.heal_percent, at, path, v, cx),
+            "optionalMultiplier" => PatchSlot::patch_slot(&self.optional_multiplier, at, path, v, cx),
+            "optionalUseTime" => PatchSlot::patch_slot(&self.optional_use_time, at, path, v, cx),
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            "effectChance" => PatchSlot::patch_slot(&self.effect_chance, at, path, v, cx),
+            "baseColor" => PatchSlot::patch_slot(&self.base_color, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "RegenProjector" }
@@ -6287,6 +9223,7 @@ impl FieldTable for crate::entities::part::region_part::RegionPart {
             "mixColorTo" => self.mix_color_to.set_json(v, cx),
             "heatColor" => self.heat_color.set_json(v, cx),
             "children" => self.children.set_json(v, cx),
+            "moves" => self.moves.set_json(v, cx),
             _ => return None,
         })
     }
@@ -6320,6 +9257,53 @@ impl FieldTable for crate::entities::part::region_part::RegionPart {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "suffix" => PatchSlot::patch_slot(&self.suffix, at, path, v, cx),
+            "name" => PatchSlot::patch_slot(&self.name, at, path, v, cx),
+            "heat" => PatchSlot::patch_slot(&self.heat, at, path, v, cx),
+            "light" => PatchSlot::patch_slot(&self.light, at, path, v, cx),
+            "regions" => PatchSlot::patch_slot(&self.regions, at, path, v, cx),
+            "outlines" => PatchSlot::patch_slot(&self.outlines, at, path, v, cx),
+            "mirror" => PatchSlot::patch_slot(&self.mirror, at, path, v, cx),
+            "outline" => PatchSlot::patch_slot(&self.outline, at, path, v, cx),
+            "replaceOutline" => PatchSlot::patch_slot(&self.replace_outline, at, path, v, cx),
+            "drawRegion" => PatchSlot::patch_slot(&self.draw_region, at, path, v, cx),
+            "heatLight" => PatchSlot::patch_slot(&self.heat_light, at, path, v, cx),
+            "clampProgress" => PatchSlot::patch_slot(&self.clamp_progress, at, path, v, cx),
+            "progress" => PatchSlot::patch_slot(&self.progress, at, path, v, cx),
+            "growProgress" => PatchSlot::patch_slot(&self.grow_progress, at, path, v, cx),
+            "heatProgress" => PatchSlot::patch_slot(&self.heat_progress, at, path, v, cx),
+            "blending" => PatchSlot::patch_slot(&self.blending, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "layerOffset" => PatchSlot::patch_slot(&self.layer_offset, at, path, v, cx),
+            "heatLayerOffset" => PatchSlot::patch_slot(&self.heat_layer_offset, at, path, v, cx),
+            "turretHeatLayer" => PatchSlot::patch_slot(&self.turret_heat_layer, at, path, v, cx),
+            "outlineLayerOffset" => PatchSlot::patch_slot(&self.outline_layer_offset, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "xScl" => PatchSlot::patch_slot(&self.x_scl, at, path, v, cx),
+            "yScl" => PatchSlot::patch_slot(&self.y_scl, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "originX" => PatchSlot::patch_slot(&self.origin_x, at, path, v, cx),
+            "originY" => PatchSlot::patch_slot(&self.origin_y, at, path, v, cx),
+            "moveX" => PatchSlot::patch_slot(&self.move_x, at, path, v, cx),
+            "moveY" => PatchSlot::patch_slot(&self.move_y, at, path, v, cx),
+            "growX" => PatchSlot::patch_slot(&self.grow_x, at, path, v, cx),
+            "growY" => PatchSlot::patch_slot(&self.grow_y, at, path, v, cx),
+            "moveRot" => PatchSlot::patch_slot(&self.move_rot, at, path, v, cx),
+            "heatLightOpacity" => PatchSlot::patch_slot(&self.heat_light_opacity, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "mixColor" => PatchSlot::patch_slot(&self.mix_color, at, path, v, cx),
+            "mixColorTo" => PatchSlot::patch_slot(&self.mix_color_to, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "children" => PatchSlot::patch_slot(&self.children, at, path, v, cx),
+            "moves" => PatchSlot::patch_slot(&self.moves, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "RegionPart" }
 }
@@ -6336,6 +9320,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::reload_turret::Reloa
             "reload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.reload),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.base_turret) }
     fn class_name(&self) -> &'static str { "ReloadTurret" }
@@ -6397,6 +9388,30 @@ impl FieldTable for crate::type_::weapons::repair_beam_weapon::RepairBeamWeapon 
             "recentDamageMultiplier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.recent_damage_multiplier),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "targetBuildings" => PatchSlot::patch_slot(&self.target_buildings, at, path, v, cx),
+            "targetUnits" => PatchSlot::patch_slot(&self.target_units, at, path, v, cx),
+            "repairSpeed" => PatchSlot::patch_slot(&self.repair_speed, at, path, v, cx),
+            "fractionRepairSpeed" => PatchSlot::patch_slot(&self.fraction_repair_speed, at, path, v, cx),
+            "beamWidth" => PatchSlot::patch_slot(&self.beam_width, at, path, v, cx),
+            "pulseRadius" => PatchSlot::patch_slot(&self.pulse_radius, at, path, v, cx),
+            "pulseStroke" => PatchSlot::patch_slot(&self.pulse_stroke, at, path, v, cx),
+            "widthSinMag" => PatchSlot::patch_slot(&self.width_sin_mag, at, path, v, cx),
+            "widthSinScl" => PatchSlot::patch_slot(&self.width_sin_scl, at, path, v, cx),
+            "recentDamageMultiplier" => PatchSlot::patch_slot(&self.recent_damage_multiplier, at, path, v, cx),
+            "laser" => PatchSlot::patch_slot(&self.laser, at, path, v, cx),
+            "laserEnd" => PatchSlot::patch_slot(&self.laser_end, at, path, v, cx),
+            "laserTop" => PatchSlot::patch_slot(&self.laser_top, at, path, v, cx),
+            "laserTopEnd" => PatchSlot::patch_slot(&self.laser_top_end, at, path, v, cx),
+            "laserColor" => PatchSlot::patch_slot(&self.laser_color, at, path, v, cx),
+            "laserTopColor" => PatchSlot::patch_slot(&self.laser_top_color, at, path, v, cx),
+            "healColor" => PatchSlot::patch_slot(&self.heal_color, at, path, v, cx),
+            "healEffect" => PatchSlot::patch_slot(&self.heal_effect, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "RepairBeamWeapon" }
@@ -6460,6 +9475,37 @@ impl FieldTable for crate::entities::abilities::repair_field_ability::RepairFiel
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "healPercent" => PatchSlot::patch_slot(&self.heal_percent, at, path, v, cx),
+            "healEffect" => PatchSlot::patch_slot(&self.heal_effect, at, path, v, cx),
+            "activeEffect" => PatchSlot::patch_slot(&self.active_effect, at, path, v, cx),
+            "sound" => PatchSlot::patch_slot(&self.sound, at, path, v, cx),
+            "soundVolume" => PatchSlot::patch_slot(&self.sound_volume, at, path, v, cx),
+            "parentizeEffects" => PatchSlot::patch_slot(&self.parentize_effects, at, path, v, cx),
+            "sameTypeHealMult" => PatchSlot::patch_slot(&self.same_type_heal_mult, at, path, v, cx),
+            "maxTargets" => PatchSlot::patch_slot(&self.max_targets, at, path, v, cx),
+            "smartHeal" => PatchSlot::patch_slot(&self.smart_heal, at, path, v, cx),
+            "smartHealPercent" => PatchSlot::patch_slot(&self.smart_heal_percent, at, path, v, cx),
+            "smartHealStrength" => PatchSlot::patch_slot(&self.smart_heal_strength, at, path, v, cx),
+            "smartDowntime" => PatchSlot::patch_slot(&self.smart_downtime, at, path, v, cx),
+            "smartInterval" => PatchSlot::patch_slot(&self.smart_interval, at, path, v, cx),
+            "randDesync" => PatchSlot::patch_slot(&self.rand_desync, at, path, v, cx),
+            "healTimer" => PatchSlot::patch_slot(&self.heal_timer, at, path, v, cx),
+            "downTimer" => PatchSlot::patch_slot(&self.down_timer, at, path, v, cx),
+            "healthMissing" => PatchSlot::patch_slot(&self.health_missing, at, path, v, cx),
+            "sumMaxHealth" => PatchSlot::patch_slot(&self.sum_max_health, at, path, v, cx),
+            "sumTypeMult" => PatchSlot::patch_slot(&self.sum_type_mult, at, path, v, cx),
+            "healthChange" => PatchSlot::patch_slot(&self.health_change, at, path, v, cx),
+            "hasHealed" => PatchSlot::patch_slot(&self.has_healed, at, path, v, cx),
+            "healNow" => PatchSlot::patch_slot(&self.heal_now, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "RepairFieldAbility" }
 }
@@ -6493,6 +9539,23 @@ impl FieldTable for crate::world::blocks::units::repair_tower::RepairTower {
             "healAmount" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.heal_amount),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "circleColor" => PatchSlot::patch_slot(&self.circle_color, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "circleSpeed" => PatchSlot::patch_slot(&self.circle_speed, at, path, v, cx),
+            "circleStroke" => PatchSlot::patch_slot(&self.circle_stroke, at, path, v, cx),
+            "squareRad" => PatchSlot::patch_slot(&self.square_rad, at, path, v, cx),
+            "squareSpinScl" => PatchSlot::patch_slot(&self.square_spin_scl, at, path, v, cx),
+            "glowMag" => PatchSlot::patch_slot(&self.glow_mag, at, path, v, cx),
+            "glowScl" => PatchSlot::patch_slot(&self.glow_scl, at, path, v, cx),
+            "healAmount" => PatchSlot::patch_slot(&self.heal_amount, at, path, v, cx),
+            "glow" => PatchSlot::patch_slot(&self.glow, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "RepairTower" }
@@ -6541,6 +9604,32 @@ impl FieldTable for crate::world::blocks::units::repair_turret::RepairTurret {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerTarget" => PatchSlot::patch_slot(&self.timer_target, at, path, v, cx),
+            "timerEffect" => PatchSlot::patch_slot(&self.timer_effect, at, path, v, cx),
+            "repairRadius" => PatchSlot::patch_slot(&self.repair_radius, at, path, v, cx),
+            "repairSpeed" => PatchSlot::patch_slot(&self.repair_speed, at, path, v, cx),
+            "powerUse" => PatchSlot::patch_slot(&self.power_use, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "beamWidth" => PatchSlot::patch_slot(&self.beam_width, at, path, v, cx),
+            "pulseRadius" => PatchSlot::patch_slot(&self.pulse_radius, at, path, v, cx),
+            "pulseStroke" => PatchSlot::patch_slot(&self.pulse_stroke, at, path, v, cx),
+            "acceptCoolant" => PatchSlot::patch_slot(&self.accept_coolant, at, path, v, cx),
+            "coolantUse" => PatchSlot::patch_slot(&self.coolant_use, at, path, v, cx),
+            "coolEffect" => PatchSlot::patch_slot(&self.cool_effect, at, path, v, cx),
+            "coolantMultiplier" => PatchSlot::patch_slot(&self.coolant_multiplier, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            "laser" => PatchSlot::patch_slot(&self.laser, at, path, v, cx),
+            "laserEnd" => PatchSlot::patch_slot(&self.laser_end, at, path, v, cx),
+            "laserTop" => PatchSlot::patch_slot(&self.laser_top, at, path, v, cx),
+            "laserTopEnd" => PatchSlot::patch_slot(&self.laser_top_end, at, path, v, cx),
+            "laserColor" => PatchSlot::patch_slot(&self.laser_color, at, path, v, cx),
+            "laserTopColor" => PatchSlot::patch_slot(&self.laser_top_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "RepairTurret" }
 }
@@ -6558,6 +9647,13 @@ impl FieldTable for crate::world::blocks::distribution::router::Router {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Router" }
 }
@@ -6569,6 +9665,14 @@ impl FieldTable for crate::world::blocks::environment::rune_overlay::RuneOverlay
             "color" => self.color.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "letterRegions" => PatchSlot::patch_slot(&self.letter_regions, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.overlay_floor) }
     fn class_name(&self) -> &'static str { "RuneOverlay" }
@@ -6597,6 +9701,20 @@ impl FieldTable for crate::entities::bullet::sap_bullet_type::SapBulletType {
             "sprite" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.sprite),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "lengthRand" => PatchSlot::patch_slot(&self.length_rand, at, path, v, cx),
+            "sapStrength" => PatchSlot::patch_slot(&self.sap_strength, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "sprite" => PatchSlot::patch_slot(&self.sprite, at, path, v, cx),
+            "laserRegion" => PatchSlot::patch_slot(&self.laser_region, at, path, v, cx),
+            "laserEndRegion" => PatchSlot::patch_slot(&self.laser_end_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "SapBulletType" }
@@ -6635,6 +9753,24 @@ impl FieldTable for crate::world::blocks::environment::sea_bush::SeaBush {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "botRegion" => PatchSlot::patch_slot(&self.bot_region, at, path, v, cx),
+            "centerRegion" => PatchSlot::patch_slot(&self.center_region, at, path, v, cx),
+            "lobesMin" => PatchSlot::patch_slot(&self.lobes_min, at, path, v, cx),
+            "lobesMax" => PatchSlot::patch_slot(&self.lobes_max, at, path, v, cx),
+            "botAngle" => PatchSlot::patch_slot(&self.bot_angle, at, path, v, cx),
+            "origin" => PatchSlot::patch_slot(&self.origin, at, path, v, cx),
+            "sclMin" => PatchSlot::patch_slot(&self.scl_min, at, path, v, cx),
+            "sclMax" => PatchSlot::patch_slot(&self.scl_max, at, path, v, cx),
+            "magMin" => PatchSlot::patch_slot(&self.mag_min, at, path, v, cx),
+            "magMax" => PatchSlot::patch_slot(&self.mag_max, at, path, v, cx),
+            "timeRange" => PatchSlot::patch_slot(&self.time_range, at, path, v, cx),
+            "spread" => PatchSlot::patch_slot(&self.spread, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
     fn class_name(&self) -> &'static str { "SeaBush" }
 }
@@ -6663,12 +9799,21 @@ impl FieldTable for crate::type_::sector::Sector {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "threat" => PatchSlot::patch_slot(&self.threat, at, path, v, cx),
+            "generateEnemyBase" => PatchSlot::patch_slot(&self.generate_enemy_base, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "Sector" }
 }
 
 impl FieldTable for crate::type_::sector_preset::SectorPreset {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
+            "planet" => self.planet.set_json(v, cx),
             "captureWave" => self.capture_wave.set_json(v, cx),
             "difficulty" => self.difficulty.set_json(v, cx),
             "startWaveTimeMultiplier" => self.start_wave_time_multiplier.set_json(v, cx),
@@ -6710,6 +9855,30 @@ impl FieldTable for crate::type_::sector_preset::SectorPreset {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "planet" => PatchSlot::patch_slot(&self.planet, at, path, v, cx),
+            "captureWave" => PatchSlot::patch_slot(&self.capture_wave, at, path, v, cx),
+            "difficulty" => PatchSlot::patch_slot(&self.difficulty, at, path, v, cx),
+            "startWaveTimeMultiplier" => PatchSlot::patch_slot(&self.start_wave_time_multiplier, at, path, v, cx),
+            "addStartingItems" => PatchSlot::patch_slot(&self.add_starting_items, at, path, v, cx),
+            "noLighting" => PatchSlot::patch_slot(&self.no_lighting, at, path, v, cx),
+            "isLastSector" => PatchSlot::patch_slot(&self.is_last_sector, at, path, v, cx),
+            "requireUnlock" => PatchSlot::patch_slot(&self.require_unlock, at, path, v, cx),
+            "showHidden" => PatchSlot::patch_slot(&self.show_hidden, at, path, v, cx),
+            "showSectorLandInfo" => PatchSlot::patch_slot(&self.show_sector_land_info, at, path, v, cx),
+            "overrideLaunchDefaults" => PatchSlot::patch_slot(&self.override_launch_defaults, at, path, v, cx),
+            "allowLaunchSchematics" => PatchSlot::patch_slot(&self.allow_launch_schematics, at, path, v, cx),
+            "allowLaunchLoadout" => PatchSlot::patch_slot(&self.allow_launch_loadout, at, path, v, cx),
+            "attackAfterWaves" => PatchSlot::patch_slot(&self.attack_after_waves, at, path, v, cx),
+            "originalPosition" => PatchSlot::patch_slot(&self.original_position, at, path, v, cx),
+            "outline" => PatchSlot::patch_slot(&self.outline, at, path, v, cx),
+            "outlineRadius" => PatchSlot::patch_slot(&self.outline_radius, at, path, v, cx),
+            "outlineColor" => PatchSlot::patch_slot(&self.outline_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "SectorPreset" }
 }
@@ -6729,6 +9898,15 @@ impl FieldTable for crate::world::blocks::production::separator::Separator {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "results" => PatchSlot::patch_slot(&self.results, at, path, v, cx),
+            "craftTime" => PatchSlot::patch_slot(&self.craft_time, at, path, v, cx),
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Separator" }
 }
@@ -6739,6 +9917,13 @@ impl FieldTable for crate::entities::effect::seq_effect::SeqEffect {
             "effects" => self.effects.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "effects" => PatchSlot::patch_slot(&self.effects, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "SeqEffect" }
@@ -6758,6 +9943,15 @@ impl FieldTable for crate::world::blocks::environment::shallow_liquid::ShallowLi
             "liquidOpacity" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.liquid_opacity),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "liquidBase" => PatchSlot::patch_slot(&self.liquid_base, at, path, v, cx),
+            "floorBase" => PatchSlot::patch_slot(&self.floor_base, at, path, v, cx),
+            "liquidOpacity" => PatchSlot::patch_slot(&self.liquid_opacity, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
     fn class_name(&self) -> &'static str { "ShallowLiquid" }
@@ -6812,6 +10006,33 @@ impl FieldTable for crate::entities::part::shape_part::ShapePart {
             "layerOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.layer_offset),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "circle" => PatchSlot::patch_slot(&self.circle, at, path, v, cx),
+            "hollow" => PatchSlot::patch_slot(&self.hollow, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "radiusTo" => PatchSlot::patch_slot(&self.radius_to, at, path, v, cx),
+            "stroke" => PatchSlot::patch_slot(&self.stroke, at, path, v, cx),
+            "strokeTo" => PatchSlot::patch_slot(&self.stroke_to, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "moveX" => PatchSlot::patch_slot(&self.move_x, at, path, v, cx),
+            "moveY" => PatchSlot::patch_slot(&self.move_y, at, path, v, cx),
+            "moveRot" => PatchSlot::patch_slot(&self.move_rot, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "mirror" => PatchSlot::patch_slot(&self.mirror, at, path, v, cx),
+            "clampProgress" => PatchSlot::patch_slot(&self.clamp_progress, at, path, v, cx),
+            "progress" => PatchSlot::patch_slot(&self.progress, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "layerOffset" => PatchSlot::patch_slot(&self.layer_offset, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "ShapePart" }
@@ -6878,6 +10099,40 @@ impl FieldTable for crate::entities::abilities::shield_arc_ability::ShieldArcAbi
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "regen" => PatchSlot::patch_slot(&self.regen, at, path, v, cx),
+            "max" => PatchSlot::patch_slot(&self.max, at, path, v, cx),
+            "cooldown" => PatchSlot::patch_slot(&self.cooldown, at, path, v, cx),
+            "angle" => PatchSlot::patch_slot(&self.angle, at, path, v, cx),
+            "angleOffset" => PatchSlot::patch_slot(&self.angle_offset, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "whenShooting" => PatchSlot::patch_slot(&self.when_shooting, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "chanceDeflect" => PatchSlot::patch_slot(&self.chance_deflect, at, path, v, cx),
+            "reflectBuildingDamage" => PatchSlot::patch_slot(&self.reflect_building_damage, at, path, v, cx),
+            "reflectVel" => PatchSlot::patch_slot(&self.reflect_vel, at, path, v, cx),
+            "reflectTime" => PatchSlot::patch_slot(&self.reflect_time, at, path, v, cx),
+            "deflectSound" => PatchSlot::patch_slot(&self.deflect_sound, at, path, v, cx),
+            "breakSound" => PatchSlot::patch_slot(&self.break_sound, at, path, v, cx),
+            "hitSound" => PatchSlot::patch_slot(&self.hit_sound, at, path, v, cx),
+            "hitSoundVolume" => PatchSlot::patch_slot(&self.hit_sound_volume, at, path, v, cx),
+            "missileUnitMultiplier" => PatchSlot::patch_slot(&self.missile_unit_multiplier, at, path, v, cx),
+            "drawArc" => PatchSlot::patch_slot(&self.draw_arc, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "offsetRegion" => PatchSlot::patch_slot(&self.offset_region, at, path, v, cx),
+            "pushUnits" => PatchSlot::patch_slot(&self.push_units, at, path, v, cx),
+            "pushDiffLayer" => PatchSlot::patch_slot(&self.push_diff_layer, at, path, v, cx),
+            "pushEffect" => PatchSlot::patch_slot(&self.push_effect, at, path, v, cx),
+            "widthScale" => PatchSlot::patch_slot(&self.width_scale, at, path, v, cx),
+            "alpha" => PatchSlot::patch_slot(&self.alpha, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ShieldArcAbility" }
 }
@@ -6912,6 +10167,23 @@ impl FieldTable for crate::entities::abilities::shield_regen_field_ability::Shie
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "max" => PatchSlot::patch_slot(&self.max, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "applyEffect" => PatchSlot::patch_slot(&self.apply_effect, at, path, v, cx),
+            "activeEffect" => PatchSlot::patch_slot(&self.active_effect, at, path, v, cx),
+            "sound" => PatchSlot::patch_slot(&self.sound, at, path, v, cx),
+            "soundVolume" => PatchSlot::patch_slot(&self.sound_volume, at, path, v, cx),
+            "parentizeEffects" => PatchSlot::patch_slot(&self.parentize_effects, at, path, v, cx),
+            "timer" => PatchSlot::patch_slot(&self.timer, at, path, v, cx),
+            "applied" => PatchSlot::patch_slot(&self.applied, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ShieldRegenFieldAbility" }
 }
@@ -6938,6 +10210,19 @@ impl FieldTable for crate::world::blocks::defense::shield_wall::ShieldWall {
             "glowScl" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_scl),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "shieldHealth" => PatchSlot::patch_slot(&self.shield_health, at, path, v, cx),
+            "breakCooldown" => PatchSlot::patch_slot(&self.break_cooldown, at, path, v, cx),
+            "regenSpeed" => PatchSlot::patch_slot(&self.regen_speed, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "glowMag" => PatchSlot::patch_slot(&self.glow_mag, at, path, v, cx),
+            "glowScl" => PatchSlot::patch_slot(&self.glow_scl, at, path, v, cx),
+            "glowRegion" => PatchSlot::patch_slot(&self.glow_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
     fn class_name(&self) -> &'static str { "ShieldWall" }
@@ -6974,6 +10259,24 @@ impl FieldTable for crate::world::blocks::defense::shock_mine::ShockMine {
             "teamAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.team_alpha),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerDamage" => PatchSlot::patch_slot(&self.timer_damage, at, path, v, cx),
+            "cooldown" => PatchSlot::patch_slot(&self.cooldown, at, path, v, cx),
+            "tileDamage" => PatchSlot::patch_slot(&self.tile_damage, at, path, v, cx),
+            "damage" => PatchSlot::patch_slot(&self.damage, at, path, v, cx),
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "tendrils" => PatchSlot::patch_slot(&self.tendrils, at, path, v, cx),
+            "lightningColor" => PatchSlot::patch_slot(&self.lightning_color, at, path, v, cx),
+            "shots" => PatchSlot::patch_slot(&self.shots, at, path, v, cx),
+            "inaccuracy" => PatchSlot::patch_slot(&self.inaccuracy, at, path, v, cx),
+            "bullet" => PatchSlot::patch_slot(&self.bullet, at, path, v, cx),
+            "teamAlpha" => PatchSlot::patch_slot(&self.team_alpha, at, path, v, cx),
+            "teamRegion" => PatchSlot::patch_slot(&self.team_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ShockMine" }
@@ -7019,6 +10322,30 @@ impl FieldTable for crate::world::blocks::defense::shockwave_tower::ShockwaveTow
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerCheck" => PatchSlot::patch_slot(&self.timer_check, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "bulletDamage" => PatchSlot::patch_slot(&self.bullet_damage, at, path, v, cx),
+            "falloffCount" => PatchSlot::patch_slot(&self.falloff_count, at, path, v, cx),
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            "checkInterval" => PatchSlot::patch_slot(&self.check_interval, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "waveColor" => PatchSlot::patch_slot(&self.wave_color, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "shapeColor" => PatchSlot::patch_slot(&self.shape_color, at, path, v, cx),
+            "cooldownMultiplier" => PatchSlot::patch_slot(&self.cooldown_multiplier, at, path, v, cx),
+            "hitEffect" => PatchSlot::patch_slot(&self.hit_effect, at, path, v, cx),
+            "waveEffect" => PatchSlot::patch_slot(&self.wave_effect, at, path, v, cx),
+            "shapeRotateSpeed" => PatchSlot::patch_slot(&self.shape_rotate_speed, at, path, v, cx),
+            "shapeRadius" => PatchSlot::patch_slot(&self.shape_radius, at, path, v, cx),
+            "shapeSides" => PatchSlot::patch_slot(&self.shape_sides, at, path, v, cx),
+            "heatRegion" => PatchSlot::patch_slot(&self.heat_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "ShockwaveTower" }
 }
@@ -7042,6 +10369,16 @@ impl FieldTable for crate::entities::pattern::shoot_alternate::ShootAlternate {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "barrels" => PatchSlot::patch_slot(&self.barrels, at, path, v, cx),
+            "spread" => PatchSlot::patch_slot(&self.spread, at, path, v, cx),
+            "barrelOffset" => PatchSlot::patch_slot(&self.barrel_offset, at, path, v, cx),
+            "mirror" => PatchSlot::patch_slot(&self.mirror, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootAlternate" }
 }
@@ -7059,6 +10396,14 @@ impl FieldTable for crate::entities::pattern::shoot_barrel::ShootBarrel {
             "barrelOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.barrel_offset),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "barrels" => PatchSlot::patch_slot(&self.barrels, at, path, v, cx),
+            "barrelOffset" => PatchSlot::patch_slot(&self.barrel_offset, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootBarrel" }
@@ -7081,6 +10426,15 @@ impl FieldTable for crate::entities::pattern::shoot_helix::ShootHelix {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "scl" => PatchSlot::patch_slot(&self.scl, at, path, v, cx),
+            "mag" => PatchSlot::patch_slot(&self.mag, at, path, v, cx),
+            "offset" => PatchSlot::patch_slot(&self.offset, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootHelix" }
 }
@@ -7092,6 +10446,14 @@ impl FieldTable for crate::entities::pattern::shoot_multi::ShootMulti {
             "dest" => self.dest.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "source" => PatchSlot::patch_slot(&self.source, at, path, v, cx),
+            "dest" => PatchSlot::patch_slot(&self.dest, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootMulti" }
@@ -7114,6 +10476,15 @@ impl FieldTable for crate::entities::pattern::shoot_pattern::ShootPattern {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "shots" => PatchSlot::patch_slot(&self.shots, at, path, v, cx),
+            "firstShotDelay" => PatchSlot::patch_slot(&self.first_shot_delay, at, path, v, cx),
+            "shotDelay" => PatchSlot::patch_slot(&self.shot_delay, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "ShootPattern" }
 }
 
@@ -7132,6 +10503,14 @@ impl FieldTable for crate::entities::pattern::shoot_sine::ShootSine {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "scl" => PatchSlot::patch_slot(&self.scl, at, path, v, cx),
+            "mag" => PatchSlot::patch_slot(&self.mag, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootSine" }
 }
@@ -7148,6 +10527,13 @@ impl FieldTable for crate::entities::pattern::shoot_spread::ShootSpread {
             "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "spread" => PatchSlot::patch_slot(&self.spread, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootSpread" }
@@ -7171,6 +10557,16 @@ impl FieldTable for crate::entities::pattern::shoot_summon::ShootSummon {
             "spread" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.spread),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "radius" => PatchSlot::patch_slot(&self.radius, at, path, v, cx),
+            "spread" => PatchSlot::patch_slot(&self.spread, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootSummon" }
@@ -7207,6 +10603,23 @@ impl FieldTable for crate::entities::bullet::shrapnel_bullet_type::ShrapnelBulle
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "length" => PatchSlot::patch_slot(&self.length, at, path, v, cx),
+            "width" => PatchSlot::patch_slot(&self.width, at, path, v, cx),
+            "fromColor" => PatchSlot::patch_slot(&self.from_color, at, path, v, cx),
+            "toColor" => PatchSlot::patch_slot(&self.to_color, at, path, v, cx),
+            "hitLarge" => PatchSlot::patch_slot(&self.hit_large, at, path, v, cx),
+            "serrations" => PatchSlot::patch_slot(&self.serrations, at, path, v, cx),
+            "serrationLenScl" => PatchSlot::patch_slot(&self.serration_len_scl, at, path, v, cx),
+            "serrationWidth" => PatchSlot::patch_slot(&self.serration_width, at, path, v, cx),
+            "serrationSpacing" => PatchSlot::patch_slot(&self.serration_spacing, at, path, v, cx),
+            "serrationSpaceOffset" => PatchSlot::patch_slot(&self.serration_space_offset, at, path, v, cx),
+            "serrationFadeOffset" => PatchSlot::patch_slot(&self.serration_fade_offset, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "ShrapnelBulletType" }
 }
@@ -7217,6 +10630,13 @@ impl FieldTable for crate::world::blocks::production::single_block_producer::Sin
             "result" => self.result.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "result" => PatchSlot::patch_slot(&self.result, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block_producer) }
     fn class_name(&self) -> &'static str { "SingleBlockProducer" }
@@ -7248,6 +10668,7 @@ impl FieldTable for crate::world::blocks::production::solid_pump::SolidPump {
             "updateEffectChance" => self.update_effect_chance.set_json(v, cx),
             "rotateSpeed" => self.rotate_speed.set_json(v, cx),
             "baseEfficiency" => self.base_efficiency.set_json(v, cx),
+            "attribute" => self.attribute.set_json(v, cx),
             "rotatorRegion" => self.rotator_region.set_json(v, cx),
             _ => return None,
         })
@@ -7259,6 +10680,19 @@ impl FieldTable for crate::world::blocks::production::solid_pump::SolidPump {
             "baseEfficiency" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.base_efficiency),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "result" => PatchSlot::patch_slot(&self.result, at, path, v, cx),
+            "updateEffect" => PatchSlot::patch_slot(&self.update_effect, at, path, v, cx),
+            "updateEffectChance" => PatchSlot::patch_slot(&self.update_effect_chance, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "baseEfficiency" => PatchSlot::patch_slot(&self.base_efficiency, at, path, v, cx),
+            "attribute" => PatchSlot::patch_slot(&self.attribute, at, path, v, cx),
+            "rotatorRegion" => PatchSlot::patch_slot(&self.rotator_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.pump) }
     fn class_name(&self) -> &'static str { "SolidPump" }
@@ -7277,6 +10711,14 @@ impl FieldTable for crate::world::blocks::distribution::sorter::Sorter {
             "invert" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.invert),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "cross" => PatchSlot::patch_slot(&self.cross, at, path, v, cx),
+            "invert" => PatchSlot::patch_slot(&self.invert, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Sorter" }
@@ -7303,6 +10745,18 @@ impl FieldTable for crate::entities::effect::sound_effect::SoundEffect {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sound" => PatchSlot::patch_slot(&self.sound, at, path, v, cx),
+            "minPitch" => PatchSlot::patch_slot(&self.min_pitch, at, path, v, cx),
+            "maxPitch" => PatchSlot::patch_slot(&self.max_pitch, at, path, v, cx),
+            "minVolume" => PatchSlot::patch_slot(&self.min_volume, at, path, v, cx),
+            "maxVolume" => PatchSlot::patch_slot(&self.max_volume, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
     fn class_name(&self) -> &'static str { "SoundEffect" }
 }
@@ -7319,6 +10773,13 @@ impl FieldTable for crate::entities::bullet::space_liquid_bullet_type::SpaceLiqu
             "orbSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.orb_size),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "orbSize" => PatchSlot::patch_slot(&self.orb_size, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
     fn class_name(&self) -> &'static str { "SpaceLiquidBulletType" }
@@ -7353,6 +10814,17 @@ impl FieldTable for crate::entities::abilities::spawn_death_ability::SpawnDeathA
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "unit" => PatchSlot::patch_slot(&self.unit, at, path, v, cx),
+            "amount" => PatchSlot::patch_slot(&self.amount, at, path, v, cx),
+            "randAmount" => PatchSlot::patch_slot(&self.rand_amount, at, path, v, cx),
+            "spread" => PatchSlot::patch_slot(&self.spread, at, path, v, cx),
+            "faceOutwards" => PatchSlot::patch_slot(&self.face_outwards, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "SpawnDeathAbility" }
 }
@@ -7386,6 +10858,25 @@ impl FieldTable for crate::world::blocks::distribution::stack_conveyor::StackCon
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "regions" => PatchSlot::patch_slot(&self.regions, at, path, v, cx),
+            "edgeRegion" => PatchSlot::patch_slot(&self.edge_region, at, path, v, cx),
+            "stackRegion" => PatchSlot::patch_slot(&self.stack_region, at, path, v, cx),
+            "glowRegion" => PatchSlot::patch_slot(&self.glow_region, at, path, v, cx),
+            "edgeGlowRegion" => PatchSlot::patch_slot(&self.edge_glow_region, at, path, v, cx),
+            "glowAlpha" => PatchSlot::patch_slot(&self.glow_alpha, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            "baseEfficiency" => PatchSlot::patch_slot(&self.base_efficiency, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "outputRouter" => PatchSlot::patch_slot(&self.output_router, at, path, v, cx),
+            "recharge" => PatchSlot::patch_slot(&self.recharge, at, path, v, cx),
+            "loadEffect" => PatchSlot::patch_slot(&self.load_effect, at, path, v, cx),
+            "unloadEffect" => PatchSlot::patch_slot(&self.unload_effect, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "StackConveyor" }
 }
@@ -7406,6 +10897,16 @@ impl FieldTable for crate::world::blocks::distribution::stack_router::StackRoute
             "glowAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.glow_alpha),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "baseEfficiency" => PatchSlot::patch_slot(&self.base_efficiency, at, path, v, cx),
+            "glowRegion" => PatchSlot::patch_slot(&self.glow_region, at, path, v, cx),
+            "glowAlpha" => PatchSlot::patch_slot(&self.glow_alpha, at, path, v, cx),
+            "glowColor" => PatchSlot::patch_slot(&self.glow_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.duct_router) }
     fn class_name(&self) -> &'static str { "StackRouter" }
@@ -7433,6 +10934,13 @@ impl FieldTable for crate::world::meta::stat_unit::StatUnit {
             "icon" => self.icon.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "icon" => PatchSlot::patch_slot(&self.icon, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "StatUnit" }
 }
@@ -7474,6 +10982,18 @@ impl FieldTable for crate::world::blocks::environment::static_wall::StaticWall {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "large" => PatchSlot::patch_slot(&self.large, at, path, v, cx),
+            "split" => PatchSlot::patch_slot(&self.split, at, path, v, cx),
+            "autotile" => PatchSlot::patch_slot(&self.autotile, at, path, v, cx),
+            "autotileMidVariants" => PatchSlot::patch_slot(&self.autotile_mid_variants, at, path, v, cx),
+            "autotileRegions" => PatchSlot::patch_slot(&self.autotile_regions, at, path, v, cx),
+            "autotileMidRegions" => PatchSlot::patch_slot(&self.autotile_mid_regions, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
     fn class_name(&self) -> &'static str { "StaticWall" }
 }
@@ -7483,6 +11003,7 @@ impl FieldTable for crate::world::meta::stats::Stats {
         let _ = (name, v, cx);
         None
     }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "useCategories" | "intialized" | "timePeriod" | "map" | "dirty") }
     fn class_name(&self) -> &'static str { "Stats" }
 }
 
@@ -7545,6 +11066,39 @@ impl FieldTable for crate::type_::status_effect::StatusEffect {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "damageMultiplier" => PatchSlot::patch_slot(&self.damage_multiplier, at, path, v, cx),
+            "healthMultiplier" => PatchSlot::patch_slot(&self.health_multiplier, at, path, v, cx),
+            "speedMultiplier" => PatchSlot::patch_slot(&self.speed_multiplier, at, path, v, cx),
+            "reloadMultiplier" => PatchSlot::patch_slot(&self.reload_multiplier, at, path, v, cx),
+            "buildSpeedMultiplier" => PatchSlot::patch_slot(&self.build_speed_multiplier, at, path, v, cx),
+            "dragMultiplier" => PatchSlot::patch_slot(&self.drag_multiplier, at, path, v, cx),
+            "transitionDamage" => PatchSlot::patch_slot(&self.transition_damage, at, path, v, cx),
+            "disarm" => PatchSlot::patch_slot(&self.disarm, at, path, v, cx),
+            "damage" => PatchSlot::patch_slot(&self.damage, at, path, v, cx),
+            "intervalDamageTime" => PatchSlot::patch_slot(&self.interval_damage_time, at, path, v, cx),
+            "intervalDamage" => PatchSlot::patch_slot(&self.interval_damage, at, path, v, cx),
+            "intervalDamagePierce" => PatchSlot::patch_slot(&self.interval_damage_pierce, at, path, v, cx),
+            "effectChance" => PatchSlot::patch_slot(&self.effect_chance, at, path, v, cx),
+            "parentizeEffect" => PatchSlot::patch_slot(&self.parentize_effect, at, path, v, cx),
+            "permanent" => PatchSlot::patch_slot(&self.permanent, at, path, v, cx),
+            "reactive" => PatchSlot::patch_slot(&self.reactive, at, path, v, cx),
+            "dynamic" => PatchSlot::patch_slot(&self.dynamic, at, path, v, cx),
+            "show" => PatchSlot::patch_slot(&self.show, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "applyEffect" => PatchSlot::patch_slot(&self.apply_effect, at, path, v, cx),
+            "applyExtend" => PatchSlot::patch_slot(&self.apply_extend, at, path, v, cx),
+            "applyColor" => PatchSlot::patch_slot(&self.apply_color, at, path, v, cx),
+            "parentizeApplyEffect" => PatchSlot::patch_slot(&self.parentize_apply_effect, at, path, v, cx),
+            "affinities" => PatchSlot::patch_slot(&self.affinities, at, path, v, cx),
+            "opposites" => PatchSlot::patch_slot(&self.opposites, at, path, v, cx),
+            "outline" => PatchSlot::patch_slot(&self.outline, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "StatusEffect" }
 }
@@ -7582,6 +11136,25 @@ impl FieldTable for crate::entities::abilities::status_field_ability::StatusFiel
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "duration" => PatchSlot::patch_slot(&self.duration, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "onShoot" => PatchSlot::patch_slot(&self.on_shoot, at, path, v, cx),
+            "applyEffect" => PatchSlot::patch_slot(&self.apply_effect, at, path, v, cx),
+            "activeEffect" => PatchSlot::patch_slot(&self.active_effect, at, path, v, cx),
+            "effectX" => PatchSlot::patch_slot(&self.effect_x, at, path, v, cx),
+            "effectY" => PatchSlot::patch_slot(&self.effect_y, at, path, v, cx),
+            "parentizeEffects" => PatchSlot::patch_slot(&self.parentize_effects, at, path, v, cx),
+            "effectSizeParam" => PatchSlot::patch_slot(&self.effect_size_param, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "timer" => PatchSlot::patch_slot(&self.timer, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "StatusFieldAbility" }
 }
@@ -7602,6 +11175,16 @@ impl FieldTable for crate::world::blocks::environment::steam_vent::SteamVent {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "parent" => PatchSlot::patch_slot(&self.parent, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "effectColor" => PatchSlot::patch_slot(&self.effect_color, at, path, v, cx),
+            "effectSpacing" => PatchSlot::patch_slot(&self.effect_spacing, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
     fn class_name(&self) -> &'static str { "SteamVent" }
 }
@@ -7618,6 +11201,13 @@ impl FieldTable for crate::world::blocks::storage::storage_block::StorageBlock {
             "coreMerge" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.core_merge),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "coreMerge" => PatchSlot::patch_slot(&self.core_merge, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "StorageBlock" }
@@ -7673,6 +11263,33 @@ impl FieldTable for crate::entities::abilities::suppression_field_ability::Suppr
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "maxDelay" => PatchSlot::patch_slot(&self.max_delay, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "orbRadius" => PatchSlot::patch_slot(&self.orb_radius, at, path, v, cx),
+            "orbMidScl" => PatchSlot::patch_slot(&self.orb_mid_scl, at, path, v, cx),
+            "orbSinScl" => PatchSlot::patch_slot(&self.orb_sin_scl, at, path, v, cx),
+            "orbSinMag" => PatchSlot::patch_slot(&self.orb_sin_mag, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "particles" => PatchSlot::patch_slot(&self.particles, at, path, v, cx),
+            "particleSize" => PatchSlot::patch_slot(&self.particle_size, at, path, v, cx),
+            "particleLen" => PatchSlot::patch_slot(&self.particle_len, at, path, v, cx),
+            "rotateScl" => PatchSlot::patch_slot(&self.rotate_scl, at, path, v, cx),
+            "particleLife" => PatchSlot::patch_slot(&self.particle_life, at, path, v, cx),
+            "active" => PatchSlot::patch_slot(&self.active, at, path, v, cx),
+            "particleColor" => PatchSlot::patch_slot(&self.particle_color, at, path, v, cx),
+            "effectColor" => PatchSlot::patch_slot(&self.effect_color, at, path, v, cx),
+            "applyParticleChance" => PatchSlot::patch_slot(&self.apply_particle_chance, at, path, v, cx),
+            "timer" => PatchSlot::patch_slot(&self.timer, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "SuppressionFieldAbility" }
 }
@@ -7684,6 +11301,14 @@ impl FieldTable for crate::world::blocks::logic::switch_block::SwitchBlock {
             "onRegion" => self.on_region.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "clickSound" => PatchSlot::patch_slot(&self.click_sound, at, path, v, cx),
+            "onRegion" => PatchSlot::patch_slot(&self.on_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "SwitchBlock" }
@@ -7709,6 +11334,17 @@ impl FieldTable for crate::world::blocks::environment::tall_block::TallBlock {
             "shadowAlpha" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_alpha),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "shadowOffset" => PatchSlot::patch_slot(&self.shadow_offset, at, path, v, cx),
+            "layer" => PatchSlot::patch_slot(&self.layer, at, path, v, cx),
+            "shadowLayer" => PatchSlot::patch_slot(&self.shadow_layer, at, path, v, cx),
+            "rotationRand" => PatchSlot::patch_slot(&self.rotation_rand, at, path, v, cx),
+            "shadowAlpha" => PatchSlot::patch_slot(&self.shadow_alpha, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "TallBlock" }
@@ -7744,6 +11380,19 @@ impl FieldTable for crate::world::blocks::defense::target_dummy::TargetDummy {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "dpsUpdateTime" => PatchSlot::patch_slot(&self.dps_update_time, at, path, v, cx),
+            "unitType" => PatchSlot::patch_slot(&self.unit_type, at, path, v, cx),
+            "pullScale" => PatchSlot::patch_slot(&self.pull_scale, at, path, v, cx),
+            "emptyStr" => PatchSlot::patch_slot(&self.empty_str, at, path, v, cx),
+            "tetherEnd" => PatchSlot::patch_slot(&self.tether_end, at, path, v, cx),
+            "tether" => PatchSlot::patch_slot(&self.tether, at, path, v, cx),
+            "previewRegion" => PatchSlot::patch_slot(&self.preview_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "TargetDummy" }
 }
@@ -7766,6 +11415,7 @@ impl FieldTable for crate::world::blocks::power::thermal_generator::ThermalGener
             "displayEfficiencyScale" => self.display_efficiency_scale.set_json(v, cx),
             "displayEfficiency" => self.display_efficiency.set_json(v, cx),
             "outputLiquid" => self.output_liquid.set_json(v, cx),
+            "attribute" => self.attribute.set_json(v, cx),
             _ => return None,
         })
     }
@@ -7778,6 +11428,19 @@ impl FieldTable for crate::world::blocks::power::thermal_generator::ThermalGener
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "generateEffect" => PatchSlot::patch_slot(&self.generate_effect, at, path, v, cx),
+            "effectChance" => PatchSlot::patch_slot(&self.effect_chance, at, path, v, cx),
+            "minEfficiency" => PatchSlot::patch_slot(&self.min_efficiency, at, path, v, cx),
+            "displayEfficiencyScale" => PatchSlot::patch_slot(&self.display_efficiency_scale, at, path, v, cx),
+            "displayEfficiency" => PatchSlot::patch_slot(&self.display_efficiency, at, path, v, cx),
+            "outputLiquid" => PatchSlot::patch_slot(&self.output_liquid, at, path, v, cx),
+            "attribute" => PatchSlot::patch_slot(&self.attribute, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
     fn class_name(&self) -> &'static str { "ThermalGenerator" }
 }
@@ -7788,6 +11451,13 @@ impl FieldTable for crate::world::blocks::defense::thruster::Thruster {
             "topRegion" => self.top_region.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
     fn class_name(&self) -> &'static str { "Thruster" }
@@ -7821,6 +11491,22 @@ impl FieldTable for crate::world::tile::Tile {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "data" => PatchSlot::patch_slot(&self.data, at, path, v, cx),
+            "floorData" => PatchSlot::patch_slot(&self.floor_data, at, path, v, cx),
+            "overlayData" => PatchSlot::patch_slot(&self.overlay_data, at, path, v, cx),
+            "extraData" => PatchSlot::patch_slot(&self.extra_data, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "block" => PatchSlot::patch_slot(&self.block, at, path, v, cx),
+            "floor" => PatchSlot::patch_slot(&self.floor, at, path, v, cx),
+            "overlay" => PatchSlot::patch_slot(&self.overlay, at, path, v, cx),
+            "changing" => PatchSlot::patch_slot(&self.changing, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "Tile" }
 }
 
@@ -7849,6 +11535,16 @@ impl FieldTable for crate::world::blocks::logic::tileable_logic_display::Tileabl
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "maxDisplayDimensions" => PatchSlot::patch_slot(&self.max_display_dimensions, at, path, v, cx),
+            "tileRegion" => PatchSlot::patch_slot(&self.tile_region, at, path, v, cx),
+            "backRegion" => PatchSlot::patch_slot(&self.back_region, at, path, v, cx),
+            "frameSize" => PatchSlot::patch_slot(&self.frame_size, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.logic_display) }
     fn class_name(&self) -> &'static str { "TileableLogicDisplay" }
 }
@@ -7866,6 +11562,14 @@ impl FieldTable for crate::world::blocks::environment::tiled_floor::TiledFloor {
             "maxSize" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.max_size),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sizedRegions" => PatchSlot::patch_slot(&self.sized_regions, at, path, v, cx),
+            "maxSize" => PatchSlot::patch_slot(&self.max_size, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
     fn class_name(&self) -> &'static str { "TiledFloor" }
@@ -7885,6 +11589,14 @@ impl FieldTable for crate::world::blocks::environment::tiled_wall::TiledWall {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sizedRegions" => PatchSlot::patch_slot(&self.sized_regions, at, path, v, cx),
+            "maxSize" => PatchSlot::patch_slot(&self.max_size, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.static_wall) }
     fn class_name(&self) -> &'static str { "TiledWall" }
 }
@@ -7896,6 +11608,14 @@ impl FieldTable for crate::world::tiles::Tiles {
             "tmpBlockState" => self.tmp_block_state.set_json(v, cx),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "tmpFloorState" => PatchSlot::patch_slot(&self.tmp_floor_state, at, path, v, cx),
+            "tmpBlockState" => PatchSlot::patch_slot(&self.tmp_block_state, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "Tiles" }
 }
@@ -7944,6 +11664,32 @@ impl FieldTable for crate::world::blocks::defense::turrets::tractor_beam_turret:
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerTarget" => PatchSlot::patch_slot(&self.timer_target, at, path, v, cx),
+            "retargetTime" => PatchSlot::patch_slot(&self.retarget_time, at, path, v, cx),
+            "shootCone" => PatchSlot::patch_slot(&self.shoot_cone, at, path, v, cx),
+            "shootLength" => PatchSlot::patch_slot(&self.shoot_length, at, path, v, cx),
+            "laserWidth" => PatchSlot::patch_slot(&self.laser_width, at, path, v, cx),
+            "force" => PatchSlot::patch_slot(&self.force, at, path, v, cx),
+            "scaledForce" => PatchSlot::patch_slot(&self.scaled_force, at, path, v, cx),
+            "damage" => PatchSlot::patch_slot(&self.damage, at, path, v, cx),
+            "targetAir" => PatchSlot::patch_slot(&self.target_air, at, path, v, cx),
+            "targetGround" => PatchSlot::patch_slot(&self.target_ground, at, path, v, cx),
+            "laserColor" => PatchSlot::patch_slot(&self.laser_color, at, path, v, cx),
+            "status" => PatchSlot::patch_slot(&self.status, at, path, v, cx),
+            "statusDuration" => PatchSlot::patch_slot(&self.status_duration, at, path, v, cx),
+            "statusChance" => PatchSlot::patch_slot(&self.status_chance, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "shootSoundVolume" => PatchSlot::patch_slot(&self.shoot_sound_volume, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            "laser" => PatchSlot::patch_slot(&self.laser, at, path, v, cx),
+            "laserStart" => PatchSlot::patch_slot(&self.laser_start, at, path, v, cx),
+            "laserEnd" => PatchSlot::patch_slot(&self.laser_end, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.base_turret) }
     fn class_name(&self) -> &'static str { "TractorBeamTurret" }
 }
@@ -7961,6 +11707,14 @@ impl FieldTable for crate::world::blocks::environment::tree_block::TreeBlock {
             "shadowOffset" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.shadow_offset),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "shadowOffset" => PatchSlot::patch_slot(&self.shadow_offset, at, path, v, cx),
+            "shadow" => PatchSlot::patch_slot(&self.shadow, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "TreeBlock" }
@@ -8014,6 +11768,34 @@ impl FieldTable for crate::entities::effect::triangle_effect::TriangleEffect {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "colorFrom" => PatchSlot::patch_slot(&self.color_from, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "flippable" => PatchSlot::patch_slot(&self.flippable, at, path, v, cx),
+            "interp" => PatchSlot::patch_slot(&self.interp, at, path, v, cx),
+            "widthInterp" => PatchSlot::patch_slot(&self.width_interp, at, path, v, cx),
+            "heightInterp" => PatchSlot::patch_slot(&self.height_interp, at, path, v, cx),
+            "colorInterp" => PatchSlot::patch_slot(&self.color_interp, at, path, v, cx),
+            "startX" => PatchSlot::patch_slot(&self.start_x, at, path, v, cx),
+            "startY" => PatchSlot::patch_slot(&self.start_y, at, path, v, cx),
+            "endX" => PatchSlot::patch_slot(&self.end_x, at, path, v, cx),
+            "endY" => PatchSlot::patch_slot(&self.end_y, at, path, v, cx),
+            "lightScl" => PatchSlot::patch_slot(&self.light_scl, at, path, v, cx),
+            "lightOpacityFrom" => PatchSlot::patch_slot(&self.light_opacity_from, at, path, v, cx),
+            "lightOpacityTo" => PatchSlot::patch_slot(&self.light_opacity_to, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "widthFrom" => PatchSlot::patch_slot(&self.width_from, at, path, v, cx),
+            "widthTo" => PatchSlot::patch_slot(&self.width_to, at, path, v, cx),
+            "heightFrom" => PatchSlot::patch_slot(&self.height_from, at, path, v, cx),
+            "heightTo" => PatchSlot::patch_slot(&self.height_to, at, path, v, cx),
+            "useRotation" => PatchSlot::patch_slot(&self.use_rotation, at, path, v, cx),
+            "spin" => PatchSlot::patch_slot(&self.spin, at, path, v, cx),
+            "offset" => PatchSlot::patch_slot(&self.offset, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "TriangleEffect" }
 }
@@ -8057,6 +11839,7 @@ impl FieldTable for crate::world::blocks::defense::turrets::turret::Turret {
             "targetUnderBlocks" => self.target_under_blocks.set_json(v, cx),
             "alwaysShooting" => self.always_shooting.set_json(v, cx),
             "predictTarget" => self.predict_target.set_json(v, cx),
+            "unitSort" => self.unit_sort.set_json(v, cx),
             "heatColor" => self.heat_color.set_json(v, cx),
             "shootEffect" => self.shoot_effect.set_json(v, cx),
             "smokeEffect" => self.smoke_effect.set_json(v, cx),
@@ -8136,6 +11919,71 @@ impl FieldTable for crate::world::blocks::defense::turrets::turret::Turret {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "timerTarget" => PatchSlot::patch_slot(&self.timer_target, at, path, v, cx),
+            "targetInterval" => PatchSlot::patch_slot(&self.target_interval, at, path, v, cx),
+            "newTargetInterval" => PatchSlot::patch_slot(&self.new_target_interval, at, path, v, cx),
+            "maxAmmo" => PatchSlot::patch_slot(&self.max_ammo, at, path, v, cx),
+            "ammoPerShot" => PatchSlot::patch_slot(&self.ammo_per_shot, at, path, v, cx),
+            "consumeAmmoOnce" => PatchSlot::patch_slot(&self.consume_ammo_once, at, path, v, cx),
+            "heatRequirement" => PatchSlot::patch_slot(&self.heat_requirement, at, path, v, cx),
+            "maxHeatEfficiency" => PatchSlot::patch_slot(&self.max_heat_efficiency, at, path, v, cx),
+            "inaccuracy" => PatchSlot::patch_slot(&self.inaccuracy, at, path, v, cx),
+            "velocityRnd" => PatchSlot::patch_slot(&self.velocity_rnd, at, path, v, cx),
+            "extraVelocity" => PatchSlot::patch_slot(&self.extra_velocity, at, path, v, cx),
+            "lifeRnd" => PatchSlot::patch_slot(&self.life_rnd, at, path, v, cx),
+            "extraLife" => PatchSlot::patch_slot(&self.extra_life, at, path, v, cx),
+            "scaleLifetimeOffset" => PatchSlot::patch_slot(&self.scale_lifetime_offset, at, path, v, cx),
+            "shootCone" => PatchSlot::patch_slot(&self.shoot_cone, at, path, v, cx),
+            "shootX" => PatchSlot::patch_slot(&self.shoot_x, at, path, v, cx),
+            "shootY" => PatchSlot::patch_slot(&self.shoot_y, at, path, v, cx),
+            "xRand" => PatchSlot::patch_slot(&self.x_rand, at, path, v, cx),
+            "drawMinRange" => PatchSlot::patch_slot(&self.draw_min_range, at, path, v, cx),
+            "trackingRange" => PatchSlot::patch_slot(&self.tracking_range, at, path, v, cx),
+            "minRange" => PatchSlot::patch_slot(&self.min_range, at, path, v, cx),
+            "minWarmup" => PatchSlot::patch_slot(&self.min_warmup, at, path, v, cx),
+            "accurateDelay" => PatchSlot::patch_slot(&self.accurate_delay, at, path, v, cx),
+            "moveWhileCharging" => PatchSlot::patch_slot(&self.move_while_charging, at, path, v, cx),
+            "reloadWhileCharging" => PatchSlot::patch_slot(&self.reload_while_charging, at, path, v, cx),
+            "warmupMaintainTime" => PatchSlot::patch_slot(&self.warmup_maintain_time, at, path, v, cx),
+            "shoot" => PatchSlot::patch_slot(&self.shoot, at, path, v, cx),
+            "targetAir" => PatchSlot::patch_slot(&self.target_air, at, path, v, cx),
+            "targetGround" => PatchSlot::patch_slot(&self.target_ground, at, path, v, cx),
+            "targetBlocks" => PatchSlot::patch_slot(&self.target_blocks, at, path, v, cx),
+            "targetHealing" => PatchSlot::patch_slot(&self.target_healing, at, path, v, cx),
+            "playerControllable" => PatchSlot::patch_slot(&self.player_controllable, at, path, v, cx),
+            "displayAmmoMultiplier" => PatchSlot::patch_slot(&self.display_ammo_multiplier, at, path, v, cx),
+            "targetUnderBlocks" => PatchSlot::patch_slot(&self.target_under_blocks, at, path, v, cx),
+            "alwaysShooting" => PatchSlot::patch_slot(&self.always_shooting, at, path, v, cx),
+            "predictTarget" => PatchSlot::patch_slot(&self.predict_target, at, path, v, cx),
+            "unitSort" => PatchSlot::patch_slot(&self.unit_sort, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "shootEffect" => PatchSlot::patch_slot(&self.shoot_effect, at, path, v, cx),
+            "smokeEffect" => PatchSlot::patch_slot(&self.smoke_effect, at, path, v, cx),
+            "ammoUseEffect" => PatchSlot::patch_slot(&self.ammo_use_effect, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "shootSoundVolume" => PatchSlot::patch_slot(&self.shoot_sound_volume, at, path, v, cx),
+            "chargeSound" => PatchSlot::patch_slot(&self.charge_sound, at, path, v, cx),
+            "loopSound" => PatchSlot::patch_slot(&self.loop_sound, at, path, v, cx),
+            "loopSoundVolume" => PatchSlot::patch_slot(&self.loop_sound_volume, at, path, v, cx),
+            "soundPitchMin" => PatchSlot::patch_slot(&self.sound_pitch_min, at, path, v, cx),
+            "soundPitchMax" => PatchSlot::patch_slot(&self.sound_pitch_max, at, path, v, cx),
+            "ammoEjectBack" => PatchSlot::patch_slot(&self.ammo_eject_back, at, path, v, cx),
+            "shootWarmupSpeed" => PatchSlot::patch_slot(&self.shoot_warmup_speed, at, path, v, cx),
+            "linearWarmup" => PatchSlot::patch_slot(&self.linear_warmup, at, path, v, cx),
+            "recoil" => PatchSlot::patch_slot(&self.recoil, at, path, v, cx),
+            "recoils" => PatchSlot::patch_slot(&self.recoils, at, path, v, cx),
+            "recoilTime" => PatchSlot::patch_slot(&self.recoil_time, at, path, v, cx),
+            "recoilPow" => PatchSlot::patch_slot(&self.recoil_pow, at, path, v, cx),
+            "cooldownTime" => PatchSlot::patch_slot(&self.cooldown_time, at, path, v, cx),
+            "elevation" => PatchSlot::patch_slot(&self.elevation, at, path, v, cx),
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            "drawer" => PatchSlot::patch_slot(&self.drawer, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.reload_turret) }
     fn class_name(&self) -> &'static str { "Turret" }
 }
@@ -8150,6 +11998,7 @@ impl FieldTable for crate::world::blocks::units::unit_assembler::UnitAssembler {
             "dronesCreated" => self.drones_created.set_json(v, cx),
             "droneConstructTime" => self.drone_construct_time.set_json(v, cx),
             "capacities" => self.capacities.set_json(v, cx),
+            "plans" => self.plans.set_json(v, cx),
             "createSound" => self.create_sound.set_json(v, cx),
             "createSoundVolume" => self.create_sound_volume.set_json(v, cx),
             _ => return None,
@@ -8163,6 +12012,22 @@ impl FieldTable for crate::world::blocks::units::unit_assembler::UnitAssembler {
             "createSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_sound_volume),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sideRegion1" => PatchSlot::patch_slot(&self.side_region1, at, path, v, cx),
+            "sideRegion2" => PatchSlot::patch_slot(&self.side_region2, at, path, v, cx),
+            "areaSize" => PatchSlot::patch_slot(&self.area_size, at, path, v, cx),
+            "droneType" => PatchSlot::patch_slot(&self.drone_type, at, path, v, cx),
+            "dronesCreated" => PatchSlot::patch_slot(&self.drones_created, at, path, v, cx),
+            "droneConstructTime" => PatchSlot::patch_slot(&self.drone_construct_time, at, path, v, cx),
+            "capacities" => PatchSlot::patch_slot(&self.capacities, at, path, v, cx),
+            "plans" => PatchSlot::patch_slot(&self.plans, at, path, v, cx),
+            "createSound" => PatchSlot::patch_slot(&self.create_sound, at, path, v, cx),
+            "createSoundVolume" => PatchSlot::patch_slot(&self.create_sound_volume, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "UnitAssembler" }
@@ -8182,6 +12047,15 @@ impl FieldTable for crate::world::blocks::units::unit_assembler_module::UnitAsse
             "tier" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.tier),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "sideRegion1" => PatchSlot::patch_slot(&self.side_region1, at, path, v, cx),
+            "sideRegion2" => PatchSlot::patch_slot(&self.side_region2, at, path, v, cx),
+            "tier" => PatchSlot::patch_slot(&self.tier, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
     fn class_name(&self) -> &'static str { "UnitAssemblerModule" }
@@ -8219,6 +12093,19 @@ impl FieldTable for crate::world::blocks::units::unit_cargo_loader::UnitCargoLoa
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "unitType" => PatchSlot::patch_slot(&self.unit_type, at, path, v, cx),
+            "unitBuildTime" => PatchSlot::patch_slot(&self.unit_build_time, at, path, v, cx),
+            "polyStroke" => PatchSlot::patch_slot(&self.poly_stroke, at, path, v, cx),
+            "polyRadius" => PatchSlot::patch_slot(&self.poly_radius, at, path, v, cx),
+            "polySides" => PatchSlot::patch_slot(&self.poly_sides, at, path, v, cx),
+            "polyRotateSpeed" => PatchSlot::patch_slot(&self.poly_rotate_speed, at, path, v, cx),
+            "polyColor" => PatchSlot::patch_slot(&self.poly_color, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "UnitCargoLoader" }
 }
@@ -8237,6 +12124,14 @@ impl FieldTable for crate::world::blocks::units::unit_cargo_unload_point::UnitCa
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "staleTimeDuration" => PatchSlot::patch_slot(&self.stale_time_duration, at, path, v, cx),
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "UnitCargoUnloadPoint" }
 }
@@ -8245,6 +12140,7 @@ impl FieldTable for crate::world::blocks::units::unit_factory::UnitFactory {
     fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
         Some(match name {
             "capacities" => self.capacities.set_json(v, cx),
+            "plans" => self.plans.set_json(v, cx),
             "createSound" => self.create_sound.set_json(v, cx),
             "createSoundVolume" => self.create_sound_volume.set_json(v, cx),
             _ => return None,
@@ -8255,6 +12151,16 @@ impl FieldTable for crate::world::blocks::units::unit_factory::UnitFactory {
             "createSoundVolume" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.create_sound_volume),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "capacities" => PatchSlot::patch_slot(&self.capacities, at, path, v, cx),
+            "plans" => PatchSlot::patch_slot(&self.plans, at, path, v, cx),
+            "createSound" => PatchSlot::patch_slot(&self.create_sound, at, path, v, cx),
+            "createSoundVolume" => PatchSlot::patch_slot(&self.create_sound_volume, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_block) }
     fn class_name(&self) -> &'static str { "UnitFactory" }
@@ -8273,6 +12179,14 @@ impl FieldTable for crate::world::blocks::payloads::unit_payload::UnitPayload {
             "overlayTime" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.overlay_time),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "overlayTime" => PatchSlot::patch_slot(&self.overlay_time, at, path, v, cx),
+            "overlayRegion" => PatchSlot::patch_slot(&self.overlay_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn class_name(&self) -> &'static str { "UnitPayload" }
 }
@@ -8299,6 +12213,19 @@ impl FieldTable for crate::entities::abilities::unit_spawn_ability::UnitSpawnAbi
             "timer" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "unit" => PatchSlot::patch_slot(&self.unit, at, path, v, cx),
+            "spawnTime" => PatchSlot::patch_slot(&self.spawn_time, at, path, v, cx),
+            "spawnX" => PatchSlot::patch_slot(&self.spawn_x, at, path, v, cx),
+            "spawnY" => PatchSlot::patch_slot(&self.spawn_y, at, path, v, cx),
+            "spawnEffect" => PatchSlot::patch_slot(&self.spawn_effect, at, path, v, cx),
+            "parentizeEffects" => PatchSlot::patch_slot(&self.parentize_effects, at, path, v, cx),
+            "timer" => PatchSlot::patch_slot(&self.timer, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "UnitSpawnAbility" }
@@ -8422,6 +12349,7 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             "drawMinimap" => self.draw_minimap.set_json(v, cx),
             "abilities" => self.abilities.set_json(v, cx),
             "weapons" => self.weapons.set_json(v, cx),
+            "immunities" => self.immunities.set_json(v, cx),
             "healColor" => self.heal_color.set_json(v, cx),
             "lightColor" => self.light_color.set_json(v, cx),
             "shieldColor" => self.shield_color.set_json(v, cx),
@@ -8446,6 +12374,7 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             "deathExplosionEffect" => self.death_explosion_effect.set_json(v, cx),
             "treadEffect" => self.tread_effect.set_json(v, cx),
             "parts" => self.parts.set_json(v, cx),
+            "engines" => self.engines.set_json(v, cx),
             "useEngineElevation" => self.use_engine_elevation.set_json(v, cx),
             "engineColor" => self.engine_color.set_json(v, cx),
             "engineColorInner" => self.engine_color_inner.set_json(v, cx),
@@ -8455,6 +12384,9 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             "pathCostId" => self.path_cost_id.set_json(v, cx),
             "targetFlags" => self.target_flags.set_json(v, cx),
             "allowChangeCommands" => self.allow_change_commands.set_json(v, cx),
+            "commands" => self.commands.set_json(v, cx),
+            "defaultCommand" => self.default_command.set_json(v, cx),
+            "stances" => self.stances.set_json(v, cx),
             "outlineColor" => self.outline_color.set_json(v, cx),
             "outlineRadius" => self.outline_radius.set_json(v, cx),
             "outlines" => self.outlines.set_json(v, cx),
@@ -8738,6 +12670,254 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "envRequired" => PatchSlot::patch_slot(&self.env_required, at, path, v, cx),
+            "envEnabled" => PatchSlot::patch_slot(&self.env_enabled, at, path, v, cx),
+            "envDisabled" => PatchSlot::patch_slot(&self.env_disabled, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "boostMultiplier" => PatchSlot::patch_slot(&self.boost_multiplier, at, path, v, cx),
+            "floorMultiplier" => PatchSlot::patch_slot(&self.floor_multiplier, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "baseRotateSpeed" => PatchSlot::patch_slot(&self.base_rotate_speed, at, path, v, cx),
+            "drag" => PatchSlot::patch_slot(&self.drag, at, path, v, cx),
+            "accel" => PatchSlot::patch_slot(&self.accel, at, path, v, cx),
+            "hitSize" => PatchSlot::patch_slot(&self.hit_size, at, path, v, cx),
+            "deathShake" => PatchSlot::patch_slot(&self.death_shake, at, path, v, cx),
+            "stepShake" => PatchSlot::patch_slot(&self.step_shake, at, path, v, cx),
+            "rippleScale" => PatchSlot::patch_slot(&self.ripple_scale, at, path, v, cx),
+            "riseSpeed" => PatchSlot::patch_slot(&self.rise_speed, at, path, v, cx),
+            "descentSpeed" => PatchSlot::patch_slot(&self.descent_speed, at, path, v, cx),
+            "fallSpeed" => PatchSlot::patch_slot(&self.fall_speed, at, path, v, cx),
+            "missileAccelTime" => PatchSlot::patch_slot(&self.missile_accel_time, at, path, v, cx),
+            "health" => PatchSlot::patch_slot(&self.health, at, path, v, cx),
+            "armor" => PatchSlot::patch_slot(&self.armor, at, path, v, cx),
+            "range" => PatchSlot::patch_slot(&self.range, at, path, v, cx),
+            "maxRange" => PatchSlot::patch_slot(&self.max_range, at, path, v, cx),
+            "mineRange" => PatchSlot::patch_slot(&self.mine_range, at, path, v, cx),
+            "buildRange" => PatchSlot::patch_slot(&self.build_range, at, path, v, cx),
+            "circleTargetRadius" => PatchSlot::patch_slot(&self.circle_target_radius, at, path, v, cx),
+            "crashDamageMultiplier" => PatchSlot::patch_slot(&self.crash_damage_multiplier, at, path, v, cx),
+            "wreckHealthMultiplier" => PatchSlot::patch_slot(&self.wreck_health_multiplier, at, path, v, cx),
+            "dpsEstimate" => PatchSlot::patch_slot(&self.dps_estimate, at, path, v, cx),
+            "clipSize" => PatchSlot::patch_slot(&self.clip_size, at, path, v, cx),
+            "drownTimeMultiplier" => PatchSlot::patch_slot(&self.drown_time_multiplier, at, path, v, cx),
+            "strafePenalty" => PatchSlot::patch_slot(&self.strafe_penalty, at, path, v, cx),
+            "researchCostMultiplier" => PatchSlot::patch_slot(&self.research_cost_multiplier, at, path, v, cx),
+            "knockbackMultiplier" => PatchSlot::patch_slot(&self.knockback_multiplier, at, path, v, cx),
+            "groundLayer" => PatchSlot::patch_slot(&self.ground_layer, at, path, v, cx),
+            "flyingLayer" => PatchSlot::patch_slot(&self.flying_layer, at, path, v, cx),
+            "payloadCapacity" => PatchSlot::patch_slot(&self.payload_capacity, at, path, v, cx),
+            "buildSpeed" => PatchSlot::patch_slot(&self.build_speed, at, path, v, cx),
+            "aimDst" => PatchSlot::patch_slot(&self.aim_dst, at, path, v, cx),
+            "buildBeamOffset" => PatchSlot::patch_slot(&self.build_beam_offset, at, path, v, cx),
+            "mineBeamOffset" => PatchSlot::patch_slot(&self.mine_beam_offset, at, path, v, cx),
+            "targetPriority" => PatchSlot::patch_slot(&self.target_priority, at, path, v, cx),
+            "shadowElevation" => PatchSlot::patch_slot(&self.shadow_elevation, at, path, v, cx),
+            "shadowElevationScl" => PatchSlot::patch_slot(&self.shadow_elevation_scl, at, path, v, cx),
+            "engineOffset" => PatchSlot::patch_slot(&self.engine_offset, at, path, v, cx),
+            "engineSize" => PatchSlot::patch_slot(&self.engine_size, at, path, v, cx),
+            "engineLayer" => PatchSlot::patch_slot(&self.engine_layer, at, path, v, cx),
+            "itemOffsetY" => PatchSlot::patch_slot(&self.item_offset_y, at, path, v, cx),
+            "lightRadius" => PatchSlot::patch_slot(&self.light_radius, at, path, v, cx),
+            "lightOpacity" => PatchSlot::patch_slot(&self.light_opacity, at, path, v, cx),
+            "softShadowScl" => PatchSlot::patch_slot(&self.soft_shadow_scl, at, path, v, cx),
+            "fogRadius" => PatchSlot::patch_slot(&self.fog_radius, at, path, v, cx),
+            "waveTrailX" => PatchSlot::patch_slot(&self.wave_trail_x, at, path, v, cx),
+            "waveTrailY" => PatchSlot::patch_slot(&self.wave_trail_y, at, path, v, cx),
+            "trailScl" => PatchSlot::patch_slot(&self.trail_scl, at, path, v, cx),
+            "isEnemy" => PatchSlot::patch_slot(&self.is_enemy, at, path, v, cx),
+            "flying" => PatchSlot::patch_slot(&self.flying, at, path, v, cx),
+            "wobble" => PatchSlot::patch_slot(&self.wobble, at, path, v, cx),
+            "targetAir" => PatchSlot::patch_slot(&self.target_air, at, path, v, cx),
+            "targetGround" => PatchSlot::patch_slot(&self.target_ground, at, path, v, cx),
+            "faceTarget" => PatchSlot::patch_slot(&self.face_target, at, path, v, cx),
+            "circleTarget" => PatchSlot::patch_slot(&self.circle_target, at, path, v, cx),
+            "autoDropBombs" => PatchSlot::patch_slot(&self.auto_drop_bombs, at, path, v, cx),
+            "targetBuildingsMobile" => PatchSlot::patch_slot(&self.target_buildings_mobile, at, path, v, cx),
+            "canBoost" => PatchSlot::patch_slot(&self.can_boost, at, path, v, cx),
+            "boostWhenBuilding" => PatchSlot::patch_slot(&self.boost_when_building, at, path, v, cx),
+            "boostWhenMining" => PatchSlot::patch_slot(&self.boost_when_mining, at, path, v, cx),
+            "logicControllable" => PatchSlot::patch_slot(&self.logic_controllable, at, path, v, cx),
+            "playerControllable" => PatchSlot::patch_slot(&self.player_controllable, at, path, v, cx),
+            "controlSelectGlobal" => PatchSlot::patch_slot(&self.control_select_global, at, path, v, cx),
+            "allowedInPayloads" => PatchSlot::patch_slot(&self.allowed_in_payloads, at, path, v, cx),
+            "hittable" => PatchSlot::patch_slot(&self.hittable, at, path, v, cx),
+            "killable" => PatchSlot::patch_slot(&self.killable, at, path, v, cx),
+            "targetable" => PatchSlot::patch_slot(&self.targetable, at, path, v, cx),
+            "vulnerableWithPayloads" => PatchSlot::patch_slot(&self.vulnerable_with_payloads, at, path, v, cx),
+            "pickupUnits" => PatchSlot::patch_slot(&self.pickup_units, at, path, v, cx),
+            "physics" => PatchSlot::patch_slot(&self.physics, at, path, v, cx),
+            "canDrown" => PatchSlot::patch_slot(&self.can_drown, at, path, v, cx),
+            "useUnitCap" => PatchSlot::patch_slot(&self.use_unit_cap, at, path, v, cx),
+            "coreUnitDock" => PatchSlot::patch_slot(&self.core_unit_dock, at, path, v, cx),
+            "createWreck" => PatchSlot::patch_slot(&self.create_wreck, at, path, v, cx),
+            "createScorch" => PatchSlot::patch_slot(&self.create_scorch, at, path, v, cx),
+            "lowAltitude" => PatchSlot::patch_slot(&self.low_altitude, at, path, v, cx),
+            "rotateToBuilding" => PatchSlot::patch_slot(&self.rotate_to_building, at, path, v, cx),
+            "allowLegStep" => PatchSlot::patch_slot(&self.allow_leg_step, at, path, v, cx),
+            "legPhysicsLayer" => PatchSlot::patch_slot(&self.leg_physics_layer, at, path, v, cx),
+            "hovering" => PatchSlot::patch_slot(&self.hovering, at, path, v, cx),
+            "omniMovement" => PatchSlot::patch_slot(&self.omni_movement, at, path, v, cx),
+            "rotateMoveFirst" => PatchSlot::patch_slot(&self.rotate_move_first, at, path, v, cx),
+            "healFlash" => PatchSlot::patch_slot(&self.heal_flash, at, path, v, cx),
+            "canHeal" => PatchSlot::patch_slot(&self.can_heal, at, path, v, cx),
+            "singleTarget" => PatchSlot::patch_slot(&self.single_target, at, path, v, cx),
+            "forceMultiTarget" => PatchSlot::patch_slot(&self.force_multi_target, at, path, v, cx),
+            "canAttack" => PatchSlot::patch_slot(&self.can_attack, at, path, v, cx),
+            "hidden" => PatchSlot::patch_slot(&self.hidden, at, path, v, cx),
+            "internal" => PatchSlot::patch_slot(&self.internal, at, path, v, cx),
+            "internalGenerateSprites" => PatchSlot::patch_slot(&self.internal_generate_sprites, at, path, v, cx),
+            "bounded" => PatchSlot::patch_slot(&self.bounded, at, path, v, cx),
+            "naval" => PatchSlot::patch_slot(&self.naval, at, path, v, cx),
+            "autoFindTarget" => PatchSlot::patch_slot(&self.auto_find_target, at, path, v, cx),
+            "targetUnderBlocks" => PatchSlot::patch_slot(&self.target_under_blocks, at, path, v, cx),
+            "alwaysShootWhenMoving" => PatchSlot::patch_slot(&self.always_shoot_when_moving, at, path, v, cx),
+            "hoverable" => PatchSlot::patch_slot(&self.hoverable, at, path, v, cx),
+            "alwaysCreateOutline" => PatchSlot::patch_slot(&self.always_create_outline, at, path, v, cx),
+            "generateFullIcon" => PatchSlot::patch_slot(&self.generate_full_icon, at, path, v, cx),
+            "squareShape" => PatchSlot::patch_slot(&self.square_shape, at, path, v, cx),
+            "drawBuildBeam" => PatchSlot::patch_slot(&self.draw_build_beam, at, path, v, cx),
+            "drawMineBeam" => PatchSlot::patch_slot(&self.draw_mine_beam, at, path, v, cx),
+            "drawCell" => PatchSlot::patch_slot(&self.draw_cell, at, path, v, cx),
+            "drawItems" => PatchSlot::patch_slot(&self.draw_items, at, path, v, cx),
+            "drawShields" => PatchSlot::patch_slot(&self.draw_shields, at, path, v, cx),
+            "drawBody" => PatchSlot::patch_slot(&self.draw_body, at, path, v, cx),
+            "drawSoftShadow" => PatchSlot::patch_slot(&self.draw_soft_shadow, at, path, v, cx),
+            "drawMinimap" => PatchSlot::patch_slot(&self.draw_minimap, at, path, v, cx),
+            "abilities" => PatchSlot::patch_slot(&self.abilities, at, path, v, cx),
+            "weapons" => PatchSlot::patch_slot(&self.weapons, at, path, v, cx),
+            "immunities" => PatchSlot::patch_slot(&self.immunities, at, path, v, cx),
+            "healColor" => PatchSlot::patch_slot(&self.heal_color, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "shieldColor" => PatchSlot::patch_slot(&self.shield_color, at, path, v, cx),
+            "deathSound" => PatchSlot::patch_slot(&self.death_sound, at, path, v, cx),
+            "deathSoundVolume" => PatchSlot::patch_slot(&self.death_sound_volume, at, path, v, cx),
+            "wreckSound" => PatchSlot::patch_slot(&self.wreck_sound, at, path, v, cx),
+            "wreckSoundVolume" => PatchSlot::patch_slot(&self.wreck_sound_volume, at, path, v, cx),
+            "loopSound" => PatchSlot::patch_slot(&self.loop_sound, at, path, v, cx),
+            "loopSoundVolume" => PatchSlot::patch_slot(&self.loop_sound_volume, at, path, v, cx),
+            "stepSound" => PatchSlot::patch_slot(&self.step_sound, at, path, v, cx),
+            "stepSoundVolume" => PatchSlot::patch_slot(&self.step_sound_volume, at, path, v, cx),
+            "stepSoundPitch" => PatchSlot::patch_slot(&self.step_sound_pitch, at, path, v, cx),
+            "stepSoundPitchRange" => PatchSlot::patch_slot(&self.step_sound_pitch_range, at, path, v, cx),
+            "tankMoveSound" => PatchSlot::patch_slot(&self.tank_move_sound, at, path, v, cx),
+            "moveSound" => PatchSlot::patch_slot(&self.move_sound, at, path, v, cx),
+            "moveSoundVolume" => PatchSlot::patch_slot(&self.move_sound_volume, at, path, v, cx),
+            "moveSoundPitchMin" => PatchSlot::patch_slot(&self.move_sound_pitch_min, at, path, v, cx),
+            "moveSoundPitchMax" => PatchSlot::patch_slot(&self.move_sound_pitch_max, at, path, v, cx),
+            "tankMoveVolume" => PatchSlot::patch_slot(&self.tank_move_volume, at, path, v, cx),
+            "fallEffect" => PatchSlot::patch_slot(&self.fall_effect, at, path, v, cx),
+            "fallEngineEffect" => PatchSlot::patch_slot(&self.fall_engine_effect, at, path, v, cx),
+            "deathExplosionEffect" => PatchSlot::patch_slot(&self.death_explosion_effect, at, path, v, cx),
+            "treadEffect" => PatchSlot::patch_slot(&self.tread_effect, at, path, v, cx),
+            "parts" => PatchSlot::patch_slot(&self.parts, at, path, v, cx),
+            "engines" => PatchSlot::patch_slot(&self.engines, at, path, v, cx),
+            "useEngineElevation" => PatchSlot::patch_slot(&self.use_engine_elevation, at, path, v, cx),
+            "engineColor" => PatchSlot::patch_slot(&self.engine_color, at, path, v, cx),
+            "engineColorInner" => PatchSlot::patch_slot(&self.engine_color_inner, at, path, v, cx),
+            "trailLength" => PatchSlot::patch_slot(&self.trail_length, at, path, v, cx),
+            "trailColor" => PatchSlot::patch_slot(&self.trail_color, at, path, v, cx),
+            "flowfieldPathType" => PatchSlot::patch_slot(&self.flowfield_path_type, at, path, v, cx),
+            "pathCostId" => PatchSlot::patch_slot(&self.path_cost_id, at, path, v, cx),
+            "targetFlags" => PatchSlot::patch_slot(&self.target_flags, at, path, v, cx),
+            "allowChangeCommands" => PatchSlot::patch_slot(&self.allow_change_commands, at, path, v, cx),
+            "commands" => PatchSlot::patch_slot(&self.commands, at, path, v, cx),
+            "defaultCommand" => PatchSlot::patch_slot(&self.default_command, at, path, v, cx),
+            "stances" => PatchSlot::patch_slot(&self.stances, at, path, v, cx),
+            "outlineColor" => PatchSlot::patch_slot(&self.outline_color, at, path, v, cx),
+            "outlineRadius" => PatchSlot::patch_slot(&self.outline_radius, at, path, v, cx),
+            "outlines" => PatchSlot::patch_slot(&self.outlines, at, path, v, cx),
+            "itemCapacity" => PatchSlot::patch_slot(&self.item_capacity, at, path, v, cx),
+            "ammoCapacity" => PatchSlot::patch_slot(&self.ammo_capacity, at, path, v, cx),
+            "mineTier" => PatchSlot::patch_slot(&self.mine_tier, at, path, v, cx),
+            "mineSpeed" => PatchSlot::patch_slot(&self.mine_speed, at, path, v, cx),
+            "mineWalls" => PatchSlot::patch_slot(&self.mine_walls, at, path, v, cx),
+            "mineFloor" => PatchSlot::patch_slot(&self.mine_floor, at, path, v, cx),
+            "mineHardnessScaling" => PatchSlot::patch_slot(&self.mine_hardness_scaling, at, path, v, cx),
+            "mineSound" => PatchSlot::patch_slot(&self.mine_sound, at, path, v, cx),
+            "mineSoundVolume" => PatchSlot::patch_slot(&self.mine_sound_volume, at, path, v, cx),
+            "mineItems" => PatchSlot::patch_slot(&self.mine_items, at, path, v, cx),
+            "legCount" => PatchSlot::patch_slot(&self.leg_count, at, path, v, cx),
+            "legGroupSize" => PatchSlot::patch_slot(&self.leg_group_size, at, path, v, cx),
+            "legLength" => PatchSlot::patch_slot(&self.leg_length, at, path, v, cx),
+            "legSpeed" => PatchSlot::patch_slot(&self.leg_speed, at, path, v, cx),
+            "legForwardScl" => PatchSlot::patch_slot(&self.leg_forward_scl, at, path, v, cx),
+            "legBaseOffset" => PatchSlot::patch_slot(&self.leg_base_offset, at, path, v, cx),
+            "legMoveSpace" => PatchSlot::patch_slot(&self.leg_move_space, at, path, v, cx),
+            "legExtension" => PatchSlot::patch_slot(&self.leg_extension, at, path, v, cx),
+            "legPairOffset" => PatchSlot::patch_slot(&self.leg_pair_offset, at, path, v, cx),
+            "legLengthScl" => PatchSlot::patch_slot(&self.leg_length_scl, at, path, v, cx),
+            "legStraightLength" => PatchSlot::patch_slot(&self.leg_straight_length, at, path, v, cx),
+            "legMaxLength" => PatchSlot::patch_slot(&self.leg_max_length, at, path, v, cx),
+            "legMinLength" => PatchSlot::patch_slot(&self.leg_min_length, at, path, v, cx),
+            "legSplashDamage" => PatchSlot::patch_slot(&self.leg_splash_damage, at, path, v, cx),
+            "legSplashRange" => PatchSlot::patch_slot(&self.leg_splash_range, at, path, v, cx),
+            "baseLegStraightness" => PatchSlot::patch_slot(&self.base_leg_straightness, at, path, v, cx),
+            "legStraightness" => PatchSlot::patch_slot(&self.leg_straightness, at, path, v, cx),
+            "legBaseUnder" => PatchSlot::patch_slot(&self.leg_base_under, at, path, v, cx),
+            "lockLegBase" => PatchSlot::patch_slot(&self.lock_leg_base, at, path, v, cx),
+            "legContinuousMove" => PatchSlot::patch_slot(&self.leg_continuous_move, at, path, v, cx),
+            "flipBackLegs" => PatchSlot::patch_slot(&self.flip_back_legs, at, path, v, cx),
+            "flipLegSide" => PatchSlot::patch_slot(&self.flip_leg_side, at, path, v, cx),
+            "emitWalkSound" => PatchSlot::patch_slot(&self.emit_walk_sound, at, path, v, cx),
+            "emitWalkEffect" => PatchSlot::patch_slot(&self.emit_walk_effect, at, path, v, cx),
+            "mechLandShake" => PatchSlot::patch_slot(&self.mech_land_shake, at, path, v, cx),
+            "mechSideSway" => PatchSlot::patch_slot(&self.mech_side_sway, at, path, v, cx),
+            "mechFrontSway" => PatchSlot::patch_slot(&self.mech_front_sway, at, path, v, cx),
+            "mechStride" => PatchSlot::patch_slot(&self.mech_stride, at, path, v, cx),
+            "mechStepParticles" => PatchSlot::patch_slot(&self.mech_step_particles, at, path, v, cx),
+            "mechLegColor" => PatchSlot::patch_slot(&self.mech_leg_color, at, path, v, cx),
+            "treadRects" => PatchSlot::patch_slot(&self.tread_rects, at, path, v, cx),
+            "treadFrames" => PatchSlot::patch_slot(&self.tread_frames, at, path, v, cx),
+            "treadPullOffset" => PatchSlot::patch_slot(&self.tread_pull_offset, at, path, v, cx),
+            "crushFragile" => PatchSlot::patch_slot(&self.crush_fragile, at, path, v, cx),
+            "segments" => PatchSlot::patch_slot(&self.segments, at, path, v, cx),
+            "segmentUnits" => PatchSlot::patch_slot(&self.segment_units, at, path, v, cx),
+            "segmentUnit" => PatchSlot::patch_slot(&self.segment_unit, at, path, v, cx),
+            "segmentEndUnit" => PatchSlot::patch_slot(&self.segment_end_unit, at, path, v, cx),
+            "segmentLayerOrder" => PatchSlot::patch_slot(&self.segment_layer_order, at, path, v, cx),
+            "segmentMag" => PatchSlot::patch_slot(&self.segment_mag, at, path, v, cx),
+            "segmentScl" => PatchSlot::patch_slot(&self.segment_scl, at, path, v, cx),
+            "segmentPhase" => PatchSlot::patch_slot(&self.segment_phase, at, path, v, cx),
+            "segmentRotSpeed" => PatchSlot::patch_slot(&self.segment_rot_speed, at, path, v, cx),
+            "segmentMaxRot" => PatchSlot::patch_slot(&self.segment_max_rot, at, path, v, cx),
+            "segmentSpacing" => PatchSlot::patch_slot(&self.segment_spacing, at, path, v, cx),
+            "segmentRotationRange" => PatchSlot::patch_slot(&self.segment_rotation_range, at, path, v, cx),
+            "crawlSlowdown" => PatchSlot::patch_slot(&self.crawl_slowdown, at, path, v, cx),
+            "crushDamage" => PatchSlot::patch_slot(&self.crush_damage, at, path, v, cx),
+            "crawlSlowdownFrac" => PatchSlot::patch_slot(&self.crawl_slowdown_frac, at, path, v, cx),
+            "lifetime" => PatchSlot::patch_slot(&self.lifetime, at, path, v, cx),
+            "homingDelay" => PatchSlot::patch_slot(&self.homing_delay, at, path, v, cx),
+            "baseRegion" => PatchSlot::patch_slot(&self.base_region, at, path, v, cx),
+            "legRegion" => PatchSlot::patch_slot(&self.leg_region, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "previewRegion" => PatchSlot::patch_slot(&self.preview_region, at, path, v, cx),
+            "shadowRegion" => PatchSlot::patch_slot(&self.shadow_region, at, path, v, cx),
+            "cellRegion" => PatchSlot::patch_slot(&self.cell_region, at, path, v, cx),
+            "itemCircleRegion" => PatchSlot::patch_slot(&self.item_circle_region, at, path, v, cx),
+            "softShadowRegion" => PatchSlot::patch_slot(&self.soft_shadow_region, at, path, v, cx),
+            "jointRegion" => PatchSlot::patch_slot(&self.joint_region, at, path, v, cx),
+            "footRegion" => PatchSlot::patch_slot(&self.foot_region, at, path, v, cx),
+            "legBaseRegion" => PatchSlot::patch_slot(&self.leg_base_region, at, path, v, cx),
+            "baseJointRegion" => PatchSlot::patch_slot(&self.base_joint_region, at, path, v, cx),
+            "outlineRegion" => PatchSlot::patch_slot(&self.outline_region, at, path, v, cx),
+            "treadRegion" => PatchSlot::patch_slot(&self.tread_region, at, path, v, cx),
+            "mineLaserRegion" => PatchSlot::patch_slot(&self.mine_laser_region, at, path, v, cx),
+            "mineLaserEndRegion" => PatchSlot::patch_slot(&self.mine_laser_end_region, at, path, v, cx),
+            "wreckRegions" => PatchSlot::patch_slot(&self.wreck_regions, at, path, v, cx),
+            "segmentRegions" => PatchSlot::patch_slot(&self.segment_regions, at, path, v, cx),
+            "segmentCellRegions" => PatchSlot::patch_slot(&self.segment_cell_regions, at, path, v, cx),
+            "segmentOutlineRegions" => PatchSlot::patch_slot(&self.segment_outline_regions, at, path, v, cx),
+            "treadRegions" => PatchSlot::patch_slot(&self.tread_regions, at, path, v, cx),
+            "buildTime" => PatchSlot::patch_slot(&self.build_time, at, path, v, cx),
+            "totalRequirements" => PatchSlot::patch_slot(&self.total_requirements, at, path, v, cx),
+            "cachedRequirements" => PatchSlot::patch_slot(&self.cached_requirements, at, path, v, cx),
+            "firstRequirements" => PatchSlot::patch_slot(&self.first_requirements, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "UnitType" }
 }
@@ -8757,6 +12937,15 @@ impl FieldTable for crate::world::blocks::storage::unloader::Unloader {
             "allowCoreUnload" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.allow_core_unload),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "centerRegion" => PatchSlot::patch_slot(&self.center_region, at, path, v, cx),
+            "speed" => PatchSlot::patch_slot(&self.speed, at, path, v, cx),
+            "allowCoreUnload" => PatchSlot::patch_slot(&self.allow_core_unload, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Unloader" }
@@ -8779,6 +12968,7 @@ impl FieldTable for crate::ctype::unlockable_content::UnlockableContent {
             "fullIcon" => self.full_icon.set_json(v, cx),
             "fullOverride" => self.full_override.set_json(v, cx),
             "allDatabaseTabs" => self.all_database_tabs.set_json(v, cx),
+            "shownPlanets" => self.shown_planets.set_json(v, cx),
             "databaseTabs" => self.database_tabs.set_json(v, cx),
             "databaseCategory" => self.database_category.set_json(v, cx),
             "databaseTag" => self.database_tag.set_json(v, cx),
@@ -8798,6 +12988,31 @@ impl FieldTable for crate::ctype::unlockable_content::UnlockableContent {
             "allDatabaseTabs" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.all_database_tabs),
             _ => return None,
         })
+    }
+    fn no_patch_own(&self, name: &str) -> bool { matches!(name, "stats" | "techNode" | "techNodes" | "unlocked") }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "localizedName" => PatchSlot::patch_slot(&self.localized_name, at, path, v, cx),
+            "description" => PatchSlot::patch_slot(&self.description, at, path, v, cx),
+            "details" => PatchSlot::patch_slot(&self.details, at, path, v, cx),
+            "credit" => PatchSlot::patch_slot(&self.credit, at, path, v, cx),
+            "alwaysUnlocked" => PatchSlot::patch_slot(&self.always_unlocked, at, path, v, cx),
+            "inlineDescription" => PatchSlot::patch_slot(&self.inline_description, at, path, v, cx),
+            "hideDetails" => PatchSlot::patch_slot(&self.hide_details, at, path, v, cx),
+            "hideDatabase" => PatchSlot::patch_slot(&self.hide_database, at, path, v, cx),
+            "generateIcons" => PatchSlot::patch_slot(&self.generate_icons, at, path, v, cx),
+            "selectionSize" => PatchSlot::patch_slot(&self.selection_size, at, path, v, cx),
+            "uiIcon" => PatchSlot::patch_slot(&self.ui_icon, at, path, v, cx),
+            "fullIcon" => PatchSlot::patch_slot(&self.full_icon, at, path, v, cx),
+            "fullOverride" => PatchSlot::patch_slot(&self.full_override, at, path, v, cx),
+            "allDatabaseTabs" => PatchSlot::patch_slot(&self.all_database_tabs, at, path, v, cx),
+            "shownPlanets" => PatchSlot::patch_slot(&self.shown_planets, at, path, v, cx),
+            "databaseTabs" => PatchSlot::patch_slot(&self.database_tabs, at, path, v, cx),
+            "databaseCategory" => PatchSlot::patch_slot(&self.database_category, at, path, v, cx),
+            "databaseTag" => PatchSlot::patch_slot(&self.database_tag, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.mappable) }
     fn class_name(&self) -> &'static str { "UnlockableContent" }
@@ -8833,6 +13048,24 @@ impl FieldTable for crate::world::blocks::power::variable_reactor::VariableReact
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "maxHeat" => PatchSlot::patch_slot(&self.max_heat, at, path, v, cx),
+            "unstableSpeed" => PatchSlot::patch_slot(&self.unstable_speed, at, path, v, cx),
+            "warmupSpeed" => PatchSlot::patch_slot(&self.warmup_speed, at, path, v, cx),
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "effectChance" => PatchSlot::patch_slot(&self.effect_chance, at, path, v, cx),
+            "effectColor" => PatchSlot::patch_slot(&self.effect_color, at, path, v, cx),
+            "flashThreshold" => PatchSlot::patch_slot(&self.flash_threshold, at, path, v, cx),
+            "flashAlpha" => PatchSlot::patch_slot(&self.flash_alpha, at, path, v, cx),
+            "flashSpeed" => PatchSlot::patch_slot(&self.flash_speed, at, path, v, cx),
+            "flashColor1" => PatchSlot::patch_slot(&self.flash_color1, at, path, v, cx),
+            "flashColor2" => PatchSlot::patch_slot(&self.flash_color2, at, path, v, cx),
+            "lightsRegion" => PatchSlot::patch_slot(&self.lights_region, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
     fn class_name(&self) -> &'static str { "VariableReactor" }
 }
@@ -8865,6 +13098,23 @@ impl FieldTable for crate::world::blocks::defense::wall::Wall {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "lightningChance" => PatchSlot::patch_slot(&self.lightning_chance, at, path, v, cx),
+            "lightningDamage" => PatchSlot::patch_slot(&self.lightning_damage, at, path, v, cx),
+            "lightningLength" => PatchSlot::patch_slot(&self.lightning_length, at, path, v, cx),
+            "lightningColor" => PatchSlot::patch_slot(&self.lightning_color, at, path, v, cx),
+            "lightningSound" => PatchSlot::patch_slot(&self.lightning_sound, at, path, v, cx),
+            "chanceDeflect" => PatchSlot::patch_slot(&self.chance_deflect, at, path, v, cx),
+            "flashHit" => PatchSlot::patch_slot(&self.flash_hit, at, path, v, cx),
+            "flashColor" => PatchSlot::patch_slot(&self.flash_color, at, path, v, cx),
+            "deflectSound" => PatchSlot::patch_slot(&self.deflect_sound, at, path, v, cx),
+            "autotile" => PatchSlot::patch_slot(&self.autotile, at, path, v, cx),
+            "autotileRegions" => PatchSlot::patch_slot(&self.autotile_regions, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "Wall" }
 }
@@ -8880,9 +13130,11 @@ impl FieldTable for crate::world::blocks::production::wall_crafter::WallCrafter 
             "updateEffect" => self.update_effect.set_json(v, cx),
             "updateEffectChance" => self.update_effect_chance.set_json(v, cx),
             "rotateSpeed" => self.rotate_speed.set_json(v, cx),
+            "attribute" => self.attribute.set_json(v, cx),
             "output" => self.output.set_json(v, cx),
             "boostItemUseTime" => self.boost_item_use_time.set_json(v, cx),
             "itemBoostIntensity" => self.item_boost_intensity.set_json(v, cx),
+            "itemConsumer" => self.item_consumer.set_json(v, cx),
             "hasLiquidBooster" => self.has_liquid_booster.set_json(v, cx),
             "timerUse" => self.timer_use.set_json(v, cx),
             _ => return None,
@@ -8900,6 +13152,27 @@ impl FieldTable for crate::world::blocks::production::wall_crafter::WallCrafter 
             "timerUse" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.timer_use),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "topRegion" => PatchSlot::patch_slot(&self.top_region, at, path, v, cx),
+            "rotatorBottomRegion" => PatchSlot::patch_slot(&self.rotator_bottom_region, at, path, v, cx),
+            "rotatorRegion" => PatchSlot::patch_slot(&self.rotator_region, at, path, v, cx),
+            "drillTime" => PatchSlot::patch_slot(&self.drill_time, at, path, v, cx),
+            "liquidBoostIntensity" => PatchSlot::patch_slot(&self.liquid_boost_intensity, at, path, v, cx),
+            "updateEffect" => PatchSlot::patch_slot(&self.update_effect, at, path, v, cx),
+            "updateEffectChance" => PatchSlot::patch_slot(&self.update_effect_chance, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "attribute" => PatchSlot::patch_slot(&self.attribute, at, path, v, cx),
+            "output" => PatchSlot::patch_slot(&self.output, at, path, v, cx),
+            "boostItemUseTime" => PatchSlot::patch_slot(&self.boost_item_use_time, at, path, v, cx),
+            "itemBoostIntensity" => PatchSlot::patch_slot(&self.item_boost_intensity, at, path, v, cx),
+            "itemConsumer" => PatchSlot::patch_slot(&self.item_consumer, at, path, v, cx),
+            "hasLiquidBooster" => PatchSlot::patch_slot(&self.has_liquid_booster, at, path, v, cx),
+            "timerUse" => PatchSlot::patch_slot(&self.timer_use, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
     fn class_name(&self) -> &'static str { "WallCrafter" }
@@ -8940,6 +13213,27 @@ impl FieldTable for crate::entities::effect::wave_effect::WaveEffect {
             "offsetY" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.offset_y),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "colorFrom" => PatchSlot::patch_slot(&self.color_from, at, path, v, cx),
+            "colorTo" => PatchSlot::patch_slot(&self.color_to, at, path, v, cx),
+            "lightColor" => PatchSlot::patch_slot(&self.light_color, at, path, v, cx),
+            "sizeFrom" => PatchSlot::patch_slot(&self.size_from, at, path, v, cx),
+            "sizeTo" => PatchSlot::patch_slot(&self.size_to, at, path, v, cx),
+            "lightScl" => PatchSlot::patch_slot(&self.light_scl, at, path, v, cx),
+            "lightOpacity" => PatchSlot::patch_slot(&self.light_opacity, at, path, v, cx),
+            "sides" => PatchSlot::patch_slot(&self.sides, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            "strokeFrom" => PatchSlot::patch_slot(&self.stroke_from, at, path, v, cx),
+            "strokeTo" => PatchSlot::patch_slot(&self.stroke_to, at, path, v, cx),
+            "interp" => PatchSlot::patch_slot(&self.interp, at, path, v, cx),
+            "lightInterp" => PatchSlot::patch_slot(&self.light_interp, at, path, v, cx),
+            "offsetX" => PatchSlot::patch_slot(&self.offset_x, at, path, v, cx),
+            "offsetY" => PatchSlot::patch_slot(&self.offset_y, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "WaveEffect" }
@@ -9089,6 +13383,86 @@ impl FieldTable for crate::type_::weapon::Weapon {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "name" => PatchSlot::patch_slot(&self.name, at, path, v, cx),
+            "bullet" => PatchSlot::patch_slot(&self.bullet, at, path, v, cx),
+            "ejectEffect" => PatchSlot::patch_slot(&self.eject_effect, at, path, v, cx),
+            "display" => PatchSlot::patch_slot(&self.display, at, path, v, cx),
+            "mirror" => PatchSlot::patch_slot(&self.mirror, at, path, v, cx),
+            "flipSprite" => PatchSlot::patch_slot(&self.flip_sprite, at, path, v, cx),
+            "alternate" => PatchSlot::patch_slot(&self.alternate, at, path, v, cx),
+            "rotate" => PatchSlot::patch_slot(&self.rotate, at, path, v, cx),
+            "showStatSprite" => PatchSlot::patch_slot(&self.show_stat_sprite, at, path, v, cx),
+            "baseRotation" => PatchSlot::patch_slot(&self.base_rotation, at, path, v, cx),
+            "top" => PatchSlot::patch_slot(&self.top, at, path, v, cx),
+            "continuous" => PatchSlot::patch_slot(&self.continuous, at, path, v, cx),
+            "alwaysContinuous" => PatchSlot::patch_slot(&self.always_continuous, at, path, v, cx),
+            "aimChangeSpeed" => PatchSlot::patch_slot(&self.aim_change_speed, at, path, v, cx),
+            "controllable" => PatchSlot::patch_slot(&self.controllable, at, path, v, cx),
+            "aiControllable" => PatchSlot::patch_slot(&self.ai_controllable, at, path, v, cx),
+            "alwaysShooting" => PatchSlot::patch_slot(&self.always_shooting, at, path, v, cx),
+            "autoTarget" => PatchSlot::patch_slot(&self.auto_target, at, path, v, cx),
+            "predictTarget" => PatchSlot::patch_slot(&self.predict_target, at, path, v, cx),
+            "useAttackRange" => PatchSlot::patch_slot(&self.use_attack_range, at, path, v, cx),
+            "targetInterval" => PatchSlot::patch_slot(&self.target_interval, at, path, v, cx),
+            "targetSwitchInterval" => PatchSlot::patch_slot(&self.target_switch_interval, at, path, v, cx),
+            "rotateSpeed" => PatchSlot::patch_slot(&self.rotate_speed, at, path, v, cx),
+            "reload" => PatchSlot::patch_slot(&self.reload, at, path, v, cx),
+            "inaccuracy" => PatchSlot::patch_slot(&self.inaccuracy, at, path, v, cx),
+            "shake" => PatchSlot::patch_slot(&self.shake, at, path, v, cx),
+            "recoil" => PatchSlot::patch_slot(&self.recoil, at, path, v, cx),
+            "recoils" => PatchSlot::patch_slot(&self.recoils, at, path, v, cx),
+            "recoilTime" => PatchSlot::patch_slot(&self.recoil_time, at, path, v, cx),
+            "recoilPow" => PatchSlot::patch_slot(&self.recoil_pow, at, path, v, cx),
+            "cooldownTime" => PatchSlot::patch_slot(&self.cooldown_time, at, path, v, cx),
+            "shootX" => PatchSlot::patch_slot(&self.shoot_x, at, path, v, cx),
+            "shootY" => PatchSlot::patch_slot(&self.shoot_y, at, path, v, cx),
+            "x" => PatchSlot::patch_slot(&self.x, at, path, v, cx),
+            "y" => PatchSlot::patch_slot(&self.y, at, path, v, cx),
+            "xRand" => PatchSlot::patch_slot(&self.x_rand, at, path, v, cx),
+            "yRand" => PatchSlot::patch_slot(&self.y_rand, at, path, v, cx),
+            "shoot" => PatchSlot::patch_slot(&self.shoot, at, path, v, cx),
+            "shadow" => PatchSlot::patch_slot(&self.shadow, at, path, v, cx),
+            "velocityRnd" => PatchSlot::patch_slot(&self.velocity_rnd, at, path, v, cx),
+            "extraVelocity" => PatchSlot::patch_slot(&self.extra_velocity, at, path, v, cx),
+            "lifeRnd" => PatchSlot::patch_slot(&self.life_rnd, at, path, v, cx),
+            "extraLife" => PatchSlot::patch_slot(&self.extra_life, at, path, v, cx),
+            "shootCone" => PatchSlot::patch_slot(&self.shoot_cone, at, path, v, cx),
+            "rotationLimit" => PatchSlot::patch_slot(&self.rotation_limit, at, path, v, cx),
+            "minWarmup" => PatchSlot::patch_slot(&self.min_warmup, at, path, v, cx),
+            "shootWarmupSpeed" => PatchSlot::patch_slot(&self.shoot_warmup_speed, at, path, v, cx),
+            "smoothReloadSpeed" => PatchSlot::patch_slot(&self.smooth_reload_speed, at, path, v, cx),
+            "linearWarmup" => PatchSlot::patch_slot(&self.linear_warmup, at, path, v, cx),
+            "soundPitchMin" => PatchSlot::patch_slot(&self.sound_pitch_min, at, path, v, cx),
+            "soundPitchMax" => PatchSlot::patch_slot(&self.sound_pitch_max, at, path, v, cx),
+            "ignoreRotation" => PatchSlot::patch_slot(&self.ignore_rotation, at, path, v, cx),
+            "noAttack" => PatchSlot::patch_slot(&self.no_attack, at, path, v, cx),
+            "minShootVelocity" => PatchSlot::patch_slot(&self.min_shoot_velocity, at, path, v, cx),
+            "maxShootVelocity" => PatchSlot::patch_slot(&self.max_shoot_velocity, at, path, v, cx),
+            "parentizeEffects" => PatchSlot::patch_slot(&self.parentize_effects, at, path, v, cx),
+            "otherSide" => PatchSlot::patch_slot(&self.other_side, at, path, v, cx),
+            "layerOffset" => PatchSlot::patch_slot(&self.layer_offset, at, path, v, cx),
+            "activeSound" => PatchSlot::patch_slot(&self.active_sound, at, path, v, cx),
+            "activeSoundVolume" => PatchSlot::patch_slot(&self.active_sound_volume, at, path, v, cx),
+            "shootSound" => PatchSlot::patch_slot(&self.shoot_sound, at, path, v, cx),
+            "shootSoundVolume" => PatchSlot::patch_slot(&self.shoot_sound_volume, at, path, v, cx),
+            "initialShootSound" => PatchSlot::patch_slot(&self.initial_shoot_sound, at, path, v, cx),
+            "chargeSound" => PatchSlot::patch_slot(&self.charge_sound, at, path, v, cx),
+            "region" => PatchSlot::patch_slot(&self.region, at, path, v, cx),
+            "heatRegion" => PatchSlot::patch_slot(&self.heat_region, at, path, v, cx),
+            "cellRegion" => PatchSlot::patch_slot(&self.cell_region, at, path, v, cx),
+            "outlineRegion" => PatchSlot::patch_slot(&self.outline_region, at, path, v, cx),
+            "heatColor" => PatchSlot::patch_slot(&self.heat_color, at, path, v, cx),
+            "shootStatus" => PatchSlot::patch_slot(&self.shoot_status, at, path, v, cx),
+            "shootStatusDuration" => PatchSlot::patch_slot(&self.shoot_status_duration, at, path, v, cx),
+            "shootOnDeath" => PatchSlot::patch_slot(&self.shoot_on_death, at, path, v, cx),
+            "shootOnDeathEffect" => PatchSlot::patch_slot(&self.shoot_on_death_effect, at, path, v, cx),
+            "parts" => PatchSlot::patch_slot(&self.parts, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn class_name(&self) -> &'static str { "Weapon" }
 }
 
@@ -9126,6 +13500,25 @@ impl FieldTable for crate::type_::weather_class::Weather {
             _ => return None,
         })
     }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "duration" => PatchSlot::patch_slot(&self.duration, at, path, v, cx),
+            "opacityMultiplier" => PatchSlot::patch_slot(&self.opacity_multiplier, at, path, v, cx),
+            "attrs" => PatchSlot::patch_slot(&self.attrs, at, path, v, cx),
+            "sound" => PatchSlot::patch_slot(&self.sound, at, path, v, cx),
+            "soundVol" => PatchSlot::patch_slot(&self.sound_vol, at, path, v, cx),
+            "soundVolMin" => PatchSlot::patch_slot(&self.sound_vol_min, at, path, v, cx),
+            "soundVolOscMag" => PatchSlot::patch_slot(&self.sound_vol_osc_mag, at, path, v, cx),
+            "soundVolOscScl" => PatchSlot::patch_slot(&self.sound_vol_osc_scl, at, path, v, cx),
+            "hidden" => PatchSlot::patch_slot(&self.hidden, at, path, v, cx),
+            "status" => PatchSlot::patch_slot(&self.status, at, path, v, cx),
+            "statusDuration" => PatchSlot::patch_slot(&self.status_duration, at, path, v, cx),
+            "statusAir" => PatchSlot::patch_slot(&self.status_air, at, path, v, cx),
+            "statusGround" => PatchSlot::patch_slot(&self.status_ground, at, path, v, cx),
+            _ => return false,
+        }
+        true
+    }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
     fn class_name(&self) -> &'static str { "Weather" }
 }
@@ -9148,6 +13541,16 @@ impl FieldTable for crate::world::blocks::environment::wobble_prop::WobbleProp {
             "wmag2" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.wmag2),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "wscl" => PatchSlot::patch_slot(&self.wscl, at, path, v, cx),
+            "wmag" => PatchSlot::patch_slot(&self.wmag, at, path, v, cx),
+            "wtscl" => PatchSlot::patch_slot(&self.wtscl, at, path, v, cx),
+            "wmag2" => PatchSlot::patch_slot(&self.wmag2, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
     fn class_name(&self) -> &'static str { "WobbleProp" }
@@ -9175,6 +13578,15 @@ impl FieldTable for crate::entities::effect::wrap_effect::WrapEffect {
             "rotation" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.rotation),
             _ => return None,
         })
+    }
+    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
+        match name {
+            "effect" => PatchSlot::patch_slot(&self.effect, at, path, v, cx),
+            "color" => PatchSlot::patch_slot(&self.color, at, path, v, cx),
+            "rotation" => PatchSlot::patch_slot(&self.rotation, at, path, v, cx),
+            _ => return false,
+        }
+        true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
     fn class_name(&self) -> &'static str { "WrapEffect" }
@@ -9383,70 +13795,297 @@ pub fn fields_of(c: &'static dyn crate::ctype::content::ContentT) -> Option<&'st
     None
 }
 
+/// The field table of the class of a `Weapon`.
+pub fn weapon_fields(o: &'static dyn crate::type_::weapon::WeaponT) -> &'static dyn FieldTable {
+    if let Some(o) = o.as_any().downcast_ref::<crate::type_::weapons::build_weapon::BuildWeapon>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::type_::weapons::mine_weapon::MineWeapon>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::type_::weapons::point_defense_bullet_weapon::PointDefenseBulletWeapon>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::type_::weapons::point_defense_weapon::PointDefenseWeapon>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::type_::weapons::repair_beam_weapon::RepairBeamWeapon>() { return o; }
+    o.weapon()
+}
+
+/// The field table of the class of a `Ability`.
+pub fn ability_fields(o: &'static dyn crate::entities::abilities::ability::AbilityT) -> &'static dyn FieldTable {
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::armor_plate_ability::ArmorPlateAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::empty_data_ability::EmptyDataAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::energy_field_ability::EnergyFieldAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::force_field_ability::ForceFieldAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::liquid_explode_ability::LiquidExplodeAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::liquid_regen_ability::LiquidRegenAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::move_effect_ability::MoveEffectAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::move_lightning_ability::MoveLightningAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::regen_ability::RegenAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::repair_field_ability::RepairFieldAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::shield_arc_ability::ShieldArcAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::shield_regen_field_ability::ShieldRegenFieldAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::spawn_death_ability::SpawnDeathAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::status_field_ability::StatusFieldAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::suppression_field_ability::SuppressionFieldAbility>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::abilities::unit_spawn_ability::UnitSpawnAbility>() { return o; }
+    o.ability()
+}
+
+/// The field table of the class of a `ShootPattern`.
+pub fn shoot_pattern_fields(o: &'static dyn crate::entities::pattern::shoot_pattern::ShootPatternT) -> &'static dyn FieldTable {
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::pattern::shoot_alternate::ShootAlternate>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::pattern::shoot_barrel::ShootBarrel>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::pattern::shoot_helix::ShootHelix>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::pattern::shoot_multi::ShootMulti>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::pattern::shoot_sine::ShootSine>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::pattern::shoot_spread::ShootSpread>() { return o; }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::pattern::shoot_summon::ShootSummon>() { return o; }
+    o.pattern()
+}
+
+/// The field table of the class of a `DrawPart`.
+pub fn draw_part_fields(o: &'static dyn crate::entities::part::draw_part::DrawPartT) -> Option<&'static dyn FieldTable> {
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::part::effect_spawner_part::EffectSpawnerPart>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::part::flare_part::FlarePart>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::part::halo_part::HaloPart>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::part::hover_part::HoverPart>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::part::region_part::RegionPart>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::part::shape_part::ShapePart>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::part::draw_part::DrawPart>() { return Some(o); }
+    None
+}
+
+/// The field table of the class of a `DrawBlock`.
+pub fn draw_block_fields(o: &'static dyn crate::world::draw::draw_block::DrawBlockT) -> Option<&'static dyn FieldTable> {
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_plasma::DrawPlasma>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_arc_smelt::DrawArcSmelt>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_block_parts::DrawBlockParts>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_blur_spin::DrawBlurSpin>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_bubbles::DrawBubbles>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_cells::DrawCells>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_circles::DrawCircles>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_crucible_flame::DrawCrucibleFlame>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_cultivator::DrawCultivator>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_default::DrawDefault>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_fade::DrawFade>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_flame::DrawFlame>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_frames::DrawFrames>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_glow_region::DrawGlowRegion>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_heat_input::DrawHeatInput>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_heat_output::DrawHeatOutput>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_heat_region::DrawHeatRegion>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_liquid_outputs::DrawLiquidOutputs>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_liquid_region::DrawLiquidRegion>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_liquid_tile::DrawLiquidTile>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_multi::DrawMulti>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_multi_weave::DrawMultiWeave>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_particles::DrawParticles>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_pistons::DrawPistons>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_power::DrawPower>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_pulse_shape::DrawPulseShape>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_pump_liquid::DrawPumpLiquid>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_region::DrawRegion>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_shape::DrawShape>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_side_region::DrawSideRegion>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_soft_particles::DrawSoftParticles>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_spikes::DrawSpikes>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_turret::DrawTurret>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_warmup_region::DrawWarmupRegion>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_weave::DrawWeave>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::draw::draw_block::DrawBlock>() { return Some(o); }
+    None
+}
+
+/// The field table of the class of a `Effect`.
+pub fn effect_fields(o: &'static dyn crate::entities::effect_class::EffectT) -> Option<&'static dyn FieldTable> {
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::explosion_effect::ExplosionEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::multi_effect::MultiEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::noise_effect::NoiseEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::particle_effect::ParticleEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::radial_effect::RadialEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::seq_effect::SeqEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::sound_effect::SoundEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::triangle_effect::TriangleEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::wave_effect::WaveEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect::wrap_effect::WrapEffect>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::entities::effect_class::Effect>() { return Some(o); }
+    None
+}
+
+/// The field table of the class of a `Consume`.
+pub fn consume_fields(o: &'static dyn crate::world::consumers::consume::ConsumeT) -> Option<&'static dyn FieldTable> {
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume::Consume>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_coolant::ConsumeCoolant>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_charged::ConsumeItemCharged>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_dynamic::ConsumeItemDynamic>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_efficiency::ConsumeItemEfficiency>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_explode::ConsumeItemExplode>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_explosive::ConsumeItemExplosive>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_filter::ConsumeItemFilter>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_flammable::ConsumeItemFlammable>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_list::ConsumeItemList>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_item_radioactive::ConsumeItemRadioactive>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_items::ConsumeItems>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_liquid::ConsumeLiquid>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_liquid_base::ConsumeLiquidBase>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_liquid_filter::ConsumeLiquidFilter>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_liquid_flammable::ConsumeLiquidFlammable>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_liquids::ConsumeLiquids>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_liquids_dynamic::ConsumeLiquidsDynamic>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_payload_dynamic::ConsumePayloadDynamic>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_payload_filter::ConsumePayloadFilter>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_payloads::ConsumePayloads>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_power::ConsumePower>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_power_condition::ConsumePowerCondition>() { return Some(o); }
+    if let Some(o) = o.as_any().downcast_ref::<crate::world::consumers::consume_power_dynamic::ConsumePowerDynamic>() { return Some(o); }
+    None
+}
+
+/// `make(resolve(name))` for the consumers.
+pub fn make_consume(name: &str) -> Option<(&'static dyn crate::world::consumers::consume::ConsumeT, &'static dyn FieldTable)> {
+    Some(match name {
+        "ConsumeCoolant" => { let o = crate::world::consumers::consume_coolant::ConsumeCoolant::new_default(); (o, o) }
+        "ConsumeItemCharged" => { let o = crate::world::consumers::consume_item_charged::ConsumeItemCharged::new_default(); (o, o) }
+        "ConsumeItemEfficiency" => { let o = crate::world::consumers::consume::leak(crate::world::consumers::consume_item_efficiency::ConsumeItemEfficiency::new_default()); (o, o) }
+        "ConsumeItemExplode" => { let o = crate::world::consumers::consume_item_explode::ConsumeItemExplode::new_default(); (o, o) }
+        "ConsumeItemExplosive" => { let o = crate::world::consumers::consume_item_explosive::ConsumeItemExplosive::new_default(); (o, o) }
+        "ConsumeItemFilter" => { let o = crate::world::consumers::consume::leak(crate::world::consumers::consume_item_filter::ConsumeItemFilter::new_default()); (o, o) }
+        "ConsumeItemFlammable" => { let o = crate::world::consumers::consume_item_flammable::ConsumeItemFlammable::new_default(); (o, o) }
+        "ConsumeItemList" => { let o = crate::world::consumers::consume_item_list::ConsumeItemList::new_default(); (o, o) }
+        "ConsumeItemRadioactive" => { let o = crate::world::consumers::consume_item_radioactive::ConsumeItemRadioactive::new_default(); (o, o) }
+        "ConsumeItems" => { let o = crate::world::consumers::consume::leak(crate::world::consumers::consume_items::ConsumeItems::new_default()); (o, o) }
+        "ConsumeLiquidFilter" => { let o = crate::world::consumers::consume::leak(crate::world::consumers::consume_liquid_filter::ConsumeLiquidFilter::new_default()); (o, o) }
+        "ConsumeLiquidFlammable" => { let o = crate::world::consumers::consume_liquid_flammable::ConsumeLiquidFlammable::new_default(); (o, o) }
+        "ConsumeLiquids" => { let o = crate::world::consumers::consume::leak(crate::world::consumers::consume_liquids::ConsumeLiquids::new_default()); (o, o) }
+        "ConsumePower" => { let o = crate::world::consumers::consume::leak(crate::world::consumers::consume_power::ConsumePower::new_default()); (o, o) }
+        _ => return None,
+    })
+}
+
 // ---- `Json.readValue(Enum)`: the constants of every `java_enum!` enum
 
 impl crate::mod_::parse_fields::FromJson for crate::service::achievement::Achievement { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Achievement") } }
+impl crate::mod_::patch_fields::PatchValue for crate::service::achievement::Achievement {}
 impl crate::mod_::parse_fields::FromJson for crate::net::administration::ActionType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ActionType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::net::administration::ActionType {}
 impl crate::mod_::parse_fields::FromJson for crate::net::packets::AdminAction { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "AdminAction") } }
+impl crate::mod_::patch_fields::PatchValue for crate::net::packets::AdminAction {}
 impl crate::mod_::parse_fields::FromJson for arc_core::application::ApplicationType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ApplicationType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::application::ApplicationType {}
 impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_flag::BlockFlag { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BlockFlag") } }
+impl crate::mod_::patch_fields::PatchValue for crate::world::meta::block_flag::BlockFlag {}
 impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_group::BlockGroup { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BlockGroup") } }
+impl crate::mod_::patch_fields::PatchValue for crate::world::meta::block_group::BlockGroup {}
 impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_status::BlockStatus { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BlockStatus") } }
+impl crate::mod_::patch_fields::PatchValue for crate::world::meta::block_status::BlockStatus {}
 impl crate::mod_::parse_fields::FromJson for crate::graphics::building_cache_layer::BuildingCacheLayer { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BuildingCacheLayer") } }
+impl crate::mod_::patch_fields::PatchValue for crate::graphics::building_cache_layer::BuildingCacheLayer {}
 impl crate::mod_::parse_fields::FromJson for crate::type_::category::Category { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Category") } }
+impl crate::mod_::patch_fields::PatchValue for crate::type_::category::Category {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::condition_op::ConditionOp { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ConditionOp") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::condition_op::ConditionOp {}
 impl crate::mod_::parse_fields::FromJson for crate::ctype::content_type::ContentType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ContentType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::ctype::content_type::ContentType {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics::cubemap::CubemapSide { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "CubemapSide") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::cubemap::CubemapSide {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::cutscene_action::CutsceneAction { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "CutsceneAction") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::cutscene_action::CutsceneAction {}
 impl crate::mod_::parse_fields::FromJson for crate::mod_::data::data_asset_type::DataAssetType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "DataAssetType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::mod_::data::data_asset_type::DataAssetType {}
 impl crate::mod_::parse_fields::FromJson for crate::game::difficulty::Difficulty { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Difficulty") } }
+impl crate::mod_::patch_fields::PatchValue for crate::game::difficulty::Difficulty {}
 impl crate::mod_::parse_fields::FromJson for crate::editor::editor_tool::EditorTool { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "EditorTool") } }
+impl crate::mod_::patch_fields::PatchValue for crate::editor::editor_tool::EditorTool {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::fetch_type::FetchType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "FetchType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::fetch_type::FetchType {}
 impl crate::mod_::parse_fields::FromJson for arc_core::files_class::FileType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "FileType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::files_class::FileType {}
 impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::focus_listener::FocusEventType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "FocusEventType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::scene::event::focus_listener::FocusEventType {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics::pixmap::Format { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Format") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::pixmap::Format {}
 impl crate::mod_::parse_fields::FromJson for crate::game::gamemode::Gamemode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Gamemode") } }
+impl crate::mod_::patch_fields::PatchValue for crate::game::gamemode::Gamemode {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics::gl::gl_version::GlType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "GlType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::gl::gl_version::GlType {}
 impl crate::mod_::parse_fields::FromJson for crate::world::blocks::logic::logic_display::GraphicsType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "GraphicsType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::world::blocks::logic::logic_display::GraphicsType {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics::gl::hdpi_mode::HdpiMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "HdpiMode") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::gl::hdpi_mode::HdpiMode {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::http::HttpMethod { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "HttpMethod") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::http::HttpMethod {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::http::HttpStatus { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "HttpStatus") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::http::HttpStatus {}
 impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::input_event::InputEventType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "InputEventType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::scene::event::input_event::InputEventType {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::jval::Jformat { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Jformat") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::jval::Jformat {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::jval::Jtype { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Jtype") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::jval::Jtype {}
 impl crate::mod_::parse_fields::FromJson for arc_core::input::key_code::KeyCode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "KeyCode") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::input::key_code::KeyCode {}
 impl crate::mod_::parse_fields::FromJson for arc_core::input::key_code::KeyType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "KeyType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::input::key_code::KeyType {}
 impl crate::mod_::parse_fields::FromJson for crate::net::packets::KickReason { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "KickReason") } }
+impl crate::mod_::patch_fields::PatchValue for crate::net::packets::KickReason {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::l_access::LAccess { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LAccess") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::l_access::LAccess {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::l_locate::LLocate { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LLocate") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::l_locate::LLocate {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::l_marker_control::LMarkerControl { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LMarkerControl") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::l_marker_control::LMarkerControl {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::l_unit_control::LUnitControl { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LUnitControl") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::l_unit_control::LUnitControl {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::log::LogLevel { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LogLevel") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::log::LogLevel {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::logic_op::LogicOp { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LogicOp") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::logic_op::LogicOp {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::logic_rule::LogicRule { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LogicRule") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::logic_rule::LogicRule {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::message_type::MessageType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "MessageType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::message_type::MessageType {}
 impl crate::mod_::parse_fields::FromJson for crate::mod_::mods::ModState { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ModState") } }
+impl crate::mod_::patch_fields::PatchValue for crate::mod_::mods::ModState {}
 impl crate::mod_::parse_fields::FromJson for arc_core::input_class::Orientation { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Orientation") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::input_class::Orientation {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::json_writer::OutputType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "OutputType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::json_writer::OutputType {}
 impl crate::mod_::parse_fields::FromJson for crate::graphics::multi_packer::PageType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "PageType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::graphics::multi_packer::PageType {}
 impl crate::mod_::parse_fields::FromJson for arc_core::input_class::Peripheral { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Peripheral") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::input_class::Peripheral {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics::g2d::animation::PlayMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "PlayMode") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::g2d::animation::PlayMode {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::query_shape::QueryShape { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "QueryShape") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::query_shape::QueryShape {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::query_type::QueryType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "QueryType") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::query_type::QueryType {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::radar_sort::RadarSort { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "RadarSort") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::radar_sort::RadarSort {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::radar_target::RadarTarget { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "RadarTarget") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::radar_target::RadarTarget {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::command_handler::ResponseType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ResponseType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::command_handler::ResponseType {}
 impl crate::mod_::parse_fields::FromJson for crate::service::s_stat::SStat { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "SStat") } }
+impl crate::mod_::patch_fields::PatchValue for crate::service::s_stat::SStat {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::scaling::Scaling { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Scaling") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::scaling::Scaling {}
 impl crate::mod_::parse_fields::FromJson for crate::maps::maps::ShuffleMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ShuffleMode") } }
+impl crate::mod_::patch_fields::PatchValue for crate::maps::maps::ShuffleMode {}
 impl crate::mod_::parse_fields::FromJson for crate::core::game_state::State { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "State") } }
+impl crate::mod_::patch_fields::PatchValue for crate::core::game_state::State {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics_class::SystemCursor { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "SystemCursor") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics_class::SystemCursor {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics::texture::TextureFilter { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TextureFilter") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::texture::TextureFilter {}
 impl crate::mod_::parse_fields::FromJson for arc_core::graphics::texture::TextureWrap { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TextureWrap") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::texture::TextureWrap {}
 impl crate::mod_::parse_fields::FromJson for crate::logic::tile_layer::TileLayer { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TileLayer") } }
+impl crate::mod_::patch_fields::PatchValue for crate::logic::tile_layer::TileLayer {}
 impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::touchable::Touchable { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Touchable") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::scene::event::touchable::Touchable {}
 impl crate::mod_::parse_fields::FromJson for crate::ui::layout::branch_tree_layout::TreeAlignment { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TreeAlignment") } }
+impl crate::mod_::patch_fields::PatchValue for crate::ui::layout::branch_tree_layout::TreeAlignment {}
 impl crate::mod_::parse_fields::FromJson for crate::ui::layout::branch_tree_layout::TreeLocation { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TreeLocation") } }
+impl crate::mod_::patch_fields::PatchValue for crate::ui::layout::branch_tree_layout::TreeLocation {}
 impl crate::mod_::parse_fields::FromJson for crate::game::event_type::Trigger { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Trigger") } }
+impl crate::mod_::patch_fields::PatchValue for crate::game::event_type::Trigger {}
 impl crate::mod_::parse_fields::FromJson for crate::ui::builder::ui_key::UiKey { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "UiKey") } }
+impl crate::mod_::patch_fields::PatchValue for crate::ui::builder::ui_key::UiKey {}
 impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::json_value::ValueType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ValueType") } }
+impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::json_value::ValueType {}

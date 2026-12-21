@@ -718,7 +718,23 @@ impl UnitType {
     /// `update(Unit unit)`
     pub fn update_unit(_this: &dyn UnitTypeT, _unit: &Rc<dyn crate::gen_::Unitc>) {}
 
+    /// `afterPatch()`
+    fn after_patch_unit(c: &dyn crate::ctype::content::ContentT) {
+        (UnlockableContent::VT.after_patch)(c);
+        let u = c.find_class::<UnitType>().expect("ClassCastException: not a UnitType");
+        *u.total_requirements.borrow_mut() = None;
+        *u.cached_requirements.borrow_mut() = None;
+        *u.first_requirements.borrow_mut() = None;
+
+        // this will technically reset any assigned values, but in vanilla, they're not reassigned anyway
+        u.flowfield_path_type.set(-1);
+        *u.path_cost.borrow_mut() = None;
+        u.path_cost_id.set(-1);
+        u.init_path_type();
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_unit,
         set_stats: Self::set_stats_vt,
 
         class_name: "mindustry.type.UnitType",

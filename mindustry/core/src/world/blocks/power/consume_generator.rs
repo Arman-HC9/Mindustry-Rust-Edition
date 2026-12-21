@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/power/ConsumeGenerator.java
 
-// PORT-INCOMPLETE: afterPatch.
 
 #[allow(unused_imports)]
 use crate::graphics::drawf::Drawf;
@@ -54,7 +53,20 @@ crate::impl_content!(ConsumeGenerator, power_generator, ConsumeGenerator::VT, un
 crate::impl_block!(ConsumeGenerator, ConsumeGenerator::BVT);
 
 impl ConsumeGenerator {
+    /// `afterPatch()`
+    fn after_patch_generator(c: &dyn crate::ctype::content::ContentT) {
+        (PowerGenerator::VT.after_patch)(c);
+        let b = c.find_class::<ConsumeGenerator>().expect("ClassCastException: not a ConsumeGenerator");
+        b.filter_item.set(b.find_consumer(|c| c.as_item_filter().is_some()));
+        b.filter_liquid.set(b.find_consumer(|c| c.as_liquid_filter().is_some()));
+
+        if let Some(eff) = b.filter_item.get().and_then(|f| f.as_any().downcast_ref::<ConsumeItemEfficiency>()) {
+            *eff.item_duration_multipliers.borrow_mut() = Some(b.item_duration_multipliers.borrow().clone());
+        }
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_generator,
         set_stats: Self::set_stats_vt,
  class_name: "mindustry.world.blocks.power.ConsumeGenerator", init: Self::init_content, ..PowerGenerator::VT };
     pub const BVT: BlockVt = BlockVt {

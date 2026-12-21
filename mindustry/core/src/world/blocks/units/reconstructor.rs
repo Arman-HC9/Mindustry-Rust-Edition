@@ -63,7 +63,14 @@ crate::impl_content!(Reconstructor, unit_block, Reconstructor::VT, unlockable);
 crate::impl_block!(Reconstructor, Reconstructor::BVT);
 
 impl Reconstructor {
+    /// `afterPatch()`
+    fn after_patch_reconstructor(c: &dyn crate::ctype::content::ContentT) {
+        c.find_class::<Reconstructor>().expect("ClassCastException: not a Reconstructor").init_capacities();
+        (UnitBlock::VT.after_patch)(c);
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_reconstructor,
         set_stats: Self::set_stats_vt,
  class_name: "mindustry.world.blocks.units.Reconstructor", init: Self::init_content, ..UnitBlock::VT };
     pub const BVT: BlockVt = BlockVt {

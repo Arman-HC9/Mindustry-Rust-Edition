@@ -277,13 +277,18 @@ pub static DRAW_PART: &[(&str, fn() -> Made<&'static dyn crate::entities::part::
 pub static ABILITY: &[(&str, fn() -> Made<&'static dyn crate::entities::abilities::ability::AbilityT>)] = &[
     ("ArmorPlateAbility", || { let o = crate::entities::abilities::armor_plate_ability::ArmorPlateAbility::new(); Made { obj: o, fields: o } }),
     ("EmptyDataAbility", || { let o = crate::entities::abilities::empty_data_ability::EmptyDataAbility::new(); Made { obj: o, fields: o } }),
+    ("EnergyFieldAbility", || { let o = crate::entities::abilities::energy_field_ability::EnergyFieldAbility::new_default(); Made { obj: o, fields: o } }),
+    ("ForceFieldAbility", || { let o = crate::entities::abilities::force_field_ability::ForceFieldAbility::new_default(); Made { obj: o, fields: o } }),
     ("LiquidExplodeAbility", || { let o = crate::entities::abilities::liquid_explode_ability::LiquidExplodeAbility::new(); Made { obj: o, fields: o } }),
     ("LiquidRegenAbility", || { let o = crate::entities::abilities::liquid_regen_ability::LiquidRegenAbility::new(); Made { obj: o, fields: o } }),
     ("MoveEffectAbility", || { let o = crate::entities::abilities::move_effect_ability::MoveEffectAbility::new(); Made { obj: o, fields: o } }),
+    ("MoveLightningAbility", || { let o = crate::entities::abilities::move_lightning_ability::MoveLightningAbility::new_default(); Made { obj: o, fields: o } }),
     ("RegenAbility", || { let o = crate::entities::abilities::regen_ability::RegenAbility::new(); Made { obj: o, fields: o } }),
     ("RepairFieldAbility", || { let o = crate::entities::abilities::repair_field_ability::RepairFieldAbility::new(); Made { obj: o, fields: o } }),
     ("ShieldArcAbility", || { let o = crate::entities::abilities::shield_arc_ability::ShieldArcAbility::new(); Made { obj: o, fields: o } }),
+    ("ShieldRegenFieldAbility", || { let o = crate::entities::abilities::shield_regen_field_ability::ShieldRegenFieldAbility::new_default(); Made { obj: o, fields: o } }),
     ("SpawnDeathAbility", || { let o = crate::entities::abilities::spawn_death_ability::SpawnDeathAbility::new(); Made { obj: o, fields: o } }),
+    ("StatusFieldAbility", || { let o = crate::entities::abilities::status_field_ability::StatusFieldAbility::new_default(); Made { obj: o, fields: o } }),
     ("SuppressionFieldAbility", || { let o = crate::entities::abilities::suppression_field_ability::SuppressionFieldAbility::new(); Made { obj: o, fields: o } }),
     ("UnitSpawnAbility", || { let o = crate::entities::abilities::unit_spawn_ability::UnitSpawnAbility::new(); Made { obj: o, fields: o } }),
 ];
@@ -340,6 +345,7 @@ pub static AI: &[(&str, fn() -> std::rc::Rc<dyn crate::entities::units::unit_con
     ("MinerAI", || crate::ai::types::miner_ai::MinerAI::new()),
     ("MissileAI", || crate::ai::types::missile_ai::MissileAI::new()),
     ("NoAI", || crate::ai::types::no_ai::NoAI::new()),
+    ("PrebuildAI", || crate::ai::types::prebuild_ai::PrebuildAI::new()),
     ("RepairAI", || crate::ai::types::repair_ai::RepairAI::new()),
     ("SuicideAI", || crate::ai::types::suicide_ai::SuicideAI::new()),
 ];

@@ -68,6 +68,16 @@ pub trait FieldTable {
     }
     /// `getClass().getSimpleName()`
     fn class_name(&self) -> &'static str;
+
+    /// Whether the field `name` declared by this class is annotated with `@NoPatch` (or its class is).
+    fn no_patch_own(&self, _name: &str) -> bool {
+        false
+    }
+
+    /// Applies a data patch to the field `name` declared by this class (see `patch_fields`); `false` if this class does not declare it.
+    fn patch_own(&'static self, _name: &str, _at: &str, _path: &[&str], _v: &JsonValue, _cx: &crate::mod_::patch_fields::PatchCx) -> bool {
+        false
+    }
 }
 
 /// Reads a field of the object or of its superclasses as JSON text.

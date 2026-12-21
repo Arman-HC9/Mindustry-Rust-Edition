@@ -39,7 +39,18 @@ crate::impl_content!(ThermalGenerator, power_generator, ThermalGenerator::VT, un
 crate::impl_block!(ThermalGenerator, ThermalGenerator::BVT);
 
 impl ThermalGenerator {
+    /// `afterPatch()`
+    fn after_patch_thermal(c: &dyn crate::ctype::content::ContentT) {
+        (PowerGenerator::VT.after_patch)(c);
+        let b = c.find_class::<ThermalGenerator>().expect("ClassCastException: not a ThermalGenerator");
+        if b.output_liquid.borrow().is_some() {
+            b.outputs_liquid.set(true);
+            b.has_liquids.set(true);
+        }
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_thermal,
         set_stats: Self::set_stats_vt,
  class_name: "mindustry.world.blocks.power.ThermalGenerator", init: Self::init_content, ..PowerGenerator::VT };
     pub const BVT: BlockVt = BlockVt {

@@ -62,7 +62,14 @@ crate::impl_content!(UnitFactory, unit_block, UnitFactory::VT, unlockable);
 crate::impl_block!(UnitFactory, UnitFactory::BVT);
 
 impl UnitFactory {
+    /// `afterPatch()`
+    fn after_patch_factory(c: &dyn crate::ctype::content::ContentT) {
+        c.find_class::<UnitFactory>().expect("ClassCastException: not a UnitFactory").init_capacities();
+        (UnitBlock::VT.after_patch)(c);
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_factory,
         set_stats: Self::set_stats_vt,
  class_name: "mindustry.world.blocks.units.UnitFactory", init: Self::init_content, ..UnitBlock::VT };
     pub const BVT: BlockVt = BlockVt {

@@ -133,6 +133,11 @@ impl MoveLightningAbility {
         this
     }
 
+    /// `MoveLightningAbility()`: the default values of the fields (JSON content).
+    pub fn new_default() -> &'static MoveLightningAbility {
+        Self::new_heat_region(35.0, 12, 0.15, 0.0, 0.8, 1.2, Color::value_of("a9d8ff"), "error")
+    }
+
     /// `MoveLightningAbility(float damage, int length, float chance, float y, float minSpeed, float maxSpeed, Color color, String heatRegion)`
     pub fn new_heat_region(damage: f32, length: i32, chance: f32, y: f32, min_speed: f32, max_speed: f32, color: Color, heat_region: &str) -> &'static MoveLightningAbility {
         leak(Self::new_part_heat_region(damage, length, chance, y, min_speed, max_speed, color, heat_region))

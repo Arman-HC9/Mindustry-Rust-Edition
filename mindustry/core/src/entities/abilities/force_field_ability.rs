@@ -120,6 +120,11 @@ impl ForceFieldAbility {
         this
     }
 
+    /// `ForceFieldAbility()`: the default values of the fields (JSON content).
+    pub fn new_default() -> &'static ForceFieldAbility {
+        Self::new(60.0, 0.1, 200.0, 60.0 * 5.0)
+    }
+
     /// `ForceFieldAbility(float radius, float regen, float max, float cooldown)`
     pub fn new(radius: f32, regen: f32, max: f32, cooldown: f32) -> &'static ForceFieldAbility {
         leak(Self::new_part(radius, regen, max, cooldown))

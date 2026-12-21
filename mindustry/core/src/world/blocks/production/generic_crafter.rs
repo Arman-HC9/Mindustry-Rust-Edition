@@ -52,7 +52,22 @@ crate::impl_content!(GenericCrafter, block, GenericCrafter::VT, unlockable);
 crate::impl_block!(GenericCrafter, GenericCrafter::BVT);
 
 impl GenericCrafter {
+    /// `afterPatch()`
+    fn after_patch_crafter(c: &dyn crate::ctype::content::ContentT) {
+        (Block::VT.after_patch)(c);
+        let b = c.find_class::<GenericCrafter>().expect("ClassCastException: not a GenericCrafter");
+        if b.output_items.borrow().is_some() {
+            b.has_items.set(true);
+        }
+        let liquids = b.output_liquids.borrow().is_some();
+        b.outputs_liquid.set(liquids);
+        if liquids {
+            b.has_liquids.set(true);
+        }
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_crafter,
         set_stats: Self::set_stats_vt,
  class_name: "mindustry.world.blocks.production.GenericCrafter", init: Self::init_content, load: Self::load_drawer, ..Block::VT };
     /// `load()`: the parent's, then `drawer.load(this)`

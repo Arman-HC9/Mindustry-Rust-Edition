@@ -1,13 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/mod/DataPatcher.java
 
-// PORT-INCOMPLETE: patches that reach into nested objects (`weapons.0.reload`, `consumes`, `+` array syntax, ObjectMap/Attributes
-// edits) and new objects created by a patch (`created`): Java reaches them by reflection (`Json.getFields`, `Reflect.get/set`), the
-// port only has the generated `FieldTable`s (`mod_/class_tables.rs`), which set a field from JSON and read primitive/String fields
-// as JSON text. A patch is therefore applied (and undone) for the fields of a content that can be read back; anything else is
-// reported as a warning of the patch, never applied half-way.
-
 //! Port notes: `apply` works like Java (content assets are parsed by a dedicated `ContentParser`, then patches are assigned),
-//! `unapply` restores the content loader, replays the recorded old field values in reverse order and removes the added globals.
+//! the nested assignments are in `patch_fields.rs`, `unapply` restores the content loader, replays the recorded old field values in reverse order and removes the added globals.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -24,12 +18,13 @@ use crate::ctype::content::{ContentExt, ContentT};
 use crate::ctype::content_type::ContentType;
 use crate::logic::l_var::LVarRef;
 use crate::mod_::class_tables::fields_of;
-use crate::mod_::content_parser::ContentParser;
+use crate::mod_::content_parser::{ContentParser, ParseEvent};
 use crate::mod_::data::content_asset::ContentAsset;
 use crate::mod_::data::data_asset::DataAssetRef;
 use crate::mod_::data::patch_asset::PatchAsset;
 use crate::mod_::mods::{LoadedMod, ModMeta};
-use crate::mod_::parse_fields::{get_field, set_field, ParseCx};
+use crate::mod_::parse_fields::ParseCx;
+use crate::mod_::patch_fields::{patch_object, split_path, Created, PatchCx, Visited};
 use crate::vars::Vars;
 
 thread_local! {
@@ -57,6 +52,7 @@ pub struct DataPatcher {
     after_callbacks: RefCell<Vec<Box<dyn Fn()>>>,
     added_content: RefCell<Vec<&'static dyn ContentT>>,
     added_vars: RefCell<Vec<LVarRef>>,
+    visit_stack: RefCell<Vec<Visited>>,
     parser: ContentParser,
     current_patch: RefCell<Option<DataAssetRef>>,
     current_content: RefCell<Option<DataAssetRef>>,
@@ -96,6 +92,7 @@ impl DataPatcher {
             after_callbacks: RefCell::new(Vec::new()),
             added_content: RefCell::new(Vec::new()),
             added_vars: RefCell::new(Vec::new()),
+            visit_stack: RefCell::new(Vec::new()),
             parser,
             current_patch: RefCell::new(None),
             current_content: RefCell::new(None),
@@ -161,7 +158,7 @@ impl DataPatcher {
                 }
 
                 // this binds the content but does not load it entirely
-                match self.parser.parse(&Self::dp_mod(), &name, &data, &file, type_) {
+                match self.collect_parse_events(|| self.parser.parse(&Self::dp_mod(), &name, &data, &file, type_)) {
                     Ok(c) => {
                         c.content().minfo.borrow_mut().asset = Some(asset.clone());
                         if let Some(a) = asset.borrow_mut().as_any_mut().downcast_mut::<ContentAsset>() {
@@ -193,7 +190,10 @@ impl DataPatcher {
 
             *self.current_content.borrow_mut() = None;
 
-            self.parser.finish_parsing();
+            let _ = self.collect_parse_events(|| {
+                self.parser.finish_parsing();
+                Ok(())
+            });
 
             let mut all: Vec<&'static dyn ContentT> = Vec::new();
             for arr in Vars::content().get_content_map().iter() {
@@ -312,8 +312,19 @@ impl DataPatcher {
             }
             value.remove("name"); // patchsets can have a name, ignore it if present
             *self.current_patch.borrow_mut() = Some(set.clone());
-            for child in value.iter() {
-                self.assign(&[child.name().unwrap_or_default()], &child);
+            self.visit_stack.borrow_mut().clear();
+            let assigned = arc_core::rt::throwable::try_catch(|| {
+                let cx = PatchCx { parse: ParseCx { parser: &self.parser }, patcher: self };
+                self.assign_children(&[], &value, &cx);
+            });
+            if let Err(e) = assigned {
+                let msg = e.get_message().unwrap_or("null").to_string();
+                Log::err("Failed to apply patch: @ (@)", &[&text, &msg]);
+                if let Some(p) = set.borrow_mut().as_any_mut().downcast_mut::<PatchAsset>() {
+                    p.error = true;
+                    p.base.name = String::new();
+                    p.warnings.push(msg);
+                }
             }
             *self.current_patch.borrow_mut() = None;
             kept.push(set.clone());
@@ -420,78 +431,196 @@ impl DataPatcher {
         }
     }
 
-    /// `assign(root, field, value, ...)` for a path from the root (`type.name.field`).
-    fn assign(&self, path: &[String], value: &JsonValue) {
-        if path.is_empty() || path[0].is_empty() {
-            return;
+    /// `visitStack.add(object)` for the time of `run`, and `visit(object)`.
+    pub(crate) fn visiting(&self, object: Visited, run: impl FnOnce()) {
+        self.visit_stack.borrow_mut().push(object);
+        if let Visited::Content(c) = object {
+            self.visit(c);
         }
-        // "a.b.c" syntax
-        let mut full: Vec<String> = Vec::new();
-        for p in path {
-            full.extend(p.split('.').map(|s| s.to_string()));
-        }
+        run();
+        self.visit_stack.borrow_mut().pop();
+    }
 
-        if value.is_object() && full.len() <= 2 {
-            for child in value.iter() {
-                let mut next = full.clone();
-                next.push(child.name().unwrap_or_default());
-                self.assign(&next, &child);
-            }
-            return;
-        }
-        if full.len() == 1 || full.len() == 2 {
-            self.warn(&format!("Content '{}' cannot be assigned.", full.join(".")));
-            return;
-        }
-
-        let Some(ctype) = ContentType::all.iter().copied().find(|t| !t.name().contains('_') && t.name().to_lowercase() == full[0]) else {
-            self.warn(&format!("Invalid content type: {}", full[0]));
-            return;
-        };
-        let content = Vars::content().get_names_by(ctype).get(&full[1]).copied();
-        let Some(content) = content else {
-            self.warn(&format!("No key found: '{}'", full[1]));
-            return;
-        };
-        if full.len() > 3 {
-            self.warn(&format!("Nested field '{}' of '{}' cannot be patched in this port.", full[3..].join("."), content.to_string_()));
-            return;
-        }
-        let field = &full[2];
-        let Some(table) = fields_of(content) else {
-            self.warn(&format!("Unknown field: '{field}' for '{}'", content.to_string_()));
-            return;
-        };
-
-        self.visit(content);
-
-        let Some(old) = get_field(table, field) else {
-            self.warn(&format!("Field '{field}' of '{}' cannot be patched in this port (it cannot be read back to be restored).", content.to_string_()));
-            return;
-        };
-        if value.is_object() || value.is_array() {
-            self.warn(&format!("Failed to assign {}.{field}: a primitive value is expected.", content.to_string_()));
-            return;
-        }
-
-        let cx = ParseCx { parser: &self.parser };
-        match set_field(table, field, value, &cx) {
-            Some(Ok(())) => {
-                let field = field.clone();
-                self.reset(Box::new(move || {
-                    let parser = ContentParser::new();
-                    let cx = ParseCx { parser: &parser };
-                    if let (Some(table), v) = (fields_of(content), JsonReader::new().parse(&old)) {
-                        let _ = set_field(table, &field, &v, &cx);
+    /// Runs a read of the parser, then handles what it reported: the warnings go to the asset that is being applied, and the objects it
+    /// created are initialized (`created`).
+    pub(crate) fn collect_parse_events<T>(&self, read: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+        let outer = self.parser.events.replace(Some(Vec::new()));
+        let result = read();
+        let events = self.parser.events.replace(outer).unwrap_or_default();
+        for event in events {
+            match event {
+                ParseEvent::Warning(content, message) => self.warn_context(content, &message),
+                ParseEvent::Created(object) if result.is_ok() && self.current_patch.borrow().is_some() => {
+                    if let Err(e) = arc_core::rt::throwable::try_catch(|| self.created(object)) {
+                        return Err(e.get_message().unwrap_or("null").to_string());
                     }
-                }));
+                }
+                ParseEvent::Created(_) => {}
             }
-            Some(Err(e)) => self.warn(&format!("Failed to assign {}.{field} = {}: {e}", content.to_string_(), value)),
-            None => self.warn(&format!("Unknown field '{field}' for class '{}'", table.class_name())),
+        }
+        result
+    }
+
+    /// `created(Object object)`: initializes (and loads, on a client) an object that a patch made.
+    fn created(&self, object: Created) {
+        match object {
+            Created::Weapon(weapon) => weapon.init(),
+            Created::Content(cont) => {
+                cont.init();
+                cont.post_init();
+            }
+            _ => {}
+        }
+
+        if Vars::headless() {
+            return;
+        }
+        // the last object on the stack that can be mapped to this part or weapon
+        let parent = self.visit_stack.borrow().iter().rev().copied().find(|o| match (o, object) {
+            (Visited::Content(a), Created::Content(b)) => !same(*a, b),
+            (Visited::Weapon(a), Created::Weapon(b)) => !std::ptr::addr_eq(*a as *const dyn crate::type_::weapon::WeaponT, b as *const dyn crate::type_::weapon::WeaponT),
+            (Visited::Other, _) => false,
+            _ => true,
+        });
+        match (object, parent) {
+            (Created::Part(part), Some(Visited::Content(c))) => {
+                if let Some(m) = c.as_mappable() {
+                    part.load(&m.name);
+                }
+            }
+            (Created::Part(part), Some(Visited::Weapon(w))) => part.load(&w.weapon().name.borrow().clone()),
+            (Created::Drawer(drawer), Some(Visited::Content(c))) => {
+                if let Some(b) = c.find_class::<crate::world::block::Block>() {
+                    drawer.load(b.this());
+                }
+            }
+            (Created::Weapon(weapon), _) => weapon.load(),
+            (Created::Content(cont), _) => cont.load(),
+            _ => {}
         }
     }
 
-    fn reset(&self, run: Box<dyn FnOnce()>) {
+    /// The entries of a JSON object under the path `prefix` (`type.name...`).
+    fn assign_children(&self, prefix: &[&str], value: &JsonValue, cx: &PatchCx) {
+        let mut child = value.child();
+        while let Some(c) = child {
+            child = c.next();
+            let name = c.name().unwrap_or_default();
+            if !name.is_empty() {
+                let mut path = prefix.to_vec();
+                path.extend(split_path(&name));
+                self.assign_root(&path, &c, cx);
+            }
+        }
+    }
+
+    /// `assign(root, field, value, ...)`: a path from the root (`type.name.field...`).
+    fn assign_root(&self, path: &[&str], value: &JsonValue, cx: &PatchCx) {
+        match path {
+            [] => {}
+            [_] if value.is_object() => self.assign_children(path, value, cx),
+            [field] => self.warn(&format!("Content '{field}' cannot be assigned.")),
+            [type_, name, rest @ ..] => {
+                let Some(ctype) = ContentType::all.iter().copied().find(|t| !t.name().contains('_') && t.name().to_lowercase() == *type_) else {
+                    self.warn(&format!("Invalid content type: {type_}"));
+                    return;
+                };
+                let content = Vars::content().get_names_by(ctype).get(&name.to_string()).copied();
+                let Some(content) = content else {
+                    self.warn(&format!("No key found: '{name}'"));
+                    return;
+                };
+                let Some(table) = fields_of(content) else {
+                    self.warn(&format!("Unknown field: '{}' for '{name}'", rest.join(".")));
+                    return;
+                };
+                if rest.is_empty() && !value.is_object() {
+                    self.warn(&format!("Failed to assign {type_}.{name} = {value}: an object is expected."));
+                    return;
+                }
+                patch_object(Visited::Content(content), table, name, rest, value, cx);
+            }
+        }
+    }
+
+    /// The fields that `assign` handles itself: the consumers of a block, the entity class and the controllers of a unit type.
+    pub(crate) fn assign_special(&self, content: &'static dyn ContentT, field: &str, value: &JsonValue, cx: &PatchCx) -> bool {
+        if let Some(block) = content.find_class::<crate::world::block::Block>() {
+            if field == "consumes" && value.is_object() {
+                self.assign_consumers(content, block, value, cx);
+                return true;
+            }
+        }
+        let Some(unit) = content.find_class::<crate::type_::unit_type::UnitType>() else { return false };
+        match field {
+            "controller" | "aiController" => {
+                let name = value.as_string().unwrap_or_default();
+                let make = match self.collect_parse_events(|| self.parser.resolve_controller(&name)) {
+                    Ok(make) => make,
+                    Err(e) => {
+                        self.warn(&format!("Failed to assign {}.{field} = {value}: {e}", unit.name));
+                        return true;
+                    }
+                };
+                if field == "controller" {
+                    let previous = unit.controller.replace(Rc::new(move |_, _| make()));
+                    self.reset(Box::new(move || *unit.controller.borrow_mut() = previous));
+                } else {
+                    let previous = unit.ai_controller.replace(Rc::new(move |_| make()));
+                    self.reset(Box::new(move || *unit.ai_controller.borrow_mut() = previous));
+                }
+                true
+            }
+            "type" => {
+                match self.parser.unit_type_constructor(Some(value)) {
+                    Ok(constructor) => {
+                        let previous = unit.constructor.replace(Some(constructor));
+                        self.reset(Box::new(move || unit.constructor.set(previous)));
+                    }
+                    Err(e) => self.warn(&format!("Failed to assign {}.type = {value}: {e}", unit.name)),
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// `assign` of `consumes`: `parser.readBlockConsumers(bl, jsv)`, undone as a whole.
+    fn assign_consumers(&self, content: &'static dyn ContentT, block: &'static crate::world::block::Block, value: &JsonValue, cx: &PatchCx) {
+        let builder = block.consume_builder.borrow().clone();
+        let (items, liquids, power, accepts) = (block.has_items.get(), block.has_liquids.get(), block.has_power.get(), block.accepts_items.get());
+        let restore = Rc::new(move || {
+            if Self::is_patch_content(content) {
+                return; // useless
+            }
+            *block.consume_builder.borrow_mut() = builder.clone();
+            block.reinitialize_consumers();
+            block.has_items.set(items);
+            block.has_liquids.set(liquids);
+            block.has_power.set(power);
+            block.accepts_items.set(accepts);
+        });
+        {
+            let restore = restore.clone();
+            self.reset(Box::new(move || restore()));
+        }
+
+        // if a block doesn't have a power consumer, hasPower should be false. if it does, it will get set to true in reinitializeConsumers
+        block.has_power.set(false);
+        let result = self.collect_parse_events(|| match arc_core::rt::throwable::try_catch(|| cx.parse.parser.read_block_consumers(block, value)) {
+            Ok(r) => r,
+            Err(e) => Err(e.get_message().unwrap_or("null").to_string()),
+        });
+        match result {
+            Ok(()) => block.reinitialize_consumers(),
+            Err(e) => {
+                restore();
+                self.warn(&format!("Failed to read consumers for '{}': {e}", block.name));
+            }
+        }
+    }
+
+    pub(crate) fn reset(&self, run: Box<dyn FnOnce()>) {
         self.resetters.borrow_mut().push(run);
     }
 
@@ -499,15 +628,28 @@ impl DataPatcher {
         self.after_callbacks.borrow_mut().push(run);
     }
 
-    fn warn(&self, formatted: &str) {
-        if let Some(p) = self.current_patch.borrow().as_ref() {
-            if let Some(p) = p.borrow_mut().as_any_mut().downcast_mut::<PatchAsset>() {
-                p.warnings.push(formatted.to_string());
+    /// `warn(String error, Object... fmt)`
+    pub(crate) fn warn(&self, formatted: &str) {
+        self.warn_context(None, formatted);
+    }
+
+    /// `warnContext(Content currentContent, Fi currentFile, String error, Object... fmt)`
+    fn warn_context(&self, content: Option<&'static dyn ContentT>, formatted: &str) {
+        fn push(asset: &DataAssetRef, message: &str) {
+            let mut asset = asset.borrow_mut();
+            let any = asset.as_any_mut();
+            if let Some(p) = any.downcast_mut::<PatchAsset>() {
+                p.warnings.push(message.to_string());
+            } else if let Some(a) = any.downcast_mut::<ContentAsset>() {
+                a.warnings.push(message.to_string());
             }
-        } else if let Some(c) = self.current_content.borrow().as_ref() {
-            if let Some(a) = c.borrow_mut().as_any_mut().downcast_mut::<ContentAsset>() {
-                a.warnings.push(formatted.to_string());
-            }
+        }
+        let patch = self.current_patch.borrow().clone();
+        let applying = self.current_content.borrow().clone();
+        if let Some(asset) = patch.or(applying) {
+            push(&asset, formatted);
+        } else if let Some(asset) = content.and_then(|c| c.content().minfo.borrow().asset.clone()) {
+            push(&asset, formatted);
         }
 
         Log::warn("[ContentPatcher] @", &[&formatted]);

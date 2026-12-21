@@ -71,6 +71,11 @@ impl StatusFieldAbility {
         this
     }
 
+    /// `StatusFieldAbility()`: the default values of the fields (JSON content).
+    pub fn new_default() -> &'static StatusFieldAbility {
+        Self::new(crate::content::status_effects::StatusEffects::none(), 60.0, 100.0, 20.0)
+    }
+
     /// `StatusFieldAbility(StatusEffect effect, float duration, float reload, float range)`
     pub fn new(effect: &'static crate::type_::status_effect::StatusEffect, duration: f32, reload: f32, range: f32) -> &'static StatusFieldAbility {
         leak(Self::new_part(effect, duration, reload, range))

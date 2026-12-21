@@ -22,6 +22,7 @@ use crate::entities::part::draw_part::{DrawPartT, PartProgress};
 use crate::entities::pattern::shoot_pattern::ShootPatternT;
 use crate::mod_::class_map;
 use crate::mod_::parse_fields::{read_fields, FromJson, Made, ParseCx};
+use crate::mod_::patch_fields::Created;
 use crate::type_::item::Item;
 use crate::type_::item_stack::ItemStack;
 use crate::type_::liquid::LiquidT;
@@ -67,6 +68,7 @@ impl FromJson for &'static StatusEffect {
         let effect = StatusEffect::new(&format!("{prefix}{}", jstr(v, "name")));
         effect.minfo.borrow_mut().mod_ = cx.parser.current_mod.borrow().clone();
         read_fields(effect, v, cx)?;
+        cx.parser.created(Created::Content(effect));
         Ok(effect)
     }
 }
@@ -110,6 +112,15 @@ impl FromJson for TextureRegion {
     /// `classParsers.put(TextureRegion.class, ...)`
     fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<TextureRegion, String> {
         let s = name_of(v)?;
+        if !Core::has_atlas() {
+            return Ok(TextureRegion::default()); // (null in Java, accepted for regions on a server)
+        }
+        if let Some(icon) = s.strip_prefix("icon-").and_then(|n| crate::gen_::Icon::icons().get(&n.to_string()).cloned()) {
+            if let Some(mut region) = icon.as_texture_region_drawable().and_then(|d| d.get_region()) {
+                region.scale = 1.0 / arc_core::scene::ui::layout::scl::Scl::scl(1.0);
+                return Ok(region);
+            }
+        }
         let result = Core::atlas().find(&s);
         if !result.found() {
             cx.parser.warn(&format!("Sprite not found: '{s}'"));
@@ -313,6 +324,7 @@ impl FromJson for &'static dyn BulletTypeT {
         v.remove("type");
         made.obj.content().minfo.borrow_mut().mod_ = cx.parser.current_mod.borrow().clone();
         read_fields(made.fields, v, cx)?;
+        cx.parser.created(Created::Content(made.obj));
         Ok(made.obj)
     }
 }
@@ -333,13 +345,17 @@ impl FromJson for &'static dyn DrawBlockT {
             let list = Vec::<&'static dyn DrawBlockT>::from_json(v, cx)?;
             return Ok(crate::world::draw::draw_multi::DrawMulti::new_drawers(list));
         }
-        make_family(class_map::DRAW_BLOCK, v, "DrawDefault", cx)
+        let drawer = make_family(class_map::DRAW_BLOCK, v, "DrawDefault", cx)?;
+        cx.parser.created(Created::Drawer(drawer));
+        Ok(drawer)
     }
 }
 
 impl FromJson for &'static dyn DrawPartT {
     fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
-        make_family(class_map::DRAW_PART, v, "RegionPart", cx)
+        let part = make_family(class_map::DRAW_PART, v, "RegionPart", cx)?;
+        cx.parser.created(Created::Part(part));
+        Ok(part)
     }
 }
 
@@ -363,6 +379,7 @@ impl FromJson for &'static dyn WeaponT {
             let new_name = format!("{}-{}", m.name, w.weapon().name.borrow());
             *w.weapon().name.borrow_mut() = new_name;
         }
+        cx.parser.created(Created::Weapon(w));
         Ok(w)
     }
 }

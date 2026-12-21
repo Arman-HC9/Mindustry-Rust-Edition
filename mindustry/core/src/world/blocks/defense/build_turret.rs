@@ -44,7 +44,20 @@ crate::impl_content!(BuildTurret, base_turret, BuildTurret::VT, unlockable);
 crate::impl_block!(BuildTurret, BuildTurret::BVT);
 
 impl BuildTurret {
+    /// `afterPatch()`
+    fn after_patch_turret(c: &dyn crate::ctype::content::ContentT) {
+        (BaseTurret::VT.after_patch)(c);
+        let b = c.find_class::<BuildTurret>().expect("ClassCastException: not a BuildTurret");
+        if let Some(unit) = b.unit_type.get() {
+            unit.rotate_speed.set(b.rotate_speed.get());
+            unit.build_beam_offset.set(b.build_beam_offset.get());
+            unit.build_range.set(b.range.get());
+            unit.build_speed.set(b.build_speed.get());
+        }
+    }
+
     pub const VT: ContentVt = ContentVt {
+        after_patch: Self::after_patch_turret,
         set_stats: Self::set_stats_vt,
         init: Self::init_build_turret,
         class_name: "mindustry.world.blocks.defense.BuildTurret",

@@ -17,5 +17,6 @@ pub mod mods;
 pub mod no_patch;
 pub mod parse_fields;
 pub mod parse_types;
+pub mod patch_fields;
 pub mod plugin;
 pub mod scripts;
