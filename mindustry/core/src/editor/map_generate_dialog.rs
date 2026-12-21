@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/editor/MapGenerateDialog.java
 
-// PORT-INCOMPLETE: the `edit` menu's clipboard export/import (`JsonIO.write(filters)` / `JsonIO.read(Seq.class, ..)`: filters have no JSON form yet).
-//
 // Port notes: the preview is generated synchronously on the main thread (Java submits it to `mainExecutor` and posts the result back:
 // same pixels, no race), so `generating`/`updateQueued` never stay set.
 
@@ -189,7 +187,42 @@ impl MapGenerateDialog {
                         p.table_background_cons(Some(Tex::button()), move |in_| {
                             in_.defaults().size_wh(280.0, 60.0).left();
 
-                            // PORT-INCOMPLETE: `copy.clipboard` / `load.clipboard` (JSON of filters)
+                            {
+                                let (s5, d5) = (s4.clone(), d4.clone());
+                                in_.button_image_style(
+                                    "@copy.clipboard",
+                                    Icon::copy(),
+                                    style.clone(),
+                                    Rc::new(move || {
+                                        d5.hide();
+                                        Core::app().set_clipboard_text(&crate::io::json_io::JsonIO::write_filters(&s5.filters.borrow()));
+                                    }),
+                                )
+                                .margin_left(12.0)
+                                .row();
+                            }
+                            {
+                                let (s5, d5) = (s4.clone(), d4.clone());
+                                in_.button_image_style(
+                                    "@load.clipboard",
+                                    Icon::download(),
+                                    style.clone(),
+                                    Rc::new(move || {
+                                        d5.hide();
+                                        let text = Core::app().get_clipboard_text().unwrap_or_default();
+                                        match arc_core::rt::throwable::try_catch(|| crate::io::json_io::JsonIO::read_filters(&text)) {
+                                            Ok(filters) => {
+                                                *s5.filters.borrow_mut() = filters;
+                                                Self::rebuild_filters(&s5);
+                                                Self::update(&s5);
+                                            }
+                                            Err(e) => Vars::ui().show_exception("", e.get_message().unwrap_or("null"), &e.to_string()),
+                                        }
+                                    }),
+                                )
+                                .margin_left(12.0)
+                                .row();
+                            }
                             {
                                 let (s5, d5) = (s4.clone(), d4.clone());
                                 in_.button_image_style(

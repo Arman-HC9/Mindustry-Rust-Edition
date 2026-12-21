@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/editor/MapInfoDialog.java
 
-// PORT-INCOMPLETE: the generation filters are not persisted in `genfilters` (the JSON form of filters).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -198,7 +197,7 @@ impl MapInfoDialog {
                                         for f in filters.iter() {
                                             f.filter().seed.set(0);
                                         }
-                                        // PORT-INCOMPLETE: `editor.tags.put("genfilters", JsonIO.write(filters))`
+                                        Vars::editor().tags.borrow_mut().put("genfilters".to_string(), crate::io::json_io::JsonIO::write_filters(filters));
                                     }),
                                 );
                                 this.dialog.hide();
