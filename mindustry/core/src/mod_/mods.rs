@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/mod/Mods.java
 
-// PORT-INCOMPLETE: `loadAsync` (repacking the sprites of the mods into the atlas: MultiPacker/atlas replacement), the main-thread wait of
+// PORT-INCOMPLETE: the main-thread wait of
 // `waitForMain`, JAR mods (they are detected and refused), `loadScripts` (Scripts), `loadContent` of JSON mods (ContentParser reads nothing yet),
 // `loadModPatches` (DataPatcher), `downloadDependencies` (ModBrowserDialog), the steam workshop.
 
@@ -1492,8 +1492,179 @@ impl arc_core::assets::loadable::Loadable for Mods {
         self.load_icons();
     }
 
-    // PORT-INCOMPLETE: `loadAsync()` repacks the sprites of the enabled mods into the atlas (MultiPacker, the shadow atlas).
-    fn load_async(&self) {}
+    /// `loadAsync()`: repacks the sprites of the enabled mods into the atlas.
+    ///
+    /// Port notes: the Java replaces `Core.atlas` by a "shadow" atlas that resolves names through the packer while the content of the mods
+    /// loads and generates its icons. Here the packer is flushed into a first atlas for that, then into a fresh one (the page textures are
+    /// shared) once the icons exist; `Content.load()` runs again afterwards for everything, so the regions are not stale.
+    fn load_async(&self) {
+        use crate::graphics::multi_packer::{MultiPacker, PageType};
+        use arc_core::graphics::g2d::texture_atlas::TextureAtlas;
+        use arc_core::graphics::pixmap::Pixmap;
+        use arc_core::graphics::pixmaps::Pixmaps;
+        use arc_core::graphics::texture::TextureFilter;
+
+        let mut any_enabled = false;
+        self.each_enabled(|_| any_enabled = true);
+        if !any_enabled {
+            return;
+        }
+
+        let start_time = arc_core::util::time::Time::millis();
+        let mut packer = MultiPacker::new();
+        let mut texture_resize: Vec<(String, f32)> = Vec::new();
+        let mut total_sprites = 0;
+
+        fn page_of(file: &Fi) -> PageType {
+            let path = file.path();
+            if path.contains("sprites/blocks/environment") || path.contains("sprites-override/blocks/environment") {
+                PageType::environment
+            } else if path.contains("sprites/rubble") || path.contains("sprites-override/rubble") {
+                PageType::rubble
+            } else if path.contains("sprites/ui") || path.contains("sprites-override/ui") {
+                PageType::ui
+            } else {
+                PageType::main
+            }
+        }
+
+        let mut mods_list: Vec<Rc<LoadedMod>> = Vec::new();
+        self.each_enabled(|m| mods_list.push(m.clone()));
+        for mod_ in &mods_list {
+            let sprites = mod_.root.child("sprites").find_all_by(|f| f.extension() == "png");
+            let overrides = mod_.root.child("sprites-override").find_all_by(|f| f.extension() == "png");
+
+            if sprites.is_empty() && overrides.is_empty() {
+                continue;
+            }
+
+            for (files, prefix) in [(&sprites, true), (&overrides, false)] {
+                // `packSprites`: bleeds only when linear filtering is on at startup
+                let bleed = Core::settings().get_bool_or("linear", true) && !mod_.meta.pregenerated;
+                let texture_scale = mod_.meta.texturescale;
+
+                for file in files.iter() {
+                    let base_name = file.name_without_extension();
+                    let region_name = base_name.split('.').next().unwrap_or("").to_string();
+
+                    if base_name.is_empty() {
+                        continue; // fixes #11855 in case anyone tries to do it again
+                    }
+
+                    if !prefix && !Core::atlas().has(&region_name) {
+                        Log::warn("Sprite '@' in mod '@' attempts to override a non-existent sprite.", &[&region_name, &mod_.name]);
+                    }
+
+                    let r = arc_core::rt::throwable::try_catch(|| {
+                        let mut pix = Pixmap::new_encoded(&file.read_bytes());
+                        if bleed {
+                            Pixmaps::bleed_iter(&mut pix, 2);
+                        }
+                        // don't prefix with mod name if it's already prefixed by a category, e.g. `block-modname-content-full`.
+                        let hyphen = base_name.find('-');
+                        let already = hyphen.is_some_and(|h| base_name[h + 1..].starts_with(&format!("{}-", mod_.name)));
+                        let full_name = format!("{}{}", if prefix && !already { format!("{}-", mod_.name) } else { String::new() }, base_name);
+
+                        packer.add_pixmap(page_of(file), &full_name, &pix);
+                        if texture_scale != 1.0 {
+                            texture_resize.push((full_name, texture_scale));
+                        }
+                        pix.dispose();
+                    });
+                    if let Err(e) = r {
+                        // the image can fail to fit in the spritesheet, or fail to load: log it and move on
+                        Log::err("Failed to load image @ for mod @: @", &[&file.path(), &mod_.name, &e]);
+                    }
+                }
+            }
+
+            Log::debug("Packed @ images for mod '@'.", &[&(sprites.size() + overrides.size()), &mod_.name]);
+            total_sprites += sprites.size() + overrides.size();
+        }
+
+        if total_sprites == 0 {
+            return;
+        }
+
+        Log::debug("Total sprites: @", &[&total_sprites]);
+
+        let filter = if Core::settings().get_bool_or("linear", true) { TextureFilter::linear } else { TextureFilter::nearest };
+
+        // the regions of the base atlas that no mod replaced, page by page, the biggest first for optimal packing
+        let old = Core::atlas();
+        let page_textures = [
+            (old.find("white").texture.clone(), PageType::main),
+            (old.find("stone1").texture.clone(), PageType::environment),
+            (old.find("whiteui").texture.clone(), PageType::ui),
+            (old.find("rubble-1-0").texture.clone(), PageType::rubble),
+        ];
+        let mut entries: Vec<Vec<(String, Rc<arc_core::graphics::g2d::pixmap_region::PixmapRegion>, Option<[i32; 4]>, Option<[i32; 4]>)>> = PageType::all().iter().map(|_| Vec::new()).collect();
+        for region in old.get_regions().iter() {
+            let page = page_textures
+                .iter()
+                .find(|(t, _)| match (t, &region.texture) {
+                    (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+                    _ => false,
+                })
+                .map(|(_, p)| *p)
+                .unwrap_or(PageType::main);
+            let name = region.as_atlas().name.clone();
+            if !packer.has_type(page, &name) {
+                entries[page.ordinal() as usize].push((name, old.get_pixmap(region), region.as_atlas().splits, region.as_atlas().pads));
+            }
+        }
+        for (i, page) in PageType::all().iter().enumerate() {
+            let rects = &mut entries[i];
+            rects.sort_by_key(|e| -std::cmp::max(e.1.width, e.1.height));
+            for (name, region, splits, pads) in rects.iter() {
+                packer.add_splits(*page, name, region, *splits, *pads);
+            }
+        }
+
+        // phase 1: an atlas that sees the mods' sprites, for the content of the mods to load and generate its icons
+        let first = Rc::new(TextureAtlas::new());
+        packer.flush(filter, &first);
+        first.set_error_region("error");
+        Core::set_atlas(first);
+
+        // generate new icons
+        let content: Vec<&'static dyn ContentT> = Vars::content().get_content_map().iter().flat_map(|a| a.iter().copied()).collect();
+        for c in content {
+            use crate::ctype::content::ContentExt;
+            use crate::ctype::unlockable_content::UnlockableExt;
+            let Some(u) = c.as_unlockable() else { continue };
+            let Some(m) = c.minfo.borrow().mod_.clone() else { continue };
+            let r = arc_core::rt::throwable::try_catch(|| {
+                u.load();
+                u.load_icon();
+                if u.unlockable_part().generate_icons.get() && !m.meta.pregenerated {
+                    u.create_icons(&mut packer);
+                }
+            });
+            if let Err(e) = r {
+                Log::err("Failed to generate icons for @: @", &[&u.to_string_(), &e]);
+            }
+        }
+
+        // phase 2: the final atlas
+        let atlas = Rc::new(TextureAtlas::new());
+        packer.flush(filter, &atlas);
+        atlas.set_error_region("error");
+        Core::set_atlas(atlas.clone());
+        for (name, scale) in &texture_resize {
+            if atlas.has(name) {
+                let mut r = atlas.find(name);
+                r.scale = *scale;
+                atlas.put_region_map(name, r);
+            }
+        }
+        Log::debug("Total pages: @", &[&atlas.get_textures().len()]);
+
+        packer.print_stats();
+        packer.dispose();
+
+        Log::debug("Total time to pack and generate sprites: @ms", &[&(arc_core::util::time::Time::millis() - start_time)]);
+    }
 
     fn get_name(&self) -> String {
         "Mods".to_string()

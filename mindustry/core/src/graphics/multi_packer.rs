@@ -88,11 +88,20 @@ impl MultiPacker {
 
     /// `get(TextureRegion region)`
     pub fn get_region(&self, region: &TextureRegion) -> Rc<PixmapRegion> {
+        // (the Java replaces `Core.atlas` by an atlas that answers from the packer while sprites are generated)
+        if region.atlas.is_some() {
+            if let Some(p) = self.packers.as_ref().and_then(|_| self.get_packed(&region.as_atlas().name)) {
+                return Rc::new(p);
+            }
+        }
         Core::atlas().get_pixmap(region)
     }
 
     /// `get(String region)`
     pub fn get(&self, region: &str) -> Rc<PixmapRegion> {
+        if let Some(p) = self.packers.as_ref().and_then(|_| self.get_packed(region)) {
+            return Rc::new(p);
+        }
         Core::atlas().get_pixmap_named(region)
     }
 

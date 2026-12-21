@@ -234,8 +234,8 @@ impl ApplicationCoreImpl for ClientLauncher {
             },
         );
 
-        // `assets.load(mods)`: `loadAsync()` (the sprites of the mods: PORT-INCOMPLETE in `Mods`) then `loadSync()`
-        assets.load_run_sync("mods", AssetType::new::<crate::mod_::mods::Mods>("mindustry.mod.Mods", "Mods"), || {}, || arc_core::assets::loadable::Loadable::load_sync(&*Vars::mods()));
+        // `assets.load(mods)`: `loadAsync()` (the sprites of the mods) then `loadSync()`
+        assets.load_run_sync("mods", AssetType::new::<crate::mod_::mods::Mods>("mindustry.mod.Mods", "Mods"), || arc_core::assets::loadable::Loadable::load_async(&*Vars::mods()), || arc_core::assets::loadable::Loadable::load_sync(&*Vars::mods()));
         assets.load_run_sync(
             "mergeUI",
             AssetType::new::<arc_core::graphics::g2d::pixmap_packer::PixmapPacker>("arc.graphics.g2d.PixmapPacker", "PixmapPacker"),

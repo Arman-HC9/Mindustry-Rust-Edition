@@ -114,11 +114,11 @@ impl SaveIO {
         }) {
             Ok(Ok(_)) => true,
             Ok(Err(e)) => {
-                Log::warn("Invalid save @: @", &[&file.name(), &e]);
+                Log::debug("Invalid save @: @", &[&file.name(), &e]);
                 false
             }
             Err(t) => {
-                Log::warn("Invalid save @: @", &[&file.name(), &t]);
+                Log::debug("Invalid save @: @", &[&file.name(), &t]);
                 false
             }
         }
