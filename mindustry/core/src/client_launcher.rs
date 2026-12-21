@@ -647,7 +647,6 @@ impl ApplicationCoreImpl for ClientLauncher {
                 // `MINDUSTRY_TEST_KILLCORE=1`: kills the player's core at game frame 60
                 if self.game_frame > 0 && self.shot_frames == self.game_frame + 60 && std::env::var_os("MINDUSTRY_TEST_KILLCORE").is_some() {
                     if let Some(core) = Vars::player().core() {
-                        use crate::gen_::Healthc;
                         core.kill();
                     }
                 }
@@ -699,7 +698,7 @@ impl ApplicationCoreImpl for ClientLauncher {
                                 t.set_block_rot(drill, team, 0);
                             }
                             // conveyor along x from the drill to the core column, then along y
-                            let (mut x, mut y) = (cx + dx, cy + dy);
+                            let (mut x, y) = (cx + dx, cy + dy);
                             let step_x = if dx > 0 { -1 } else { 1 };
                             x += if dx > 0 { -1 } else { 2 };
                             while (x - cx).abs() > 2 {
