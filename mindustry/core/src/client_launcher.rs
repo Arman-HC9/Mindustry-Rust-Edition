@@ -606,6 +606,37 @@ impl ApplicationCoreImpl for ClientLauncher {
                         Vars::renderer().show_launch(crate::world::blocks::storage::core_block::CoreLaunch::new(core.clone()));
                     }
                 }
+                // `MINDUSTRY_TEST_MARKERS=1`: adds objective markers around the core at game frame 40
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 40 && std::env::var_os("MINDUSTRY_TEST_MARKERS").is_some() {
+                    use crate::game::map_objectives::*;
+                    if let Some(core) = Vars::player().core() {
+                        let (cx, cy) = (core.x(), core.y());
+                        let mut st = ShapeTextMarker { text: Some("Hello marker".to_string()), ..Default::default() };
+                        st.pos.set_xy(cx - 60.0, cy + 40.0);
+                        let mut pt = PointMarker::default();
+                        pt.pos.set_xy(cx + 60.0, cy + 40.0);
+                        let mut ln = LineMarker::default();
+                        ln.pos.set_xy(cx - 40.0, cy - 40.0);
+                        ln.end_pos.set_xy(cx + 40.0, cy - 60.0);
+                        ln.stroke = 3.0;
+                        let mut tx = TextureMarker::default();
+                        tx.pos.set_xy(cx, cy + 70.0);
+                        let mut v = tx.texture.clone();
+                        v.value = TextureValueBox(TextureValue::Str("alpha".to_string()));
+                        tx.texture = v;
+                        let mut sh = ShapeMarker::default();
+                        sh.pos.set_xy(cx + 60.0, cy - 40.0);
+                        sh.sides = 6;
+                        let only = std::env::var("MINDUSTRY_TEST_MARKERS").unwrap_or_default();
+                        for (k, m) in [('s', st.into_obj()), ('p', pt.into_obj()), ('l', ln.into_obj()), ('t', tx.into_obj()), ('h', sh.into_obj())] {
+                            if only != "1" && !only.contains(k) {
+                                continue;
+                            }
+                            with_marker(&m, |mk| mk.set_world(-1));
+                            Vars::state().markers.update_marker(MarkerList::World, &m, true);
+                        }
+                    }
+                }
                 // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
                 if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
                     let probe = probe.to_string_lossy().to_string();

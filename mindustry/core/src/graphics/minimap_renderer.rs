@@ -369,7 +369,9 @@ impl MinimapRenderer {
         Draw::reset();
 
         // TODO autoscale markers
-        // PORT-INCOMPLETE: the markers of `state.rules.objectives` (eachRunning) and `state.markers.mapMarkers` (`marker.draw(1)`)
+        for m in crate::game::map_objectives::visible_markers(1) {
+            crate::game::map_objectives::draw_marker(&m, 1.0, false);
+        }
         Draw::reset();
 
         Draw::trans_set(&saved);

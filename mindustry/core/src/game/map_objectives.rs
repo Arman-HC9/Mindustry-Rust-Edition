@@ -1,9 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/MapObjectives.java
 
-// PORT-INCOMPLETE: the UI/rendering part: `draw`/`drawLight` of every marker (Draw, Lines, Fill, WorldLabel, lights),
-// the texture lookups (`lookupRegion`, `prepareTexture`: atlas, LogicDisplay/Canvas buffers), `text()` emoji prefixes
-// (Fonts), the editor annotations (`@Unordered`, `@Multiline`...: they only drive the objectives dialog), and
-// `CommandModeObjective.update` on a client (`control.input.selectedUnits`: always done, like headless).
+// PORT-INCOMPLETE: `text()` emoji prefixes (Fonts), the editor annotations (`@Unordered`, `@Multiline`...: they only drive the
+// objectives dialog), and `CommandModeObjective.update` on a client (`control.input.selectedUnits`: always done, like headless).
 
 //! Handles and executes in-map objectives.
 //!
@@ -17,6 +15,14 @@ use std::rc::Rc;
 
 use arc_core::core::Core;
 use arc_core::graphics::color::Color;
+use arc_core::graphics::g2d::draw::Draw;
+use arc_core::graphics::g2d::fill::Fill;
+use arc_core::graphics::g2d::lines::Lines;
+use arc_core::graphics::g2d::texture_region::TextureRegion;
+use arc_core::math::interp::{pow2Out, Interp};
+use arc_core::scene::ui::layout::scl::Scl;
+use crate::entities::comp::world_label_comp::WorldLabelComp;
+use crate::graphics::pal::Pal;
 use arc_core::math::geom::point2::Point2;
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::mathf::Mathf;
@@ -874,6 +880,8 @@ marker_struct!(
     ShapeTextMarker, "mindustry.game.MapObjectives$ShapeTextMarker", [pos],
     {
         text: Option<String> = Some("frog".to_string()),
+        #[java(skip)]
+        fetched_text: Option<String> = None,
         font_size: f32 = 1.0,
         text_height: f32 = 7.0,
         flags: i8 = (FLAG_BACKGROUND | FLAG_OUTLINE) as i8,
@@ -910,6 +918,8 @@ marker_struct!(
     TextMarker, "mindustry.game.MapObjectives$TextMarker", [pos],
     {
         text: Option<String> = Some("uwu".to_string()),
+        #[java(skip)]
+        fetched_text: Option<String> = None,
         font_size: f32 = 1.0,
         flags: i8 = (FLAG_BACKGROUND | FLAG_OUTLINE) as i8,
         text_align: i32 = ALIGN_CENTER,
@@ -937,6 +947,8 @@ marker_struct!(
         height: f32 = 0.0,
         texture: TextureHolder = TextureHolder::default(),
         color: Color = Color::white,
+        #[java(skip)]
+        fetched_region: Option<TextureRegion> = None,
     }
 );
 marker_struct!(
@@ -945,6 +957,8 @@ marker_struct!(
         texture: TextureHolder = TextureHolder::default(),
         vertices: Vec<f32> = QuadMarker::initial_vertices(),
         map_region: bool = true,
+        #[java(skip)]
+        fetched_region: Option<TextureRegion> = None,
     }
 );
 marker_struct!(
@@ -1007,8 +1021,9 @@ impl ObjectiveMarkerT for ShapeTextMarker {
         }
         label_flags(&mut self.flags, type_, p1, p2);
     }
-    fn set_text(&mut self, text: &str, _fetch: bool) {
+    fn set_text(&mut self, text: &str, fetch: bool) {
         self.text = Some(text.to_string());
+        self.fetched_text = Some(if fetch { fetch_text(Some(text)) } else { text.to_string() });
     }
 }
 
@@ -1077,8 +1092,9 @@ impl ObjectiveMarkerT for TextMarker {
         }
         label_flags(&mut self.flags, type_, p1, p2);
     }
-    fn set_text(&mut self, text: &str, _fetch: bool) {
+    fn set_text(&mut self, text: &str, fetch: bool) {
         self.text = Some(text.to_string());
+        self.fetched_text = Some(if fetch { fetch_text(Some(text)) } else { text.to_string() });
     }
 }
 
@@ -1155,7 +1171,12 @@ impl ObjectiveMarkerT for TextureMarker {
         if let Some(t) = texture {
             self.texture.value = TextureValueBox(t);
         }
-        // PORT-INCOMPLETE: the region lookup (client)
+        if Vars::headless() {
+            return;
+        }
+        let mut region = self.fetched_region.take().unwrap_or_default();
+        lookup_region(&self.texture.value.0, &mut region);
+        self.fetched_region = Some(region);
     }
 }
 
@@ -1175,8 +1196,7 @@ impl ObjectiveMarkerT for QuadMarker {
                 }
                 LMarkerControl::pos => self.vertices[0] = p1 as f32 * Vars::tilesize as f32,
                 LMarkerControl::posi => self.set_pos(p1 as i32, p2, p3),
-                // PORT-INCOMPLETE: `uvi` (needs the texture region: client only, `setUv` returns early when headless)
-                LMarkerControl::uvi => {}
+                LMarkerControl::uvi => self.set_uv(p1 as i32, p2, p3),
                 _ => {}
             }
         }
@@ -1192,7 +1212,31 @@ impl ObjectiveMarkerT for QuadMarker {
         if let Some(t) = texture {
             self.texture.value = TextureValueBox(t);
         }
-        // PORT-INCOMPLETE: the region lookup and uv remap (client)
+        if Vars::headless() {
+            return;
+        }
+        let first_update = self.fetched_region.is_none();
+        let prev = self.fetched_region.clone().unwrap_or_default();
+        let mut region = prev.clone();
+        lookup_region(&self.texture.value.0, &mut region);
+        self.fetched_region = Some(region);
+
+        let unmap = |x: f32, from: f32, to: f32| if Mathf::equal(from, to) { x } else { (x - from) / (to - from) };
+        if first_update {
+            if self.map_region {
+                self.map_region = false;
+                for i in 0..4 {
+                    let (u, v) = (self.vertices[i * 6 + 3] as f64, self.vertices[i * 6 + 4] as f64);
+                    self.set_uv(i as i32, u, v);
+                }
+            }
+        } else {
+            for i in 0..4 {
+                let u = unmap(self.vertices[i * 6 + 3], prev.u, prev.u2);
+                let v = 1.0 - unmap(self.vertices[i * 6 + 4], prev.v, prev.v2);
+                self.set_uv(i as i32, u as f64, v as f64);
+            }
+        }
     }
 }
 
@@ -1236,8 +1280,7 @@ pub fn control_marker(marker: &Obj, type_: LMarkerControl, p1: f64, p2: f64, p3:
 /// `ObjectiveMarker.fetchText(String text)`
 pub fn fetch_text(text: Option<&str>) -> String {
     let Some(text) = text else { return String::new() };
-    // PORT-INCOMPLETE: `UI.formatIcons` (Fonts)
-    if let Some(key) = text.strip_prefix('@') {
+    let out = if let Some(key) = text.strip_prefix('@') {
         let locales = &Vars::state().map_locales;
         let bundle = Core::bundle();
         if Vars::mobile() {
@@ -1255,7 +1298,304 @@ pub fn fetch_text(text: Option<&str>) -> String {
         }
     } else {
         text.to_string()
+    };
+    crate::core::ui::UI::format_icons(&out)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// drawing (client)
+// ---------------------------------------------------------------------------------------------------------------
+
+/// `lookupRegion(Object texture, TextureRegion out)`
+fn lookup_region(texture: &TextureValue, out: &mut TextureRegion) {
+    use crate::world::blocks::logic::canvas_block::CanvasBuild;
+    use crate::world::blocks::logic::logic_display::LogicDisplayBuild;
+    use arc_core::assets::asset_descriptor::AssetType;
+    use arc_core::graphics::texture::Texture;
+
+    match texture {
+        TextureValue::Str(name) => {
+            let region = Core::atlas().find(name);
+            if region.found() {
+                out.set_region(&region);
+            } else if Core::assets().is_loaded_type(name, AssetType::of::<Texture>()) {
+                let t = Core::assets().get_typed::<Texture>(name);
+                out.set_texture(&t);
+            } else {
+                out.set_region(&Core::atlas().find("error"));
+            }
+        }
+        TextureValue::Content(c) => match c.as_unlockable().and_then(|u| u.unlockable().full_icon.borrow().clone()) {
+            Some(icon) => out.set_region(&icon),
+            None => out.set_region(&Core::atlas().find("error")),
+        },
+        TextureValue::Building(b) => {
+            if let (Some(d), true) = (b.find_class::<LogicDisplayBuild>(), b.is_added()) {
+                let root = d.root();
+                let rd = LogicDisplayBuild::of(&*root);
+                rd.ensure_buffer();
+                rd.get_buffer_region(out);
+            } else if let (Some(_), true) = (b.find_class::<CanvasBuild>(), b.is_added()) {
+                let c = CanvasBuild::of(&**b);
+                c.update_texture();
+                if let Some(t) = c.texture.borrow().as_ref() {
+                    out.set_texture(t);
+                }
+            } else {
+                out.set_region(&Core::atlas().find("error"));
+            }
+        }
     }
+}
+
+/// `prepareTexture(ObjectiveMarker marker, Object texture)`: returns whether the marker must switch to the "error" texture.
+fn prepare_texture(texture: &TextureValue) -> bool {
+    use crate::world::blocks::logic::canvas_block::CanvasBuild;
+    use crate::world::blocks::logic::logic_display::LogicDisplayBuild;
+
+    if let TextureValue::Building(b) = texture {
+        if b.find_class::<LogicDisplayBuild>().is_some() && b.is_added() {
+            let root = LogicDisplayBuild::of(&**b).root();
+            let rd = LogicDisplayBuild::of(&*root);
+            let missing = rd.buffer.borrow().as_ref().is_none_or(|f| f.get_texture().is_disposed());
+            if missing {
+                return true;
+            }
+            LogicDisplayBuild::process_commands(&root);
+        } else if b.find_class::<CanvasBuild>().is_some() && b.is_added() {
+            let c = CanvasBuild::of(&**b);
+            let missing = c.texture.borrow().as_ref().is_none_or(|t| t.is_disposed());
+            if missing {
+                return true;
+            }
+            c.update_texture();
+        }
+    }
+    false
+}
+
+fn marker_fetched_text(fetched: &mut Option<String>, text: Option<&str>) -> String {
+    if fetched.is_none() {
+        *fetched = Some(fetch_text(text));
+    }
+    fetched.clone().unwrap_or_default()
+}
+
+fn scale_of(autoscale: bool, scale_factor: f32) -> f32 {
+    if autoscale { scale_factor } else { 1.0 }
+}
+
+impl ShapeTextMarker {
+    fn draw(&mut self, sf: f32) {
+        // in case some idiot decides to make 9999999 sides and freeze the game
+        let sides = self.sides.min(300);
+        Draw::z(self.draw_layer);
+        Lines::stroke_color(3.0 * sf, &Pal::gray);
+        Lines::poly_rot(self.pos.x, self.pos.y, sides, (self.radius + 1.0) * sf, self.rotation);
+        Lines::stroke_color(sf, &self.color);
+        Lines::poly_rot(self.pos.x, self.pos.y, sides, (self.radius + 1.0) * sf, self.rotation);
+        Draw::reset();
+
+        let text = marker_fetched_text(&mut self.fetched_text, self.text.as_deref());
+
+        // font size cannot be 0
+        if Mathf::equal(self.font_size, 0.0) {
+            return;
+        }
+        WorldLabelComp::draw_at(&text, self.pos.x, self.pos.y + self.radius * sf + self.text_height * sf, self.draw_layer, self.flags as i32, self.font_size * sf, self.text_align, self.line_align);
+    }
+}
+
+impl PointMarker {
+    fn draw(&mut self, sf: f32) {
+        let rad = self.radius * Vars::tilesize as f32 * sf;
+        let fin = pow2Out.apply((Time::get().global_time / 100.0) % 1.0);
+        Draw::z(self.draw_layer);
+        Lines::stroke_color(Scl::scl((1.0 - fin) * self.stroke + 0.1), &self.color);
+        Lines::circle(self.pos.x, self.pos.y, rad * fin);
+    }
+
+    fn draw_light(&mut self, sf: f32) {
+        let rad = self.radius * Vars::tilesize as f32 * sf;
+        Vars::renderer().lights.add_circle(self.pos.x, self.pos.y, rad, &self.color, self.color.a);
+    }
+}
+
+impl ShapeMarker {
+    fn draw(&mut self, sf: f32) {
+        // in case some idiot decides to make 9999999 sides and freeze the game
+        let sides = self.sides.min(200);
+        Draw::z(self.draw_layer);
+        if !self.fill {
+            if self.outline {
+                Lines::stroke_color((self.stroke + 2.0) * sf, &Pal::gray);
+                Lines::poly_range(self.pos.x, self.pos.y, sides, (self.radius + 1.0) * sf, self.rotation + self.start_angle, self.rotation + self.end_angle);
+            }
+            Lines::stroke_color(self.stroke * sf, &self.color);
+            Lines::poly_range(self.pos.x, self.pos.y, sides, (self.radius + 1.0) * sf, self.rotation + self.start_angle, self.rotation + self.end_angle);
+        } else {
+            Draw::color_c(&self.color);
+            if self.start_angle < self.end_angle {
+                Fill::arc_sides(self.pos.x, self.pos.y, self.radius * sf, (self.end_angle - self.start_angle) / 360.0, self.rotation + self.start_angle, sides);
+            } else {
+                Fill::arc_sides(self.pos.x, self.pos.y, self.radius * sf, (self.start_angle - self.end_angle) / 360.0, self.rotation + self.end_angle, sides);
+            }
+        }
+    }
+}
+
+impl TextMarker {
+    fn draw(&mut self, sf: f32) {
+        // font size cannot be 0
+        if Mathf::equal(self.font_size, 0.0) {
+            return;
+        }
+        let text = marker_fetched_text(&mut self.fetched_text, self.text.as_deref());
+        WorldLabelComp::draw_at(&text, self.pos.x, self.pos.y, self.draw_layer, self.flags as i32, self.font_size * sf, self.text_align, self.line_align);
+    }
+}
+
+impl LineMarker {
+    fn draw(&mut self, sf: f32) {
+        Draw::z(self.draw_layer);
+        if self.outline {
+            Lines::stroke_color((self.stroke + 2.0) * sf, &Pal::gray);
+            Lines::line(self.pos.x, self.pos.y, self.end_pos.x, self.end_pos.y);
+        }
+        Lines::stroke_color(self.stroke * sf, &Color::white);
+        Lines::line_colors(self.pos.x, self.pos.y, &self.color1, self.end_pos.x, self.end_pos.y, &self.color2);
+    }
+
+    fn draw_light(&mut self, _sf: f32) {
+        Vars::renderer().lights.line(self.pos.x, self.pos.y, self.end_pos.x, self.end_pos.y, self.stroke, &self.color1, self.color1.a);
+    }
+}
+
+impl TextureMarker {
+    fn draw(&mut self, sf: f32) {
+        if self.fetched_region.is_none() {
+            let v = self.texture.value.0.clone();
+            ObjectiveMarkerT::set_texture(self, Some(v));
+        }
+        if prepare_texture(&self.texture.value.0) {
+            ObjectiveMarkerT::set_texture(self, Some(TextureValue::Str("error".to_string())));
+        }
+        let Some(region) = self.fetched_region.as_ref() else { return };
+
+        let (mut width, mut height) = (self.width, self.height);
+        // Zero width/height scales marker to original texture's size
+        if Mathf::equal(width, 0.0) {
+            width = region.width as f32 * region.scl() * Draw::xscl();
+        }
+        if Mathf::equal(height, 0.0) {
+            height = region.height as f32 * region.scl() * Draw::yscl();
+        }
+
+        Draw::z(self.draw_layer);
+        Draw::color_c(&self.color);
+        Draw::rect_rot_wh(region, self.pos.x, self.pos.y, width * sf, height * sf, self.rotation);
+    }
+}
+
+impl QuadMarker {
+    fn draw(&mut self, _sf: f32) {
+        if self.fetched_region.is_none() {
+            let v = self.texture.value.0.clone();
+            ObjectiveMarkerT::set_texture(self, Some(v));
+        }
+        if prepare_texture(&self.texture.value.0) {
+            ObjectiveMarkerT::set_texture(self, Some(TextureValue::Str("error".to_string())));
+        }
+        let Some(tex) = self.fetched_region.as_ref().and_then(|r| r.texture.clone()) else { return };
+        Draw::z(self.draw_layer);
+        Draw::vert(&tex, &self.vertices, 0, self.vertices.len() as i32);
+    }
+
+    /// `setUv(int i, double u, double v)`
+    fn set_uv(&mut self, i: i32, u: f64, v: f64) {
+        if Vars::headless() || !(0..4).contains(&i) {
+            return;
+        }
+        if self.fetched_region.is_none() {
+            let t = self.texture.value.0.clone();
+            ObjectiveMarkerT::set_texture(self, Some(t));
+        }
+        let Some(region) = self.fetched_region.clone() else { return };
+        let i = i as usize;
+        let (uw, vw) = match region.texture.as_ref() {
+            Some(t) => (t.get_u_wrap(), t.get_v_wrap()),
+            None => return,
+        };
+        use arc_core::graphics::texture::TextureWrap;
+        if !u.is_nan() {
+            let clamp_u = uw != TextureWrap::mirroredRepeat && uw != TextureWrap::repeat;
+            self.vertices[i * 6 + 3] = Mathf::map(if clamp_u { Mathf::clamp(u as f32, 0.0, 1.0) } else { u as f32 }, 0.0, 1.0, region.u, region.u2);
+        }
+        if !v.is_nan() {
+            let clamp_v = vw != TextureWrap::mirroredRepeat && vw != TextureWrap::repeat;
+            self.vertices[i * 6 + 4] = Mathf::map(if clamp_v { 1.0 - Mathf::clamp(v as f32, 0.0, 1.0) } else { 1.0 - v as f32 }, 0.0, 1.0, region.v, region.v2);
+        }
+    }
+}
+
+impl LightMarker {
+    fn draw_light(&mut self, sf: f32) {
+        let rad = self.radius * Vars::tilesize as f32 * sf;
+        Vars::renderer().lights.add_circle(self.pos.x, self.pos.y, rad, &self.color, self.color.a);
+    }
+}
+
+/// `marker.draw(scaleFactor)` (`light`: `marker.drawLight(scaleFactor)`) on a shared marker; `scale_factor` is the renderer's
+/// `4 / displayScale`, applied only to `autoscale` markers. The default `drawLight` draws the marker itself.
+pub fn draw_marker(marker: &Obj, scale_factor: f32, light: bool) {
+    let mut b = marker.borrow_mut();
+    macro_rules! go {
+        ($t:ident, draw: $d:expr, light: $l:expr) => {
+            if let Some(m) = b.downcast_mut::<$t>() {
+                let sf = scale_of(m.autoscale, scale_factor);
+                if light { $l(m, sf) } else { $d(m, sf) }
+                return;
+            }
+        };
+    }
+    go!(ShapeTextMarker, draw: ShapeTextMarker::draw, light: ShapeTextMarker::draw);
+    go!(PointMarker, draw: PointMarker::draw, light: PointMarker::draw_light);
+    go!(ShapeMarker, draw: ShapeMarker::draw, light: ShapeMarker::draw);
+    go!(TextMarker, draw: TextMarker::draw, light: TextMarker::draw);
+    go!(LineMarker, draw: LineMarker::draw, light: LineMarker::draw_light);
+    go!(TextureMarker, draw: TextureMarker::draw, light: TextureMarker::draw);
+    go!(QuadMarker, draw: QuadMarker::draw, light: QuadMarker::draw);
+    go!(LightMarker, draw: |_m: &mut LightMarker, _sf: f32| {}, light: LightMarker::draw_light);
+}
+
+/// The markers of the running objectives (`eachRunning`) followed by `list`, as the renderers draw them.
+/// `which`: 0 = world, 1 = minimap, 2 = light (the per-objective flag that is tested, `!= -1`).
+pub fn visible_markers(which: u8) -> Vec<Obj> {
+    let state = Vars::state();
+    let mut out = Vec::new();
+    for obj in state.rules.objectives.running() {
+        let markers: Vec<Obj> = match with_objective(&obj, |o| o.markers_field().iter().map(|m| m.0.clone()).collect::<Vec<_>>()) {
+            Some(m) => m,
+            None => continue,
+        };
+        for m in markers {
+            let flag = with_marker(&m, |mk| match which {
+                0 => mk.world(),
+                1 => mk.minimap(),
+                _ => mk.light(),
+            });
+            if flag.is_some_and(|f| f != -1) {
+                out.push(m);
+            }
+        }
+    }
+    let list = match which {
+        0 => &state.markers.world_markers,
+        1 => &state.markers.map_markers,
+        _ => &state.markers.light_markers,
+    };
+    out.extend(list.iter().cloned());
+    out
 }
 
 /// Which marker list of `MapMarkers`.

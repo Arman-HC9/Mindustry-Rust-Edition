@@ -1,7 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/Renderer.java
 
 // PORT-INCOMPLETE: (`updateAllDarkness`, `drawBackground`), `control.input`
-// (cutscene zoom, `drawCommanded`, config dialogs of `showLaunch`), the objective markers' drawing, `MapPreviewLoader.checkPreviews`,
+// (cutscene zoom, `drawCommanded`, config dialogs of `showLaunch`), `MapPreviewLoader.checkPreviews`,
 // `takeMapScreenshot`, `ui.showErrorMessage` of `setupBloom`.
 
 use std::cell::{Cell, RefCell};
@@ -554,7 +554,19 @@ impl Renderer {
             r();
         }
 
-        // PORT-INCOMPLETE: objective markers (`state.rules.objectives.eachRunning`, `state.markers.worldMarkers`) and their light pass
+        // draw objective markers
+        let scale_factor = 4.0 / self.get_display_scale();
+        for m in crate::game::map_objectives::visible_markers(0) {
+            crate::game::map_objectives::draw_marker(&m, scale_factor, false);
+        }
+        Draw::reset();
+
+        self.lights.add(move || {
+            for m in crate::game::map_objectives::visible_markers(2) {
+                crate::game::map_objectives::draw_marker(&m, scale_factor, true);
+            }
+            Draw::reset();
+        });
 
         if Vars::state().rules.lighting && self.draw_light.get() {
             Draw::draw(Layer::light, Rc::new(|| Vars::renderer().lights.draw()));
