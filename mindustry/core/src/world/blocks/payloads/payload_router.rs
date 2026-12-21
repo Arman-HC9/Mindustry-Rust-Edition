@@ -3,7 +3,6 @@
 
 #[allow(unused_imports)]
 use crate::logic::l_access::LAccess;
-use arc_core::math::interp::Interp;
 #[allow(unused_imports)]
 use arc_core::math::mathf::java_fmax;
 use arc_core::graphics::g2d::draw::Draw;

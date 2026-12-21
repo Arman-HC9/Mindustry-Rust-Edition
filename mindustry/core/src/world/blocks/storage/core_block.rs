@@ -14,7 +14,15 @@ use crate::graphics::pal::Pal;
 #[allow(unused_imports)]
 use arc_core::graphics::color::Color;
 use std::rc::Rc;
+use crate::content::fx::Fx;
 use crate::ctype::content::ContentT;
+use crate::entities::comp::player_comp::PlayerComp;
+use crate::gen_::{Groups, Tex};
+use crate::ui::styles::Styles;
+use arc_core::scene::ui::button_group::ButtonGroup;
+use arc_core::scene::ui::image_button::ImageButton;
+use arc_core::scene::ui::layout::table::Table;
+use arc_core::scene::ui::scroll_pane::ScrollPane;
 use crate::gen_::building::{Building, BuildingVt};
 use crate::gen_::Buildingc;
 use crate::world::block::BlockT;
@@ -353,8 +361,102 @@ impl CoreBuild {
         write: Self::write,
         read_revision: Self::read_revision,
         simple_class_name: |_| "CoreBuild".to_string(),
+        get_command_position: |this| Self::of(this).command_pos.get(),
+        on_command: |this, target| Self::of(this).command_pos.set(Some(target)),
+        build_configuration: Self::build_configuration,
+        should_hide_configure: |_, _| !Vars::state().rules.core_build_and_config,
+        can_control_select: |_, player| player.is_player(),
+        on_control_select: Self::on_control_select,
+        play_destroy_sound: Self::play_destroy_sound,
         ..Building::VT
     };
+
+    /// `buildConfiguration(Table table)`: the team selection of the cores of a `coreBuildAndConfig` map.
+    fn build_configuration(this: &dyn Buildingc, table: &Rc<Table>) {
+        let state = Vars::state();
+        if !state.rules.core_build_and_config || (std::ptr::eq(this.team(), state.rules.default_team) && this.team().cores().len() == 1) {
+            this.deselect();
+            return;
+        }
+
+        let group = ButtonGroup::<ImageButton>::new();
+        group.set_min_check_count(0);
+        let cont = Table::create();
+        cont.defaults().size(32.0);
+        let weak = this.rc_buildingc().map(|b| Rc::downgrade(&b));
+
+        for (i, team) in Team::base_teams().iter().flatten().copied().enumerate() {
+            let button = cont
+                .button_icon_style_size(Some(Tex::whiteui()), Styles::clear_togglei(), 24.0, Rc::new(|| {}))
+                .group(&group)
+                .get();
+            {
+                let (b, weak) = (Rc::downgrade(&button), weak.clone());
+                button.changed(Rc::new(move || {
+                    let (Some(b), Some(this)) = (b.upgrade(), weak.as_ref().and_then(|w| w.upgrade())) else { return };
+                    if b.is_checked() {
+                        this.configure(Some(crate::io::type_io::JObj::Int(team.id)));
+                    }
+                }));
+            }
+            let mut style = (*button.get_style()).clone();
+            style.image_up_color = Some(team.color.get());
+            button.set_style(Rc::new(style));
+            {
+                let (b, weak) = (Rc::downgrade(&button), weak.clone());
+                button.update(Rc::new(move || {
+                    let (Some(b), Some(this)) = (b.upgrade(), weak.as_ref().and_then(|w| w.upgrade())) else { return };
+                    b.set_checked(std::ptr::eq(this.team(), team));
+                }));
+            }
+
+            if i % 3 == 2 {
+                cont.row();
+            }
+        }
+
+        let pane = ScrollPane::new_style(Some(cont), Styles::small_pane());
+        pane.set_scrolling_disabled(true, false);
+        pane.set_overscroll(false, false);
+        table.add(pane).max_height(Scl::scl(40.0 * 2.0)).left();
+        table.row();
+    }
+
+    /// `onControlSelect(Unit unit)`: respawns the player at this core.
+    fn on_control_select(this: &dyn Buildingc, unit: &Rc<dyn Unitc>) {
+        if !unit.is_player() || !Self::of(this).outer.allow_spawn.get() {
+            return;
+        }
+        let Some(player) = Groups::player().iter().find(|p| p.unit().is_some_and(|u| Rc::ptr_eq(&u, unit))) else { return };
+
+        Fx::spawn().at_pos(&*player);
+        if Vars::net().client() && Vars::player_opt().is_some_and(|p| Rc::ptr_eq(&p, &player)) {
+            if let Some(input) = Vars::control().input_opt() {
+                input.controlled_type.set(None);
+            }
+        }
+
+        player.clear_unit();
+        player.set_death_timer(PlayerComp::deathDelay + 1.0);
+        Self::of(this).request_spawn(&player);
+    }
+
+    /// `playDestroySound()`
+    fn play_destroy_sound(this: &dyn Buildingc) {
+        let team = this.team();
+        if team.data().cores.borrow().len() <= 1 && !Vars::headless() && Vars::player_opt().is_some_and(|p| std::ptr::eq(p.team(), team)) && Vars::state().rules.can_game_over {
+            // play at full volume when doing a game over
+            let block = this.block();
+            let sound = block.destroy_sound.borrow().clone();
+            sound.play_pan(
+                block.destroy_sound_volume.get() * Core::audio().sfx_volume.get(),
+                Mathf::random_range(block.destroy_pitch_min.get(), block.destroy_pitch_max.get()),
+                0.0,
+            );
+        } else {
+            (Building::VT.play_destroy_sound)(this);
+        }
+    }
 
     /// `draw()`
     pub fn draw(this: &dyn Buildingc) {
