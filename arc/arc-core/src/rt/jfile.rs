@@ -383,9 +383,54 @@ pub fn add_classpath_root(dir: impl Into<PathBuf>) {
     CLASSPATH.write().unwrap().push(dir.into());
 }
 
+/// Registers where a launcher finds the game's `assets` and `resources`: the `MINDUSTRY_ASSETS`/`MINDUSTRY_RESOURCES`
+/// directories if set, else the `assets`/`resources` folders next to the executable, else (when given) the development
+/// directories (`dev`, the source tree the binary was built from). Returns whether any directory was registered.
+pub fn register_default_roots(dev: Option<(&str, &str)>) -> bool {
+    let mut found = false;
+    for (var, name, dev_dir) in [("MINDUSTRY_ASSETS", "assets", dev.map(|d| d.0)), ("MINDUSTRY_RESOURCES", "resources", dev.map(|d| d.1))] {
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        if let Ok(v) = std::env::var(var) {
+            candidates.push(PathBuf::from(v));
+        }
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                candidates.push(dir.join(name));
+            }
+        }
+        if let Some(d) = dev_dir {
+            candidates.push(PathBuf::from(d));
+        }
+        if let Some(dir) = candidates.into_iter().find(|c| c.is_dir()) {
+            add_classpath_root(dir);
+            found = true;
+        }
+    }
+    found
+}
+
 /// Removes every classpath root.
 pub fn clear_classpath_roots() {
     CLASSPATH.write().unwrap().clear();
+}
+
+/// Resources compiled into the executable (the `embed-assets` feature of the launchers): a read-only table of files.
+pub trait EmbeddedResources: Send + Sync {
+    /// The bytes of the resource at `path` (relative to the classpath root, `/` separators), if embedded.
+    fn get(&self, path: &str) -> Option<&'static [u8]>;
+}
+
+static EMBEDDED: RwLock<Vec<&'static dyn EmbeddedResources>> = RwLock::new(Vec::new());
+
+/// Registers a table of embedded resources; it is searched after the classpath directories.
+pub fn add_embedded_resources(resources: &'static dyn EmbeddedResources) {
+    EMBEDDED.write().unwrap().push(resources);
+}
+
+/// The bytes of an embedded resource (`Class.getResourceAsStream` of a jar), if any.
+pub fn get_embedded_resource(path: &str) -> Option<&'static [u8]> {
+    let rel = path.trim_start_matches('/');
+    EMBEDDED.read().unwrap().iter().find_map(|e| e.get(rel))
 }
 
 /// `Class.getResource("/" + path)`: the file standing for the resource, if any.
@@ -397,6 +442,11 @@ pub fn get_resource(path: &str) -> Option<PathBuf> {
 /// `Class.getResourceAsStream("/" + path)`
 pub fn get_resource_as_stream(path: &str) -> Option<fs::File> {
     get_resource(path).and_then(|p| fs::File::open(p).ok())
+}
+
+/// Whether the resource exists, on a classpath directory or embedded.
+pub fn resource_exists(path: &str) -> bool {
+    get_resource(path).is_some() || get_embedded_resource(path).is_some()
 }
 
 #[cfg(test)]

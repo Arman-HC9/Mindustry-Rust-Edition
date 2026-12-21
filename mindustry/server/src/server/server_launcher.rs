@@ -45,11 +45,15 @@ pub struct ServerLauncher {
 
 /// `ServerLauncher.main(String[] args)`
 pub fn main(args: Vec<String>) {
-    // the Rust binaries have no jar: the assets are read in place, next to the generated resources (`tools/gen-resources.py`)
-    let assets = std::env::var("MINDUSTRY_ASSETS").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets").to_string());
-    let resources = std::env::var("MINDUSTRY_RESOURCES").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources").to_string());
-    arc_core::rt::jfile::add_classpath_root(assets);
-    arc_core::rt::jfile::add_classpath_root(resources);
+    // the Rust binaries have no jar: the assets are the `assets`/`resources` folders next to the executable (or `MINDUSTRY_ASSETS`/
+    // `MINDUSTRY_RESOURCES`), or, with the `embed-assets` feature, compiled into the executable
+    #[cfg(feature = "embed-assets")]
+    {
+        arc_core::rt::jfile::register_default_roots(None);
+        mindustry_embedded_assets::register();
+    }
+    #[cfg(not(feature = "embed-assets"))]
+    arc_core::rt::jfile::register_default_roots(Some((concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources"))));
 
     // `Vars.net = new Net(platform.getNet())` and the logger are created on the application thread: the game's statics
     // belong to the thread that first touches them

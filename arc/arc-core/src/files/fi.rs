@@ -389,7 +389,10 @@ impl Fi {
         {
             return match jfile::get_resource_as_stream(&self.resource_path()) {
                 Some(input) => Box::new(input),
-                None => panic!("ArcRuntimeException: File not found: {} ({})", self.file, self.type_),
+                None => match jfile::get_embedded_resource(&self.resource_path()) {
+                    Some(bytes) => Box::new(std::io::Cursor::new(bytes)),
+                    None => panic!("ArcRuntimeException: File not found: {} ({})", self.file, self.type_),
+                },
             };
         }
         let file = self.file();
@@ -886,9 +889,9 @@ impl Fi {
                 if self.file().exists() {
                     return true;
                 }
-                jfile::get_resource(&self.resource_path()).is_some()
+                jfile::resource_exists(&self.resource_path())
             }
-            FileType::classpath => jfile::get_resource(&self.resource_path()).is_some(),
+            FileType::classpath => jfile::resource_exists(&self.resource_path()),
             _ => self.file().exists(),
         }
     }
@@ -1030,7 +1033,10 @@ impl Fi {
             // read().available(): the whole resource for a file stream
             return match jfile::get_resource(&self.resource_path()) {
                 Some(p) => fs::metadata(p).map(|m| m.len().min(i32::MAX as u64) as i64).unwrap_or(0),
-                None => panic!("ArcRuntimeException: File not found: {} ({})", self.file, self.type_),
+                None => match jfile::get_embedded_resource(&self.resource_path()) {
+                    Some(bytes) => bytes.len().min(i32::MAX as usize) as i64,
+                    None => panic!("ArcRuntimeException: File not found: {} ({})", self.file, self.type_),
+                },
             };
         }
         self.file().length()

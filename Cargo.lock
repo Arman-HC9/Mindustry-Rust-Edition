@@ -584,6 +584,14 @@ dependencies = [
  "arc-ext-discord",
  "arc-ext-filedialogs",
  "mindustry-core",
+ "mindustry-embedded-assets",
+]
+
+[[package]]
+name = "mindustry-embedded-assets"
+version = "160.8.0"
+dependencies = [
+ "arc-core",
 ]
 
 [[package]]
@@ -605,6 +613,7 @@ dependencies = [
  "arc-core",
  "arc-ext-arcnet",
  "mindustry-core",
+ "mindustry-embedded-assets",
 ]
 
 [[package]]

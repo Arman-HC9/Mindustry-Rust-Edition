@@ -1,0 +1,13 @@
+[package]
+name = "mindustry-embedded-assets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The game's assets (assets/ and resources/) compiled into the executable (optional: feature `embed-assets` of the launchers)"
+build = "build.rs"
+
+[dependencies]
+arc-core = { path = "../../arc/arc-core" }
+
+[lints]
+workspace = true

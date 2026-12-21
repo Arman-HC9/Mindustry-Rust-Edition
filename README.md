@@ -54,6 +54,19 @@ cargo run -p mindustry-server
 cd mindustry/desktop && cargo run --bin mindustry-desktop
 ```
 
+### Shipping the game
+
+The game reads `assets/` and `resources/` (override: `MINDUSTRY_ASSETS`, `MINDUSTRY_RESOURCES`). A release can be:
+
+- **a folder**: put the binary next to copies of `assets/` and `resources/` (they are found next to the executable);
+- **a single file** (like the Java jar): build with the `embed-assets` feature, which compiles both folders into the executable
+  (about 70 MB more; the build script re-embeds them when they change). Directories given by the environment variables still take precedence.
+
+```sh
+cargo build --release -p mindustry-desktop --features embed-assets   # target/release/mindustry-desktop
+cargo build --release -p mindustry-server  --features embed-assets   # target/release/mindustry-server
+```
+
 ## Repository layout
 
 ```
