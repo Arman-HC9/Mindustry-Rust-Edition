@@ -542,6 +542,7 @@ impl ApplicationCoreImpl for ClientLauncher {
                         for _ in 0..n {
                             Vars::logic().run_wave();
                         }
+                        Log::info("@", &[&format!("[wave] wave={} enemies={} units={}", Vars::state().wave, Vars::state().enemies, crate::gen_::Groups::unit().size())]);
                     }
                 }
                 // `MINDUSTRY_TEST_ORE=1`: prints the screen position of the closest copper ore tile of the core at game frame 50
@@ -641,6 +642,13 @@ impl ApplicationCoreImpl for ClientLauncher {
                             with_marker(&m, |mk| mk.set_world(-1));
                             Vars::state().markers.update_marker(MarkerList::World, &m, true);
                         }
+                    }
+                }
+                // `MINDUSTRY_TEST_KILLCORE=1`: kills the player's core at game frame 60
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 60 && std::env::var_os("MINDUSTRY_TEST_KILLCORE").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        use crate::gen_::Healthc;
+                        core.kill();
                     }
                 }
                 // `MINDUSTRY_TEST_KILL=1`: kills the player's unit at game frame 60
