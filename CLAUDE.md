@@ -246,3 +246,8 @@ Update this section at the end of every session.
   content icons in text (`:ore-copper:`: the UI atlas page is added as an extra font page instead of `mergeFontAtlas`), `PlacementFragment` hover info accumulating in the outer table,
   key names via `KeyCode.getName`, weapon `activeSound` and weather sound loops. Verified end to end in the campaign: research a block, build it, tutorial objectives advance.
   New test hooks (see "Scripted gameplay tests"): `MINDUSTRY_TEST_DEMO/LAUNCH/KILL/GIVE/MARKERS/WAVE/ORE`.
+  Also ported since: payload commands of `CommandAI` (unload/load units/load blocks/enter/loop payload), `AIController.unloadPayloads`, payload units in team stats,
+  `CoreBuild.commandPos` for wave spawns, power-generator explosions breaking boulders, console check of achievements. Coverage 1265/1415 (89.4 %).
+  Remaining real gaps: `MobileInput`, Steam, crate `tools`, nested patches of `DataPatcher` (needs reflection over weapons/abilities/consumes; see `PatcherTests`),
+  fog of war (Erekir), `PrebuildAI` (non-functional in Java too).
+
