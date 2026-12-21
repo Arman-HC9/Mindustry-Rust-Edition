@@ -10,6 +10,7 @@ pub mod network_io;
 pub mod packet;
 pub mod packets;
 pub mod server_group;
+pub mod steam_admin;
 pub mod streamable;
 pub mod validate_exception;
 pub mod world_reloader;

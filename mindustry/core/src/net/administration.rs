@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/net/Administration.java
 
-// PORT-INCOMPLETE: `isIPBanned` of Steam addresses (`SteamAdmin`); the player methods `sendMessage`/`getInfo` used by the default
+// PORT-INCOMPLETE: the player methods `sendMessage`/`getInfo` used by the default
 // filters go through `Vars.netServer` (not ported yet): `PlayerInfo` is read from `admins` directly.
 
 use std::cell::RefCell;
@@ -813,8 +813,9 @@ impl Administration {
 
     /// `isIPBanned(String ip)`
     pub fn is_ip_banned(&self, ip: &str) -> bool {
-        // PORT-INCOMPLETE: `(steam && ip.startsWith("steam") && SteamAdmin.isBanned(ip))`
-        self.banned_ips.borrow().contains(&ip.to_string()) || self.find_by_ip(ip).is_some_and(|i| i.borrow().banned)
+        self.banned_ips.borrow().contains(&ip.to_string())
+            || self.find_by_ip(ip).is_some_and(|i| i.borrow().banned)
+            || (Vars::steam() && ip.starts_with("steam") && crate::net::steam_admin::is_banned(ip))
     }
 
     /// `isIDBanned(String uuid)`

@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/HostDialog.java
 
-// PORT-INCOMPLETE: the Steam branches (`steam`: SteamAdmin.fetch, friends-only checkbox).
+// PORT-INCOMPLETE: the Steam branches (the friends-only checkbox).
 
 use std::rc::Rc;
 
@@ -138,6 +138,9 @@ impl HostDialog {
         Vars::ui().loadfrag.borrow().as_ref().expect("ui.loadfrag").show_text("@hosting");
         let weak = Rc::downgrade(dialog);
         arc_core::util::time::Time::run_task(5.0, move || {
+            if Vars::steam() {
+                crate::net::steam_admin::fetch();
+            }
             match Vars::net().host(Core::settings().get_int_or("port", Vars::port)) {
                 Ok(()) => {
                     Vars::player().set_admin(true);

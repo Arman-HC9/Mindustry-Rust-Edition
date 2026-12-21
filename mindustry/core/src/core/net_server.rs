@@ -269,8 +269,11 @@ impl NetServer {
             let addr = connect.address_tcp.clone().unwrap_or_default();
 
             if admins.is_ip_banned(&addr) || admins.is_subnet_banned(&addr) {
-                // PORT-INCOMPLETE: the Steam ban message (`Vars.steam && SteamAdmin.isBanned`)
-                con.kick_reason(KickReason::banned);
+                if Vars::steam() && crate::net::steam_admin::is_banned(&addr) {
+                    con.kick_message("You have been banned from Steam lobbies for disruptive and shameful behavior.");
+                } else {
+                    con.kick_reason(KickReason::banned);
+                }
             }
         });
 
@@ -433,8 +436,7 @@ impl NetServer {
         }
 
         let player: Rc<dyn Playerc> = Player::create();
-        player.set_admin(admins.is_admin(&uuid, &usid));
-        // PORT-INCOMPLETE: `|| (steam && SteamAdmin.isAdmin(con.address))`
+        player.set_admin(admins.is_admin(&uuid, &usid) || (Vars::steam() && crate::net::steam_admin::is_admin(con.address())));
         player.set_con(Some(con.clone()));
         con.data().usid = usid.clone();
         con.data().uuid = uuid.clone();
