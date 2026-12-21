@@ -572,6 +572,40 @@ impl ApplicationCoreImpl for ClientLauncher {
                         }
                     }
                 }
+                // `MINDUSTRY_TEST_DEMO=1`: places a few blocks around the core and spawns enemy units at game frame 40
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 40 && std::env::var_os("MINDUSTRY_TEST_DEMO").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        let team = Vars::player().team();
+                        let (cx, cy) = (core.tile_x(), core.tile_y());
+                        let place = |dx: i32, dy: i32, name: &str, rot: i32| {
+                            if let (Some(t), Some(b)) = (Vars::world().tile(cx + dx, cy + dy), Vars::content().block_by_name(name)) {
+                                t.set_block_rot(b, team, rot);
+                            }
+                        };
+                        for i in 0..5 {
+                            place(4 + i, 4, "conveyor", 0);
+                        }
+                        place(-5, 5, "duo", 0);
+                        place(-5, -5, "duo", 0);
+                        place(6, -4, "mechanical-drill", 0);
+                        place(0, 7, "copper-wall", 0);
+                        place(1, 7, "copper-wall", 0);
+                        place(-8, 0, "combustion-generator", 0);
+                        place(-8, 3, "power-node", 0);
+                        place(8, 0, "scatter", 0);
+                        for (i, name) in ["flare", "dagger", "flare", "dagger"].iter().enumerate() {
+                            if let Some(u) = Vars::content().get_by_name(crate::ctype::content_type::ContentType::unit, Some(name)).and_then(|u| u.find_class::<crate::type_::unit_type::UnitType>()) {
+                                u.spawn(crate::game::team::Team::crux(), core.x() + 100.0 + 20.0 * i as f32, core.y() + 60.0);
+                            }
+                        }
+                    }
+                }
+                // `MINDUSTRY_TEST_LAUNCH=1`: starts the core launch (take-off) animation at game frame 60
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 60 && std::env::var_os("MINDUSTRY_TEST_LAUNCH").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        Vars::renderer().show_launch(crate::world::blocks::storage::core_block::CoreLaunch::new(core.clone()));
+                    }
+                }
                 // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
                 if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
                     let probe = probe.to_string_lossy().to_string();
