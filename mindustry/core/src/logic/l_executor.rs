@@ -50,6 +50,11 @@ pub trait LInstruction {
     fn as_set(&self) -> Option<&SetI> {
         None
     }
+
+    /// `instanceof PrintI`
+    fn as_print(&self) -> Option<&PrintI> {
+        None
+    }
 }
 
 /// `LExecutor`
@@ -438,6 +443,10 @@ impl PrintI {
 }
 
 impl LInstruction for PrintI {
+    fn as_print(&self) -> Option<&PrintI> {
+        Some(self)
+    }
+
     fn run(&self, exec: &mut LExecutor) {
         if exec.text_buffer.len() as i32 >= LExecutor::maxTextBuffer {
             return;

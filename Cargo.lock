@@ -625,6 +625,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mindustry-tools"
+version = "160.8.0"
+dependencies = [
+ "arc-backend-headless",
+ "arc-core",
+ "arc-ext-packer",
+ "mindustry-core",
+]
+
+[[package]]
 name = "miniz_oxide"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"

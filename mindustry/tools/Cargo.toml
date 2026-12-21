@@ -1,0 +1,23 @@
+[package]
+name = "mindustry-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Port of Mindustry's build tools (Mindustry-160.8/tools/src/mindustry/tools): sprite generation, map fixing, icon conversion"
+
+[lib]
+name = "mindustry_tools"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mindustry-tools"
+path = "src/main.rs"
+
+[dependencies]
+arc-core = { path = "../../arc/arc-core" }
+arc-backend-headless = { path = "../../arc/backend-headless" }
+arc-ext-packer = { path = "../../arc/ext-packer" }
+mindustry-core = { path = "../core" }
+
+[lints]
+workspace = true

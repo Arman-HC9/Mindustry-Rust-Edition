@@ -20,6 +20,7 @@ members = [
     "mindustry/core",
     "mindustry/embedded-assets",
     "mindustry/server",
+    "mindustry/tools",
     "mindustry/desktop",
     "mindustry/tests",
 ]
