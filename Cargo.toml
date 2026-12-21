@@ -76,3 +76,7 @@ needless_late_init = "allow"
 # keep only the line tables (backtraces still show file:line).
 [profile.dev]
 debug = "line-tables-only"
+
+[profile.release]
+debug = false
+strip = "symbols"
