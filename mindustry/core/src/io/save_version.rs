@@ -191,6 +191,8 @@ pub trait SaveVersionT: SaveFileReaderT {
         let preset = state.rules.sector.as_ref().and_then(|s| s.preset.get()).map_or(String::new(), |p| p.name.clone());
         let map_name = state.map.as_ref().map_or_else(|| "unknown".to_string(), |m| m.name());
         let nocores = state.rules.default_team.cores().is_empty();
+        // `JsonIO.write(mods.getModStrings().toArray(String.class))`
+        let mods_json = format!("[{}]", Vars::mods().get_mod_strings().iter().map(|m| format!("\"{}\"", m.replace('\\', "\\\\").replace('"', "\\\""))).collect::<Vec<_>>().join(","));
 
         let meta = StringMap::of(&[
             ("saved", &Time::millis()),
@@ -204,7 +206,7 @@ pub trait SaveVersionT: SaveFileReaderT {
             ("rules", &rules_json),
             ("sectorPreset", &preset), // empty string is a placeholder for null (null is possible but may be finicky)
             ("locales", &state.map_locales.to_json()),
-            ("mods", &"[]"), // PORT-INCOMPLETE: mods.getModStrings() (the mod loader is not ported)
+            ("mods", &mods_json),
             ("controlGroups", &"null"),
             ("width", &Vars::world().width()),
             ("height", &Vars::world().height()),

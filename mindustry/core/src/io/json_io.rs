@@ -147,8 +147,8 @@ fn build_json() -> Json {
                 let name = json_data.as_string().unwrap_or_default();
                 let mut b = Vars::content().get_by_name(ContentType::block, Some(&name));
                 if b.is_none() {
-                    // PORT-INCOMPLETE: `SaveVersion.fallback` (legacy block names)
-                    b = None;
+                    // `SaveVersion.fallback` (legacy block names)
+                    b = Vars::content().get_by_name(ContentType::block, Some(crate::io::save_file_reader::SaveFileReader::fallback(&name)));
                 }
                 let b = b.unwrap_or_else(|| crate::content::blocks::Blocks::air() as &'static dyn crate::ctype::content::ContentT);
                 Ok(Value::obj(ContentRef { class: <&'static crate::world::block::Block as ClassOf>::CLASS, content: b }))
