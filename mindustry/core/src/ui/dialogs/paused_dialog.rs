@@ -122,7 +122,7 @@ impl PausedDialog {
                 .pad_top(-60.0);
             }
 
-            if let Some(sector) = state.rules.sector.clone() {
+            if let Some(sector) = state.rules.sector.0.clone() {
                 let h = hide.clone();
                 cont.button_image(
                     "@abandon",

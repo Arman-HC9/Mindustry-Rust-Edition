@@ -28,7 +28,32 @@ crate::impl_content!(ShallowLiquid, floor, ShallowLiquid::VT, unlockable);
 crate::impl_block!(ShallowLiquid, ShallowLiquid::BVT);
 
 impl ShallowLiquid {
-    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.environment.ShallowLiquid", ..Floor::VT };
+    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.environment.ShallowLiquid",
+        // TODO might not be necessary at all, but I am not sure yet: `super.createIcons(packer)` is commented out in the Java
+        create_icons: |this, packer| {
+            use crate::graphics::multi_packer::PageType;
+            let s = this.find_class::<ShallowLiquid>().expect("ClassCastException: not a ShallowLiquid");
+            if let (Some(liquid_base), Some(floor_base)) = (s.liquid_base.get(), s.floor_base.get()) {
+                let overlay = packer.get_region(&liquid_base.block().region.borrow());
+                let fb = floor_base.block();
+                let mut variants = fb.variant_regions.borrow().clone();
+                if variants.is_empty() {
+                    variants = vec![fb.full_icon.borrow().clone().expect("fullIcon")];
+                }
+                for (index, region) in variants.iter().enumerate() {
+                    let mut res = packer.get_region(region).crop();
+                    for x in 0..res.width {
+                        for y in 0..res.height {
+                            res.set_raw(x, y, arc_core::graphics::pixmap::Pixmap::blend((overlay.get_raw(x, y) & 0xffffff00u32 as i32) | (s.liquid_opacity.get() * 255.0) as i32, res.get_raw(x, y)));
+                        }
+                    }
+
+                    packer.add_pixmap(PageType::environment, &format!("{}{}", s.name, index + 1), &res);
+                    res.dispose();
+                }
+            }
+        },
+        ..Floor::VT };
     pub const BVT: BlockVt = BlockVt { ..Floor::BVT };
 
     /// The fields and the constructor body of `ShallowLiquid(String name)`.

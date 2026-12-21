@@ -163,7 +163,36 @@ crate::impl_content!(Floor, block, Floor::VT, unlockable);
 crate::impl_block!(Floor, Floor::BVT);
 
 impl Floor {
-    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.environment.Floor", load: Self::load_floor, init: Self::init_floor, ..Block::VT };
+    /// `createIcons(MultiPacker packer)`: the edge sprite of floors that draw their edges onto others.
+    fn create_icons_floor(this: &dyn crate::ctype::content::ContentT, packer: &mut crate::graphics::multi_packer::MultiPacker) {
+        use crate::graphics::multi_packer::PageType;
+        (Block::VT.create_icons)(this, packer);
+
+        let f = Floor::of(this);
+        if !crate::ctype::content::same(f.blend_group(), this) {
+            return;
+        }
+
+        let atlas = Core::atlas();
+        if atlas.has(&format!("{}-edge", f.name)) {
+            return;
+        }
+
+        let image = packer.get_region(&f.block.icons()[0]);
+        let edge = packer.get_region(&atlas.find_def(&format!("{}-edge-stencil", f.name), "edge-stencil"));
+        let mut result = arc_core::graphics::pixmap::Pixmap::new(edge.width, edge.height);
+
+        for x in 0..edge.width {
+            for y in 0..edge.height {
+                result.set(x, y, arc_core::graphics::color::Color::muli(edge.get(x, y), image.get(x % image.width, y % image.height)));
+            }
+        }
+
+        packer.add_pixmap(PageType::environment, &format!("{}-edge", f.name), &result);
+        result.dispose();
+    }
+
+    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.environment.Floor", create_icons: Self::create_icons_floor, load: Self::load_floor, init: Self::init_floor, ..Block::VT };
     pub const BVT: BlockVt = BlockVt {
         is_floor: |_| true,
         icons: |this| {

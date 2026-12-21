@@ -509,7 +509,7 @@ impl LoadDialog {
                 Ok(()) => {
                     let state = Vars::state();
                     state.rules.editor = false;
-                    state.rules.sector = None;
+                    state.rules.sector = None.into();
                     state.set(GState::playing);
                     Self::show_missing_assets();
                 }

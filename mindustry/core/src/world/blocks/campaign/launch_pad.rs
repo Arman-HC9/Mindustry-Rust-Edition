@@ -355,13 +355,13 @@ impl LaunchPadBuild {
                 Styles::cleari(),
                 Rc::new(move || {
                     if let Some(planet) = Vars::ui().planet.borrow().clone() {
-                        if let Some(sector) = Vars::state().rules.sector.clone() {
+                        if let Some(sector) = Vars::state().rules.sector.0.clone() {
                             planet.show_select(
                                 sector,
                                 Rc::new(|other| {
                                     let state = Vars::state();
                                     if state.is_campaign() && state.rules.sector.as_ref().is_some_and(|s| std::ptr::eq(other.planet, s.planet)) {
-                                        let cur = state.rules.sector.clone().unwrap();
+                                        let cur = state.rules.sector.0.clone().unwrap();
                                         let prev = cur.info.borrow().destination.clone();
                                         cur.info.borrow_mut().destination = Some(other.clone());
                                         if let Some(prev) = prev {
@@ -483,7 +483,7 @@ impl LaunchPayloadComp {
             return;
         }
 
-        let Some(sector) = state.rules.sector.clone() else { return };
+        let Some(sector) = state.rules.sector.0.clone() else { return };
         let destsec = sector.info.borrow().destination.clone();
 
         // actually launch the items upon removal

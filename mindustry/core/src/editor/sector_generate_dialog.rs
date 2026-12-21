@@ -188,7 +188,7 @@ impl SectorGenerateDialog {
                 sectorobj.preset.set(preset);
 
                 Vars::editor().update_renderer();
-                Vars::state().rules.sector = None;
+                Vars::state().rules.sector = None.into();
                 // clear extra filters
                 Vars::editor().tags.borrow_mut().put("genfilters".to_string(), "{}".to_string());
             });

@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ctype/UnlockableContent.java
 
-// PORT-INCOMPLETE: getLogicId (GlobalVars), createIcons/makeOutline (MultiPacker, Drawf), emoji* (Fonts),
+// PORT-INCOMPLETE: getLogicId (GlobalVars), emoji* (Fonts),
 // unlock (UnlockEvent), displayDescription's mod name (LoadedMod).
 
 //! Base interface for an unlockable content type.
@@ -304,6 +304,11 @@ pub trait UnlockableExt: ContentT {
         (self.vt().logic_visible)(self.as_dyn())
     }
 
+    /// `createIcons(MultiPacker packer)`
+    fn create_icons(&self, packer: &mut crate::graphics::multi_packer::MultiPacker) {
+        (self.vt().create_icons)(self.as_dyn(), packer)
+    }
+
     /// Unlocks this content and fires an `UnlockEvent`.
     /// `unlock()`
     fn unlock(&self) {
@@ -404,5 +409,47 @@ pub fn add_database_tab(u: &UnlockableContent, tab: &'static dyn UnlockableT) {
     let mut tabs = u.database_tabs.borrow_mut();
     if !tabs.iter().any(|t| same(*t, tab)) {
         tabs.push(tab);
+    }
+}
+
+/// `makeOutline(PageType page, MultiPacker packer, TextureRegion region, boolean makeNew, Color outlineColor, int outlineRadius, int padding)`
+pub fn make_outline(
+    page: crate::graphics::multi_packer::PageType,
+    packer: &mut crate::graphics::multi_packer::MultiPacker,
+    region: &TextureRegion,
+    make_new: bool,
+    outline_color: &arc_core::graphics::color::Color,
+    outline_radius: i32,
+    padding: i32,
+) {
+    if region.atlas.is_some() && region.found() {
+        let name = region.as_atlas().name.clone();
+        if !make_new || !packer.has(&format!("{name}-outline")) {
+            let reg_name = format!("{}{}", name, if make_new { "-outline" } else { "" });
+            if packer.register_outlined(&reg_name) {
+                let base = packer.get_region(region);
+                let mut result = arc_core::graphics::pixmaps::Pixmaps::outline_region_padded(&base, outline_color, outline_radius, padding);
+                crate::graphics::drawf::Drawf::check_bleed(&mut result);
+                packer.add_pixmap(page, &reg_name, &result);
+                result.dispose();
+            }
+        }
+    }
+}
+
+/// `makeOutline(MultiPacker packer, TextureRegion region, String name, Color outlineColor, int outlineRadius)`
+pub fn make_outline_named(
+    packer: &mut crate::graphics::multi_packer::MultiPacker,
+    region: &TextureRegion,
+    name: &str,
+    outline_color: &arc_core::graphics::color::Color,
+    outline_radius: i32,
+) {
+    if region.found() && packer.register_outlined(name) {
+        let base = packer.get_region(region);
+        let mut result = arc_core::graphics::pixmaps::Pixmaps::outline_region(&base, outline_color, outline_radius);
+        crate::graphics::drawf::Drawf::check_bleed(&mut result);
+        packer.add_pixmap(crate::graphics::multi_packer::PageType::main, name, &result);
+        result.dispose();
     }
 }

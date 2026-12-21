@@ -1251,7 +1251,7 @@ impl crate::world::blocks::launch_animator::LaunchAnimator for CoreLaunch {
 
                     let state = Vars::state();
                     if state.is_campaign() && Vars::show_sector_land_info() {
-                        if let Some(sector) = state.rules.sector.clone() {
+                        if let Some(sector) = state.rules.sector.0.clone() {
                             if sector.preset.get().is_none_or(|p| p.show_sector_land_info.get()) {
                                 let info = sector.info.borrow();
                                 let res: String = info.resources.iter().map(|u| format!("{} ", UnlockableExt::emoji(*u))).collect();

@@ -113,6 +113,15 @@ fn add_unique(list: &RefCell<Vec<&'static StatusEffect>>, e: &'static StatusEffe
 impl StatusEffect {
     pub const VT: ContentVt = ContentVt {
         class_name: "mindustry.type.StatusEffect",
+        create_icons: |this, packer| {
+            let s = this.find_class::<StatusEffect>().expect("ClassCastException: not a StatusEffect");
+            if s.outline.get() {
+                let ui = this.find_class::<crate::ctype::unlockable_content::UnlockableContent>().unwrap().ui_icon.borrow().clone();
+                if let Some(ui) = ui {
+                    crate::ctype::unlockable_content::make_outline(crate::graphics::multi_packer::PageType::ui, packer, &ui, false, &crate::graphics::pal::Pal::gray, 3, 0);
+                }
+            }
+        },
         init: Self::init_vt,
         is_hidden: Self::is_hidden,
         set_stats: Self::set_stats,

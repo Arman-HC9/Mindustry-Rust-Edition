@@ -235,7 +235,7 @@ impl Control {
 
             let state = Vars::state();
             if state.is_campaign() {
-                if let Some(sector) = state.rules.sector.clone() {
+                if let Some(sector) = state.rules.sector.0.clone() {
                     if sector.info.borrow().import_rate_cache.is_some() {
                         crate::type_::sector::Sector::refresh_import_rates(&sector, sector.planet);
                     }
@@ -421,7 +421,7 @@ impl Control {
             if playtest {
                 state.playtesting_map = Some(map.clone());
             }
-            state.rules.sector = None;
+            state.rules.sector = None.into();
             state.rules.editor = false;
             Events::fire(&crate::game::event_type::RulesLoadEvent { from_save: false });
             Vars::logic().play();
@@ -518,7 +518,7 @@ impl Control {
                         slot.set_autosave(true);
                         {
                             let state = Vars::state();
-                            state.rules.sector = Some(sector.clone());
+                            state.rules.sector = Some(sector.clone()).into();
                             state.rules.cloud_color = sector.planet.land_cloud_color.get();
                         }
 
@@ -650,7 +650,7 @@ impl Control {
     pub fn play_new_sector_params(&self, origin: Option<Rc<Sector>>, sector: Rc<Sector>, reloader: Rc<WorldReloader>, params: WorldParams, before_play: Option<Box<dyn FnOnce()>>) {
         reloader.begin();
         Vars::world().load_sector_params(&sector, &params);
-        Vars::state().rules.sector = Some(sector.clone());
+        Vars::state().rules.sector = Some(sector.clone()).into();
         {
             let mut info = sector.info.borrow_mut();
             info.origin = origin.clone();

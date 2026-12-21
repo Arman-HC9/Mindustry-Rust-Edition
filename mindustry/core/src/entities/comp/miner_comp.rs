@@ -122,7 +122,7 @@ impl MinerComp {
             if this.mine_timer() >= 50.0 + (if me.type_().mine_hardness_scaling.get() { item.hardness.get() as f32 * 15.0 } else { 15.0 }) {
                 this.set_mine_timer(0.0);
 
-                if let Some(sector) = Vars::state().rules.sector.clone() {
+                if let Some(sector) = Vars::state().rules.sector.0.clone() {
                     if std::ptr::eq(this.team(), Vars::state().rules.default_team) {
                         sector.info.borrow_mut().handle_production(item, 1);
                     }

@@ -74,6 +74,14 @@ pub static SECTOR_PRESET_CLASS: arc_core::rt::reflect::Class =
 impl SectorPreset {
     pub const VT: ContentVt = ContentVt {
         class_name: "mindustry.type.SectorPreset",
+        create_icons: |this, packer| {
+            let s = this.find_class::<SectorPreset>().expect("ClassCastException: not a SectorPreset");
+            let name = format!("sector-{}", s.unlockable.name);
+            if s.outline.get() && arc_core::core::Core::atlas().has(&name) {
+                let (c, r) = (s.outline_color.get(), s.outline_radius.get());
+                crate::ctype::unlockable_content::make_outline(crate::graphics::multi_packer::PageType::ui, packer, &arc_core::core::Core::atlas().find(&name), false, &c, r, r);
+            }
+        },
         get_content_type: |_| ContentType::sector,
         remove_content: Self::remove_content,
         init: Self::init_content,

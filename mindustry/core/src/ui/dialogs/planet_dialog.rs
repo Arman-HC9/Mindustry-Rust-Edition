@@ -400,7 +400,7 @@ impl PlanetDialog {
         }
 
         // view current planet by default
-        if let Some(sec) = Vars::state().rules.sector.clone() {
+        if let Some(sec) = Vars::state().rules.sector.0.clone() {
             self.state.borrow_mut().planet = sec.planet;
             Core::settings().put("lastplanet", sec.planet.name.clone());
         }

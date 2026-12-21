@@ -67,6 +67,8 @@ pub struct ContentVt {
     pub display_extra: fn(&dyn ContentT, &std::rc::Rc<arc_core::scene::ui::layout::table::Table>),
     /// @return items needed to research this content
     pub research_requirements: fn(&dyn ContentT) -> Vec<crate::type_::item_stack::ItemStack>,
+    /// `createIcons(MultiPacker packer)`: generates the derived sprites (outlines, edges...) of this content.
+    pub create_icons: fn(&dyn ContentT, &mut crate::graphics::multi_packer::MultiPacker),
 }
 
 /// A content object of any class.
@@ -274,6 +276,7 @@ impl Content {
         logic_visible: UnlockableContent::logic_visible,
         display_extra: UnlockableContent::display_extra,
         research_requirements: UnlockableContent::research_requirements,
+        create_icons: |_, _| {},
     };
 
     /// The fields, before the constructor body runs.

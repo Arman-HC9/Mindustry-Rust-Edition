@@ -1551,7 +1551,7 @@ impl BuildingComp {
     /// `produced(Item item, int amount)`
     pub fn produced<E: Buildingc + ?Sized>(this: &E, item: &'static Item, amount: i32) {
         let state = Vars::state();
-        if let Some(sector) = state.rules.sector.clone() {
+        if let Some(sector) = state.rules.sector.0.clone() {
             if std::ptr::eq(this.team(), state.rules.default_team) {
                 sector.info.borrow_mut().handle_production(item, amount);
 

@@ -874,7 +874,7 @@ fn test_sector_validity() {
 
         Vars::logic().reset();
         let generator = sector.generator.borrow().clone().unwrap();
-        Vars::state().rules.sector = Some(sector.sector());
+        Vars::state().rules.sector = Some(sector.sector()).into();
         let map = generator.map.clone().unwrap();
         Vars::world().load_generator(map.width.get(), map.height.get(), |tiles| mindustry::maps::generators::world_generator::WorldGenerator::generate(&*generator, tiles, &WorldParams::default()));
         let rules_fn = sector.rules.borrow().clone();

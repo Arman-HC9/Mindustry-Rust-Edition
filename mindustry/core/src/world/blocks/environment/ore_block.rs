@@ -27,6 +27,41 @@ crate::impl_block!(OreBlock, OreBlock::BVT);
 impl OreBlock {
     pub const VT: ContentVt = ContentVt {
         class_name: "mindustry.world.blocks.environment.OreBlock",
+        // `@OverrideCallSuper`: no super call
+        create_icons: |this, packer| {
+            use crate::graphics::multi_packer::PageType;
+            let o = this.find_class::<OreBlock>().expect("OreBlock");
+            let atlas = arc_core::core::Core::atlas();
+            for i in 0..o.variants.get() {
+                // use name (e.g. "ore-copper1"), fallback to "copper1" as per the old naming system
+                let shadow = if atlas.has(&format!("{}{}", o.name, i + 1)) {
+                    packer.get(&format!("{}{}", o.name, i + 1))
+                } else {
+                    packer.get(&format!("{}{}", o.item_drop.get().expect("itemDrop").name, i + 1))
+                };
+
+                let mut image = shadow.crop();
+
+                let offset = image.width / crate::vars::Vars::tilesize - 1;
+                let shadow_color = arc_core::graphics::color::Color::rgba8888_f(0.0, 0.0, 0.0, 0.3);
+
+                for x in 0..image.width {
+                    for y in offset..image.height {
+                        if shadow.get_a(x, y) == 0 && shadow.get_a(x, y - offset) != 0 {
+                            image.set_raw(x, y, shadow_color);
+                        }
+                    }
+                }
+
+                packer.add_pixmap(PageType::environment, &format!("{}{}", o.name, i + 1), &image);
+
+                if i == 0 {
+                    packer.add_pixmap(PageType::main, &format!("block-{}-full", o.name), &image);
+                }
+
+                image.dispose();
+            }
+        },
         init: |this| {
             (OverlayFloor::VT.init)(this);
 

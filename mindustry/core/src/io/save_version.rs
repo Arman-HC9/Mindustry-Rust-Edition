@@ -157,7 +157,7 @@ pub trait SaveVersionT: SaveFileReaderT {
         let state = Vars::state();
         // prepare campaign data for writing
         if state.is_campaign() {
-            if let Some(sector) = state.rules.sector.clone() {
+            if let Some(sector) = state.rules.sector.0.clone() {
                 sector.info.borrow_mut().prepare(&sector);
                 sector.save_info();
                 if let Some(g) = sector.planet.generator.get() {
@@ -284,7 +284,7 @@ pub trait SaveVersionT: SaveFileReaderT {
         }
 
         if let Some(sector) = save_state.context.get_sector() {
-            state.rules.sector = Some(sector.clone());
+            state.rules.sector = Some(sector.clone()).into();
             sector.planet.apply_rules(&mut state.rules);
         }
 

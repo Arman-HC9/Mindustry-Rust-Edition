@@ -156,6 +156,36 @@ fn build_json() -> Json {
         }),
     );
     json.set_serializer(
+        &crate::type_::sector::SECTOR_CLASS,
+        Rc::new(FnSerializer {
+            write: |json, object| match object {
+                Value::Null => json.write_value(&Value::Null),
+                _ => {
+                    let s = crate::type_::sector::RulesSector::from_value(object);
+                    let s = s.0.expect("sector");
+                    json.write_value(&Value::str(&format!("{}-{}", s.planet.name, s.id)))
+                }
+            },
+            read: |_json, json_data| {
+                let name = json_data.as_string().unwrap_or_default();
+                let idx = name.rfind('-').expect("StringIndexOutOfBoundsException");
+                let planet = Vars::content().get_by_name(ContentType::planet, Some(&name[..idx])).and_then(|c| c.find_class::<crate::type_::planet::Planet>()).expect("NullPointerException: planet");
+                let sector = planet.sectors.borrow()[name[idx + 1..].parse::<usize>().expect("NumberFormatException")].clone();
+                Ok(Value::obj(crate::type_::sector::SectorValue(sector)))
+            },
+        }),
+    );
+    json.set_serializer(
+        <&'static crate::type_::planet::Planet as ClassOf>::CLASS,
+        Rc::new(FnSerializer {
+            write: |json, object| json.write_value(&Value::str(&name_of(object))),
+            read: |_json, json_data| {
+                let p = json_data.as_string().and_then(|n| Vars::content().get_by_name(ContentType::planet, Some(&n))).unwrap_or(crate::content::planets::Planets::serpulo());
+                Ok(Value::obj(ContentRef { class: <&'static crate::type_::planet::Planet as ClassOf>::CLASS, content: p }))
+            },
+        }),
+    );
+    json.set_serializer(
         <&'static crate::type_::unit_type::UnitType as ClassOf>::CLASS,
         Rc::new(FnSerializer {
             write: |json, object| json.write_value(&Value::str(&name_of(object))),

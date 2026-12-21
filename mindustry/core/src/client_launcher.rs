@@ -404,6 +404,7 @@ impl ApplicationCoreImpl for ClientLauncher {
                     if let Some(what) = std::env::var_os("MINDUSTRY_TEST_SHOW") {
                         let what = what.to_string_lossy().to_string();
                         match what.as_str() {
+                            "loaddialog" => Vars::ui().load.borrow().as_ref().unwrap().show(),
                             "custom" => Vars::ui().custom.borrow().as_ref().unwrap().show(),
                             "planet" => {
                                 let p = Vars::ui().planet.borrow().clone().unwrap();
@@ -514,6 +515,28 @@ impl ApplicationCoreImpl for ClientLauncher {
                                     Vars::player().set_name("rustclient".to_string());
                                 }
                                 Vars::ui().join.borrow().as_ref().unwrap().connect_to(ip, port);
+                            }
+                            // `slot:<save name>`: loads a save slot like the load dialog; `sector:<planet>-<id>`: plays a campaign sector
+                            w if w.starts_with("slot:") => {
+                                let slots = Vars::control().saves.get_save_slots();
+                                let Some(slot) = slots.iter().find(|s| s.get_name() == w[5..] || s.file.borrow().name() == w[5..]).cloned() else {
+                                    let names: Vec<String> = slots.iter().map(|s| format!("{} ({})", s.get_name(), s.file.borrow().name())).collect();
+                                    panic!("no save slot '{}', available: {}", &w[5..], names.join(", "));
+                                };
+                                Vars::ui().load_and(move || match slot.load() {
+                                    Ok(()) => {
+                                        Vars::state().rules.editor = false;
+                                        Vars::state().rules.sector = None.into();
+                                        Vars::state().set(crate::core::game_state::State::playing);
+                                    }
+                                    Err(e) => Log::err("@", &[&e]),
+                                });
+                            }
+                            w if w.starts_with("sector:") => {
+                                let (planet, id) = w[7..].split_once('-').expect("planet-id");
+                                let planet = Vars::content().planets().into_iter().find(|p| p.name == planet).expect("planet");
+                                let sector = planet.sectors.borrow()[id.parse::<usize>().expect("id")].clone();
+                                Vars::control().play_sector_only(sector);
                             }
                             w if w.starts_with("play:") => {
                                 let map = Vars::maps().by_name(&w[5..]).expect("map");

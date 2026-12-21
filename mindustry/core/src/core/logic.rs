@@ -86,17 +86,17 @@ impl Logic {
 
                 // fresh map has no sector info
                 if !e.is_map {
-                    if let Some(sector) = &state.rules.sector {
+                    if let Some(sector) = &state.rules.sector.0 {
                         sector.info.borrow_mut().write();
                     }
                     let planet = state.get_planet().expect("planet");
                     planet.apply_rules(&mut state.rules);
 
-                    if let Some(sector) = &state.rules.sector {
+                    if let Some(sector) = &state.rules.sector.0 {
                         sector.info.borrow_mut().has_core = true;
                     }
 
-                    if let Some(sector) = &state.rules.sector {
+                    if let Some(sector) = &state.rules.sector.0 {
                         sector.save_info();
                     }
                 }
@@ -469,7 +469,7 @@ impl Logic {
         // the sector has been conquered - waves get disabled
         state.rules.waves = false;
 
-        let Some(sector) = state.rules.sector.clone() else {
+        let Some(sector) = state.rules.sector.0.clone() else {
             // disable attack mode
             state.rules.attack_mode = false;
             return;
@@ -492,7 +492,7 @@ impl Logic {
         crate::gen_::call::Call::clear_objectives();
         // save, just in case
         if !Vars::headless() && !Vars::net().client() {
-            if let Some(sector) = state.rules.sector.clone() {
+            if let Some(sector) = state.rules.sector.0.clone() {
                 crate::game::saves::Saves::instance().save_sector(&sector);
             }
         }
@@ -609,7 +609,7 @@ impl Logic {
                 state.teams.update_team_stats();
 
                 crate::maps::map_preview_loader::MapPreviewLoader::check_previews();
-                if let Some(sector) = Vars::state().rules.sector.clone() {
+                if let Some(sector) = Vars::state().rules.sector.0.clone() {
                     crate::type_::sector::Sector::update_info(&sector);
                 }
 

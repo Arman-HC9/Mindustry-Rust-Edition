@@ -113,7 +113,7 @@ impl WorldGenerator for FileMapGenerator {
     fn generate(&self, _tiles: &Rc<Tiles>, params: &WorldParams) {
         let Some(map) = self.map.clone() else { panic!("RuntimeException: Generator has null map, cannot be used.") };
 
-        let sector = Vars::state().rules.sector.clone();
+        let sector = Vars::state().rules.sector.0.clone();
 
         Vars::world().set_generating(false);
         let ctx = Rc::new(SectorFilterContext { inner: FilterContext { base: Context::new(), map: map.clone() }, sector: sector.clone() });
@@ -122,7 +122,7 @@ impl WorldGenerator for FileMapGenerator {
 
         // make sure sector is maintained - don't reset it after map load.
         if sector.is_some() {
-            Vars::state().rules.sector = sector.clone();
+            Vars::state().rules.sector = sector.clone().into();
         }
 
         let tiles = Vars::world().tiles();

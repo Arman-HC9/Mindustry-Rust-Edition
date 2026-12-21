@@ -354,7 +354,7 @@ impl LandingPadBuild {
         if state.is_campaign() && LAST_UPDATE_ID.with(|c| c.get()) != state.update_id {
             LAST_UPDATE_ID.with(|c| c.set(state.update_id));
 
-            let Some(sector) = state.rules.sector.clone() else { return };
+            let Some(sector) = state.rules.sector.0.clone() else { return };
             let Some(planet) = state.get_planet() else { return };
             let imports = Sector::get_import_rates(&sector, planet);
 

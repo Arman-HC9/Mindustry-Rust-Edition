@@ -486,3 +486,73 @@ impl SectorRect {
         r
     }
 }
+
+/// `mindustry.type.Sector` for reflection (the `Rules.sector` field).
+pub static SECTOR_CLASS: arc_core::rt::reflect::Class = arc_core::rt::reflect::Class::plain("mindustry.type.Sector", Some(&arc_core::rt::reflect::OBJECT));
+
+/// A sector seen as a reflection value (`Value::Obj`): identity equality like the Java object.
+pub struct SectorValue(pub Rc<Sector>);
+
+impl arc_core::rt::reflect::Reflect for SectorValue {
+    fn get_class(&self) -> &'static arc_core::rt::reflect::Class {
+        &SECTOR_CLASS
+    }
+
+    fn java_hash_code(&self) -> i32 {
+        Rc::as_ptr(&self.0) as usize as i32
+    }
+
+    fn java_equals(&self, other: &dyn arc_core::rt::reflect::Reflect) -> bool {
+        other.downcast_ref::<SectorValue>().is_some_and(|o| Rc::ptr_eq(&o.0, &self.0))
+    }
+
+    fn java_to_string(&self) -> String {
+        format!("{}#{}", self.0.planet.name, self.0.id)
+    }
+}
+
+/// The nullable `Sector` field of `Rules` (the `Option` in a type of its own so that it has reflection conversions: the orphan rules
+/// do not allow them on `Rc<Sector>`). Dereferences to the `Option`.
+#[derive(Clone, Default)]
+pub struct RulesSector(pub Option<Rc<Sector>>);
+
+impl std::ops::Deref for RulesSector {
+    type Target = Option<Rc<Sector>>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for RulesSector {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl From<Option<Rc<Sector>>> for RulesSector {
+    fn from(v: Option<Rc<Sector>>) -> Self {
+        RulesSector(v)
+    }
+}
+
+impl arc_core::rt::reflect::ClassOf for RulesSector {
+    const CLASS: &'static arc_core::rt::reflect::Class = &SECTOR_CLASS;
+}
+
+impl arc_core::rt::reflect::ToValue for RulesSector {
+    fn to_value(&self) -> arc_core::rt::reflect::Value {
+        match &self.0 {
+            Some(s) => arc_core::rt::reflect::Value::obj(SectorValue(s.clone())),
+            None => arc_core::rt::reflect::Value::Null,
+        }
+    }
+}
+
+impl arc_core::rt::reflect::FromValue for RulesSector {
+    fn from_value(v: &arc_core::rt::reflect::Value) -> Self {
+        match v {
+            arc_core::rt::reflect::Value::Obj(o) => RulesSector(Some(o.borrow().downcast_ref::<SectorValue>().expect("ClassCastException: not a Sector").0.clone())),
+            _ => RulesSector(None),
+        }
+    }
+}

@@ -33,6 +33,9 @@ use crate::desktop::error_dialog::ErrorDialog;
 pub const DISCORD_ID: i64 = 610508934456934412;
 
 /// `DesktopLauncher` (the `Platform` part; the `ClientLauncher` part is [`ClientLauncher`])
+/// The location and backtrace of the last panic (for the crash report).
+static LAST_PANIC: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 pub struct DesktopLauncher {
     pub args: Vec<String>,
     use_discord: std::sync::atomic::AtomicBool,
@@ -41,6 +44,13 @@ pub struct DesktopLauncher {
 impl DesktopLauncher {
     /// `main(String[] arg)`
     pub fn main(arg: Vec<String>) {
+        // (no Java equivalent) the Java crash report ends with the stack trace of the exception: remember where the panic happened
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let trace = format!("{}\n{}", info.location().map(|l| format!("at {l}")).unwrap_or_default(), std::backtrace::Backtrace::force_capture());
+            *LAST_PANIC.lock().unwrap_or_else(|e| e.into_inner()) = trace;
+            previous(info);
+        }));
         let result = std::panic::catch_unwind(|| {
             Version::init();
             Vars::load_logger();
@@ -150,6 +160,9 @@ impl DesktopLauncher {
 
         let cause_string = "Mindustry has crashed.".to_string();
         let msg = e.to_string();
+        let trace = LAST_PANIC.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let e_full = format!("{e}\n{trace}");
+        let e = e_full.as_str();
         CrashHandler::handle(e, move |file| {
             if !bad_gpu {
                 Self::message(&format!("{}\nThe logs have been saved in:\n{}\n{}", cause_string, file.absolute_path(), msg));
@@ -288,7 +301,8 @@ impl Platform for DesktopLauncher {
 
         presence.large_image_key = Some("logo".to_string());
 
-        DiscordRPC::send(Some(&presence));
+        // `try{ DiscordRPC.send(presence); }catch(Exception ignored){}`
+        let _ = arc_core::rt::throwable::try_catch(|| DiscordRPC::send(Some(&presence)));
         let _ = FmtArg::Long(0);
     }
 }

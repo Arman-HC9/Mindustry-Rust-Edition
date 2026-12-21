@@ -331,7 +331,7 @@ impl World {
                 panic!("RuntimeException: Sector {} on planet {} has no generator or preset defined. Provide a planet generator or preset map.", sector.id, sector.planet.name);
             }
             // just in case
-            Vars::state().rules.sector = Some(sector.clone());
+            Vars::state().rules.sector = Some(sector.clone()).into();
         });
 
         if params.save_info && Vars::state().rules.waves {
@@ -364,7 +364,7 @@ impl World {
         {
             let state = Vars::state();
             state.map = Some(crate::maps::map::Map::new_tags(tags));
-            state.rules.sector = Some(sector.clone());
+            state.rules.sector = Some(sector.clone()).into();
 
             sector.planet.generator.get().expect("generator").add_weather(sector, &mut state.rules);
         }

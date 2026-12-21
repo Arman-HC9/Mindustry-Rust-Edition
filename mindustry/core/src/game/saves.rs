@@ -118,7 +118,18 @@ impl Saves {
         for file in found {
             let slot = SaveSlot::new(file.clone());
             match SaveIO::get_meta(&file) {
-                Ok(meta) => {
+                Ok(mut meta) => {
+                    // (no Java equivalent) the first versions of the Rust port wrote sector saves without `rules.sector`: the file name of a
+                    // sector save (`sector-<planet>-<id>`) says which sector it is
+                    if meta.rules.sector.is_none() {
+                        let name = file.name_without_extension();
+                        if let Some((planet, id)) = name.strip_prefix("sector-").and_then(|r| r.rsplit_once('-')) {
+                            let found = Vars::content().get_by_name(crate::ctype::content_type::ContentType::planet, Some(planet)).and_then(|c| c.find_class::<crate::type_::planet::Planet>());
+                            if let (Some(planet), Ok(id)) = (found, id.parse::<usize>()) {
+                                meta.rules.sector = planet.sectors.borrow().get(id).cloned().into();
+                            }
+                        }
+                    }
                     *slot.meta.borrow_mut() = Some(meta);
                     self.saves.borrow_mut().push(Rc::new(slot));
                 }
@@ -427,7 +438,7 @@ impl SaveSlot {
     /// `getSector()`
     pub fn get_sector(&self) -> Option<Rc<Sector>> {
         // TODO remap sectors
-        self.meta.borrow().as_ref().and_then(|m| m.rules.sector.clone())
+        self.meta.borrow().as_ref().and_then(|m| m.rules.sector.0.clone())
     }
 
     /// `isSector()`

@@ -108,11 +108,20 @@ impl SaveIO {
     /// `isSaveFileValid(Fi file)`
     fn is_save_file_valid(file: &Fi) -> bool {
         // `catch(Throwable e)`: a JSON error is a panic here
-        arc_core::rt::throwable::try_catch(|| {
+        match arc_core::rt::throwable::try_catch(|| {
             let mut stream = Self::get_stream(file);
-            Self::get_meta_stream(&mut stream).is_ok()
-        })
-        .unwrap_or(false)
+            Self::get_meta_stream(&mut stream).map_err(|e| e.0)
+        }) {
+            Ok(Ok(_)) => true,
+            Ok(Err(e)) => {
+                Log::warn("Invalid save @: @", &[&file.name(), &e]);
+                false
+            }
+            Err(t) => {
+                Log::warn("Invalid save @: @", &[&file.name(), &t]);
+                false
+            }
+        }
     }
 
     /// `isSaveValid(DataInputStream stream)`

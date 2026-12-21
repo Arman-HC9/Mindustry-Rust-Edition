@@ -439,7 +439,7 @@ impl AcceleratorBuild {
         }
         let Some(build) = this.rc_buildingc() else { return };
         let state = Vars::state();
-        let sector = state.rules.sector.clone().expect("sector");
+        let sector = state.rules.sector.0.clone().expect("sector");
         let candidates = me.outer.launch_candidates.borrow().clone().unwrap_or_else(|| sector.planet.launch_candidates.borrow().clone());
 
         let planet_dialog = Vars::ui().planet.borrow().clone();

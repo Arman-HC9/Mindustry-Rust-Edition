@@ -1470,7 +1470,7 @@ impl ServerControl {
     fn load_save_and_open(file: &Fi) {
         match SaveIO::load(file) {
             Ok(()) => {
-                Vars::state().rules.sector = None;
+                Vars::state().rules.sector = None.into();
                 Log::info("Save loaded.", &[]);
                 Vars::state().set(State::playing);
                 Vars::net_server().open_server();

@@ -104,7 +104,7 @@ impl ResearchItems {
         let mut amount = amount;
         // only have custom removal logic for when the sequence gets items taken out of it (e.g. research)
         if amount < 0 {
-            let cur_sector = if Vars::state().is_campaign() { Vars::state().rules.sector.clone() } else { None };
+            let cur_sector = if Vars::state().is_campaign() { Vars::state().rules.sector.0.clone() } else { None };
             // remove items from each sector's storage, one by one
 
             // negate amount since it's being *removed* - this makes it positive

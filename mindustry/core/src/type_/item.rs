@@ -65,8 +65,32 @@ impl std::ops::Deref for Item {
 crate::impl_content!(Item, unlockable, Item::VT, unlockable);
 
 impl Item {
+    /// `createIcons(MultiPacker packer)`: the transition frames of animated items.
+    fn create_icons_item(this: &dyn ContentT, packer: &mut crate::graphics::multi_packer::MultiPacker) {
+        use crate::graphics::multi_packer::PageType;
+        let i = this.find_class::<Item>().expect("ClassCastException: not an Item");
+        let (frames, transition_frames) = (i.frames.get(), i.transition_frames.get());
+
+        // create transitions
+        if frames > 0 && transition_frames > 0 {
+            let pixmaps: Vec<_> = (0..frames).map(|k| packer.get(&format!("{}{}", i.name, k + 1))).collect();
+
+            for k in 0..frames {
+                for j in 1..=transition_frames {
+                    let f = j as f32 / (transition_frames + 1) as f32;
+                    let index = k * (transition_frames + 1) + j;
+
+                    let mut res = arc_core::graphics::pixmaps::Pixmaps::blend(&pixmaps[k as usize], &pixmaps[((k + 1) % frames) as usize], f);
+                    packer.add_pixmap(PageType::main, &format!("{}-t{}", i.name, index), &res);
+                    res.dispose();
+                }
+            }
+        }
+    }
+
     pub const VT: ContentVt = ContentVt {
         class_name: "mindustry.type.Item",
+        create_icons: Self::create_icons_item,
         is_hidden: Self::is_hidden,
         load_icon: Self::load_icon,
         set_stats: Self::set_stats,

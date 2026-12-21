@@ -170,9 +170,8 @@ pub struct Rules {
     pub env: i32,
     /// Attributes of the environment.
     pub attributes: Attributes,
-    /// The sector this game is played on (`sector`). PORT-INCOMPLETE: not serialized in the JSON rules yet.
-    #[java(skip)]
-    pub sector: Option<std::rc::Rc<crate::type_::sector::Sector>>,
+    /// The sector this game is played on (`sector`).
+    pub sector: crate::type_::sector::RulesSector,
     /// If true, this overrides the game setting to always play ambient music.
     pub always_play_music: bool,
     /// If true, automatic music is disabled.
@@ -252,8 +251,7 @@ pub struct Rules {
     pub background_offset_x: f32,
     /// background UV offsets
     pub background_offset_y: f32,
-    /// The planet these rules are for (`planet`, `Planets.serpulo` by default). PORT-INCOMPLETE: not serialized yet.
-    #[java(skip)]
+    /// The planet these rules are for (`planet`, `Planets.serpulo` by default).
     pub planet: Option<&'static crate::type_::planet::Planet>,
     /// If the `data` instruction is allowed for world processors
     pub allow_logic_data: bool,
@@ -338,7 +336,7 @@ impl Default for Rules {
             drag_multiplier: 1.0,
             env: Vars::defaultEnv,
             attributes: Attributes::new(),
-            sector: None,
+            sector: crate::type_::sector::RulesSector(None),
             always_play_music: false,
             disable_music: false,
             music_volume: 1.0,

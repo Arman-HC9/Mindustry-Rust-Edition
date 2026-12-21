@@ -115,7 +115,7 @@ impl GameState {
 
     /// `getSector()`
     pub fn get_sector(&self) -> Option<std::rc::Rc<crate::type_::sector::Sector>> {
-        self.rules.sector.clone()
+        self.rules.sector.0.clone()
     }
 
     /// `boss()`
@@ -125,7 +125,7 @@ impl GameState {
 
     /// `getPlanet()`
     pub fn get_planet(&self) -> Option<&'static crate::type_::planet::Planet> {
-        match &self.rules.sector {
+        match &self.rules.sector.0 {
             Some(s) => Some(s.planet),
             None => self.rules.planet,
         }

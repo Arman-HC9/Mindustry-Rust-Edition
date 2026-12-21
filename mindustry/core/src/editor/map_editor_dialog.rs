@@ -424,7 +424,7 @@ impl MapEditorDialog {
                 let mut rules = s.last_saved_rules.borrow().clone().unwrap_or_default();
                 crate::game::gamemode::Gamemode::editor.apply(&mut rules);
                 rules.limit_map_area = false;
-                rules.sector = None;
+                rules.sector = None.into();
                 rules.fog = false;
                 Vars::state().rules = rules;
             }
