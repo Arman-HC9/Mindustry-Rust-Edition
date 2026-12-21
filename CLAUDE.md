@@ -251,3 +251,11 @@ Update this section at the end of every session.
   Remaining real gaps: `MobileInput`, Steam, crate `tools`, nested patches of `DataPatcher` (needs reflection over weapons/abilities/consumes; see `PatcherTests`),
   fog of war (Erekir), `PrebuildAI` (non-functional in Java too).
 
+- **Crate `mindustry/tools` (done, 5/8 files + extras)**: `ImagePacker`, `Generators` (all sprite generation; `mindustry-tools pack [out dir]` = the Gradle `pack` task: output **pixel-identical** to the Java
+  pipeline except the random scorch sprites), `ImageTileGenerator`, `IconConverter`, `HeadlessSetup`, `MapFixer`; diagnostics without Java equivalent: `load-save`, `dump-save`.
+  Missing there: `SchemaGenerator`, `ScriptMainGenerator` (reflection/JavaParser based). `createIcons` family ported (`ContentVt.create_icons`; `Mods.loadAsync` still does not repack mod sprites).
+- **Saves vs the Java game**: `tools/save-compare.sh <Mindustry.jar> <saves>` loads the same `.msav` with the real game (`oracle/savecheck/SaveDump.java`) and with the port and diffs tiles/buildings/units/
+  every region of the format as re-written (the only differences left: world-processor code compression, units killed by the unit cap at load). Bug found that way: `Rules.sector`/`Rules.planet` were not
+  serialized (sector saves were not recognized as sectors by the load dialog / planet map; now Java reads the Rust-written ones). A user data export can be used as a test corpus (`XDG_DATA_HOME=<dir>` moves the data folder;
+  test hooks `MINDUSTRY_TEST_SHOW=slot:<name>|sector:<planet>-<id>|loaddialog`). Other fixes: a Discord RPC error crashed the game (Java ignores it), crash reports now contain the panic location and backtrace.
+- First binary release: https://github.com/Arman-HC9/Mindustry-Rust-Edition/releases (single executable, `--features embed-assets`).
