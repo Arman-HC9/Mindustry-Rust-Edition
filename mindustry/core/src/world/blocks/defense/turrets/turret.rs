@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/defense/turrets/Turret.java
 
-// PORT-INCOMPLETE: getRegionsToOutline; Building.control (logic control of shoot/shootp is not ported), rules.fog range update, the unit `team(Team)` setter.
+// PORT-INCOMPLETE: getRegionsToOutline; rules.fog range update, the unit `team(Team)` setter.
 
 use crate::audio::sound_loop::SoundLoop;
 use crate::content::unit_types::UnitTypes;
@@ -490,6 +490,8 @@ crate::gen_::building::impl_building!(TurretBuild, reload_turret_build, TurretBu
 impl TurretBuild {
     pub const VT: BuildingVt = BuildingVt {
         draw_select: Self::draw_select_vt,
+        control: Self::control_vt,
+        control_obj: Self::control_obj_vt,
         as_control_block: |this| Some(Self::of(this)),
         as_heat_consumer: |this| Some(Self::of(this)),
         remove: Self::remove,
@@ -751,6 +753,39 @@ impl TurretBuild {
     /// `logicControlled()`
     pub fn logic_controlled(&self) -> bool {
         self.logic_control_time.get() > 0.0
+    }
+
+    /// `control(LAccess type, double p1, double p2, double p3, double p4)`
+    fn control_vt(this: &dyn Buildingc, type_: LAccess, p1: f64, p2: f64, p3: f64, p4: f64) {
+        let me = Self::of(this);
+        if type_ == LAccess::shoot && !me.unit.is_player() {
+            me.target_pos.borrow_mut().set_xy(World::unconv(p1 as f32), World::unconv(p2 as f32));
+            me.logic_control_time.set(Turret::logicControlCooldown);
+            me.logic_shooting.set(!Mathf::zero(p3 as f32));
+        }
+
+        (Building::VT.control)(this, type_, p1, p2, p3, p4);
+    }
+
+    /// `control(LAccess type, Object p1, double p2, double p3, double p4)`
+    fn control_obj_vt(this: &dyn Buildingc, type_: LAccess, p1: Option<crate::logic::l_var::LObj>, p2: f64, p3: f64, p4: f64) {
+        use crate::logic::l_var::LObj;
+        let me = Self::of(this);
+        if type_ == LAccess::shootp && !me.unit.is_player() {
+            me.logic_control_time.set(Turret::logicControlCooldown);
+            me.logic_shooting.set(!Mathf::zero(p2 as f32));
+
+            let pos = match &p1 {
+                Some(LObj::Building(b)) => b.rc_posc(),
+                Some(LObj::Entity(e)) => e.rc_posc(),
+                _ => None,
+            };
+            if let Some(pos) = pos {
+                Self::target_position(this, Some(&pos));
+            }
+        }
+
+        (Building::VT.control_obj)(this, type_, p1, p2, p3, p4);
     }
 
     /// `targetPosition(Posc pos)`

@@ -1,8 +1,8 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/payloads/PayloadRouter.java
 
-// PORT-INCOMPLETE: Building.control (logic `config`).
 
 #[allow(unused_imports)]
+use crate::logic::l_access::LAccess;
 use arc_core::math::interp::Interp;
 #[allow(unused_imports)]
 use arc_core::math::mathf::java_fmax;
@@ -134,6 +134,7 @@ crate::gen_::building::impl_building!(PayloadRouterBuild, payload_conveyor_build
 impl PayloadRouterBuild {
     pub const VT: BuildingVt = BuildingVt {
         draw_select: Self::draw_select_vt,
+        control: Self::control_vt,
         build_configuration: Self::build_configuration,
         draw: Self::draw,
         add: Self::add,
@@ -187,6 +188,21 @@ impl PayloadRouterBuild {
     /// `new PayloadRouterBuild()` (inner class of `outer`)
     pub fn create(outer: &'static dyn BlockT) -> Rc<dyn Buildingc> {
         Building::new_rc(Self::new_part(outer))
+    }
+
+    /// `(PayloadRouterBuild)build`
+    /// `control(LAccess type, double p1, double p2, double p3, double p4)`
+    fn control_vt(this: &dyn Buildingc, type_: LAccess, p1: f64, p2: f64, p3: f64, p4: f64) {
+        (Building::VT.control)(this, type_, p1, p2, p3, p4);
+        if type_ == LAccess::config {
+            let prev = this.rotation();
+            this.set_rotation(Mathf::mod_int(p1 as i32, 4));
+            // when manually controlled, routers do not turn automatically for a while, same as turrets
+            Self::of(this).control_time.set(60.0 * 6.0);
+            if prev != this.rotation() {
+                this.on_proximity_update();
+            }
+        }
     }
 
     /// `(PayloadRouterBuild)build`
