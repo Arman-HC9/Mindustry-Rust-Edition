@@ -1,7 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/SettingsMenuDialog.java
 
-// PORT-INCOMPLETE: the planet data dialog (`settings.clearplanetdata`: planets, tech tree reset, sector saves), the research/campaign clearing
-// buttons (`TechTree`, `Planet.clearStats`), the `keyboard` setting of mobile (`MobileInput`), `JoinDialog.fetchServers` (`communityservers`),
+// PORT-INCOMPLETE: the `keyboard` setting of mobile (`MobileInput`), `JoinDialog.fetchServers` (`communityservers`),
 // `Core.app.openFolder`, the Steam `playerlimit`.
 
 use std::cell::{Cell, RefCell};
@@ -27,7 +26,11 @@ use arc_core::scene::ui::text_field::TextField;
 use arc_core::settings::SettingValue;
 use arc_core::util::os::OS;
 
+use crate::content::planets::Planets;
+use crate::content::tech_tree::TechTree;
+use crate::ctype::unlockable_content::{UnlockableContent, UnlockableExt};
 use crate::game::event_type::Trigger;
+use crate::type_::planet::Planet;
 use crate::gen_::{Icon, Tex};
 use crate::ui::dialogs::base_dialog::BaseDialog;
 use crate::ui::elems::Elems;
@@ -307,6 +310,133 @@ pub struct SettingsMenuDialog {
 }
 
 impl SettingsMenuDialog {
+    /// The sector reset of the campaign data buttons: statistics, sector info and saves of one planet.
+    fn clear_planet_campaign(planet: &'static Planet) {
+        planet.clear_stats();
+        let mut any = false;
+        let sectors = planet.sectors.borrow().clone();
+        for sec in sectors {
+            sec.clear_info();
+            let save = sec.save.borrow_mut().take();
+            if let Some(save) = save {
+                any = true;
+                save.delete();
+            }
+        }
+        if any {
+            planet.reload_mesh_async();
+        }
+    }
+
+    /// `planetDataDialog`: the research and campaign data of one planet.
+    fn planet_data_dialog() -> Rc<BaseDialog> {
+        let dialog = BaseDialog::new("@settings.data");
+        dialog.add_close_button();
+        let selected: Rc<Cell<&'static Planet>> = Rc::new(Cell::new(Planets::serpulo()));
+
+        dialog.cont.table_background_cons(Some(Tex::button()), move |t| {
+            t.defaults().size_wh(280.0, 60.0).left();
+            let style = Styles::flatt();
+
+            let text = {
+                let selected = selected.clone();
+                move || {
+                    let planet = selected.get();
+                    Core::bundle().format("settings.planetselect", &[(&format!("[#{}]{}", planet.icon_color.get(), planet.localized_name.borrow())).into()])
+                }
+            };
+            let choose = {
+                let selected = selected.clone();
+                Rc::new(move || {
+                    let chooser = BaseDialog::new("");
+                    let (selected, weak) = (selected.clone(), Rc::downgrade(&chooser));
+                    chooser.cont.pane_cons(move |p| {
+                        p.set_background(Some(Tex::button()));
+                        let mut i = 0;
+                        for plan in Vars::content().planets() {
+                            if plan.generator.get().is_none() || plan.sectors.borrow().is_empty() || !plan.accessible.get() {
+                                continue;
+                            }
+                            let (selected2, weak) = (selected.clone(), weak.clone());
+                            p.button_style(&plan.localized_name.borrow(), Styles::flat_togglet(), Some(Rc::new(move || {
+                                selected2.set(plan);
+                                if let Some(d) = weak.upgrade() {
+                                    d.hide();
+                                }
+                            })))
+                            .size_wh(110.0, 45.0)
+                            .checked(std::ptr::eq(selected.get(), plan));
+                            i += 1;
+                            if i % 4 == 0 {
+                                p.row();
+                            }
+                        }
+                    });
+                    arc_core::scene::ui::layout::widget_group::WidgetGroup::set_fill_parent(&*chooser, false);
+                    chooser.add_close_button();
+                    chooser.show();
+                })
+            };
+            let button = t.button_image_style(&text(), Icon::planet(), style.clone(), choose).margin_left(4.0).get();
+            button.get_label().set_text_prov(Rc::new(text));
+
+            t.row();
+
+            {
+                let selected = selected.clone();
+                t.button_image_style("@settings.clearplanetresearch", Icon::trash(), style.clone(), Rc::new(move || {
+                    let planet = selected.get();
+                    let message = Core::bundle().format("settings.clearplanetresearch.confirm", &[(&planet.localized_name.borrow().clone()).into()]);
+                    Vars::ui().show_confirm("@confirm", &message, Rc::new(move || {
+                        Vars::universe().clear_loadout_info();
+                        for node in TechTree::all() {
+                            let root = node.root_node.unwrap_or(node);
+                            if planet.tech_tree.get().is_some_and(|tree| std::ptr::eq(tree, root)) {
+                                node.reset();
+                            }
+                        }
+                        for list in Vars::content().get_content_map().iter() {
+                            for c in list {
+                                if let Some(u) = c.as_unlockable() {
+                                    let shown = u.unlockable_part().database_tabs.borrow().iter().any(|tab| std::ptr::addr_eq(tab.unlockable_part() as *const UnlockableContent, &planet.unlockable as *const UnlockableContent));
+                                    if shown {
+                                        u.clear_unlock();
+                                    }
+                                }
+                            }
+                        }
+                        Core::settings().remove("unlocks");
+                    }));
+                }))
+                .margin_left(4.0);
+            }
+
+            t.row();
+
+            {
+                let selected = selected.clone();
+                t.button_image_style("@settings.clearplanetcampaignsaves", Icon::trash(), style.clone(), Rc::new(move || {
+                    let planet = selected.get();
+                    let message = Core::bundle().format("settings.clearplanetcampaignsaves.confirm", &[(&planet.localized_name.borrow().clone()).into()]);
+                    Vars::ui().show_confirm("@confirm", &message, Rc::new(move || {
+                        Self::clear_planet_campaign(planet);
+
+                        for slot in Vars::control().saves.get_save_slots() {
+                            if slot.is_sector() && slot.get_sector().is_some_and(|s| std::ptr::eq(s.planet, planet)) {
+                                slot.delete();
+                            }
+                        }
+                    }));
+                }))
+                .margin_left(4.0);
+            }
+
+            t.row();
+        });
+
+        dialog
+    }
+
     /// `new SettingsMenuDialog()`
     pub fn new() -> SettingsMenuDialog {
         let dialog = BaseDialog::new(&Core::bundle().get_or("settings", "Settings"));
@@ -430,7 +560,13 @@ impl SettingsMenuDialog {
 
             t.row();
 
-            // PORT-INCOMPLETE: `settings.clearplanetdata` (planet data dialog)
+            {
+                let planet_data = Self::planet_data_dialog();
+                t.button_image_style("@settings.clearplanetdata", Icon::trash(), style.clone(), Rc::new(move || {
+                    planet_data.show();
+                }))
+                .margin_left(4.0);
+            }
             t.row();
 
             t.button_image_style(
@@ -445,7 +581,42 @@ impl SettingsMenuDialog {
 
             t.row();
 
-            // PORT-INCOMPLETE: `settings.clearresearch`, `settings.clearcampaignsaves` (tech tree, planets, sectors)
+            t.button_image_style("@settings.clearresearch", Icon::trash(), style.clone(), Rc::new(|| {
+                Vars::ui().show_confirm("@confirm", "@settings.clearresearch.confirm", Rc::new(|| {
+                    Vars::universe().clear_loadout_info();
+                    for node in TechTree::all() {
+                        node.reset();
+                    }
+                    for list in Vars::content().get_content_map().iter() {
+                        for c in list {
+                            if let Some(u) = c.as_unlockable() {
+                                u.clear_unlock();
+                            }
+                        }
+                    }
+                    Core::settings().remove("unlocks");
+                }));
+            }))
+            .margin_left(4.0);
+
+            t.row();
+
+            t.button_image_style("@settings.clearcampaignsaves", Icon::trash(), style.clone(), Rc::new(|| {
+                Vars::ui().show_confirm("@confirm", "@settings.clearcampaignsaves.confirm", Rc::new(|| {
+                    for planet in Vars::content().planets() {
+                        Self::clear_planet_campaign(planet);
+                    }
+
+                    for slot in Vars::control().saves.get_save_slots() {
+                        if slot.is_sector() {
+                            slot.delete();
+                        }
+                    }
+                }));
+            }))
+            .margin_left(4.0);
+
+            t.row();
 
             t.button_image_style(
                 "@data.export",
