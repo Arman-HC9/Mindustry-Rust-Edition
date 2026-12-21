@@ -536,6 +536,42 @@ impl ApplicationCoreImpl for ClientLauncher {
                     Vars::renderer().land_time.set(0.0);
                     Vars::player().set_death_timer(crate::entities::comp::player_comp::PlayerComp::deathDelay);
                 }
+                // `MINDUSTRY_TEST_WAVE=<n>`: runs n waves at game frame 60
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 60 {
+                    if let Some(n) = std::env::var("MINDUSTRY_TEST_WAVE").ok().and_then(|f| f.parse::<i32>().ok()) {
+                        for _ in 0..n {
+                            Vars::logic().run_wave();
+                        }
+                    }
+                }
+                // `MINDUSTRY_TEST_ORE=1`: prints the screen position of the closest copper ore tile of the core at game frame 50
+                if self.game_frame > 0 && self.shot_frames == self.game_frame + 120 && std::env::var_os("MINDUSTRY_TEST_ORE").is_some() {
+                    if let Some(core) = Vars::player().core() {
+                        let mut best: Option<(f32, f32, f32)> = None;
+                        let mut best_tile: Option<Rc<crate::world::tile::Tile>> = None;
+                        for dx in -30..30 {
+                            for dy in -30..30 {
+                                if let Some(t) = Vars::world().tile(core.tile_x() + dx, core.tile_y() + dy) {
+                                    if crate::world::tile::Tile::drop(&t).is_some_and(|d| d.mappable.name == "copper") && t.block().is_air() {
+                                        let d = ((dx * dx + dy * dy) as f32).sqrt();
+                                        if best.is_none_or(|b| d < b.0) {
+                                            best = Some((d, t.worldx(), t.worldy()));
+                                            best_tile = Some(t.clone());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if let (Some(t), Some(u)) = (best_tile.clone(), Vars::player().unit()) {
+                                                        Log::info("@", &[&format!("[mine?] valid_mine={} result={:?} accepts={} floor_unmineable={} overlay_unmineable={} can_mine={} unit=({:.0},{:.0}) tile=({:.0},{:.0}) range={}", u.valid_mine(Some(&t)), u.get_mine_result(Some(&t)).map(|i| i.mappable.name.clone()), u.get_mine_result(Some(&t)).is_some_and(|i| u.accepts_item(i)), t.floor().player_unmineable.get(), t.overlay().player_unmineable.get(), Vars::control().input().can_mine(&t), u.x(), u.y(), t.worldx(), t.worldy(), u.type_().mine_range.get())]);
+                        }
+                        if let Some((d, wx, wy)) = best {
+                            let mut v = arc_core::math::geom::vec2::Vec2::new(wx, wy);
+                            Core::camera().project(&mut v);
+                            Log::info("@", &[&format!("[ore] copper at dist={d:.1} screen=({:.0},{:.0})", v.x, Core::graphics().get_height() as f32 - v.y)]);
+                        }
+                    }
+                }
                 // `MINDUSTRY_TEST_PROBE=<block name or ->`: selects that block at frame 80 and prints the player's state every 40 frames from frame 100
                 if let Some(probe) = std::env::var_os("MINDUSTRY_TEST_PROBE") {
                     let probe = probe.to_string_lossy().to_string();
@@ -551,7 +587,6 @@ impl ApplicationCoreImpl for ClientLauncher {
                         Log::info("[unlocked] @ campaign=@: @", &[&names.len(), &Vars::state().is_campaign(), &names.join(",")]);
                     }
                     if self.shot_frames % 20 == 0 && crate::gen_::Groups::bullet().size() > 0 {
-                        use crate::gen_::Bulletc;
                         for b in crate::gen_::Groups::bullet().iter().take(2) {
                             let ty = b.type_();
                             let basic = (ty as &dyn crate::ctype::content::ContentT).find_class::<crate::entities::bullet::basic_bullet_type::BasicBulletType>();
@@ -559,12 +594,12 @@ impl ApplicationCoreImpl for ClientLauncher {
                         }
                     }
                     if self.shot_frames >= 32 && (self.shot_frames - self.frame_origin().min(self.shot_frames)) % 20 == 0 {
-                        use crate::gen_::{Builderc, Groups, Posc, Unitc, Weaponsc};
+                        use crate::gen_::Groups;
                         let mounts: Vec<String> = Vars::player().unit().map(|u| u.mounts().iter().map(|m| { let m = m.borrow(); format!("[reload={:.1} shoot={} aim=({:.0},{:.0}) rot={:.0}]", m.reload, m.shoot, m.aim_x, m.aim_y, m.rotation) }).collect()).unwrap_or_default();
                         match Vars::player().unit() {
                             Some(u) => {
                                 arc_core::util::log::Log::info("@", &[&format!(
-                                    "[probe {}] unit={} pos=({:.0},{:.0}) shooting={} plans={} bullets={} block={:?} input={} mounts={}",
+                                    "[probe {}] unit={} pos=({:.0},{:.0}) shooting={} plans={} bullets={} mine={} stack={} block={:?} input={} axis=({},{}) d={} vel=({:.2},{:.2}) mounts={}",
                                     self.shot_frames,
                                     u.type_().mappable.name.clone(),
                                     u.x(),
@@ -572,8 +607,15 @@ impl ApplicationCoreImpl for ClientLauncher {
                                     u.is_shooting(),
                                     u.plans().len(),
                                     Groups::bullet().size(),
+                                    u.mine_tile().is_some(),
+                                    { let st = u.stack(); format!("{}x{}", st.item.mappable.name, st.amount) },
                                     crate::input::input_handler::InputHandler::block().map(|b| b.mappable.name.clone()),
                                     Vars::control().input_opt().is_some(),
+                                    Core::input().axis_bind(&crate::input::binding::Binding::move_x()),
+                                    Core::input().axis_bind(&crate::input::binding::Binding::move_y()),
+                                    Core::input().key_down(arc_core::input::key_code::KeyCode::d),
+                                    { let v = *u.vel(); v.x },
+                                    { let v = *u.vel(); v.y },
                                     mounts.join("")
                                 )]);
                             }
@@ -584,7 +626,6 @@ impl ApplicationCoreImpl for ClientLauncher {
                 // `MINDUSTRY_TEST_DUMPUI=<x>,<y>` (window coordinates from the top): prints the chain of elements under that point at the screenshot frame
                 if let Some(pt) = std::env::var_os("MINDUSTRY_TEST_DUMPUI") {
                     if self.shot_frames == std::env::var("MINDUSTRY_SHOT_FRAME").ok().and_then(|f| f.parse::<i32>().ok()).unwrap_or(300).saturating_add(self.frame_origin()) - 1 {
-                        use arc_core::scene::element::ElementExt;
                         let pt = pt.to_string_lossy().to_string();
                         let (x, y) = pt.split_once(',').map(|(a, b)| (a.parse::<f32>().unwrap_or(0.0), b.parse::<f32>().unwrap_or(0.0))).unwrap_or((0.0, 0.0));
                         let mut v = arc_core::math::geom::vec2::Vec2::new(x, y);

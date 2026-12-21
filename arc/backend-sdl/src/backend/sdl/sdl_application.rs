@@ -356,13 +356,22 @@ impl SdlApplication {
                 "down" | "up" => out.push((frame, vec![SDL_EVENT_MOUSE_BUTTON, (w[1] == "down") as i32, num(3), num(4), button(w.get(2).copied().unwrap_or("left"))])),
                 "key" => {
                     let name = w.get(3).copied().unwrap_or("");
+                    // SDL scancodes (the backend decodes scancodes, see `SdlScanmap`)
                     let code = match name {
-                        "shift" => 1073742049,
-                        "ctrl" => 1073742048,
-                        "esc" => 27,
-                        "enter" => 13,
-                        "space" => 32,
-                        n if n.chars().count() == 1 => n.chars().next().unwrap() as i32,
+                        "shift" => 225,
+                        "ctrl" => 224,
+                        "esc" => 41,
+                        "enter" => 40,
+                        "space" => 44,
+                        n if n.chars().count() == 1 => {
+                            let c = n.chars().next().unwrap();
+                            match c {
+                                'a'..='z' => 4 + (c as i32 - 'a' as i32),
+                                '1'..='9' => 30 + (c as i32 - '1' as i32),
+                                '0' => 39,
+                                _ => 0,
+                            }
+                        }
                         n => n.parse().unwrap_or(0),
                     };
                     out.push((frame, vec![SDL_EVENT_KEYBOARD, (w.get(2).copied() == Some("down")) as i32, 0, 0, code]));

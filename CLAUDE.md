@@ -74,7 +74,14 @@ The Java reference is never modified; it also feeds the differential tests ("ora
 6. Working conventions: keep status notes short; update this file at the end of a session and commit; do not run `cargo fmt` on
    the whole workspace (it rewrites generated and hand-aligned code); never run a plain `cargo clean` (it deletes `target/javagen`,
    use `cargo clean --profile dev`); the shell used so far is zsh (use `bash -c` for loops, quote globs such as `--include='*.rs'`).
-7. Known pitfalls: `Global<T>` statics belong to the first thread that touches them (one `#[test]` per test binary); big
+7. **Scripted gameplay tests** (no Java equivalent; the screen may be off, so use these): `ARC_NO_VSYNC=1 ARC_FPS_CAP=60` (no waiting for the display),
+   `ARC_INPUT_SCRIPT=<file>` (lines `<frame> move x y`, `down|up left|right x y`, `key down|up <char|shift|ctrl|esc|enter|space>`; window coordinates from the top),
+   `ARC_INPUT_START=<file>` (the script frames count from the game start), `MINDUSTRY_TEST_SKIPLAND=1`, `MINDUSTRY_SHOT_FRAME=<n>` (relative to the game start when
+   `ARC_INPUT_START` is set), `MINDUSTRY_TEST_PROBE=<block|->` (player/unit/bullet probe log), `MINDUSTRY_TEST_ORE=1`, `MINDUSTRY_TEST_WAVE=<n>`, `MINDUSTRY_TEST_DUMPUI=x,y`,
+   `MINDUSTRY_TRACE_FX=1`, `MINDUSTRY_TRACE_INPUT=1`; `play:<map>` runs as a playtest (no save slot is created). Example:
+   `ARC_FPS_CAP=60 ARC_NO_VSYNC=1 ARC_INPUT_START=/tmp/go ARC_INPUT_SCRIPT=s.txt MINDUSTRY_TEST_SKIPLAND=1 MINDUSTRY_NO_DIALOG=1 MINDUSTRY_TEST_SHOW=play:Fortress MINDUSTRY_SCREENSHOT=/tmp/x.png cargo run -q --bin mindustry-desktop`.
+8. Known pitfalls: **`Events::fire(&Trigger::x)` fires by type, not by enum constant: always `Events::fire_enum(Trigger::x)`** (`Events::run(Trigger::x, ..)` only hears the latter);
+   a method of a `#[component]` written **outside** `impl XComp { .. }` compiles as a free function and the generated entity never calls it (that is how bullets were invisible); `Global<T>` statics belong to the first thread that touches them (one `#[test]` per test binary); big
    generated functions overflow the stack (split them by region); an oracle name already taken overwrites another golden;
    Rust 2024 temporaries of an `if let x.borrow().clone() {` live until the end of the block (double borrow): bind first.
 

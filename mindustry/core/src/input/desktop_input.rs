@@ -1084,6 +1084,9 @@ impl DesktopInput {
                 // only begin shooting if there's no cursor event
                 let mw = input.mouse_world();
                 let prev_same = d.prev_selected.borrow().as_ref().is_some_and(|p| Rc::ptr_eq(p, &selected));
+                if std::env::var_os("MINDUSTRY_TRACE_INPUT").is_some() {
+                    eprintln!("[input] select tile=({},{}) floor={} ov={} tapplayer={} tapped={} building={} dropping={} kb={} can_mine={}", selected.x.get(), selected.y.get(), selected.floor().mappable.name, selected.overlay().mappable.name, this.try_tap_player(mw.x, mw.y), this.tile_tapped(selected.build()), unit.actively_building(), this.dropping_item.get(), scene.has_keyboard(), this.can_mine(&selected));
+                }
                 if !this.try_tap_player(mw.x, mw.y)
                     && !this.tile_tapped(selected.build())
                     && !unit.actively_building()
