@@ -250,8 +250,11 @@ impl Fonts {
 
         let out = Scaling::fit.apply(region.width as f32, region.height as f32, size as f32, size as f32);
 
-        let glyph = Glyph::new_ref();
-        {
+        // Java merges the UI atlas page into the font page (`mergeFontAtlas`); here the UI page is added as an extra font page
+        let make = |font: Rc<Font>| {
+            let page = Self::ui_font_page(&font, region);
+            let glyph = Glyph::new_ref();
+            {
             let mut g = glyph.borrow_mut();
             g.id = ch;
             g.src_x = 0;
@@ -267,10 +270,26 @@ impl Fonts {
             g.xadvance = size;
             g.kerning = None;
             g.fixed_width = true;
-            g.page = 0;
+            g.page = page;
+            }
+            font.get_data().set_glyph(ch, glyph);
+        };
+        make(Self::def());
+        make(Self::outline());
+    }
+
+    /// The index of the page of `font` that holds the UI texture of `region` (added when missing).
+    fn ui_font_page(font: &Font, region: &TextureRegion) -> i32 {
+        let Some(tex) = region.texture.clone() else { return 0 };
+        let regions = font.get_regions();
+        let mut regions = regions.borrow_mut();
+        for i in 0..regions.size() {
+            if regions.get(i as i32).texture.as_ref().is_some_and(|t| Rc::ptr_eq(t, &tex)) {
+                return i as i32;
+            }
         }
-        Self::def().get_data().set_glyph(ch, glyph.clone());
-        Self::outline().get_data().set_glyph(ch, glyph);
+        regions.add(TextureRegion::new_texture(&tex));
+        regions.size() as i32 - 1
     }
 
     /// `loadContentIcons()`
@@ -293,6 +312,9 @@ impl Fonts {
                 (None, None) => true,
                 _ => false,
             };
+            if std::env::var_os("MINDUSTRY_TRACE_ICONS").is_some() && nametex[0] == "ore-copper" {
+                eprintln!("[icon] {} tex={} found={} same={}", texture, region.texture.is_some(), region.found(), same);
+            }
             if !same {
                 continue;
             }
@@ -442,7 +464,8 @@ impl Fonts {
         let g = found.borrow().clone();
 
         let size = (g.width.max(g.height)) as f32;
-        let region = TextureRegion { texture: font.get_region().texture.clone(), ..Default::default() };
+        let page_tex = font.get_regions().borrow().get(g.page.max(0)).texture.clone();
+        let region = TextureRegion { texture: page_tex, ..Default::default() };
         let mut region = region;
         region.set_uv(g.u, g.v2, g.u2, g.v);
         let draw = GlyphDrawable { base: arc_core::scene::style::base_drawable::BaseDrawable::new(), region, tint: Color::white, g, size };
