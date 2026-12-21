@@ -190,7 +190,7 @@ impl SchematicsDialog {
                 Self::setup(s);
                 Self::show_info_of(s, &sch);
             }
-            Err(e) => Vars::ui().show_exception("", &e.to_string(), ""),
+            Err(e) => Vars::ui().show_exception("", e),
         }
     }
 
@@ -505,7 +505,7 @@ impl SchematicsDialog {
                             Self::check_tags_for(&s4, &sch);
                             Self::show_info_of(&s4, &sch);
                         }
-                        Err(e) => Vars::ui().show_exception("", &format!("{e:?}"), ""),
+                        Err(e) => Vars::ui().show_exception("", e),
                     }
                 }))
                 .margin_left(12.0)
@@ -527,7 +527,7 @@ impl SchematicsDialog {
                                     Self::check_tags_for(&s5, &sch);
                                     last = Some(sch);
                                 }
-                                Err(e) => Vars::ui().show_exception("", &e.to_string(), ""),
+                                Err(e) => Vars::ui().show_exception("", e),
                             }
                         }
 

@@ -1,0 +1,4 @@
+type: PowerTurret
+// a quoteless string goes on until the end of its line: this type does not exist
+shootType: {type: LiquidBulletType, damage: 4
+}

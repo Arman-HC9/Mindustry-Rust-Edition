@@ -74,6 +74,29 @@ pub enum JObj {
 }
 
 impl JObj {
+    /// This object as the data of an effect (`Effect.at(x, y, rotation, color, data)`).
+    pub fn effect_data(&self) -> Option<arc_core::rt::java::AnyObj> {
+        use crate::entities::effect_class::{content_data, entity_data};
+        Some(match self {
+            JObj::Int(i) => Rc::new(*i),
+            JObj::Long(l) => Rc::new(*l),
+            JObj::Float(f) => Rc::new(*f),
+            JObj::Double(d) => Rc::new(*d),
+            JObj::Bool(b) => Rc::new(*b),
+            JObj::Str(s) => Rc::new(s.clone()),
+            JObj::Content(c) => content_data(*c),
+            JObj::Point2(p) => Rc::new(*p),
+            JObj::Vec2(v) => Rc::new(*v),
+            JObj::Vec2Array(v) => Rc::new(v.clone()),
+            JObj::Team(t) => Rc::new(*t),
+            JObj::Building(b) => Rc::new(b.clone()),
+            JObj::BuildingBox(pos) => Rc::new(Vars::world().build_pos(*pos)?),
+            JObj::Unit(u) => Rc::new(u.clone()),
+            JObj::UnitBox(id) => entity_data(crate::gen_::Groups::unit().get_by_id(*id)?.rc_entityc()?),
+            JObj::IntSeq(_) | JObj::Point2Array(_) | JObj::LAccess(_) | JObj::Bytes(_) | JObj::Bools(_) | JObj::Ints(_) | JObj::Objects(_) | JObj::UnitCommand(_) | JObj::TechNode(_) | JObj::WrittenAsNull => return None,
+        })
+    }
+
     /// The key of `Block.configurations` for this value (the Java class of the object; nulls are `Void`).
     pub fn config_kind(&self) -> crate::world::block::ConfigKind {
         use crate::world::block::ConfigKind as K;
@@ -1349,6 +1372,93 @@ impl TypeIO {
         let bytes = read.b_len(length);
         let string = arc_core::rt::charset::Charset::Utf8.decode(&bytes);
         crate::game::rules::Rules::from_value(&crate::io::json_io::JsonIO::read(<crate::game::rules::Rules as HasClass>::class(), &string))
+    }
+
+    /// `writeObjectives(Writes write, MapObjectives executor)`
+    pub fn write_objectives(write: &mut Writes, executor: &crate::game::map_objectives::MapObjectives) {
+        use arc_core::rt::reflect::ToValue;
+        let string = crate::io::json_io::JsonIO::write(&executor.to_value());
+        let bytes = string.as_bytes();
+        write.i(bytes.len() as i32);
+        write.b_all(bytes);
+    }
+
+    /// `readObjectives(Reads read)`
+    pub fn read_objectives(read: &mut Reads) -> crate::game::map_objectives::MapObjectives {
+        use arc_core::rt::reflect::{FromValue, HasClass};
+        let length = read.i();
+        if length >= 60_000 {
+            panic!("RuntimeException: Objectives bytes too long: {length}");
+        }
+        let bytes = read.b_len(length);
+        let string = arc_core::rt::charset::Charset::Utf8.decode(&bytes);
+        crate::game::map_objectives::MapObjectives::from_value(&crate::io::json_io::JsonIO::read(<crate::game::map_objectives::MapObjectives as HasClass>::class(), &string))
+    }
+
+    /// `writeObjectiveMarker(Writes write, ObjectiveMarker marker)`
+    pub fn write_objective_marker(write: &mut Writes, marker: &crate::game::map_objectives::MarkerRef) {
+        use arc_core::rt::reflect::ToValue;
+        let string = crate::io::json_io::JsonIO::json().to_json_known(&marker.to_value(), Some(&crate::game::map_objectives::OBJECTIVE_MARKER_CLASS)).unwrap_or_else(|e| panic!("{e}"));
+        let bytes = string.as_bytes();
+        write.i(bytes.len() as i32);
+        write.b_all(bytes);
+    }
+
+    /// `readObjectiveMarker(Reads read)`
+    pub fn read_objective_marker(read: &mut Reads) -> crate::game::map_objectives::MarkerRef {
+        use arc_core::rt::reflect::FromValue;
+        let length = read.i();
+        if length > Self::MAX_BYTE_ARRAY_SIZE {
+            panic!("ArcRuntimeException: Objective marker too long");
+        }
+        let bytes = read.b_len(length);
+        let string = arc_core::rt::charset::Charset::Utf8.decode(&bytes);
+        crate::game::map_objectives::MarkerRef::from_value(&crate::io::json_io::JsonIO::read(&crate::game::map_objectives::OBJECTIVE_MARKER_CLASS, &string))
+    }
+
+    /// `writeUnitContainer(Writes write, UnitSyncContainer cont)`
+    pub fn write_unit_container(write: &mut Writes, cont: &crate::entities::units_class::UnitSyncContainer) {
+        let unit = cont.unit.as_ref().unwrap_or_else(|| panic!("NullPointerException: UnitSyncContainer.unit"));
+        write.i(unit.id());
+        write.b(unit.class_id() & 0xFF);
+        unit.before_write();
+        unit.write_sync(write);
+    }
+
+    /// `readUnitContainer(Reads read)`: reading adds the unit; there is no need to actually return anything.
+    pub fn read_unit_container(read: &mut Reads) -> Option<crate::entities::units_class::UnitSyncContainer> {
+        let id = read.i();
+        let type_id = read.ub();
+
+        let client = crate::vars::Vars::net_client();
+        let (mut add, mut created) = (false, false);
+
+        let entity = crate::gen_::Groups::unit().get_by_id(id).unwrap_or_else(|| {
+            let prov = crate::gen_::EntityMapping::map(type_id & 0xFF).unwrap_or_else(|| panic!("NullPointerException: no entity with class id {type_id}"));
+            let entity = prov().rc_unitc().unwrap_or_else(|| panic!("ClassCastException: the class id {type_id} is not a unit"));
+            entity.set_id(id);
+
+            if !client.is_entity_used(id) {
+                add = true;
+            }
+            created = true;
+            entity
+        });
+
+        // read the entity
+        entity.read_sync(read);
+
+        if created {
+            // snap initial starting position
+            entity.snap_sync();
+        }
+
+        if add {
+            entity.add();
+            client.add_removed_entity(entity.id());
+        }
+
+        None
     }
 
     /// `writePosEntity(Writes write, Posc entity)`

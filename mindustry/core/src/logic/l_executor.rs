@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/logic/LExecutor.java
 
-// PORT-INCOMPLETE: DrawI's `print` command (`Fonts.logic` glyph data), the emoji char of content in `PrintCharI` (Fonts).
-
 //! Port notes: logic variables are shared `LVarRef`s (the Java objects are shared between the instructions and the
 //! executor); instructions are `Rc<dyn LInstruction>` with interior mutability for their own state; the text buffer is
 //! UTF-16 like the Java `StringBuilder`.
@@ -15,17 +13,22 @@ use arc_core::math::geom::position::Position;
 use arc_core::math::mathf::Mathf;
 use arc_core::rt::java::{double_to_string, math_round_d};
 use arc_core::struct_::int_set::IntSet;
+use arc_core::util::align::Align;
 use arc_core::util::time::Time;
 
 use crate::ctype::content::ContentExt;
+use crate::ctype::unlockable_content::UnlockableExt;
+use crate::game::map_objectives::MarkerRef;
 use crate::game::team::Team;
 use crate::gen_::{Buildingc, Entityc};
+use crate::io::type_io::JObj;
 use crate::logic::condition_op::ConditionOp;
 use crate::logic::l_access::LAccess;
 use crate::logic::l_assembler::LAssembler;
+use crate::logic::l_marker_control::LMarkerControl;
 use crate::logic::l_var::{obj_eq, LObj, LVarRef};
 use crate::logic::logic_op::LogicOp;
-use crate::logic::senseable::Sensed;
+use crate::logic::senseable::{Senseable, Sensed};
 use crate::vars::Vars;
 use crate::world::blocks::logic::logic_block::LogicBuild;
 
@@ -487,7 +490,11 @@ impl LInstruction for PrintCharI {
         }
         let value = self.value.borrow();
         if value.isobj {
-            // PORT-INCOMPLETE: `(char)cont.emojiChar()` of an UnlockableContent (Fonts are not ported)
+            if let Some(LObj::Content(c)) = &value.objval {
+                if let Some(content) = c.as_unlockable() {
+                    exec.text_buffer.push(content.emoji_char() as u16);
+                }
+            }
             return;
         }
 
@@ -836,6 +843,19 @@ impl SenseI {
     }
 }
 
+/// `content instanceof Senseable`
+fn senseable_content(c: &'static dyn crate::ctype::content::ContentT) -> Option<&'static dyn Senseable> {
+    if let Some(item) = c.find_class::<crate::type_::item::Item>() {
+        Some(item)
+    } else if let Some(liquid) = c.find_class::<crate::type_::liquid::Liquid>() {
+        Some(liquid)
+    } else if let Some(block) = c.find_class::<crate::world::block::Block>() {
+        Some(block)
+    } else {
+        c.find_class::<crate::type_::unit_type::UnitType>().map(|u| u as &dyn Senseable)
+    }
+}
+
 impl LInstruction for SenseI {
     fn run(&self, exec: &mut LExecutor) {
         let target = self.from.borrow().objval_if_obj();
@@ -863,9 +883,11 @@ impl LInstruction for SenseI {
             )),
             Some(LObj::Entity(e)) => match e.as_unitc() {
                 Some(u) => Some(Self::sense_with(|c| u.sense_content(c), |la| u.sense_object(la), |la| u.sense(la), &sense, sense_access, exec.privileged, &self.to)),
-                // bullets are `Senseable` too (`BulletComp.sense`; the default `sense(Content)` is NaN and `senseObject` is `noSensed`)
-                None => e.rc_bulletc().map(|b| Self::sense_with(|_| f64::NAN, |_| Sensed::NoSensed, |la| crate::entities::comp::bullet_comp::BulletComp::sense(&*b, la), &sense, sense_access, exec.privileged, &self.to)),
+                // bullets are `Senseable` too (`BulletComp.sense`; the default `sense(Content)` is 0 and `senseObject` is `noSensed`)
+                None => e.rc_bulletc().map(|b| Self::sense_with(|_| 0.0, |_| Sensed::NoSensed, |la| crate::entities::comp::bullet_comp::BulletComp::sense(&*b, la), &sense, sense_access, exec.privileged, &self.to)),
             },
+            Some(LObj::Content(c)) => senseable_content(*c).map(|s| Self::sense_with(|c| s.sense_content(c), |la| s.sense_object(la), |la| s.sense(la), &sense, sense_access, exec.privileged, &self.to)),
+            Some(LObj::Team(t)) => Some(Self::sense_with(|c| t.sense_content(c), |la| t.sense_object(la), |la| t.sense(la), &sense, sense_access, exec.privileged, &self.to)),
             _ => None,
         };
         if sensed == Some(true) {
@@ -1472,8 +1494,7 @@ impl LInstruction for UnitControlI {
                     Some(LObj::Content(c)) => c.find_class::<crate::world::block::Block>().map(|b| b.this()),
                     _ => None,
                 };
-                // PORT-INCOMPLETE: `block.unlockedNow()` (campaign: always unlocked here)
-                if let Some(block) = block.filter(|b| (Vars::state().rules.logic_unit_build || exec.privileged) && unit.can_build() && b.can_be_built()) {
+                if let Some(block) = block.filter(|b| (Vars::state().rules.logic_unit_build || exec.privileged) && unit.can_build() && b.can_be_built() && (b.unlocked_now() || unit.team().is_ai())) {
                     let ai = ai_ref();
                     let x = World::to_tile(x1 - block.offset.get() / tilesize);
                     let y = World::to_tile(y1 - block.offset.get() / tilesize);
@@ -2153,7 +2174,55 @@ impl LInstruction for DrawI {
 
             exec.graphics_buffer.push(DisplayCmd::get(LD::commandColor as i32, Self::pack(r as i32), Self::pack(g), Self::pack(b), Self::pack(a), 0, 0));
         } else if self.type_ == LD::commandPrint {
-            // PORT-INCOMPLETE: needs `Fonts.logic` glyph data (client only)
+            let text = std::mem::take(&mut exec.text_buffer);
+
+            if !text.is_empty() {
+                let font = crate::ui::fonts::Fonts::logic();
+                let (advance, line_height) = {
+                    let data = font.get_data();
+                    (data.space_xadvance as i32, data.line_height as i32)
+                };
+                let align = self.p1.borrow().numi();
+
+                let (mut max_width, mut lines, mut line_width) = (0, 1, 0);
+                for &next in &text {
+                    if next == b'\n' as u16 {
+                        max_width = max_width.max(line_width);
+                        line_width = 0;
+                        lines += 1;
+                    } else {
+                        line_width += 1;
+                    }
+                }
+                max_width = max_width.max(line_width);
+
+                let width = (max_width * advance) as f32;
+                let height = (lines * line_height) as f32;
+                let ha = (if Align::is_left(align) { -1.0f32 } else { 0.0 } + 1.0 + if Align::is_right(align) { 1.0 } else { 0.0 }) / 2.0;
+                let va = (if Align::is_bottom(align) { -1.0f32 } else { 0.0 } + 1.0 + if Align::is_top(align) { 1.0 } else { 0.0 }) / 2.0;
+
+                let x_offset = -((width * ha) as i32);
+                let y_offset = -((height * va) as i32) + (lines - 1) * line_height;
+
+                let start_x = self.x.borrow().numi();
+                let (mut cur_x, mut cur_y) = (start_x, self.y.borrow().numi());
+                for &next in &text {
+                    if next == b'\n' as u16 {
+                        // move Y down when newline is encountered
+                        cur_y -= line_height;
+                        cur_x = start_x; // reset
+                        continue;
+                    }
+                    if font.get_data().has_glyph(next) {
+                        exec.graphics_buffer.push(DisplayCmd::get(LD::commandPrint as i32, Self::pack_sign(cur_x + x_offset), Self::pack_sign(cur_y + y_offset), next as i32, 0, 0, 0));
+                    }
+                    cur_x += advance;
+
+                    if exec.graphics_buffer.len() as i32 >= LExecutor::maxGraphicsBuffer {
+                        break;
+                    }
+                }
+            }
         } else {
             let mut num1 = Self::pack_sign(self.p1.borrow().numi());
             let mut num4 = Self::pack_sign(self.p4.borrow().numi());
@@ -2767,9 +2836,13 @@ impl LInstruction for EffectI {
         let mut c = Color::default();
         c.from_double(col);
         let data: Option<arc_core::rt::java::AnyObj> = match self.data.borrow().obj() {
-            Some(LObj::Content(co)) => Some(Rc::new(*co)),
+            Some(LObj::Content(co)) => Some(crate::entities::effect_class::content_data(*co)),
             Some(LObj::Str(s)) => Some(Rc::new(s.to_string())),
-            _ => None,
+            Some(LObj::Building(b)) => Some(Rc::new(b.clone())),
+            Some(LObj::Entity(e)) => Some(crate::entities::effect_class::entity_data(e.clone())),
+            Some(LObj::Team(t)) => Some(Rc::new(*t)),
+            Some(LObj::Other(o)) => Some(o.clone()),
+            None => None,
         };
         type_.effect.at_full(World::unconv(self.x.borrow().numf()), World::unconv(self.y.borrow().numf()), rot, c, data);
     }
@@ -3048,6 +3121,17 @@ impl SetMarkerI {
     pub fn new(type_: crate::logic::l_marker_control::LMarkerControl, id: LVarRef, p1: LVarRef, p2: LVarRef, p3: LVarRef) -> SetMarkerI {
         SetMarkerI { type_, id, p1, p2, p3 }
     }
+
+    /// The object as a marker texture.
+    fn texture_value(o: &LObj) -> Option<crate::game::map_objectives::TextureValue> {
+        use crate::game::map_objectives::TextureValue;
+        match o {
+            LObj::Str(s) => Some(TextureValue::Str(s.to_string())),
+            LObj::Content(c) => Some(TextureValue::Content(*c)),
+            LObj::Building(b) => Some(TextureValue::Building(b.clone())),
+            _ => None,
+        }
+    }
 }
 
 impl LInstruction for SetMarkerI {
@@ -3068,12 +3152,7 @@ impl LInstruction for SetMarkerI {
                     with_marker(&marker, |m| m.set_texture(Some(TextureValue::Str(text))));
                     exec.text_buffer.clear();
                 } else {
-                    let tex = match self.p2.borrow().obj() {
-                        Some(LObj::Str(s)) => Some(TextureValue::Str(s.to_string())),
-                        Some(LObj::Content(c)) => Some(TextureValue::Content(*c)),
-                        Some(LObj::Building(b)) => Some(TextureValue::Building(b.clone())),
-                        _ => None,
-                    };
+                    let tex = self.p2.borrow().obj().and_then(Self::texture_value);
                     with_marker(&marker, |m| m.set_texture(tex));
                 }
             } else {
@@ -3114,6 +3193,42 @@ impl LInstruction for MakeMarkerI {
                     Vars::state().markers.add(mid, Some(marker));
                 }
             }
+        }
+    }
+}
+
+impl LExecutor {
+    #[mindustry_attrs::remote(called = server, variants = both, unreliable, packet = "CreateMarkerCallPacket")]
+    pub fn create_marker(id: i32, marker: MarkerRef) {
+        Vars::state().markers.add(id, Some(marker.0));
+    }
+
+    #[mindustry_attrs::remote(called = server, variants = both, unreliable, packet = "RemoveMarkerCallPacket")]
+    pub fn remove_marker(id: i32) {
+        Vars::state().markers.remove(id);
+    }
+
+    #[mindustry_attrs::remote(called = server, variants = both, unreliable, packet = "UpdateMarkerCallPacket")]
+    pub fn update_marker(id: i32, control: LMarkerControl, p1: f64, p2: f64, p3: f64) {
+        if let Some(marker) = Vars::state().markers.get(id) {
+            crate::game::map_objectives::control_marker(&marker, control, p1, p2, p3);
+        }
+    }
+
+    #[mindustry_attrs::remote(called = server, variants = both, unreliable, packet = "UpdateMarkerTextCallPacket")]
+    pub fn update_marker_text(id: i32, type_: LMarkerControl, fetch: bool, text: Option<String>) {
+        if let Some(marker) = Vars::state().markers.get(id) {
+            if type_ == LMarkerControl::flushText {
+                crate::game::map_objectives::with_marker(&marker, |m| m.set_text(&text.unwrap_or_default(), fetch));
+            }
+        }
+    }
+
+    #[mindustry_attrs::remote(called = server, variants = both, unreliable, packet = "UpdateMarkerTextureCallPacket")]
+    pub fn update_marker_texture(id: i32, texture: Option<JObj>) {
+        if let Some(marker) = Vars::state().markers.get(id) {
+            let texture = crate::logic::l_var::jobj_to_lvalue(texture).err().flatten().and_then(|o| SetMarkerI::texture_value(&o));
+            crate::game::map_objectives::with_marker(&marker, |m| m.set_texture(texture));
         }
     }
 }

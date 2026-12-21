@@ -1,0 +1,6 @@
+flying: true
+health: 70
+defaultController: SuicideAI
+circleTarget: true
+requirements: {block: "air-factory", requirements: ["test-ore/3"], time: 90}
+weapons: [{bullet: {type: "BombBulletType", splashDamage: 25, splashDamageRadius: 20}}]

@@ -456,7 +456,7 @@ impl Renderer {
             return;
         }
 
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let result = arc_core::rt::throwable::try_catch(|| {
             Lod::set_disable(true);
             let mut buffer = FrameBuffer::new_size(w, h);
 
@@ -481,23 +481,26 @@ impl Renderer {
             self.draw_weather.set(true);
             buffer.dispose();
 
-            let mut i = 0;
-            while i < lines.len() {
-                lines[i + 3] = 255;
-                i += 4;
-            }
-            let mut full = arc_core::graphics::pixmap::Pixmap::new(w, h);
-            arc_core::util::buffers::Buffers::copy_bytes(&lines, 0, &mut full.pixels, lines.len() as i32);
-            let file = Vars::screenshot_directory().child(&format!("screenshot-{}.png", Time::millis()));
-            arc_core::graphics::pixmap_io::PixmapIO::write_png(&file, &full);
-            full.dispose();
-            Vars::ui().show_info_fade(&Core::bundle().format("screenshot", &[arc_core::rt::message_format::FmtArg::from(file.to_string().as_str())]));
-        }));
+            let directory = Vars::screenshot_directory();
+            Core::executor().execute(move || {
+                let mut i = 0;
+                while i < lines.len() {
+                    lines[i + 3] = 255;
+                    i += 4;
+                }
+                let mut full = arc_core::graphics::pixmap::Pixmap::new(w, h);
+                arc_core::util::buffers::Buffers::copy_bytes(&lines, 0, &mut full.pixels, lines.len() as i32);
+                let file = directory.child(&format!("screenshot-{}.png", Time::millis()));
+                arc_core::graphics::pixmap_io::PixmapIO::write_png(&file, &full);
+                full.dispose();
+                let name = file.to_string();
+                Core::app_post(Box::new(move || Vars::ui().show_info_fade(&Core::bundle().format("screenshot", &[arc_core::rt::message_format::FmtArg::Str(name)]))));
+            });
+        });
         Lod::set_disable(false);
         if let Err(e) = result {
-            let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|m| m.to_string())).unwrap_or_default();
-            Log::err(&msg, &[]);
-            Vars::ui().show_exception("@screenshot.error", &msg, "");
+            Log::err("@", &[&e.stack_trace_string()]);
+            Vars::ui().show_exception("@screenshot.error", e);
             self.draw_weather.set(true);
             Vars::set_disable_ui(false);
         }

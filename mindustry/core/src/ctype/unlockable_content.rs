@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ctype/UnlockableContent.java
 
-// PORT-INCOMPLETE: getLogicId (GlobalVars), emoji* (Fonts),
-// unlock (UnlockEvent), displayDescription's mod name (LoadedMod).
-
 //! Base interface for an unlockable content type.
 
 use std::cell::{Cell, RefCell};
@@ -255,7 +252,16 @@ pub trait UnlockableExt: ContentT {
 
     /// `displayDescription()`
     fn display_description(&self) -> Option<String> {
-        self.unlockable_part().description.borrow().clone()
+        let part = self.unlockable_part();
+        let description = part.description.borrow().clone();
+        match part.minfo.borrow().mod_.as_ref().filter(|_| !crate::mod_::data_patcher::DataPatcher::is_patch_content(self.as_dyn())) {
+            None => description,
+            Some(m) => Some(format!(
+                "{}\n{}",
+                description.unwrap_or_else(|| "null".into()),
+                Core::bundle().format("mod.display", &[arc_core::rt::message_format::FmtArg::Str(m.meta.display_name.clone().unwrap_or_else(|| "null".into()))])
+            )),
+        }
     }
 
     /// @deprecated just call computeStats() every time, there's no reason to cache it. This will be removed in v9.
@@ -342,11 +348,20 @@ pub trait UnlockableExt: ContentT {
 
     /// `isOnPlanet(Planet planet)`
     fn is_on_planet(&self, planet: Option<&'static Planet>) -> bool {
+        // (`Item.isOnPlanet`) hidden items should not appear on any planet's resource selection screen
+        if self.as_dyn().find_class::<crate::type_::item::Item>().is_some_and(|i| i.hidden.get()) {
+            return false;
+        }
         let shown = self.unlockable_part().shown_planets.borrow();
         match planet {
             None => true,
             Some(p) => Planets::sun_opt().is_some_and(|s| std::ptr::eq(p, s)) || shown.is_empty() || shown.iter().any(|q| std::ptr::eq(*q, p)),
         }
+    }
+
+    /// @return the ID used by the logic processors (`getLogicId()`)
+    fn get_logic_id(&self) -> i32 {
+        Vars::logic_vars().lookup_logic_id(self.as_dyn())
     }
 
     fn unlocked_now_host(&self) -> bool {

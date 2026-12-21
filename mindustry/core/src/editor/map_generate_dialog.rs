@@ -216,7 +216,7 @@ impl MapGenerateDialog {
                                                 Self::rebuild_filters(&s5);
                                                 Self::update(&s5);
                                             }
-                                            Err(e) => Vars::ui().show_exception("", e.get_message().unwrap_or("null"), &e.to_string()),
+                                            Err(e) => Vars::ui().show_exception("", e),
                                         }
                                     }),
                                 )

@@ -1,0 +1,3 @@
+type: PayloadAmmoTurret
+size: 3
+ammoTypes: {copper-wall: {type: "ArtilleryBulletType", damage: 20}}

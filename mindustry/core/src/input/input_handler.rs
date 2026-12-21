@@ -59,7 +59,7 @@ pub struct PlaceLine {
 }
 
 type Plans = Rc<RefCell<Vec<Rc<crate::entities::units::build_plan::BuildPlan>>>>;
-type PlanTree = Rc<RefCell<arc_core::math::geom::quad_tree::QuadTree<Rc<crate::entities::units::build_plan::BuildPlan>>>>;
+pub type PlanTree = Rc<RefCell<arc_core::math::geom::quad_tree::QuadTree<Rc<crate::entities::units::build_plan::BuildPlan>>>>;
 
 /// `InputHandler`: the instance state shared by `DesktopInput` and `MobileInput` (its virtual methods are in
 /// [`InputHandlerVt`]; the subclass keeps its own state in `sub`).
@@ -1143,6 +1143,11 @@ impl QueryEachable {
     /// `new QueryEachable(tree, fallback){ find(...) also searches extra_tree }`
     pub fn with_extra_tree(tree: Option<PlanTree>, fallback: Vec<Plans>, extra_tree: Option<PlanTree>) -> QueryEachable {
         QueryEachable { tree, fallback, extra_tree }
+    }
+
+    /// `new QueryEachable(tree)`
+    pub fn of_tree(tree: PlanTree) -> QueryEachable {
+        QueryEachable { tree: Some(tree), fallback: Vec::new(), extra_tree: None }
     }
 
     /// `find(int x, int y, Boolf<BuildPlan> check)`
@@ -2810,6 +2815,90 @@ impl InputHandler {
         }
         self.bplan.anim_scale.set(1.0);
         block.block().draw_plan(&self.bplan, &*self.all_plans, self.valid_place(x, y, block, rotation));
+    }
+
+    /// Draws build plans of other players.
+    /// `drawOtherBuildPlans()`
+    pub fn draw_other_build_plans(&self) {
+        use crate::entities::units::build_plan::BuildPlan;
+        use crate::graphics::drawf::Drawf;
+        use crate::gen_::Groups;
+        use arc_core::math::geom::rect::Rect;
+        use arc_core::math::geom::shape2_d::Shape2D;
+        let ts = Vars::tilesize as f32;
+        let mouse = arc_core::core::Core::input().mouse_world();
+        let local = Vars::player();
+        let mut overlapping: Option<(Rc<BuildPlan>, Rc<dyn Playerc>)> = None;
+
+        let players: Vec<Rc<dyn Playerc>> = Groups::player().iter().collect();
+        for player in players {
+            let plans = player.get_preview_plans();
+            if Rc::ptr_eq(&player, &local) || !std::ptr::eq(player.team(), local.team()) {
+                player.preview_plans_current().clear(); // don't keep irrelevant plans around
+                continue;
+            }
+
+            let tree = player.preview_plan_tree().clone().unwrap_or_else(|| {
+                let bounds = self.player_plan_tree.borrow().bounds;
+                let tree: PlanTree = Rc::new(RefCell::new(Self::plan_tree(bounds)));
+                player.set_preview_plan_tree(Some(tree.clone()));
+                player.set_plan_eachable(Some(Rc::new(QueryEachable::of_tree(tree.clone()))));
+                tree
+            });
+            let eachable = player.plan_eachable().clone().expect("planEachable");
+
+            if player.preview_plans_dirty() {
+                player.set_preview_plans_dirty(false);
+                // retain animation state
+                for plan in &plans {
+                    let same = |b: &Rc<BuildPlan>| std::ptr::addr_eq(b.block() as *const dyn crate::world::block::BlockT, plan.block() as *const dyn crate::world::block::BlockT) && b.x.get() == plan.x.get() && b.y.get() == plan.y.get();
+                    let prev = tree.borrow().find(plan.drawx(), plan.drawy(), 1.0, 1.0, &mut |b| same(b)).cloned();
+                    if let Some(prev) = prev {
+                        plan.anim_scale.set(prev.anim_scale.get());
+                    }
+                }
+                let mut list = arc_core::struct_::seq::Seq::new();
+                for plan in &plans {
+                    list.add(plan.clone());
+                }
+                tree.borrow_mut().fill(&list);
+            }
+
+            let current = if player.is_builder() { player.unit().and_then(|u| u.build_plan()) } else { None };
+            let mut r1 = Rect::new(0.0, 0.0, 0.0, 0.0);
+            arc_core::core::Core::camera().bounds(&mut r1);
+            r1.grow(ts * 2.0);
+
+            let mut visible = arc_core::struct_::seq::Seq::new();
+            tree.borrow().intersect_rect(&r1, &mut visible);
+            for plan in visible.iter() {
+                if plan.block.get().is_none()
+                    || plan.is_done()
+                    || current.as_ref().is_some_and(|c| player.x() == c.x.get() as f32 && player.y() == c.y.get() as f32 && player.unit().is_some_and(|u| u.actively_building()))
+                {
+                    continue;
+                }
+
+                let block = plan.block().block();
+                let mut r2 = Rect::new(0.0, 0.0, 0.0, 0.0);
+                r2.set_centered(plan.drawx(), plan.drawy(), block.size.get() as f32 * ts);
+                if r2.contains(mouse.x, mouse.y) {
+                    overlapping = Some((plan.clone(), player.clone()));
+                }
+
+                plan.anim_scale.set(arc_core::math::mathf::Mathf::lerp_delta(plan.anim_scale.get(), 1.0, 0.2));
+                let hovered = overlapping.as_ref().is_some_and(|(p, _)| Rc::ptr_eq(p, plan));
+                block.draw_other_player_plan(plan, &*eachable, if hovered { 0.7 } else { 0.25 });
+            }
+        }
+
+        if let Some((plan, player)) = overlapping {
+            let block = plan.block().block();
+            let color = *player.color();
+            Drawf::arrow_color(plan.drawx(), plan.drawy(), player.x(), player.y(), block.size.get() as f32 * ts * 0.6 + ts / 2.0, 2.0, color);
+            Drawf::selected(plan.x.get(), plan.y.get(), block, color);
+            block.draw_place_text_color(&player.name(), plan.x.get(), plan.y.get(), &color, false);
+        }
     }
 
     /// `drawBuildPlans()`

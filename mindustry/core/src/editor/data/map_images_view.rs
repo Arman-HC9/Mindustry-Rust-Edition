@@ -95,7 +95,7 @@ impl AssetView for MapImagesView {
                                 images.push(DataManager::wrap(ImageAsset::new(&path, &hash)));
                             });
                             if let Err(e) = r {
-                                Vars::ui().show_exception("", e.get_message().unwrap_or("null"), "");
+                                Vars::ui().show_exception("", e);
                             }
                         }
 
@@ -492,7 +492,7 @@ impl MapImagesView {
             idiag.show();
         });
         if let Err(e) = r {
-            Vars::ui().show_exception("", e.get_message().unwrap_or("null"), "");
+            Vars::ui().show_exception("", e);
         }
     }
 }

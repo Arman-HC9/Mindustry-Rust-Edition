@@ -357,7 +357,7 @@ impl LogicDialog {
                         if let Some(text) = text {
                             let c = s4.canvas.clone();
                             if let Err(e) = arc_core::rt::throwable::try_catch(move || c.load(&text)) {
-                                Vars::ui().show_exception("", &format!("{e:?}"), "");
+                                Vars::ui().show_exception("", e);
                             }
                         }
                     }))

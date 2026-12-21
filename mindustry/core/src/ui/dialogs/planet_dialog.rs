@@ -2084,7 +2084,10 @@ impl PlanetDialog {
         // save before launch.
         let control = Vars::control();
         if control.saves.get_current().is_some() && Vars::state().is_game() && mode != Mode::select {
-            control.saves.get_current().unwrap().save();
+            if let Err(e) = arc_core::rt::throwable::try_catch(|| control.saves.get_current().unwrap().save()) {
+                arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+                Vars::ui().show_exception(&format!("[accent]{}", Core::bundle().get("savefail")), e);
+            }
         }
 
         if mode == Mode::look && !sector.has_base() {

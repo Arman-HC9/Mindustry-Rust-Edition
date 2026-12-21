@@ -30,6 +30,7 @@ use crate::gen_::{Icon, Tex};
 use crate::graphics::pal::Pal;
 use crate::mod_::mod_listing::ModListing;
 use crate::ui::border_image::BorderImage;
+use crate::ui::dialogs::mods_dialog::ModError;
 use crate::ui::dialogs::base_dialog::BaseDialog;
 use crate::ui::styles::Styles;
 use crate::vars::Vars;
@@ -51,7 +52,7 @@ struct State {
 /// A failed mod-list fetch, sent back to the main thread.
 enum ListMsg {
     Loaded(String),
-    Failed(String, Option<String>),
+    Failed(ModError),
 }
 
 /// `ModBrowserDialog`
@@ -212,15 +213,15 @@ impl ModBrowserDialog {
                     Log::err("@", &[&e.get_message()]);
                     s2.fetch_callbacks.borrow_mut().clear();
                     s2.fetching_mods.set(false);
-                    Vars::ui().show_exception("", e.get_message(), "");
+                    Vars::ui().show_exception("", e.to_string());
                 }
             },
-            ListMsg::Failed(message, status) => {
+            ListMsg::Failed(error) => {
                 // failed to fetch (different kind of error)
                 s2.fetch_callbacks.borrow_mut().clear();
                 s2.fetching_mods.set(false);
                 if let Some(m) = Vars::ui().mods.borrow().clone() {
-                    m.show_mod_error(&crate::ui::dialogs::mods_dialog::ModError::new(status, message));
+                    m.show_mod_error(&error);
                 }
                 s2.dialog.hide();
             }
@@ -235,8 +236,7 @@ impl ModBrowserDialog {
                 if index < Vars::modJsonURLs.len() - 1 {
                     retry.send(index + 1);
                 } else {
-                    let status = error.status().map(|st| arc_core::rt::java::JavaEnum::java_name(st).to_string());
-                    done_err.lock().unwrap().send(ListMsg::Failed(error.to_throwable().message.unwrap_or_default(), status));
+                    done_err.lock().unwrap().send(ListMsg::Failed(ModError::from_http(&error)));
                 }
             })
             .submit(move |mut response| {

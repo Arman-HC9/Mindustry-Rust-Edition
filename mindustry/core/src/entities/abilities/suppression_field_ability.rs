@@ -167,7 +167,7 @@ impl SuppressionFieldAbility {
         if me.timer.get() >= me.max_delay.get() {
             let mut v1 = Vec2::new(me.x.get(), me.y.get());
             v1.rotate(unit.rotation() - 90.0).add(&Vec2::new(unit.x(), unit.y()));
-            Damage::apply_suppression(unit.team(), v1.x, v1.y, me.range.get(), me.reload.get(), me.max_delay.get(), me.apply_particle_chance.get(), Some(&**unit));
+            Damage::apply_suppression(unit.team(), v1.x, v1.y, me.range.get(), me.reload.get(), me.max_delay.get(), me.apply_particle_chance.get(), Some(Rc::new(unit.clone())), me.effect_color.get());
             me.timer.set(0.0);
         }
     }

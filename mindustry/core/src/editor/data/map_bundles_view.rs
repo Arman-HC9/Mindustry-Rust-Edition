@@ -63,7 +63,7 @@ impl AssetView for MapBundlesView {
                     if let Some(f) = &f2 {
                         match arc_core::rt::throwable::try_catch(|| f.read_string()) {
                             Ok(text) => show_text_view(&n2, &text),
-                            Err(e) => Vars::ui().show_exception("", e.get_message().unwrap_or("null"), ""),
+                            Err(e) => Vars::ui().show_exception("", e),
                         }
                     }
                 })),
@@ -120,7 +120,7 @@ impl AssetView for MapBundlesView {
                                                 Core::app().set_clipboard_text(&text);
                                                 Vars::ui().show_info_fade("@copied");
                                             }
-                                            Err(e) => Vars::ui().show_exception("", e.get_message().unwrap_or("null"), ""),
+                                            Err(e) => Vars::ui().show_exception("", e),
                                         }
                                     }
                                 }),
@@ -210,7 +210,7 @@ impl AssetView for MapBundlesView {
                                 Vars::state().data.add_asset(DataAssetType::bundle, DataManager::wrap(bundle));
                             });
                             if let Err(e) = r {
-                                Vars::ui().show_exception("", e.get_message().unwrap_or("null"), "");
+                                Vars::ui().show_exception("", e);
                             }
                             MapAssetsDialog::rebuild(&diag);
                         }

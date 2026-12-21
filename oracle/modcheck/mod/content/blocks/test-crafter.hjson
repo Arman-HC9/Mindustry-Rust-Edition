@@ -1,0 +1,43 @@
+type: GenericCrafter
+size: 3
+craftTime: 45
+outputItem: test-ore/2
+outputLiquids: ["test-gas/0.1", {liquid: "water", amount: 0.25}]
+liquidOutputDirections: [1, 3]
+craftEffect: smeltsmoke
+updateEffect: {type: "SeqEffect", effects: ["smeltsmoke", {particles: 3, sizeInterp: "swing"}]}
+updateEffectChance: 0.1
+warmupSpeed: 0.05
+rotate: true
+invertFlip: true
+hasPower: true
+hasLiquids: true
+consumes: {
+  item: lead
+  items: ["copper/2", {item: "test-ore"}]
+  itemsBoost: {items: ["silicon/1"]}
+  liquid: {liquid: "water", amount: 0.2, optional: true, booster: true}
+  liquids: ["oil/0.1", "test-liquid/0.05"]
+  liquidsBoost: ["cryofluid/0.02"]
+  power: {usage: 1.5, buffered: false}
+}
+drawer: {
+  type: DrawMulti
+  drawers: [
+    {type: "DrawRegion", suffix: "-bottom"}
+    {type: "DrawLiquidTile", drawLiquid: "water", padding: 2, alpha: 0.5}
+    DrawDefault
+    {type: "DrawFade", alpha: 0.7}
+    {type: "DrawFlame", flameColor: "ffef99", flameRadius: 5}
+    {type: "DrawArcSmelt"}
+    {type: "DrawGlowRegion", color: "00ff00", glowIntensity: 0.4}
+    {type: "DrawPistons", sinMag: 3, lenOffset: 2}
+    ["DrawFrames", {type: "DrawParticles", particles: 10, color: 123456, reverse: true, particleInterp: "pow5Out"}]
+  ]
+}
+ambientSound: loopSmelter
+ambientSoundVolume: 0.2
+buildCostMultiplier: 2
+requirements: ["copper/10"]
+category: crafting
+research: graphite-press

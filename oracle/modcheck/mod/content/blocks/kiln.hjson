@@ -1,0 +1,4 @@
+consumes: {
+  remove: ["all", "nothing"]
+  liquid: {liquid: "water", amount: 1}
+}

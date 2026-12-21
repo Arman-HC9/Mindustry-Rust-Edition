@@ -1,0 +1,10 @@
+name: Ore of the file
+description: "The bundle wins over the name, not over this text"
+color: ff8000
+hardness: 3
+cost: 1.5
+flammability: 0.25
+charge: 0.5
+healthScaling: 0.75
+buildable: false
+research: copper

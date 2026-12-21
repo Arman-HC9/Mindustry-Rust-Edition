@@ -1,0 +1,2 @@
+health: 131
+weapons: {add: [{name: "extra", bullet: {damage: 77}}]}

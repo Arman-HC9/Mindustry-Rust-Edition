@@ -12,13 +12,15 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arc_core::rt::throwable::try_catch;
+use arc_core::rt::throwable::{try_catch, Throwable};
 use arc_core::struct_::object_float_map::ObjectFloatMap;
 use arc_core::struct_::object_set::ObjectSet;
 use arc_core::util::serialization::json_value::JsonValue;
 use arc_core::util::strings::Strings;
 
+use crate::content::blocks::Blocks;
 use crate::ctype::content::ContentT;
+use crate::ctype::content_type::ContentType;
 use crate::ctype::unlockable_content::UnlockableT;
 use crate::entities::abilities::ability::AbilityT;
 use crate::entities::bullet::bullet_type::BulletTypeT;
@@ -27,12 +29,15 @@ use crate::entities::part::draw_part::DrawPartT;
 use crate::entities::pattern::shoot_pattern::ShootPatternT;
 use crate::mod_::class_tables as tables;
 use crate::mod_::data_patcher::DataPatcher;
-use crate::mod_::parse_fields::{map_from_json, FieldTable, FromJson, ParseCx};
+use crate::mod_::parse_types::class_name;
+use crate::mod_::parse_fields::{map_from_json, no_such_field, object_set_from_json, read_object, split_amount, struct_from_json, Extend, FieldTable, FromJson, ParseCx, SameValue};
 use crate::type_::item::Item;
 use crate::type_::liquid::LiquidT;
+use crate::type_::payload_stack::PayloadStack;
 use crate::type_::status_effect::StatusEffect;
 use crate::type_::unit_type::UnitTypeT;
 use crate::type_::weapon::WeaponT;
+use crate::vars::Vars;
 use crate::world::block::BlockT;
 use crate::world::consumers::consume::ConsumeT;
 use crate::world::draw::draw_block::DrawBlockT;
@@ -79,14 +84,10 @@ impl PatchCx<'_> {
     /// `parser.getJson().readValue(...)`: a failure is a warning of the patch and leaves the field alone.
     pub fn read<T: FromJson>(&self, at: &str, value: &JsonValue) -> Option<T> {
         let shown = value.to_string();
-        let result = self.patcher.collect_parse_events(|| match try_catch(|| T::from_json(value, &self.parse)) {
-            Ok(r) => r,
-            Err(e) => Err(e.get_message().unwrap_or("null").to_string()),
-        });
-        match result {
+        match self.patcher.collect_parse_events(|| try_catch(|| T::from_json(value, &self.parse)).unwrap_or_else(Err)) {
             Ok(v) => Some(v),
             Err(e) => {
-                self.patcher.warn(&format!("Failed to read value {at} = {shown}\n{e}"));
+                self.patcher.warn(&format!("Failed to read value {at} = {shown}\n{}", Strings::get_simple_messages(&e)));
                 None
             }
         }
@@ -281,8 +282,14 @@ impl<T: PatchValue> PatchValue for Vec<T> {
 }
 
 impl FromJson for ObjectSet<&'static StatusEffect> {
-    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
-        Ok(ObjectSet::with(&Vec::<&'static StatusEffect>::from_json(v, cx)?))
+    const EXTEND: Extend = Extend::List;
+
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, Throwable> {
+        Ok(ObjectSet::with(&object_set_from_json::<&'static StatusEffect>(v, cx)?))
+    }
+
+    fn merge(&mut self, more: Self) {
+        self.add_all(&more);
     }
 }
 
@@ -310,12 +317,29 @@ impl PatchValue for ObjectSet<&'static StatusEffect> {
 }
 
 impl FromJson for ObjectFloatMap<&'static Item> {
-    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
+    const EXTEND: Extend = Extend::Map;
+
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, Throwable> {
         let mut out = ObjectFloatMap::new();
-        for (item, value) in map_from_json::<&'static Item, f32>(v, cx)? {
+        for (item, FloatValue(value)) in map_from_json(v, "arc.struct.ObjectFloatMap", cx)? {
             out.put(item, value);
         }
         Ok(out)
+    }
+
+    fn merge(&mut self, more: Self) {
+        for (item, value) in more.iter() {
+            self.put(*item, value);
+        }
+    }
+}
+
+/// `child.asFloat()`
+struct FloatValue(f32);
+
+impl FromJson for FloatValue {
+    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> {
+        Ok(FloatValue(v.as_float()))
     }
 }
 
@@ -356,24 +380,8 @@ impl PatchValue for ObjectFloatMap<&'static Item> {
     }
 }
 
-/// The identity of a map key (`ObjectMap<K, V>` with content keys).
-pub trait MapKey: FromJson + Copy + 'static {
-    fn same_key(&self, other: &Self) -> bool;
-}
-
-macro_rules! content_keys {
-    ($($t:ty),* $(,)?) => {$(
-        impl MapKey for &'static $t {
-            fn same_key(&self, other: &Self) -> bool {
-                std::ptr::addr_eq(*self as *const $t, *other as *const $t)
-            }
-        }
-    )*};
-}
-content_keys!(Item, dyn LiquidT, dyn UnlockableT, dyn BlockT);
-
 /// `assign` for an `ObjectMap` field, kept as a list of entries.
-pub fn patch_map_entries<K: MapKey, V: PatchValue>(slot: &'static RefCell<Vec<(K, V)>>, at: &str, path: &[&str], value: &JsonValue, cx: &PatchCx) {
+pub fn patch_map_entries<K: FromJson + SameValue + Copy + 'static, V: PatchValue>(slot: &'static RefCell<Vec<(K, V)>>, at: &str, path: &[&str], value: &JsonValue, cx: &PatchCx) {
     let previous = slot.borrow().clone();
     let mut next = previous.clone();
     let mut changed = false;
@@ -381,7 +389,7 @@ pub fn patch_map_entries<K: MapKey, V: PatchValue>(slot: &'static RefCell<Vec<(K
     let mut patch_one = |path: &[&str], value: &JsonValue| {
         let (key_name, rest) = (path[0], &path[1..]);
         let Some(key) = read_key::<K>(at, key_name, cx) else { return };
-        let index = next.iter().position(|(k, _)| k.same_key(&key));
+        let index = next.iter().position(|(k, _)| k.same_value(&key));
         let at = format!("{at}.{key_name}");
         match (index, rest) {
             (Some(i), []) if is_removal(value) => {
@@ -505,135 +513,130 @@ shared_objects! {
 
 // ---- the values that only patches read (`classParsers` and `Json.readValue` of the plan classes)
 
-/// `Json.readFields` of a class kept by value: starts from its default object, ignores the unknown fields.
-fn read_struct<T: PatchValue>(mut object: T, v: &JsonValue, set: impl Fn(&mut T, &str, &JsonValue) -> Option<Result<(), String>>) -> Result<T, String> {
-    if !v.is_object() {
-        return Err(format!("SerializationException: Expecting an object, but found: '{v}'"));
-    }
-    let mut child = v.child();
-    while let Some(c) = child {
-        let name = c.name().unwrap_or_default();
-        if let Some(r) = set(&mut object, &name, &c) {
-            r?;
-        }
-        child = c.next();
-    }
-    Ok(object)
-}
-
-macro_rules! struct_from_json {
-    ($t:ty, $default:expr, { $($java:literal => $field:ident),* $(,)? }) => {
-        impl FromJson for $t {
-            fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
-                read_struct($default, v, |o: &mut $t, name, value| {
-                    Some(match name {
-                        $($java => FromJson::from_json(value, cx).map(|x| o.$field = x),)*
-                        _ => return None,
-                    })
-                })
-            }
-        }
-    };
-}
-struct_from_json!(crate::world::blocks::units::unit_factory::UnitPlan, Self::new_empty(), { "unit" => unit, "requirements" => requirements, "time" => time });
-struct_from_json!(crate::world::blocks::units::unit_assembler::AssemblerUnitPlan, Self::new_empty(), {
-    "unit" => unit, "requirements" => requirements, "itemReq" => item_req, "liquidReq" => liquid_req, "time" => time
+struct_from_json!(crate::world::blocks::units::unit_factory::UnitPlan, "mindustry.world.blocks.units.UnitFactory$UnitPlan", Self::new_empty(), {
+    "unit" => unit, "requirements" => requirements ["mindustry.type.ItemStack"], "time" => time
+}, required { "unit" => unit });
+struct_from_json!(crate::world::blocks::units::unit_assembler::AssemblerUnitPlan, "mindustry.world.blocks.units.UnitAssembler$AssemblerUnitPlan", Self::new_empty(), {
+    "unit" => unit, "requirements" => requirements, "itemReq" => item_req ["mindustry.type.ItemStack"], "liquidReq" => liquid_req ["mindustry.type.LiquidStack"],
+    "time" => time
+}, required { "unit" => unit });
+struct_from_json!(crate::type_::unit_type::UnitEngine, "mindustry.type.UnitType$UnitEngine", Self::new(0.0, 0.0, 0.0, 0.0), {
+    "x" => x, "y" => y, "radius" => radius, "rotation" => rotation, "color" => color
 });
-struct_from_json!(crate::type_::unit_type::UnitEngine, Self::new(0.0, 0.0, 0.0, 0.0), { "x" => x, "y" => y, "radius" => radius, "rotation" => rotation, "color" => color });
-struct_from_json!(crate::entities::part::draw_part::PartMove, Self::default(), { "progress" => progress, "x" => x, "y" => y, "gx" => gx, "gy" => gy, "rot" => rot });
-
-struct_from_json!(crate::game::campaign_rules::CampaignRules, Self::new(), {
+struct_from_json!(crate::entities::part::draw_part::PartMove, "mindustry.entities.part.DrawPart$PartMove", Self::default(), {
+    "progress" => progress, "x" => x, "y" => y, "gx" => gx, "gy" => gy, "rot" => rot
+});
+struct_from_json!(crate::game::campaign_rules::CampaignRules, "mindustry.game.CampaignRules", Self::new(), {
     "difficulty" => difficulty, "fog" => fog, "hideSpawns" => hide_spawns, "sectorInvasion" => sector_invasion, "randomWaveAI" => random_wave_ai,
     "legacyLaunchPads" => legacy_launch_pads, "rtsAI" => rts_ai, "clearSectorOnLose" => clear_sector_on_lose, "pauseDisabled" => pause_disabled
 });
-struct_from_json!(crate::entities::part::draw_part::PartParams, Self::default(), {
+struct_from_json!(crate::entities::part::draw_part::PartParams, "mindustry.entities.part.DrawPart$PartParams", Self::default(), {
     "warmup" => warmup, "reload" => reload, "smoothReload" => smooth_reload, "heat" => heat, "recoil" => recoil, "life" => life, "charge" => charge,
     "x" => x, "y" => y, "rotation" => rotation, "sideOverride" => side_override, "sideMultiplier" => side_multiplier
 });
 
 impl FromJson for &'static crate::entities::bullet::mass_driver_bolt::MassDriverBolt {
     /// `classParsers.put(MassDriverBolt.class, ...)`
-    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, Throwable> {
         let result = crate::entities::bullet::mass_driver_bolt::MassDriverBolt::new();
-        crate::mod_::parse_fields::read_fields(result, v, cx)?;
+        read_object(result, v, cx)?;
         cx.parser.created(Created::Content(result));
         Ok(result)
     }
 }
 
-impl FromJson for crate::type_::payload_stack::PayloadStack {
-    /// The `payloaditem/amount` syntax: a unit or a block.
-    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
-        use crate::ctype::content_type::ContentType;
-        if let Some((name, amount)) = v.as_string().filter(|_| v.is_string()).as_deref().and_then(|s| s.split_once('/')) {
-            let content = [ContentType::unit, ContentType::block].into_iter().find_map(|t| cx.parser.locate(t, name)).and_then(|c| c.as_unlockable());
-            let item = content.unwrap_or_else(|| crate::content::blocks::Blocks::router());
-            return Ok(Self { item, amount: Strings::parse_int_or(amount, 1) });
+/// The fields of a `PayloadStack`, and its `payloaditem/amount` syntax: a unit or a block.
+struct PayloadFields(PayloadStack);
+
+impl std::ops::Deref for PayloadFields {
+    type Target = PayloadStack;
+    fn deref(&self) -> &PayloadStack {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for PayloadFields {
+    fn deref_mut(&mut self) -> &mut PayloadStack {
+        &mut self.0
+    }
+}
+struct_from_json!(PayloadFields, "mindustry.type.PayloadStack", PayloadFields(PayloadStack::new_default()), { "item" => item, "amount" => amount });
+
+impl FromJson for PayloadStack {
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, Throwable> {
+        //try to parse "payloaditem/amount" syntax
+        if let Some((name, amount)) = split_amount(v)? {
+            let content = [ContentType::unit, ContentType::block].into_iter().find_map(|t| Vars::content().get_by_name(t, Some(&name))).and_then(|c| c.as_unlockable());
+            return Ok(PayloadStack::new(content.unwrap_or_else(|| Blocks::router()), Strings::parse_int_or(&amount, 1)));
         }
-        let item = <&'static dyn UnlockableT>::from_json(&v.get("item").ok_or("SerializationException: PayloadStack needs an 'item'")?, cx)?;
-        Ok(Self { item, amount: v.get_int_or("amount", 1) })
+        PayloadFields::from_json(v, cx).map(|p| p.0)
     }
 }
 
 impl FromJson for &'static crate::type_::planet::Planet {
-    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
-        let c = cx.parser.content_by_name(crate::ctype::content_type::ContentType::planet, &v.as_string().unwrap_or_default())?;
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, Throwable> {
+        let c = cx.parser.content_by_name(ContentType::planet, v)?;
         Ok(c.find_class::<crate::type_::planet::Planet>().expect("ClassCastException: not a Planet"))
     }
 }
 
-fn string_of(v: &JsonValue, what: &str) -> Result<String, String> {
+fn string_of(v: &JsonValue, what: &str) -> Result<String, Throwable> {
     if !v.is_string() {
-        return Err(format!("IllegalArgumentException: {what} must be strings."));
+        return Err(format!("IllegalArgumentException: {what} must be strings.").into());
     }
     Ok(v.as_string().unwrap_or_default())
 }
 
 impl FromJson for &'static crate::ai::unit_command::UnitCommand {
-    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {
+    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> {
         let name = string_of(v, "Unit commands")?;
-        crate::vars::Vars::content()
-            .get_by_name(crate::ctype::content_type::ContentType::unitCommand, Some(&name))
+        Vars::content()
+            .get_by_name(ContentType::unitCommand, Some(&name))
             .and_then(|c| c.find_class::<crate::ai::unit_command::UnitCommand>())
-            .ok_or_else(|| format!("IllegalArgumentException: Unknown unit command name: {name}"))
+            .ok_or_else(|| format!("IllegalArgumentException: Unknown unit command name: {name}").into())
     }
 }
 
 impl FromJson for &'static crate::ai::unit_stance::UnitStance {
-    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {
+    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> {
         let name = string_of(v, "Unit stances")?;
-        crate::vars::Vars::content()
-            .get_by_name(crate::ctype::content_type::ContentType::unitStance, Some(&name))
+        Vars::content()
+            .get_by_name(ContentType::unitStance, Some(&name))
             .and_then(|c| c.find_class::<crate::ai::unit_stance::UnitStance>())
-            .ok_or_else(|| format!("IllegalArgumentException: Unknown unit stance name: {name}"))
+            .ok_or_else(|| format!("IllegalArgumentException: Unknown unit stance name: {name}").into())
     }
 }
 
 impl FromJson for &'static crate::game::team::Team {
-    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {
+    /// `classParsers.put(Team.class, ...)`
+    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> {
         use crate::game::team::Team;
-        let text = v.as_string().unwrap_or_default();
+        let text = v.as_string().unwrap_or_else(|| "null".to_string());
+        let unknown = |hint: &str| Throwable::from(format!("IllegalArgumentException: Unknown team: {text}{hint}"));
         if v.is_string() {
-            return Team::base_teams().iter().flatten().copied().find(|t| *t.name.borrow() == text).ok_or_else(|| format!("IllegalArgumentException: Unknown team: {text}"));
+            return Team::base_teams().iter().flatten().copied().find(|t| *t.name.borrow() == text).ok_or_else(|| unknown(""));
         }
-        if v.is_number() && (0..Team::all().len() as i32).contains(&v.as_int()) {
-            return Ok(Team::get(v.as_int()));
+        if !v.is_number() {
+            return Err(unknown(". Team must either be a string or a number."));
         }
-        Err(format!("IllegalArgumentException: Unknown team: {text}. Team must either be a string or a number."))
+        if !(0..Team::all().len() as i32).contains(&v.as_int()) {
+            return Err(unknown(""));
+        }
+        Ok(Team::get(v.as_int()))
     }
 }
 
 impl FromJson for &'static dyn crate::graphics::cache_layer::CacheLayerT {
     /// `field(CacheLayer.class, data)`
-    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {
+    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> {
         let name = v.as_string().unwrap_or_default();
-        crate::graphics::cache_layer::CacheLayer::by_name(&name).ok_or_else(|| format!("RuntimeException: CacheLayer: not found: '{name}'"))
+        crate::graphics::cache_layer::CacheLayer::by_name(&name).ok_or_else(|| no_such_field(&name))
     }
 }
 
 impl FromJson for crate::entities::units_class::Sortf {
     /// `field(UnitSorts.class, data)`
-    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {
+    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> {
         use crate::entities::unit_sorts::UnitSorts as U;
         let name = v.as_string().unwrap_or_default();
         Ok(match name.as_str() {
@@ -645,18 +648,24 @@ impl FromJson for crate::entities::units_class::Sortf {
             "leastArmor" => U::least_armor(),
             "mostShield" => U::most_shield(),
             "leastShield" => U::least_shield(),
-            _ => return Err(format!("RuntimeException: UnitSorts: not found: '{name}'")),
+            _ => return Err(no_such_field(&name)),
         })
     }
 }
 
 impl FromJson for &'static dyn ConsumeT {
     /// `classParsers.put(Consume.class, ...)` and `ConsumeLiquidBase.class`
-    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
-        let name = v.get_string_or("type", "").unwrap_or_default();
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, Throwable> {
+        let base = v.get_string_or("type", "").unwrap_or_default();
         v.remove("type");
-        let (object, fields) = tables::make_consume(&name).ok_or_else(|| format!("IllegalArgumentException: Type not found: {name}"))?;
-        crate::mod_::parse_fields::read_fields(fields, v, cx)?;
+        let Some((object, fields)) = tables::make_consume(&class_name(&base)) else {
+            if !base.is_empty() {
+                cx.parser.warn_unknown_type(&base, "Consume");
+            }
+            // `make(Consume.class)`: the class is abstract
+            return Err(Throwable::wrapping("java.lang.InstantiationException".into()));
+        };
+        read_object(fields, v, cx)?;
         Ok(object)
     }
 }

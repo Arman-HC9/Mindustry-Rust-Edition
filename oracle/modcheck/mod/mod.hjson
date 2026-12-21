@@ -1,0 +1,7 @@
+// a small mod that covers the syntax and the error messages of ContentParser (see tools/content-compare.sh --golden)
+name: parser-check
+displayName: Parser check
+author: Mindustry Rust Edition
+version: 1.0
+minGameVersion: 146
+contentOrder: ["ordered-second", "ordered-first", "no-such-content"]

@@ -1,0 +1,9 @@
+type: ParticleWeather
+particleRegion: circle
+color: aabbcc
+noiseLayers: 2
+useWindVector: true
+sizeMin: 3
+sizeMax: 5
+boundMax: 10
+force: 0.5

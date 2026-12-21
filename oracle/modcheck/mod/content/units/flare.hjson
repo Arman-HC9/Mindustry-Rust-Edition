@@ -1,0 +1,2 @@
+speed: 9
+abilities: [{type: "RegenAbility", amount: 1}]

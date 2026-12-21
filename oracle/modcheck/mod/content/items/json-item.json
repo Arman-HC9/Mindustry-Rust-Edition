@@ -1,0 +1,9 @@
+{
+  // comments and trailing commas are accepted
+  "name": "Json item",
+  "color": "#abcdef",
+  "cost": "2.5",
+  "alwaysUnlocked": true,
+  "noSuchField": 5,
+  "radioactivity": 1e-1,
+}

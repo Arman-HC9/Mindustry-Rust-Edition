@@ -214,12 +214,11 @@ impl MapInfoDialog {
                             style.clone(),
                             Rc::new(move || {
                                 let json = Vars::editor().tags.borrow().get(&"locales".to_string()).cloned().unwrap_or_else(|| "{}".to_string());
-                                match std::panic::catch_unwind(|| crate::type_::map_locales::MapLocales::from_json(&json)) {
+                                match arc_core::rt::throwable::try_catch(|| crate::type_::map_locales::MapLocales::from_json(&json)) {
                                     Ok(res) => this.locales.show(res),
                                     Err(e) => {
                                         this.locales.show(crate::type_::map_locales::MapLocales::new());
-                                        let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|m| m.to_string())).unwrap_or_default();
-                                        Vars::ui().show_exception("", &msg, "");
+                                        Vars::ui().show_exception("", e);
                                     }
                                 }
                                 this.dialog.hide();

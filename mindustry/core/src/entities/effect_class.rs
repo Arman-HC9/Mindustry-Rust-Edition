@@ -1,14 +1,9 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/Effect.java
 
-// PORT-INCOMPLETE: EffectContainer.data_position (entities are positions too), wrap (WrapEffect), shouldCreate's
-// renderer.enableEffects (Vars.renderer: false until ported, so effects are only created by a future client), create's
-// camera test and add (EffectState creation), shake
-// (Vars.renderer), floorDust/floorDustAngle/shockwaveDust (World, Tile, Fx), decal/scorch/rubble (World, Decal) wait for
-// the classes they use.
-
 //! Port notes: effects are leaked (`&'static dyn EffectT`, the outer object so subclasses keep their class table
 //! [`EffectVt`]); the constructor registers them in `Effect.all` and stores the outer object (`this()`). `data` is a
-//! Java `Object`: [`AnyObj`].
+//! Java `Object`: [`AnyObj`]. An entity is stored by [`entity_data`], a content by [`content_data`], and read back with
+//! `EffectContainer.data_*()`.
 
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -184,6 +179,12 @@ impl Effect {
         self.create(pos.get_x(), pos.get_y(), 0.0, Color::white, None);
     }
 
+    /// `at(Position pos, boolean parentize)`
+    pub fn at_entity(&self, pos: &Rc<dyn crate::gen_::Entityc>, parentize: bool) {
+        let Some(p) = pos.rc_posc() else { return };
+        self.create(p.x(), p.y(), 0.0, Color::white, if parentize { Some(entity_data(pos.clone())) } else { None });
+    }
+
     /// `at(Position pos, float rotation)`
     pub fn at_pos_rot(&self, pos: &dyn arc_core::math::geom::position::Position, rotation: f32) {
         self.create(pos.get_x(), pos.get_y(), rotation, Color::white, None);
@@ -267,7 +268,7 @@ impl Effect {
         entity.set_y(y);
         *entity.color() = color;
         if self.follow_parent.get() {
-            if let Some(p) = data.as_ref().and_then(|d| d.downcast_ref::<Rc<dyn crate::gen_::Entityc>>()).and_then(|e| e.rc_posc()) {
+            if let Some(p) = data.as_ref().and_then(entity_of).and_then(|e| e.rc_posc()) {
                 entity.set_parent(Some(p));
                 entity.set_rot_with_parent(self.rot_with_parent.get());
             }
@@ -392,9 +393,9 @@ impl Effect {
     }
 
     /// `shake(float intensity, float duration)` (private)
-    fn shake_global(_intensity: f32, _duration: f32) {
-        if !Vars::headless() {
-            // PORT-INCOMPLETE: Vars.renderer.shake(intensity, duration) (renderer)
+    fn shake_global(intensity: f32, duration: f32) {
+        if let Some(renderer) = Vars::renderer_opt().filter(|_| !Vars::headless()) {
+            renderer.shake(intensity, duration);
         }
     }
 
@@ -544,10 +545,25 @@ impl EffectContainer {
         self.data.as_ref().and_then(|d| d.downcast_ref::<T>())
     }
 
-    /// `data instanceof Position p`: the data as a position (PORT-INCOMPLETE: entities, which are positions too, once
-    /// ported; Vec2 now).
+    /// `data instanceof Position p`: a vector, an entity or a tile.
     pub fn data_position(&self) -> Option<Vec2> {
-        self.data::<Vec2>().copied()
+        if let Some(v) = self.data::<Vec2>() {
+            return Some(*v);
+        }
+        if let Some(p) = self.data_entity().and_then(|e| e.rc_posc()) {
+            return Some(Vec2::new(p.x(), p.y()));
+        }
+        self.data::<Rc<crate::world::tile::Tile>>().map(|t| Vec2::new(t.drawx(), t.drawy()))
+    }
+
+    /// `data instanceof Entityc e`
+    pub fn data_entity(&self) -> Option<Rc<dyn crate::gen_::Entityc>> {
+        self.data.as_ref().and_then(entity_of)
+    }
+
+    /// `data instanceof Unit u`
+    pub fn data_unit(&self) -> Option<Rc<dyn crate::gen_::Unitc>> {
+        self.data_entity().and_then(|e| e.rc_unitc())
     }
 
     pub fn inner(&self) -> std::cell::RefMut<'_, EffectContainer> {
@@ -571,6 +587,32 @@ impl Scaled for EffectContainer {
 }
 
 /// An entity as effect data (`Object data` holding an entity): `Rc<Rc<dyn Entityc>>` in an [`AnyObj`].
-pub fn entity_data(entity: std::rc::Rc<dyn crate::gen_::Entityc>) -> arc_core::rt::java::AnyObj {
-    std::rc::Rc::new(entity)
+pub fn entity_data(entity: Rc<dyn crate::gen_::Entityc>) -> AnyObj {
+    Rc::new(entity)
+}
+
+/// The entity that an effect holds as its data, whatever the interface it was stored with.
+pub fn entity_of(data: &AnyObj) -> Option<Rc<dyn crate::gen_::Entityc>> {
+    use crate::gen_::{Buildingc, Entityc, Posc, Unitc};
+    if let Some(e) = data.downcast_ref::<Rc<dyn Entityc>>() {
+        Some(e.clone())
+    } else if let Some(u) = data.downcast_ref::<Rc<dyn Unitc>>() {
+        u.rc_entityc()
+    } else if let Some(b) = data.downcast_ref::<Rc<dyn Buildingc>>() {
+        b.rc_entityc()
+    } else {
+        data.downcast_ref::<Rc<dyn Posc>>().and_then(|p| p.rc_entityc())
+    }
+}
+
+/// A content as effect data: the renderers test its class (`e.data instanceof Block block`).
+pub fn content_data(content: &'static dyn crate::ctype::content::ContentT) -> AnyObj {
+    use crate::ctype::content::ContentExt;
+    use crate::ctype::content_type::ContentType;
+    match content.get_content_type() {
+        ContentType::block => Rc::new(crate::world::block::Block::of(content).this()),
+        ContentType::unit => Rc::new(crate::type_::unit_type::UnitType::of(content).this()),
+        ContentType::item => Rc::new(content.find_class::<crate::type_::item::Item>().expect("ClassCastException")),
+        _ => Rc::new(content),
+    }
 }

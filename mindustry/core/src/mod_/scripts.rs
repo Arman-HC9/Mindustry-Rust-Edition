@@ -145,7 +145,7 @@ fn install<'js>(ctx: &Ctx<'js>, context: &Context, current_mod: &Rc<RefCell<Opti
             let mods = Vars::mods();
             match set_field(fields, &field, &value, &ParseCx { parser: mods.content_parser() }) {
                 None => Err(throw(format!("Unknown field '{field}' for class '{}'", fields.class_name()))),
-                Some(Err(e)) => Err(throw(e)),
+                Some(Err(e)) => Err(throw(e.to_string())),
                 Some(Ok(())) => Ok(()),
             }
         })?)?;

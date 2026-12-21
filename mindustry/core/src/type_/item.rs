@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/Item.java
 
-// PORT-INCOMPLETE: isOnPlanet (Planet), createIcons (MultiPacker), sense/senseObject (Senseable, logic values) and
-// getAllOres (OreBlock) wait for the classes they use.
-
 //! Port notes: an animated item (`frames > 0`, mod content) updates its own `full_icon`/`ui_icon` every frame; the
 //! regions are values in Rust, so UI elements that copied them do not follow the animation as Java's shared
 //! `TextureRegion` objects do.
@@ -18,8 +15,13 @@ use arc_core::util::time::Time;
 
 use crate::ctype::content::{leak, ContentT, ContentVt};
 use crate::ctype::content_type::ContentType;
-use crate::ctype::unlockable_content::UnlockableContent;
+use crate::ctype::unlockable_content::{UnlockableContent, UnlockableExt};
 use crate::game::event_type::Trigger;
+use crate::logic::l_access::LAccess;
+use crate::logic::l_var::LObj;
+use crate::logic::senseable::{Senseable, Sensed};
+use crate::vars::Vars;
+use crate::world::blocks::environment::ore_block::OreBlock;
 use crate::world::meta::stat::Stat;
 
 pub struct Item {
@@ -192,6 +194,28 @@ impl Item {
 
     fn to_string(this: &dyn ContentT) -> String {
         Self::of(this).localized_name.borrow().clone()
+    }
+
+    /// Allocates a new array containing all items that generate ores.
+    /// `getAllOres()`
+    pub fn get_all_ores() -> Vec<&'static Item> {
+        Vars::content().blocks().into_iter().filter(|b| (*b as &dyn ContentT).is::<OreBlock>()).filter_map(|b| b.item_drop.get()).collect()
+    }
+}
+
+impl Senseable for Item {
+    /// `sense(LAccess sensor)`
+    fn sense(&self, sensor: LAccess) -> f64 {
+        match sensor {
+            LAccess::color => self.color.get().to_double_bits(),
+            LAccess::id => self.get_logic_id() as f64,
+            _ => f64::NAN,
+        }
+    }
+
+    /// `senseObject(LAccess sensor)`
+    fn sense_object(&self, sensor: LAccess) -> Sensed {
+        if sensor == LAccess::name { Sensed::Value(Some(LObj::Str(self.name.as_str().into()))) } else { Sensed::NoSensed }
     }
 }
 

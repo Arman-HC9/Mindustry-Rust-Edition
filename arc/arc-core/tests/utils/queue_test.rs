@@ -137,7 +137,7 @@ fn get_test() {
             q.get(0);
         });
         let e = r.expect_err("get() on empty queue did not throw");
-        assert_eq!(e.class_name, "IndexOutOfBoundsException");
+        assert_eq!(e.class_name, "java.lang.IndexOutOfBoundsException");
     }
 }
 

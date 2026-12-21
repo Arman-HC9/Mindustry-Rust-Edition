@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/net/Administration.java
 
-// PORT-INCOMPLETE: the player methods `sendMessage`/`getInfo` used by the default
-// filters go through `Vars.netServer` (not ported yet): `PlayerInfo` is read from `admins` directly.
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -416,7 +413,7 @@ impl Administration {
                 let last = info.borrow().last_message_time;
                 if reset_time > 0 && Time::time_since_millis(last) < reset_time {
                     // supress message
-                    // PORT-INCOMPLETE: player.sendMessage("[scarlet]You may only send messages every N seconds.") (NetServer)
+                    player.send_message(&format!("[scarlet]You may only send messages every {} seconds.", Config::message_rate_limit().num()));
                     info.borrow_mut().message_infractions += 1;
                     // kick player for spamming and prevent connection if they've done this several times
                     if info.borrow().message_infractions >= Config::message_spam_kick().num() && Config::message_spam_kick().num() != 0 {
@@ -429,7 +426,7 @@ impl Administration {
 
                 // prevent players from sending the same message twice in the span of 10 seconds
                 if info.borrow().last_sent_message.as_deref() == Some(message) && Time::time_since_millis(info.borrow().last_message_time) < 1000 * 10 {
-                    // PORT-INCOMPLETE: player.sendMessage("[scarlet]You may not send the same message twice.") (NetServer)
+                    player.send_message("[scarlet]You may not send the same message twice.");
                     return None;
                 }
 
@@ -458,7 +455,7 @@ impl Administration {
                     if info.borrow().rate.occurences > Config::interact_rate_kick().num() {
                         player.kick_message_duration("You are interacting with too many blocks.", 1000 * 30);
                     } else if info.borrow_mut().message_timer.get(60.0 * 2.0) {
-                        // PORT-INCOMPLETE: player.sendMessage("[scarlet]You are interacting with blocks too quickly.") (NetServer)
+                        player.send_message("[scarlet]You are interacting with blocks too quickly.");
                     }
 
                     return false;

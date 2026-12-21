@@ -1,0 +1,64 @@
+type: mech
+speed: 0.6
+hitSize: 11
+health: 321
+armor: 2
+mechFrontSway: 0.7
+canBoost: true
+boostMultiplier: 1.4
+legCount: 6
+buildSpeed: 0.5
+mineTier: 2
+mineSpeed: 1.5
+itemCapacity: 40
+immunities: ["burning", "test-status"]
+targetFlags: ["generator", null]
+targetGround: true
+range: 60
+requirements: {block: "additive-reconstructor", previous: "dagger"}
+controller: GroundAI
+defaultCommand: rebuild
+commands: ["move", "rebuild", "assist"]
+stances: ["stop", "holdfire"]
+waves: [{end: 10, unitScaling: 2, max: 30, effect: "boss", items: "copper/20", payloads: ["flare"]}, {begin: 20, spacing: 3, team: 4}]
+trailColor: 00ffff
+engineColor: ff00ff
+engines: [{x: 3, y: -4, radius: 2.5, rotation: -90}, {type: "UnitEngine", x: -3, y: -4, radius: 2.5, rotation: -90}]
+deathSound: explosion
+abilities: [
+  {type: "ForceFieldAbility", radius: 50, regen: 0.4, max: 300, cooldown: 100, sides: 8, rotation: 45}
+  {type: "RepairFieldAbility", amount: 5, reload: 100, range: 40}
+  {type: "StatusFieldAbility", effect: "test-status", duration: 60, reload: 90, range: 30}
+  {type: "UnitSpawnAbility", unit: "flare", spawnTime: 600, spawnX: 5}
+  {type: "SpawnDeathAbility", unit: "dagger", amount: 2, randAmount: 1}
+  {type: "LiquidExplodeAbility", liquid: "oil", amount: 50}
+  {type: "ShieldArcAbility", radius: 30, angle: 90, max: 100, whenShooting: false}
+  {type: "EnergyFieldAbility", damage: 20, reload: 60, range: 100, status: "shocked", color: "ff0000", healPercent: 2}
+  {type: "ShieldRegenFieldAbility", amount: 10, max: 50, reload: 30, range: 20}
+  {type: "ArmorPlateAbility", healthMultiplier: 0.3}
+  {type: "LiquidRegenAbility", liquid: "slag", slurpSpeed: 5}
+  {type: "RegenAbility", amount: 0.1, percentAmount: 0.2}
+  {type: "MoveLightningAbility", damage: 5, length: 3, chance: 0.2}
+  {type: "MoveEffectAbility", effect: "missileTrail", x: 1, y: 2, interval: 4}
+  {type: "SuppressionFieldAbility", orbRadius: 4, particles: 3, particleInterp: "pow3"}
+]
+weapons: [
+  {
+    name: test-gun
+    x: 5
+    y: 1
+    reload: 13
+    alternate: false
+    mirror: true
+    ejectEffect: casing1
+    shootStatus: {name: "slowed-status", speedMultiplier: 0.1}
+    shootStatusDuration: 40
+    bullet: {damage: 9, speed: 2.5, lifetime: 60, pierceCap: 2, pierceBuilding: true, weaveMag: 2, weaveScale: 3}
+    parts: [{suffix: "-blade", moveRot: 20}]
+  }
+  {type: "RepairBeamWeapon", name: "beam", widthSinMag: 0.1, repairSpeed: 0.4, targetBuildings: true, bullet: {type: "bullet", maxRange: 30}}
+  {type: "PointDefenseWeapon", name: "defense", reload: 9, targetInterval: 8, bullet: {damage: 17}}
+  {type: "MineWeapon"}
+  {type: "BuildWeapon", name: "builder"}
+]
+ammoType: {type: "ItemAmmoType", item: "graphite"}

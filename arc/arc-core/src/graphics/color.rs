@@ -121,8 +121,9 @@ impl Color {
     fn parse_hex(string: &[u8], from: usize, to: usize) -> i32 {
         let mut total = 0;
         for i in from..to {
-            // Character.digit returns -1 for a non-hex char; an index past the end throws in Java.
-            let digit = (string[i] as char).to_digit(16).map_or(-1, |d| d as i32);
+            // Character.digit returns -1 for a non-hex char
+            let c = *string.get(i).unwrap_or_else(|| panic!("StringIndexOutOfBoundsException: Index {i} out of bounds for length {}", string.len()));
+            let digit = (c as char).to_digit(16).map_or(-1, |d| d as i32);
             total += digit * if i == from { 16 } else { 1 };
         }
         total

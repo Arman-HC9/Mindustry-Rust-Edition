@@ -5,6 +5,7 @@
 use std::rc::Rc;
 
 use arc_core::core::Core;
+use arc_core::rt::throwable::Throwable;
 use arc_core::graphics::color::Color;
 use arc_core::input::key_code::KeyCode;
 use arc_core::math::mathf::Mathf;
@@ -659,11 +660,16 @@ impl UI {
         d.show();
     }
 
-    /// `showException(String text, Throwable exc)` (the exception is its message)
-    pub fn show_exception(&self, text: &str, message: &str, details: &str) {
+    /// `showException(Throwable t)`, `showException(String text, Throwable exc)` (without a text: `""`)
+    pub fn show_exception(&self, text: &str, exc: impl Into<Throwable>) {
+        self.show_throwable(text, &exc.into());
+    }
+
+    fn show_throwable(&self, text: &str, exc: &Throwable) {
         let Some(lf) = self.loadfrag.borrow().clone() else { return };
 
         lf.hide();
+        let message = Strings::get_final_message(exc);
         let d = Dialog::new("");
         d.set_fill_parent(true);
         d.cont.margin(15.0);
@@ -673,7 +679,7 @@ impl UI {
         d.cont.row();
         let shown = if let Some(k) = text.strip_prefix('@') { Core::bundle().get(k) } else { text.to_string() };
         d.cont
-            .add_str(&format!("{}{}", shown, if message.is_empty() { String::new() } else { format!("\n[lightgray]({})", message) }))
+            .add_str(&format!("{}{}", shown, message.map_or_else(String::new, |m| format!("\n[lightgray]({m})"))))
             .colspan(2)
             .wrap()
             .grow_x()
@@ -682,7 +688,7 @@ impl UI {
             .set_alignment(Align::center);
         d.cont.row();
 
-        let details = details.to_string();
+        let details = Strings::neat_error(exc);
         let col = arc_core::scene::ui::layout::collapser::Collapser::new_cons(move |base| {
             base.pane_cons(|t| {
                 t.margin(14.0);

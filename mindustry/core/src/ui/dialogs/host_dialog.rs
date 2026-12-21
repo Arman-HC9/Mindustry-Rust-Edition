@@ -149,7 +149,7 @@ impl HostDialog {
                 Err(e) => {
                     let msg = e.to_string();
                     let key = if msg.to_lowercase().contains("address already in use") { "@server.error.addressinuse" } else { "@server.error" };
-                    Vars::ui().show_exception(key, &msg, &msg);
+                    Vars::ui().show_exception(key, e);
                 }
             }
             Vars::ui().loadfrag.borrow().as_ref().expect("ui.loadfrag").hide();

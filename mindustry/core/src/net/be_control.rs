@@ -214,7 +214,7 @@ impl BeControl {
                 args.extend([format!("-DlastBuild={}", Version::get().build), "-Dberestart".to_string(), format!("-Dbecopy={}", file_dest.absolute_path()), "-jar".to_string(), file.absolute_path()]);
                 match std::process::Command::new(Vars::java_path()).args(&args).spawn() {
                     Ok(_) => std::process::exit(0),
-                    Err(e) => Vars::ui().show_exception("", &e.to_string(), ""),
+                    Err(e) => Vars::ui().show_exception("", e),
                 }
             })
         };
@@ -222,7 +222,7 @@ impl BeControl {
             if let Some(d) = dw.upgrade() {
                 d.hide();
             }
-            Vars::ui().show_exception("", &msg, "");
+            Vars::ui().show_exception("", msg);
         });
         let (len2, prog2, cancel2) = (length.clone(), progress.clone(), cancel.clone());
         Self::download(

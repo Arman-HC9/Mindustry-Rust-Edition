@@ -123,6 +123,13 @@ public class ModDump{
                 object(path, c);
             }
         }
+        //what the "content errors" dialog shows
+        ArrayList<String> errors = new ArrayList<>();
+        for(var mod : mods.list()){
+            for(Content c : mod.erroredContent) errors.add(mod.name + "/" + c.minfo.sourceFile.name() + ".error = " + c.minfo.error.replace("\\", "\\\\").replace("\n", "\\n"));
+        }
+        errors.sort(null);
+        for(String error : errors) out.append("error:").append(error).append('\n');
         try(FileOutputStream f = new FileOutputStream(System.getProperty("dump", "java-dump.txt"))){
             f.write(out.toString().getBytes("UTF-8"));
         }

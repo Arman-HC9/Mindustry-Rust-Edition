@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/Units.java
 
-// PORT-INCOMPLETE: @Remote packet methods (notifyUnitSpawn, unitSpawn, unitCapDeath, unitEnvDeath, unitDeath,
-// unitDestroy, unitDespawn, unitSafeDeath: Call / NetClient / Effect.shake).
-
 use std::rc::Rc;
 
 use mindustry_attrs::remote;
@@ -23,6 +20,7 @@ pub type Sortf = Rc<dyn Fn(&dyn Unitc, f32, f32) -> f32>;
 pub type BuildingPriorityf = Rc<dyn Fn(&dyn Buildingc) -> f32>;
 
 /// `Units.UnitSyncContainer`
+#[derive(Clone)]
 pub struct UnitSyncContainer {
     pub unit: Option<Rc<dyn Unitc>>,
 }
@@ -284,10 +282,16 @@ impl Units {
     }
 
     /// `notifyUnitSpawn(Unit unit)`
-    pub fn notify_unit_spawn(_unit: &Rc<dyn Unitc>) {
+    pub fn notify_unit_spawn(unit: &Rc<dyn Unitc>) {
         if Vars::net().server() {
-            // PORT-INCOMPLETE: `Call.unitSpawn(new UnitSyncContainer(unit))` (Call generator)
+            crate::gen_::call::Call::unit_spawn(Some(UnitSyncContainer::new(Some(unit.clone()))));
         }
+    }
+
+    /// syncs a unit spawn so that it appears immediately without waiting for a snapshot
+    #[remote(unreliable, priority = low, packet = "UnitSpawnCallPacket")]
+    pub fn unit_spawn(_container: Option<UnitSyncContainer>) {
+        // doesn't actually do anything, reading calls add()
     }
 
     /// `closestTarget(Team team, float x, float y, float range)`

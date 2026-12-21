@@ -1,0 +1,4 @@
+template: MissileUnitType
+type: missile
+speed: 4
+lifetime: 50

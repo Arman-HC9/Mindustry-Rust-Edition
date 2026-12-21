@@ -1,12 +1,10 @@
 // port of: Mindustry-160.8/core/src/mindustry/logic/GlobalVars.java
 
-// PORT-INCOMPLETE: the `@sfx-*` sound constants (`Core.assets.getAll(Sound)`, `Sounds.getSoundId`), the client variables
-// of `update()` (`player.locale()`, `control.sound`, `state.data.getAudioName`: sound control is not ported).
-
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use arc_core::audio::sound::Sound;
 use arc_core::core::Core;
 use arc_core::graphics::colors::Colors;
 use arc_core::math::mathf;
@@ -19,6 +17,7 @@ use crate::ctype::content::{Content, ContentExt, ContentT};
 use crate::ctype::content_type::ContentType;
 use crate::ctype::mappable_content::MappableContent;
 use crate::game::team::Team;
+use crate::gen_::Sounds;
 use crate::logic::l_access::LAccess;
 use crate::logic::l_statement::name_to_align;
 use crate::logic::l_var::{LObj, LVar, LVarRef};
@@ -85,7 +84,9 @@ pub struct GlobalVars {
     var_client_mobile: RefCell<Option<LVarRef>>,
     var_client_unit: RefCell<Option<LVarRef>>,
     var_client_name: RefCell<Option<LVarRef>>,
-    _unused: Cell<()>,
+    var_client_locale: RefCell<Option<LVarRef>>,
+    var_client_music_playing: RefCell<Option<LVarRef>>,
+    var_client_current_music: RefCell<Option<LVarRef>>,
 }
 
 impl GlobalVars {
@@ -154,20 +155,30 @@ impl GlobalVars {
         *self.var_client.borrow_mut() = Some(self.put_entry_priv("@client", GValue::Num(0.0), true));
 
         // privileged desynced client variables
-        self.put_entry_priv("@clientLocale", GValue::Obj(None), true);
+        *self.var_client_locale.borrow_mut() = Some(self.put_entry_priv("@clientLocale", GValue::Obj(None), true));
         *self.var_client_unit.borrow_mut() = Some(self.put_entry_priv("@clientUnit", GValue::Obj(None), true));
         *self.var_client_name.borrow_mut() = Some(self.put_entry_priv("@clientName", GValue::Obj(None), true));
         *self.var_client_team.borrow_mut() = Some(self.put_entry_priv("@clientTeam", GValue::Num(0.0), true));
         *self.var_client_mobile.borrow_mut() = Some(self.put_entry_priv("@clientMobile", GValue::Num(0.0), true));
-        self.put_entry_priv("@clientMusicPlaying", GValue::Num(0.0), true);
-        self.put_entry_priv("@clientCurrentMusic", GValue::Obj(None), true);
+        *self.var_client_music_playing.borrow_mut() = Some(self.put_entry_priv("@clientMusicPlaying", GValue::Num(0.0), true));
+        *self.var_client_current_music.borrow_mut() = Some(self.put_entry_priv("@clientCurrentMusic", GValue::Obj(None), true));
 
         // special enums
         self.put("@ctrlProcessor", Self::ctrlProcessor);
         self.put("@ctrlPlayer", Self::ctrlPlayer);
         self.put("@ctrlCommand", Self::ctrlCommand);
 
-        // PORT-INCOMPLETE: `@sfx-*` constants (see the file header)
+        // sounds
+        if Core::has_assets() {
+            for sound in Core::assets().get_all_typed::<std::sync::Arc<Sound>>().iter() {
+                if !std::sync::Arc::ptr_eq(sound, &Sounds::none()) {
+                    let name = sound.file.read().unwrap().as_ref().map(|f| f.name_without_extension());
+                    if let Some(name) = name {
+                        self.put(&format!("@sfx-{name}"), Sounds::get_sound_id(sound));
+                    }
+                }
+            }
+        }
 
         // store base content
         for team in Team::base_teams().iter().flatten() {
@@ -277,8 +288,8 @@ impl GlobalVars {
         Self::slot(&self.var_tick).borrow_mut().numval = state.tick;
 
         // shorthands for seconds/minutes spent in save
-        Self::slot(&self.var_second).borrow_mut().numval = (state.tick / 60.0) as f32 as f64;
-        Self::slot(&self.var_minute).borrow_mut().numval = (state.tick as f32 / 60.0 / 60.0) as f64;
+        Self::slot(&self.var_second).borrow_mut().numval = state.tick / 60.0;
+        Self::slot(&self.var_minute).borrow_mut().numval = state.tick / 60.0 / 60.0;
 
         // wave state
         Self::slot(&self.var_wave).borrow_mut().numval = state.wave as f64;
@@ -293,11 +304,18 @@ impl GlobalVars {
 
         // client
         if let Some(player) = Vars::player_opt() {
-            // PORT-INCOMPLETE: @clientLocale, @clientMusicPlaying, @clientCurrentMusic (see the file header)
+            Self::slot(&self.var_client_locale).borrow_mut().objval = Some(LObj::Str(Rc::from(player.locale().as_str())));
             Self::slot(&self.var_client_unit).borrow_mut().objval = player.unit_ref().and_then(|u| u.rc_entityc()).map(LObj::Entity);
             Self::slot(&self.var_client_name).borrow_mut().objval = Some(LObj::Str(Rc::from(player.name().as_str())));
             Self::slot(&self.var_client_team).borrow_mut().numval = player.team().id as f64;
             Self::slot(&self.var_client_mobile).borrow_mut().numval = if Vars::mobile() { 1.0 } else { 0.0 };
+            if let Some(control) = Vars::control_opt() {
+                Self::slot(&self.var_client_music_playing).borrow_mut().numval = if control.sound.is_playing() { 1.0 } else { 0.0 };
+
+                let file = control.sound.get_current().and_then(|m| m.file.read().unwrap().clone());
+                let name = file.map(|f| Vars::state().data.get_audio_name(Some(&f)).unwrap_or_else(|| f.name_without_extension()));
+                Self::slot(&self.var_client_current_music).borrow_mut().objval = name.map(|n| LObj::Str(Rc::from(n.as_str())));
+            }
         }
     }
 
@@ -326,9 +344,10 @@ impl GlobalVars {
 
     /// @return the integer logic ID of content, or -1 if invalid.
     /// `lookupLogicId(UnlockableContent content)`
-    pub fn lookup_logic_id(&self, content: &'static dyn ContentT) -> i32 {
+    pub fn lookup_logic_id(&self, content: &dyn ContentT) -> i32 {
         let arrs = self.content_id_to_logic_id.borrow();
-        let arr = &arrs[content.get_content_type() as usize];
+        // (no array for the types without a mapping)
+        let Some(arr) = arrs.get(content.get_content_type() as usize) else { return -1 };
         let id = content.find_class::<Content>().unwrap().id.get() as i32;
         if !arr.is_empty() && id >= 0 && (id as usize) < arr.len() { arr[id as usize] } else { -1 }
     }

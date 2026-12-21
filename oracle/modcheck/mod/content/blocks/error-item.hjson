@@ -1,0 +1,2 @@
+type: Wall
+requirements: ["copper/5", "no-such-item/4"]

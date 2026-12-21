@@ -98,7 +98,7 @@ impl State {
     }
 
     /// `importFrom(Fi file)`
-    fn import_from(&self, file: &Fi) -> Result<(), String> {
+    fn import_from(&self, file: &Fi) {
         let mut source = Pixmap::new_file(file);
         let size = self.pix.borrow().width;
         if source.width > size || source.height > size {
@@ -135,7 +135,6 @@ impl State {
 
         self.texture.draw(&pix);
         self.modified.set(true);
-        Ok(())
     }
 }
 
@@ -175,8 +174,8 @@ impl CanvasEditDialog {
             dialog.buttons.button_image("@import", Icon::image(), Rc::new(move || {
                 let s = s.clone();
                 FileChooser::open(&["png", "jpeg"]).submit(Rc::new(move |file| {
-                    if let Err(e) = s.import_from(&file) {
-                        Vars::ui().show_exception("@editor.errorload", &e, "");
+                    if let Err(e) = arc_core::rt::throwable::try_catch(|| s.import_from(&file)) {
+                        Vars::ui().show_exception("@editor.errorload", e);
                     }
                 }));
             }));

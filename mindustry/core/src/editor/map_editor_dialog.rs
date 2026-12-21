@@ -183,17 +183,16 @@ impl MapEditorDialog {
                                     Rc::new(move || {
                                         crate::ui::file_chooser::FileChooser::open(&["png"]).submit(Rc::new(move |file| {
                                             Vars::ui().load_and(move || {
-                                                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                                let r = arc_core::rt::throwable::try_catch(|| {
                                                     let pixmap = arc_core::graphics::pixmap::Pixmap::new_file(&file);
                                                     // if you want to bypass the limit, use mods or the console; larger maps are not supported
                                                     if pixmap.width > MapResizeDialog::maxSize || pixmap.height > MapResizeDialog::maxSize {
                                                         panic!("Image is too large (maximum size is {0}x{0})", MapResizeDialog::maxSize);
                                                     }
                                                     Vars::editor().begin_edit_pixmap(&pixmap);
-                                                }));
+                                                });
                                                 if let Err(e) = r {
-                                                    let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
-                                                    Vars::ui().show_exception("@editor.errorload", &msg, "");
+                                                    Vars::ui().show_exception("@editor.errorload", e);
                                                 }
                                             });
                                         }));
@@ -318,10 +317,9 @@ impl MapEditorDialog {
         *s.load_dialog.borrow_mut() = Some(MapLoadDialog::new(Rc::new(|map| {
             Vars::ui().load_and(move || {
                 let map = map.clone();
-                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Vars::editor().begin_edit_map(&map)));
+                let r = arc_core::rt::throwable::try_catch(|| Vars::editor().begin_edit_map(&map));
                 if let Err(e) = r {
-                    let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
-                    Vars::ui().show_exception("@editor.errorload", &msg, "");
+                    Vars::ui().show_exception("@editor.errorload", e);
                 }
             });
         })));
@@ -628,7 +626,7 @@ impl MapEditorDialog {
     pub fn begin_edit_map(&self, file: &arc_core::files::fi::Fi) {
         let (s, file) = (self.s.clone(), file.clone());
         Vars::ui().load_and(move || {
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let r = arc_core::rt::throwable::try_catch(|| {
                 s.shown_with_map.set(true);
                 match MapIO::create_map(&file, true) {
                     Ok(m) => Vars::editor().begin_edit_map(&m),
@@ -637,10 +635,9 @@ impl MapEditorDialog {
                 if let Some(e) = Vars::ui().editor.borrow().as_ref() {
                     e.show();
                 }
-            }));
+            });
             if let Err(e) = r {
-                let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
-                Vars::ui().show_exception("@editor.errorload", &msg, "");
+                Vars::ui().show_exception("@editor.errorload", e);
             }
         });
     }
@@ -1188,15 +1185,15 @@ impl MapEditorDialog {
 
 /// `Maps.tryCatchMapError(UnsafeRunnable run)`
 pub fn try_catch_map_error(run: Rc<dyn Fn()>) {
-    if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run())) {
-        let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
-        arc_core::util::log::Log::err(&msg, &[]);
+    if let Err(e) = arc_core::rt::throwable::try_catch(|| run()) {
+        arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+        let msg = e.get_message().unwrap_or_default();
         if msg == "Outdated legacy map format" {
             Vars::ui().show_error_message("@editor.errornot");
         } else if msg.contains("Incorrect header!") {
             Vars::ui().show_error_message("@editor.errorheader");
         } else {
-            Vars::ui().show_exception("@editor.errorload", &msg, "");
+            Vars::ui().show_exception("@editor.errorload", e);
         }
     }
 }

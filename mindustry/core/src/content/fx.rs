@@ -1,7 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/content/Fx.java
 
 
-use std::rc::Rc;
 use arc_core::graphics::g2d::texture_region::TextureRegion;
 use arc_core::math::geom::path::Path;
 use arc_core::math::geom::position::Position;
@@ -380,7 +379,7 @@ static STATICS: arc_core::rt::global::Global<Statics> = arc_core::rt::global::Gl
         Draw::rect_wh(&crate::gen_::Icon::cancel().as_texture_region_drawable().and_then(|t| t.get_region()).unwrap_or_default(), e.x, e.y, size, size);
     });
     let unit_control = Effect::new(30.0, |e: &mut EffectContainer| {
-        let Some(select) = e.data::<Rc<dyn crate::gen_::Entityc>>().and_then(|u| u.rc_unitc()) else {
+        let Some(select) = e.data_unit() else {
             return;
         };
         let block = select.as_block_unitc().is_some();
@@ -402,7 +401,7 @@ static STATICS: arc_core::rt::global::Global<Statics> = arc_core::rt::global::Gl
         Draw::reset();
     });
     let unit_despawn = Effect::new(100.0, |e: &mut EffectContainer| {
-        let Some(select) = e.data::<Rc<dyn crate::gen_::Entityc>>().and_then(|u| u.rc_unitc()) else {
+        let Some(select) = e.data_unit() else {
             return;
         };
         let scl = e.fout_interp(&arc_core::math::interp::pow2Out);
@@ -2119,7 +2118,7 @@ static STATICS: arc_core::rt::global::Global<Statics> = arc_core::rt::global::Gl
     let drop_item = Effect::new(20.0, |e: &mut EffectContainer| {
         let length = 20.0 * e.finpow();
         let size = 7.0 * e.fout();
-        let Some(item) = e.data::<Item>() else {
+        let Some(item) = e.data::<&'static Item>().copied() else {
             return;
         };
         Draw::rect_wh(
@@ -3638,7 +3637,7 @@ static STATICS: arc_core::rt::global::Global<Statics> = arc_core::rt::global::Gl
     shield_break.follow_parent(true);
     let arc_shield_break = Effect::new(40.0, |e: &mut EffectContainer| {
         Lines::stroke_color(3.0 * e.fout(), &e.color);
-        if let Some(u) = e.data::<Rc<dyn crate::gen_::Entityc>>().and_then(|u| u.rc_unitc()) {
+        if let Some(u) = e.data_unit() {
             let abilities = u.abilities().clone();
             let ab = abilities.iter().find_map(|a| a.as_any().downcast_ref::<crate::entities::abilities::shield_arc_ability::ShieldArcAbility>());
             if let Some(ab) = ab {
@@ -3688,7 +3687,7 @@ static STATICS: arc_core::rt::global::Global<Statics> = arc_core::rt::global::Gl
     });
     pod_land_dust.layer(Layer::groundUnit + 1.0);
     let unit_shield_break = Effect::new(35.0, |e: &mut EffectContainer| {
-        let Some(unit) = e.data::<Rc<dyn crate::gen_::Entityc>>().and_then(|u| u.rc_unitc()) else {
+        let Some(unit) = e.data_unit() else {
             return;
         };
         let radius = unit.hit_size() * 1.3;

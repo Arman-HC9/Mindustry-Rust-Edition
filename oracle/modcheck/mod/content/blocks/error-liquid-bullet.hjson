@@ -1,0 +1,2 @@
+type: PowerTurret
+shootType: {type: "LiquidBulletType", damage: 4}

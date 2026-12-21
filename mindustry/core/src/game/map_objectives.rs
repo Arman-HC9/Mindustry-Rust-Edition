@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/MapObjectives.java
 
-// PORT-INCOMPLETE: `text()` emoji prefixes (Fonts), the editor annotations (`@Unordered`, `@Multiline`...: they only drive the
-// objectives dialog), and `CommandModeObjective.update` on a client (`control.input.selectedUnits`: always done, like headless).
-
 //! Handles and executes in-map objectives.
 //!
 //! Port notes: Java's class hierarchy (`MapObjective` and its subclasses, `ObjectiveMarker` and its subclasses) is a set of
@@ -369,9 +366,9 @@ fn content_name(c: &dyn ContentT) -> String {
     c.find_class::<crate::ctype::mappable_content::MappableContent>().map(|m| m.name.clone()).unwrap_or_default()
 }
 
-fn emoji_prefix() -> String {
-    // PORT-INCOMPLETE: `content.emoji() + " "` (Fonts)
-    " ".to_string()
+/// `content.emoji() + " "`
+fn emoji_prefix(c: &dyn ContentT) -> String {
+    c.emoji() + " "
 }
 
 fn localized(c: &dyn ContentT) -> String {
@@ -384,7 +381,7 @@ impl MapObjectiveT for ResearchObjective {
         self.content.0.unlocked()
     }
     fn text(&mut self) -> Option<String> {
-        Some(Core::bundle().format("objective.research", &[FmtArg::from(emoji_prefix()), FmtArg::from(localized(self.content.0))]))
+        Some(Core::bundle().format("objective.research", &[FmtArg::from(emoji_prefix(self.content.0)), FmtArg::from(localized(self.content.0))]))
     }
     fn java_to_string(&self) -> String {
         format!("research: {}", content_name(self.content.0))
@@ -397,7 +394,7 @@ impl MapObjectiveT for ProduceObjective {
         self.content.0.unlocked()
     }
     fn text(&mut self) -> Option<String> {
-        Some(Core::bundle().format("objective.produce", &[FmtArg::from(emoji_prefix()), FmtArg::from(localized(self.content.0))]))
+        Some(Core::bundle().format("objective.produce", &[FmtArg::from(emoji_prefix(self.content.0)), FmtArg::from(localized(self.content.0))]))
     }
     fn java_to_string(&self) -> String {
         format!("produce: {}", content_name(self.content.0))
@@ -411,7 +408,7 @@ impl MapObjectiveT for ItemObjective {
     }
     fn text(&mut self) -> Option<String> {
         let have = Vars::state().rules.default_team.items().get(self.item);
-        Some(Core::bundle().format("objective.item", &[FmtArg::from(have), FmtArg::from(self.amount), FmtArg::from(emoji_prefix()), FmtArg::from(self.item.localized_name.borrow().clone())]))
+        Some(Core::bundle().format("objective.item", &[FmtArg::from(have), FmtArg::from(self.amount), FmtArg::from(emoji_prefix(self.item)), FmtArg::from(self.item.localized_name.borrow().clone())]))
     }
     fn java_to_string(&self) -> String {
         format!("item: {} x{}", self.item.name, self.amount)
@@ -425,7 +422,7 @@ impl MapObjectiveT for CoreItemObjective {
     }
     fn text(&mut self) -> Option<String> {
         let have = Vars::state().stats.core_item_count.get(self.item, 0);
-        Some(Core::bundle().format("objective.coreitem", &[FmtArg::from(have), FmtArg::from(self.amount), FmtArg::from(emoji_prefix()), FmtArg::from(self.item.localized_name.borrow().clone())]))
+        Some(Core::bundle().format("objective.coreitem", &[FmtArg::from(have), FmtArg::from(self.amount), FmtArg::from(emoji_prefix(self.item)), FmtArg::from(self.item.localized_name.borrow().clone())]))
     }
     fn java_to_string(&self) -> String {
         format!("coreItem: {} x{}", self.item.name, self.amount)
@@ -439,7 +436,7 @@ impl MapObjectiveT for BuildCountObjective {
     }
     fn text(&mut self) -> Option<String> {
         let placed = Vars::state().stats.placed_block_count.get(self.block.this(), 0);
-        Some(Core::bundle().format("objective.build", &[FmtArg::from(self.count - placed), FmtArg::from(emoji_prefix()), FmtArg::from(self.block.localized_name.borrow().clone())]))
+        Some(Core::bundle().format("objective.build", &[FmtArg::from(self.count - placed), FmtArg::from(emoji_prefix(self.block)), FmtArg::from(self.block.localized_name.borrow().clone())]))
     }
     fn java_to_string(&self) -> String {
         format!("buildCount: {} x{}", self.block.name, self.count)
@@ -453,7 +450,7 @@ impl MapObjectiveT for UnitCountObjective {
     }
     fn text(&mut self) -> Option<String> {
         let n = Vars::state().rules.default_team.data().count_type(self.unit.this());
-        Some(Core::bundle().format("objective.buildunit", &[FmtArg::from(self.count - n), FmtArg::from(emoji_prefix()), FmtArg::from(self.unit.localized_name.borrow().clone())]))
+        Some(Core::bundle().format("objective.buildunit", &[FmtArg::from(self.count - n), FmtArg::from(emoji_prefix(self.unit)), FmtArg::from(self.unit.localized_name.borrow().clone())]))
     }
     fn java_to_string(&self) -> String {
         format!("unitCount: {} x{}", self.unit.name, self.count)
@@ -544,7 +541,7 @@ impl MapObjectiveT for DestroyBlockObjective {
         }
     }
     fn text(&mut self) -> Option<String> {
-        Some(Core::bundle().format("objective.destroyblock", &[FmtArg::from(emoji_prefix()), FmtArg::from(self.block.localized_name.borrow().clone())]))
+        Some(Core::bundle().format("objective.destroyblock", &[FmtArg::from(emoji_prefix(self.block)), FmtArg::from(self.block.localized_name.borrow().clone())]))
     }
     fn java_to_string(&self) -> String {
         format!("destroyBlock: {}:{} {}", self.block.name, self.team.name.borrow(), self.pos.java_to_string())
@@ -572,7 +569,7 @@ impl MapObjectiveT for DestroyBlocksObjective {
     fn text(&mut self) -> Option<String> {
         Some(Core::bundle().format(
             "objective.destroyblocks",
-            &[FmtArg::from(self.progress()), FmtArg::from(self.positions.len() as i32), FmtArg::from(emoji_prefix()), FmtArg::from(self.block.localized_name.borrow().clone())],
+            &[FmtArg::from(self.progress()), FmtArg::from(self.positions.len() as i32), FmtArg::from(emoji_prefix(self.block)), FmtArg::from(self.block.localized_name.borrow().clone())],
         ))
     }
     fn java_to_string(&self) -> String {
@@ -588,8 +585,7 @@ impl MapObjectiveT for DestroyBlocksObjective {
 impl MapObjectiveT for CommandModeObjective {
     objective_base!(CommandModeObjective);
     fn update(&mut self) -> bool {
-        // PORT-INCOMPLETE: `control.input.selectedUnits` (client): done at once, like headless
-        true
+        Vars::headless() || Vars::control().input().selected_units.borrow().iter().any(|u| u.is_commandable() && u.command().has_command())
     }
     fn text(&mut self) -> Option<String> {
         Some(Core::bundle().get("objective.command"))

@@ -3,13 +3,14 @@
 
 #![allow(unused_imports, clippy::all)]
 
+use arc_core::rt::throwable::Throwable;
 use arc_core::util::serialization::json_value::JsonValue;
 
-use crate::mod_::parse_fields::{FieldTable, JsonSlot, ParseCx};
+use crate::mod_::parse_fields::{set_array, set_map_entries, set_object_set, FieldTable, JsonSlot, ParseCx};
 use crate::mod_::patch_fields::{patch_map_entries, PatchCx, PatchSlot};
 
 impl FieldTable for crate::entities::abilities::ability::Ability {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "display" => self.display.set_json(v, cx),
             "data" => self.data.set_json(v, cx),
@@ -36,10 +37,11 @@ impl FieldTable for crate::entities::abilities::ability::Ability {
         true
     }
     fn class_name(&self) -> &'static str { "Ability" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.Ability" }
 }
 
 impl FieldTable for crate::world::blocks::campaign::accelerator::Accelerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "arrowRegion" => self.arrow_region.set_json(v, cx),
             "selectArrowRegion" => self.select_arrow_region.set_json(v, cx),
@@ -77,7 +79,7 @@ impl FieldTable for crate::world::blocks::campaign::accelerator::Accelerator {
             "lightningLengthMin" => self.lightning_length_min.set_json(v, cx),
             "lightningLengthMax" => self.lightning_length_max.set_json(v, cx),
             "lightningLaunchChance" => self.lightning_launch_chance.set_json(v, cx),
-            "capacities" => self.capacities.set_json(v, cx),
+            "capacities" => set_array(&self.capacities, v, cx, "int"),
             _ => return None,
         })
     }
@@ -192,20 +194,24 @@ impl FieldTable for crate::world::blocks::campaign::accelerator::Accelerator {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Accelerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.campaign.Accelerator" }
 }
 
 impl FieldTable for crate::world::blocks::environment::air_block::AirBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "AirBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.AirBlock" }
 }
 
 impl FieldTable for crate::entities::abilities::armor_plate_ability::ArmorPlateAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "plateRegion" => self.plate_region.set_json(v, cx),
             "shineRegion" => self.shine_region.set_json(v, cx),
@@ -266,28 +272,33 @@ impl FieldTable for crate::entities::abilities::armor_plate_ability::ArmorPlateA
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ArmorPlateAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.ArmorPlateAbility" }
 }
 
 impl FieldTable for crate::world::blocks::liquid::armored_conduit::ArmoredConduit {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.conduit) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ArmoredConduit" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.liquid.ArmoredConduit" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::armored_conveyor::ArmoredConveyor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.conveyor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ArmoredConveyor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.ArmoredConveyor" }
 }
 
 impl FieldTable for crate::entities::bullet::artillery_bullet_type::ArtilleryBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "trailMult" => self.trail_mult.set_json(v, cx),
             "trailSize" => self.trail_size.set_json(v, cx),
@@ -314,11 +325,13 @@ impl FieldTable for crate::entities::bullet::artillery_bullet_type::ArtilleryBul
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ArtilleryBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.ArtilleryBulletType" }
 }
 
 impl FieldTable for crate::maps::planet::asteroid_generator::AsteroidGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "min" => self.min.set_json(v, cx),
             "max" => self.max.set_json(v, cx),
@@ -430,10 +443,11 @@ impl FieldTable for crate::maps::planet::asteroid_generator::AsteroidGenerator {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.blank) }
     fn class_name(&self) -> &'static str { "AsteroidGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.maps.planet.AsteroidGenerator" }
 }
 
 impl FieldTable for crate::world::meta::attribute::Attribute {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -441,10 +455,11 @@ impl FieldTable for crate::world::meta::attribute::Attribute {
         f("name", &self.name);
     }
     fn class_name(&self) -> &'static str { "Attribute" }
+    fn java_name(&self) -> &'static str { "mindustry.world.meta.Attribute" }
 }
 
 impl FieldTable for crate::world::blocks::production::attribute_crafter::AttributeCrafter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "attribute" => self.attribute.set_json(v, cx),
             "baseEfficiency" => self.base_efficiency.set_json(v, cx),
@@ -498,19 +513,22 @@ impl FieldTable for crate::world::blocks::production::attribute_crafter::Attribu
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "AttributeCrafter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.AttributeCrafter" }
 }
 
 impl FieldTable for crate::world::blocks::attributes::Attributes {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn class_name(&self) -> &'static str { "Attributes" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.Attributes" }
 }
 
 impl FieldTable for crate::world::blocks::defense::auto_door::AutoDoor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerToggle" => self.timer_toggle.set_json(v, cx),
             "checkInterval" => self.check_interval.set_json(v, cx),
@@ -553,11 +571,13 @@ impl FieldTable for crate::world::blocks::defense::auto_door::AutoDoor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "AutoDoor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.AutoDoor" }
 }
 
 impl FieldTable for crate::world::blocks::defense::base_shield::BaseShield {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "radius" => self.radius.set_json(v, cx),
             "sides" => self.sides.set_json(v, cx),
@@ -587,11 +607,13 @@ impl FieldTable for crate::world::blocks::defense::base_shield::BaseShield {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BaseShield" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.BaseShield" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::base_turret::BaseTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "range" => self.range.set_json(v, cx),
             "placeOverlapMargin" => self.place_overlap_margin.set_json(v, cx),
@@ -644,11 +666,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::base_turret::BaseTur
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BaseTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.BaseTurret" }
 }
 
 impl FieldTable for crate::entities::bullet::basic_bullet_type::BasicBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "backColor" => self.back_color.set_json(v, cx),
             "frontColor" => self.front_color.set_json(v, cx),
@@ -719,11 +743,13 @@ impl FieldTable for crate::entities::bullet::basic_bullet_type::BasicBulletType 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BasicBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.BasicBulletType" }
 }
 
 impl FieldTable for crate::maps::generators::basic_generator::BasicGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "width" => self.width.set_json(v, cx),
             "height" => self.height.set_json(v, cx),
@@ -764,10 +790,11 @@ impl FieldTable for crate::maps::generators::basic_generator::BasicGenerator {
         true
     }
     fn class_name(&self) -> &'static str { "BasicGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.maps.generators.BasicGenerator" }
 }
 
 impl FieldTable for crate::world::blocks::power::battery::Battery {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "drawer" => self.drawer.set_json(v, cx),
             "emptyLightColor" => self.empty_light_color.set_json(v, cx),
@@ -790,11 +817,13 @@ impl FieldTable for crate::world::blocks::power::battery::Battery {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_distributor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Battery" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.Battery" }
 }
 
 impl FieldTable for crate::world::blocks::production::beam_drill::BeamDrill {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "laser" => self.laser.set_json(v, cx),
             "laserEnd" => self.laser_end.set_json(v, cx),
@@ -922,11 +951,13 @@ impl FieldTable for crate::world::blocks::production::beam_drill::BeamDrill {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BeamDrill" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.BeamDrill" }
 }
 
 impl FieldTable for crate::world::blocks::power::beam_node::BeamNode {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "range" => self.range.set_json(v, cx),
             "laser" => self.laser.set_json(v, cx),
@@ -973,20 +1004,23 @@ impl FieldTable for crate::world::blocks::power::beam_node::BeamNode {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BeamNode" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.BeamNode" }
 }
 
 impl FieldTable for crate::maps::generators::blank_planet_generator::BlankPlanetGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.pg) }
     fn class_name(&self) -> &'static str { "BlankPlanetGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.maps.generators.BlankPlanetGenerator" }
 }
 
 impl FieldTable for crate::world::block::Block {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "hasItems" => self.has_items.set_json(v, cx),
             "hasLiquids" => self.has_liquids.set_json(v, cx),
@@ -1141,7 +1175,7 @@ impl FieldTable for crate::world::block::Block {
             "fogRadius" => self.fog_radius.set_json(v, cx),
             "ambientSound" => self.ambient_sound.set_json(v, cx),
             "ambientSoundVolume" => self.ambient_sound_volume.set_json(v, cx),
-            "requirements" => self.requirements.set_json(v, cx),
+            "requirements" => set_array(&self.requirements, v, cx, "mindustry.type.ItemStack"),
             "category" => self.category.set_json(v, cx),
             "buildTime" => self.build_time.set_json(v, cx),
             "buildVisibility" => self.build_visibility.set_json(v, cx),
@@ -1155,30 +1189,30 @@ impl FieldTable for crate::world::block::Block {
             "destroyEffect" => self.destroy_effect.set_json(v, cx),
             "researchCostMultiplier" => self.research_cost_multiplier.set_json(v, cx),
             "researchCostMultipliers" => self.research_cost_multipliers.set_json(v, cx),
-            "researchCost" => self.research_cost.set_json(v, cx),
+            "researchCost" => set_array(&self.research_cost, v, cx, "mindustry.type.ItemStack"),
             "forceTeam" => self.force_team.set_json(v, cx),
             "instantTransfer" => self.instant_transfer.set_json(v, cx),
             "maxConsecutive" => self.max_consecutive.set_json(v, cx),
             "quickRotate" => self.quick_rotate.set_json(v, cx),
             "allowDerelictRepair" => self.allow_derelict_repair.set_json(v, cx),
             "selectScroll" => self.select_scroll.set_json(v, cx),
-            "itemFilter" => self.item_filter.set_json(v, cx),
-            "liquidFilter" => self.liquid_filter.set_json(v, cx),
-            "consumers" => self.consumers.set_json(v, cx),
-            "optionalConsumers" => self.optional_consumers.set_json(v, cx),
-            "nonOptionalConsumers" => self.non_optional_consumers.set_json(v, cx),
-            "updateConsumers" => self.update_consumers.set_json(v, cx),
+            "itemFilter" => set_array(&self.item_filter, v, cx, "boolean"),
+            "liquidFilter" => set_array(&self.liquid_filter, v, cx, "boolean"),
+            "consumers" => set_array(&self.consumers, v, cx, "mindustry.world.consumers.Consume"),
+            "optionalConsumers" => set_array(&self.optional_consumers, v, cx, "mindustry.world.consumers.Consume"),
+            "nonOptionalConsumers" => set_array(&self.non_optional_consumers, v, cx, "mindustry.world.consumers.Consume"),
+            "updateConsumers" => set_array(&self.update_consumers, v, cx, "mindustry.world.consumers.Consume"),
             "hasConsumers" => self.has_consumers.set_json(v, cx),
             "consumeBuilder" => self.consume_builder.set_json(v, cx),
-            "generatedIcons" => self.generated_icons.set_json(v, cx),
+            "generatedIcons" => set_array(&self.generated_icons, v, cx, "arc.graphics.g2d.TextureRegion"),
             "regionRotated1" => self.region_rotated1.set_json(v, cx),
             "regionRotated2" => self.region_rotated2.set_json(v, cx),
             "region" => self.region.set_json(v, cx),
             "customShadowRegion" => self.custom_shadow_region.set_json(v, cx),
             "teamRegion" => self.team_region.set_json(v, cx),
-            "teamRegions" => self.team_regions.set_json(v, cx),
-            "variantRegions" => self.variant_regions.set_json(v, cx),
-            "variantShadowRegions" => self.variant_shadow_regions.set_json(v, cx),
+            "teamRegions" => set_array(&self.team_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "variantRegions" => set_array(&self.variant_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "variantShadowRegions" => set_array(&self.variant_shadow_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             "timerDump" => self.timer_dump.set_json(v, cx),
             "dumpTime" => self.dump_time.set_json(v, cx),
             _ => return None,
@@ -1732,11 +1766,13 @@ impl FieldTable for crate::world::block::Block {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Block" }
+    fn java_name(&self) -> &'static str { "mindustry.world.Block" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::block_producer::BlockProducer {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "buildSpeed" => self.build_speed.set_json(v, cx),
             _ => return None,
@@ -1759,20 +1795,24 @@ impl FieldTable for crate::world::blocks::payloads::block_producer::BlockProduce
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BlockProducer" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.BlockProducer" }
 }
 
 impl FieldTable for crate::entities::bullet::bomb_bullet_type::BombBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BombBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.BombBulletType" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::buffered_item_bridge::BufferedItemBridge {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerAccept" => self.timer_accept.set_json(v, cx),
             "speed" => self.speed.set_json(v, cx),
@@ -1807,11 +1847,13 @@ impl FieldTable for crate::world::blocks::distribution::buffered_item_bridge::Bu
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.item_bridge) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BufferedItemBridge" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.BufferedItemBridge" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::build_payload::BuildPayload {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -1819,10 +1861,11 @@ impl FieldTable for crate::world::blocks::payloads::build_payload::BuildPayload 
         f("build", &self.build);
     }
     fn class_name(&self) -> &'static str { "BuildPayload" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.BuildPayload" }
 }
 
 impl FieldTable for crate::world::blocks::defense::build_turret::BuildTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerTarget" => self.timer_target.set_json(v, cx),
             "timerTarget2" => self.timer_target2.set_json(v, cx),
@@ -1877,28 +1920,32 @@ impl FieldTable for crate::world::blocks::defense::build_turret::BuildTurret {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.base_turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BuildTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.BuildTurret" }
 }
 
 impl FieldTable for crate::world::meta::build_visibility::BuildVisibility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn class_name(&self) -> &'static str { "BuildVisibility" }
+    fn java_name(&self) -> &'static str { "mindustry.world.meta.BuildVisibility" }
 }
 
 impl FieldTable for crate::type_::weapons::build_weapon::BuildWeapon {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "BuildWeapon" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weapons.BuildWeapon" }
 }
 
 impl FieldTable for crate::entities::bullet::bullet_type::BulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "lifetime" => self.lifetime.set_json(v, cx),
             "lifeScaleRandMin" => self.life_scale_rand_min.set_json(v, cx),
@@ -2604,11 +2651,13 @@ impl FieldTable for crate::entities::bullet::bullet_type::BulletType {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.content) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.BulletType" }
 }
 
 impl FieldTable for crate::world::blocks::production::burst_drill::BurstDrill {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "shake" => self.shake.set_json(v, cx),
             "speedCurve" => self.speed_curve.set_json(v, cx),
@@ -2682,15 +2731,17 @@ impl FieldTable for crate::world::blocks::production::burst_drill::BurstDrill {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.drill) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "BurstDrill" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.BurstDrill" }
 }
 
 impl FieldTable for crate::world::blocks::logic::canvas_block::CanvasBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "padding" => self.padding.set_json(v, cx),
             "canvasSize" => self.canvas_size.set_json(v, cx),
-            "palette" => self.palette.set_json(v, cx),
+            "palette" => set_array(&self.palette, v, cx, "int"),
             "bitsPerPixel" => self.bits_per_pixel.set_json(v, cx),
             "side1" => self.side1.set_json(v, cx),
             "side2" => self.side2.set_json(v, cx),
@@ -2739,11 +2790,13 @@ impl FieldTable for crate::world::blocks::logic::canvas_block::CanvasBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "CanvasBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.logic.CanvasBlock" }
 }
 
 impl FieldTable for crate::type_::cell_liquid::CellLiquid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "colorFrom" => self.color_from.set_json(v, cx),
             "colorTo" => self.color_to.set_json(v, cx),
@@ -2791,13 +2844,15 @@ impl FieldTable for crate::type_::cell_liquid::CellLiquid {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "CellLiquid" }
+    fn java_name(&self) -> &'static str { "mindustry.type.CellLiquid" }
 }
 
 impl FieldTable for crate::world::blocks::environment::character_overlay::CharacterOverlay {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "letterRegions" => self.letter_regions.set_json(v, cx),
+            "letterRegions" => set_array(&self.letter_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             "color" => self.color.set_json(v, cx),
             _ => return None,
         })
@@ -2815,14 +2870,16 @@ impl FieldTable for crate::world::blocks::environment::character_overlay::Charac
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.overlay_floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "CharacterOverlay" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.CharacterOverlay" }
 }
 
 impl FieldTable for crate::world::blocks::environment::cliff::Cliff {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "size" => self.size.set_json(v, cx),
-            "cliffs" => self.cliffs.set_json(v, cx),
+            "cliffs" => set_array(&self.cliffs, v, cx, "arc.graphics.g2d.TextureRegion"),
             _ => return None,
         })
     }
@@ -2845,11 +2902,13 @@ impl FieldTable for crate::world::blocks::environment::cliff::Cliff {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Cliff" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.Cliff" }
 }
 
 impl FieldTable for crate::world::blocks::environment::colored_floor::ColoredFloor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "defaultColor" => self.default_color.set_json(v, cx),
             "defaultColorRgba" => self.default_color_rgba.set_json(v, cx),
@@ -2875,11 +2934,13 @@ impl FieldTable for crate::world::blocks::environment::colored_floor::ColoredFlo
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ColoredFloor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.ColoredFloor" }
 }
 
 impl FieldTable for crate::world::blocks::environment::colored_wall::ColoredWall {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "defaultColor" => self.default_color.set_json(v, cx),
             "defaultColorRgba" => self.default_color_rgba.set_json(v, cx),
@@ -2905,18 +2966,20 @@ impl FieldTable for crate::world::blocks::environment::colored_wall::ColoredWall
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.static_wall) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ColoredWall" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.ColoredWall" }
 }
 
 impl FieldTable for crate::world::blocks::liquid::conduit::Conduit {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerFlow" => self.timer_flow.set_json(v, cx),
             "botColor" => self.bot_color.set_json(v, cx),
-            "topRegions" => self.top_regions.set_json(v, cx),
-            "botRegions" => self.bot_regions.set_json(v, cx),
+            "topRegions" => set_array(&self.top_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "botRegions" => set_array(&self.bot_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             "capRegion" => self.cap_region.set_json(v, cx),
-            "rotateRegions" => self.rotate_regions.set_json(v, cx),
+            "rotateRegions" => set_array(&self.rotate_regions, v, cx, "arc.graphics.g2d.TextureRegion[][]"),
             "padCorners" => self.pad_corners.set_json(v, cx),
             "leaks" => self.leaks.set_json(v, cx),
             "junctionReplacement" => self.junction_replacement.set_json(v, cx),
@@ -2964,20 +3027,24 @@ impl FieldTable for crate::world::blocks::liquid::conduit::Conduit {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Conduit" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.liquid.Conduit" }
 }
 
 impl FieldTable for crate::world::blocks::construct_block::ConstructBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ConstructBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.ConstructBlock" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::constructor::Constructor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "filter" => self.filter.set_json(v, cx),
             "minBlockSize" => self.min_block_size.set_json(v, cx),
@@ -3007,11 +3074,13 @@ impl FieldTable for crate::world::blocks::payloads::constructor::Constructor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block_producer) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Constructor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.Constructor" }
 }
 
 impl FieldTable for crate::world::consumers::consume::Consume {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "optional" => self.optional.set_json(v, cx),
             "booster" => self.booster.set_json(v, cx),
@@ -3043,10 +3112,11 @@ impl FieldTable for crate::world::consumers::consume::Consume {
         true
     }
     fn class_name(&self) -> &'static str { "Consume" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.Consume" }
 }
 
 impl FieldTable for crate::world::consumers::consume_coolant::ConsumeCoolant {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "maxTemp" => self.max_temp.set_json(v, cx),
             "maxFlammability" => self.max_flammability.set_json(v, cx),
@@ -3082,10 +3152,11 @@ impl FieldTable for crate::world::consumers::consume_coolant::ConsumeCoolant {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_liquid_filter) }
     fn class_name(&self) -> &'static str { "ConsumeCoolant" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeCoolant" }
 }
 
 impl FieldTable for crate::world::blocks::power::consume_generator::ConsumeGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "itemDuration" => self.item_duration.set_json(v, cx),
             "warmupSpeed" => self.warmup_speed.set_json(v, cx),
@@ -3146,11 +3217,13 @@ impl FieldTable for crate::world::blocks::power::consume_generator::ConsumeGener
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ConsumeGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.ConsumeGenerator" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_charged::ConsumeItemCharged {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "minCharge" => self.min_charge.set_json(v, cx),
             _ => return None,
@@ -3174,10 +3247,11 @@ impl FieldTable for crate::world::consumers::consume_item_charged::ConsumeItemCh
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_item_efficiency) }
     fn class_name(&self) -> &'static str { "ConsumeItemCharged" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemCharged" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_dynamic::ConsumeItemDynamic {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -3186,10 +3260,11 @@ impl FieldTable for crate::world::consumers::consume_item_dynamic::ConsumeItemDy
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumeItemDynamic" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemDynamic" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_efficiency::ConsumeItemEfficiency {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "itemDurationMultipliers" => self.item_duration_multipliers.set_json(v, cx),
             _ => return None,
@@ -3207,10 +3282,11 @@ impl FieldTable for crate::world::consumers::consume_item_efficiency::ConsumeIte
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_item_filter) }
     fn class_name(&self) -> &'static str { "ConsumeItemEfficiency" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemEfficiency" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_explode::ConsumeItemExplode {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "damage" => self.damage.set_json(v, cx),
             "threshold" => self.threshold.set_json(v, cx),
@@ -3245,10 +3321,11 @@ impl FieldTable for crate::world::consumers::consume_item_explode::ConsumeItemEx
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_item_filter) }
     fn class_name(&self) -> &'static str { "ConsumeItemExplode" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemExplode" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_explosive::ConsumeItemExplosive {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "minExplosiveness" => self.min_explosiveness.set_json(v, cx),
             _ => return None,
@@ -3272,10 +3349,11 @@ impl FieldTable for crate::world::consumers::consume_item_explosive::ConsumeItem
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_item_efficiency) }
     fn class_name(&self) -> &'static str { "ConsumeItemExplosive" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemExplosive" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_filter::ConsumeItemFilter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -3284,10 +3362,11 @@ impl FieldTable for crate::world::consumers::consume_item_filter::ConsumeItemFil
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumeItemFilter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemFilter" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_flammable::ConsumeItemFlammable {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "minFlammability" => self.min_flammability.set_json(v, cx),
             _ => return None,
@@ -3311,10 +3390,11 @@ impl FieldTable for crate::world::consumers::consume_item_flammable::ConsumeItem
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_item_efficiency) }
     fn class_name(&self) -> &'static str { "ConsumeItemFlammable" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemFlammable" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_list::ConsumeItemList {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "itemMultipliers" => self.item_multipliers.set_json(v, cx),
             _ => return None,
@@ -3332,10 +3412,11 @@ impl FieldTable for crate::world::consumers::consume_item_list::ConsumeItemList 
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_item_filter) }
     fn class_name(&self) -> &'static str { "ConsumeItemList" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemList" }
 }
 
 impl FieldTable for crate::world::consumers::consume_item_radioactive::ConsumeItemRadioactive {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "minRadioactivity" => self.min_radioactivity.set_json(v, cx),
             _ => return None,
@@ -3359,12 +3440,13 @@ impl FieldTable for crate::world::consumers::consume_item_radioactive::ConsumeIt
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_item_efficiency) }
     fn class_name(&self) -> &'static str { "ConsumeItemRadioactive" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItemRadioactive" }
 }
 
 impl FieldTable for crate::world::consumers::consume_items::ConsumeItems {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "items" => self.items.set_json(v, cx),
+            "items" => set_array(&self.items, v, cx, "mindustry.type.ItemStack"),
             _ => return None,
         })
     }
@@ -3380,10 +3462,11 @@ impl FieldTable for crate::world::consumers::consume_items::ConsumeItems {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumeItems" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeItems" }
 }
 
 impl FieldTable for crate::world::consumers::consume_liquid::ConsumeLiquid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquid" => self.liquid.set_json(v, cx),
             _ => return None,
@@ -3400,11 +3483,13 @@ impl FieldTable for crate::world::consumers::consume_liquid::ConsumeLiquid {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_liquid_base) }
+    fn missing_own(&self) -> Option<&'static str> { if self.liquid.get().is_none() { return Some("liquid"); } None }
     fn class_name(&self) -> &'static str { "ConsumeLiquid" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeLiquid" }
 }
 
 impl FieldTable for crate::world::consumers::consume_liquid_base::ConsumeLiquidBase {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "amount" => self.amount.set_json(v, cx),
             _ => return None,
@@ -3428,10 +3513,11 @@ impl FieldTable for crate::world::consumers::consume_liquid_base::ConsumeLiquidB
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumeLiquidBase" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeLiquidBase" }
 }
 
 impl FieldTable for crate::world::consumers::consume_liquid_filter::ConsumeLiquidFilter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -3440,10 +3526,11 @@ impl FieldTable for crate::world::consumers::consume_liquid_filter::ConsumeLiqui
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_liquid_base) }
     fn class_name(&self) -> &'static str { "ConsumeLiquidFilter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeLiquidFilter" }
 }
 
 impl FieldTable for crate::world::consumers::consume_liquid_flammable::ConsumeLiquidFlammable {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "minFlammability" => self.min_flammability.set_json(v, cx),
             _ => return None,
@@ -3467,12 +3554,13 @@ impl FieldTable for crate::world::consumers::consume_liquid_flammable::ConsumeLi
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_liquid_filter) }
     fn class_name(&self) -> &'static str { "ConsumeLiquidFlammable" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeLiquidFlammable" }
 }
 
 impl FieldTable for crate::world::consumers::consume_liquids::ConsumeLiquids {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "liquids" => self.liquids.set_json(v, cx),
+            "liquids" => set_array(&self.liquids, v, cx, "mindustry.type.LiquidStack"),
             _ => return None,
         })
     }
@@ -3488,10 +3576,11 @@ impl FieldTable for crate::world::consumers::consume_liquids::ConsumeLiquids {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumeLiquids" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeLiquids" }
 }
 
 impl FieldTable for crate::world::consumers::consume_liquids_dynamic::ConsumeLiquidsDynamic {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -3500,10 +3589,11 @@ impl FieldTable for crate::world::consumers::consume_liquids_dynamic::ConsumeLiq
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumeLiquidsDynamic" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumeLiquidsDynamic" }
 }
 
 impl FieldTable for crate::world::consumers::consume_payload_dynamic::ConsumePayloadDynamic {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -3512,10 +3602,11 @@ impl FieldTable for crate::world::consumers::consume_payload_dynamic::ConsumePay
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumePayloadDynamic" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumePayloadDynamic" }
 }
 
 impl FieldTable for crate::world::consumers::consume_payload_filter::ConsumePayloadFilter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -3525,10 +3616,11 @@ impl FieldTable for crate::world::consumers::consume_payload_filter::ConsumePayl
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumePayloadFilter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumePayloadFilter" }
 }
 
 impl FieldTable for crate::world::consumers::consume_payloads::ConsumePayloads {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "payloads" => self.payloads.set_json(v, cx),
             _ => return None,
@@ -3546,10 +3638,11 @@ impl FieldTable for crate::world::consumers::consume_payloads::ConsumePayloads {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumePayloads" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumePayloads" }
 }
 
 impl FieldTable for crate::world::consumers::consume_power::ConsumePower {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "usage" => self.usage.set_json(v, cx),
             "capacity" => self.capacity.set_json(v, cx),
@@ -3581,37 +3674,42 @@ impl FieldTable for crate::world::consumers::consume_power::ConsumePower {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume) }
     fn class_name(&self) -> &'static str { "ConsumePower" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumePower" }
 }
 
 impl FieldTable for crate::world::consumers::consume_power_condition::ConsumePowerCondition {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_power) }
     fn class_name(&self) -> &'static str { "ConsumePowerCondition" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumePowerCondition" }
 }
 
 impl FieldTable for crate::world::consumers::consume_power_dynamic::ConsumePowerDynamic {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_power) }
     fn class_name(&self) -> &'static str { "ConsumePowerDynamic" }
+    fn java_name(&self) -> &'static str { "mindustry.world.consumers.ConsumePowerDynamic" }
 }
 
 impl FieldTable for crate::ctype::content::Content {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn no_patch_own(&self, name: &str) -> bool { matches!(name, "id" | "minfo" | "removed") }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Content" }
+    fn java_name(&self) -> &'static str { "mindustry.ctype.Content" }
 }
 
 impl FieldTable for crate::entities::bullet::continuous_bullet_type::ContinuousBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "length" => self.length.set_json(v, cx),
             "shake" => self.shake.set_json(v, cx),
@@ -3654,11 +3752,13 @@ impl FieldTable for crate::entities::bullet::continuous_bullet_type::ContinuousB
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ContinuousBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.ContinuousBulletType" }
 }
 
 impl FieldTable for crate::entities::bullet::continuous_flame_bullet_type::ContinuousFlameBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "lightStroke" => self.light_stroke.set_json(v, cx),
             "width" => self.width.set_json(v, cx),
@@ -3675,8 +3775,8 @@ impl FieldTable for crate::entities::bullet::continuous_flame_bullet_type::Conti
             "flareRotSpeed" => self.flare_rot_speed.set_json(v, cx),
             "rotateFlare" => self.rotate_flare.set_json(v, cx),
             "lengthInterp" => self.length_interp.set_json(v, cx),
-            "lengthWidthPans" => self.length_width_pans.set_json(v, cx),
-            "colors" => self.colors.set_json(v, cx),
+            "lengthWidthPans" => set_array(&self.length_width_pans, v, cx, "float"),
+            "colors" => set_array(&self.colors, v, cx, "arc.graphics.Color"),
             _ => return None,
         })
     }
@@ -3741,16 +3841,18 @@ impl FieldTable for crate::entities::bullet::continuous_flame_bullet_type::Conti
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ContinuousFlameBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.ContinuousFlameBulletType" }
 }
 
 impl FieldTable for crate::entities::bullet::continuous_laser_bullet_type::ContinuousLaserBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "fadeTime" => self.fade_time.set_json(v, cx),
             "lightStroke" => self.light_stroke.set_json(v, cx),
             "divisions" => self.divisions.set_json(v, cx),
-            "colors" => self.colors.set_json(v, cx),
+            "colors" => set_array(&self.colors, v, cx, "arc.graphics.Color"),
             "strokeFrom" => self.stroke_from.set_json(v, cx),
             "strokeTo" => self.stroke_to.set_json(v, cx),
             "pointyScaling" => self.pointy_scaling.set_json(v, cx),
@@ -3811,13 +3913,15 @@ impl FieldTable for crate::entities::bullet::continuous_laser_bullet_type::Conti
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ContinuousLaserBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.ContinuousLaserBulletType" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::continuous_liquid_turret::ContinuousLiquidTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
+            "ammoTypes" => set_map_entries(&self.ammo_types, v, cx),
             "liquidConsumed" => self.liquid_consumed.set_json(v, cx),
             _ => return None,
         })
@@ -3841,11 +3945,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::continuous_liquid_tu
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.continuous_turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ContinuousLiquidTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.ContinuousLiquidTurret" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::continuous_turret::ContinuousTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "shootType" => self.shoot_type.set_json(v, cx),
             "aimChangeSpeed" => self.aim_change_speed.set_json(v, cx),
@@ -3875,13 +3981,15 @@ impl FieldTable for crate::world::blocks::defense::turrets::continuous_turret::C
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ContinuousTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.ContinuousTurret" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::conveyor::Conveyor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "regions" => self.regions.set_json(v, cx),
+            "regions" => set_array(&self.regions, v, cx, "arc.graphics.g2d.TextureRegion[]"),
             "speed" => self.speed.set_json(v, cx),
             "displayedSpeed" => self.displayed_speed.set_json(v, cx),
             "pushUnits" => self.push_units.set_json(v, cx),
@@ -3919,11 +4027,13 @@ impl FieldTable for crate::world::blocks::distribution::conveyor::Conveyor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Conveyor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.Conveyor" }
 }
 
 impl FieldTable for crate::world::blocks::storage::core_block::CoreBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "thruster1" => self.thruster1.set_json(v, cx),
             "thruster2" => self.thruster2.set_json(v, cx),
@@ -4014,11 +4124,13 @@ impl FieldTable for crate::world::blocks::storage::core_block::CoreBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.storage_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "CoreBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.storage.CoreBlock" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::direction_bridge::DirectionBridge {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "otherDst" => self.other_dst.set_json(v, cx),
             "bridgeRegion" => self.bridge_region.set_json(v, cx),
@@ -4060,11 +4172,13 @@ impl FieldTable for crate::world::blocks::distribution::direction_bridge::Direct
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "DirectionBridge" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.DirectionBridge" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::direction_liquid_bridge::DirectionLiquidBridge {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerFlow" => self.timer_flow.set_json(v, cx),
             "speed" => self.speed.set_json(v, cx),
@@ -4098,11 +4212,13 @@ impl FieldTable for crate::world::blocks::distribution::direction_liquid_bridge:
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.direction_bridge) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "DirectionLiquidBridge" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.DirectionLiquidBridge" }
 }
 
 impl FieldTable for crate::world::directional_item_buffer::DirectionalItemBuffer {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -4111,10 +4227,11 @@ impl FieldTable for crate::world::directional_item_buffer::DirectionalItemBuffer
         f("indexes", &self.indexes);
     }
     fn class_name(&self) -> &'static str { "DirectionalItemBuffer" }
+    fn java_name(&self) -> &'static str { "mindustry.world.DirectionalItemBuffer" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::directional_unloader::DirectionalUnloader {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "centerRegion" => self.center_region.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
@@ -4150,11 +4267,13 @@ impl FieldTable for crate::world::blocks::distribution::directional_unloader::Di
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "DirectionalUnloader" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.DirectionalUnloader" }
 }
 
 impl FieldTable for crate::world::blocks::defense::door::Door {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerToggle" => self.timer_toggle.set_json(v, cx),
             "openfx" => self.openfx.set_json(v, cx),
@@ -4193,11 +4312,13 @@ impl FieldTable for crate::world::blocks::defense::door::Door {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Door" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.Door" }
 }
 
 impl FieldTable for crate::world::draw::draw_arc_smelt::DrawArcSmelt {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "flameColor" => self.flame_color.set_json(v, cx),
             "midColor" => self.mid_color.set_json(v, cx),
@@ -4282,12 +4403,13 @@ impl FieldTable for crate::world::draw::draw_arc_smelt::DrawArcSmelt {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawArcSmelt" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawArcSmelt" }
 }
 
 impl FieldTable for crate::world::draw::draw_block::DrawBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "iconOverride" => self.icon_override.set_json(v, cx),
+            "iconOverride" => set_array(&self.icon_override, v, cx, "java.lang.String"),
             _ => return None,
         })
     }
@@ -4302,10 +4424,11 @@ impl FieldTable for crate::world::draw::draw_block::DrawBlock {
         true
     }
     fn class_name(&self) -> &'static str { "DrawBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawBlock" }
 }
 
 impl FieldTable for crate::world::draw::draw_block_parts::DrawBlockParts {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "parts" => self.parts.set_json(v, cx),
             "preview" => self.preview.set_json(v, cx),
@@ -4326,10 +4449,11 @@ impl FieldTable for crate::world::draw::draw_block_parts::DrawBlockParts {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawBlockParts" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawBlockParts" }
 }
 
 impl FieldTable for crate::world::draw::draw_blur_spin::DrawBlurSpin {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "region" => self.region.set_json(v, cx),
             "blurRegion" => self.blur_region.set_json(v, cx),
@@ -4375,10 +4499,11 @@ impl FieldTable for crate::world::draw::draw_blur_spin::DrawBlurSpin {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawBlurSpin" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawBlurSpin" }
 }
 
 impl FieldTable for crate::world::draw::draw_bubbles::DrawBubbles {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "amount" => self.amount.set_json(v, cx),
@@ -4433,10 +4558,11 @@ impl FieldTable for crate::world::draw::draw_bubbles::DrawBubbles {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawBubbles" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawBubbles" }
 }
 
 impl FieldTable for crate::world::draw::draw_cells::DrawCells {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "middle" => self.middle.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
@@ -4488,10 +4614,11 @@ impl FieldTable for crate::world::draw::draw_cells::DrawCells {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCells" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawCells" }
 }
 
 impl FieldTable for crate::world::draw::draw_circles::DrawCircles {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "amount" => self.amount.set_json(v, cx),
@@ -4553,10 +4680,11 @@ impl FieldTable for crate::world::draw::draw_circles::DrawCircles {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCircles" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawCircles" }
 }
 
 impl FieldTable for crate::world::draw::draw_crucible_flame::DrawCrucibleFlame {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "flameColor" => self.flame_color.set_json(v, cx),
             "midColor" => self.mid_color.set_json(v, cx),
@@ -4641,10 +4769,11 @@ impl FieldTable for crate::world::draw::draw_crucible_flame::DrawCrucibleFlame {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCrucibleFlame" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawCrucibleFlame" }
 }
 
 impl FieldTable for crate::world::draw::draw_cultivator::DrawCultivator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "plantColor" => self.plant_color.set_json(v, cx),
             "plantColorLight" => self.plant_color_light.set_json(v, cx),
@@ -4712,19 +4841,21 @@ impl FieldTable for crate::world::draw::draw_cultivator::DrawCultivator {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawCultivator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawCultivator" }
 }
 
 impl FieldTable for crate::world::draw::draw_default::DrawDefault {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawDefault" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawDefault" }
 }
 
 impl FieldTable for crate::world::draw::draw_fade::DrawFade {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "suffix" => self.suffix.set_json(v, cx),
             "alpha" => self.alpha.set_json(v, cx),
@@ -4767,10 +4898,11 @@ impl FieldTable for crate::world::draw::draw_fade::DrawFade {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFade" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawFade" }
 }
 
 impl FieldTable for crate::world::draw::draw_flame::DrawFlame {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "flameColor" => self.flame_color.set_json(v, cx),
             "top" => self.top.set_json(v, cx),
@@ -4840,15 +4972,16 @@ impl FieldTable for crate::world::draw::draw_flame::DrawFlame {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFlame" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawFlame" }
 }
 
 impl FieldTable for crate::world::draw::draw_frames::DrawFrames {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "frames" => self.frames.set_json(v, cx),
             "interval" => self.interval.set_json(v, cx),
             "sine" => self.sine.set_json(v, cx),
-            "regions" => self.regions.set_json(v, cx),
+            "regions" => set_array(&self.regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             _ => return None,
         })
     }
@@ -4878,10 +5011,11 @@ impl FieldTable for crate::world::draw::draw_frames::DrawFrames {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawFrames" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawFrames" }
 }
 
 impl FieldTable for crate::world::draw::draw_glow_region::DrawGlowRegion {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "blending" => self.blending.set_json(v, cx),
             "suffix" => self.suffix.set_json(v, cx),
@@ -4938,10 +5072,11 @@ impl FieldTable for crate::world::draw::draw_glow_region::DrawGlowRegion {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawGlowRegion" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawGlowRegion" }
 }
 
 impl FieldTable for crate::world::draw::draw_heat_input::DrawHeatInput {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "suffix" => self.suffix.set_json(v, cx),
             "heatColor" => self.heat_color.set_json(v, cx),
@@ -4979,10 +5114,11 @@ impl FieldTable for crate::world::draw::draw_heat_input::DrawHeatInput {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawHeatInput" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawHeatInput" }
 }
 
 impl FieldTable for crate::world::draw::draw_heat_output::DrawHeatOutput {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "heat" => self.heat.set_json(v, cx),
             "glow" => self.glow.set_json(v, cx),
@@ -5037,10 +5173,11 @@ impl FieldTable for crate::world::draw::draw_heat_output::DrawHeatOutput {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawHeatOutput" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawHeatOutput" }
 }
 
 impl FieldTable for crate::world::draw::draw_heat_region::DrawHeatRegion {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "pulse" => self.pulse.set_json(v, cx),
@@ -5082,12 +5219,13 @@ impl FieldTable for crate::world::draw::draw_heat_region::DrawHeatRegion {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawHeatRegion" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawHeatRegion" }
 }
 
 impl FieldTable for crate::world::draw::draw_liquid_outputs::DrawLiquidOutputs {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "liquidOutputRegions" => self.liquid_output_regions.set_json(v, cx),
+            "liquidOutputRegions" => set_array(&self.liquid_output_regions, v, cx, "arc.graphics.g2d.TextureRegion[]"),
             _ => return None,
         })
     }
@@ -5103,10 +5241,11 @@ impl FieldTable for crate::world::draw::draw_liquid_outputs::DrawLiquidOutputs {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawLiquidOutputs" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawLiquidOutputs" }
 }
 
 impl FieldTable for crate::world::draw::draw_liquid_region::DrawLiquidRegion {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "drawLiquid" => self.draw_liquid.set_json(v, cx),
             "liquid" => self.liquid.set_json(v, cx),
@@ -5139,11 +5278,13 @@ impl FieldTable for crate::world::draw::draw_liquid_region::DrawLiquidRegion {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
+    fn missing_own(&self) -> Option<&'static str> { if self.draw_liquid.get().is_none() { return Some("drawLiquid"); } None }
     fn class_name(&self) -> &'static str { "DrawLiquidRegion" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawLiquidRegion" }
 }
 
 impl FieldTable for crate::world::draw::draw_liquid_tile::DrawLiquidTile {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "drawLiquid" => self.draw_liquid.set_json(v, cx),
             "padding" => self.padding.set_json(v, cx),
@@ -5189,13 +5330,15 @@ impl FieldTable for crate::world::draw::draw_liquid_tile::DrawLiquidTile {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
+    fn missing_own(&self) -> Option<&'static str> { if self.draw_liquid.get().is_none() { return Some("drawLiquid"); } None }
     fn class_name(&self) -> &'static str { "DrawLiquidTile" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawLiquidTile" }
 }
 
 impl FieldTable for crate::world::draw::draw_multi::DrawMulti {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "drawers" => self.drawers.set_json(v, cx),
+            "drawers" => set_array(&self.drawers, v, cx, "mindustry.world.draw.DrawBlock"),
             _ => return None,
         })
     }
@@ -5211,10 +5354,11 @@ impl FieldTable for crate::world::draw::draw_multi::DrawMulti {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawMulti" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawMulti" }
 }
 
 impl FieldTable for crate::world::draw::draw_multi_weave::DrawMultiWeave {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "weave" => self.weave.set_json(v, cx),
             "glow" => self.glow.set_json(v, cx),
@@ -5266,10 +5410,11 @@ impl FieldTable for crate::world::draw::draw_multi_weave::DrawMultiWeave {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawMultiWeave" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawMultiWeave" }
 }
 
 impl FieldTable for crate::entities::part::draw_part::DrawPart {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "turretShading" => self.turret_shading.set_json(v, cx),
             "under" => self.under.set_json(v, cx),
@@ -5304,10 +5449,11 @@ impl FieldTable for crate::entities::part::draw_part::DrawPart {
         true
     }
     fn class_name(&self) -> &'static str { "DrawPart" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.part.DrawPart" }
 }
 
 impl FieldTable for crate::world::draw::draw_particles::DrawParticles {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "sides" => self.sides.set_json(v, cx),
@@ -5391,10 +5537,11 @@ impl FieldTable for crate::world::draw::draw_particles::DrawParticles {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawParticles" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawParticles" }
 }
 
 impl FieldTable for crate::world::draw::draw_pistons::DrawPistons {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "sinMag" => self.sin_mag.set_json(v, cx),
             "sinScl" => self.sin_scl.set_json(v, cx),
@@ -5470,14 +5617,15 @@ impl FieldTable for crate::world::draw::draw_pistons::DrawPistons {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPistons" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawPistons" }
 }
 
 impl FieldTable for crate::world::draw::draw_plasma::DrawPlasma {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
-            "regions" => self.regions.set_json(v, cx),
+            "regions" => set_array(&self.regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             "suffix" => self.suffix.set_json(v, cx),
             "plasmas" => self.plasmas.set_json(v, cx),
             "plasma1" => self.plasma1.set_json(v, cx),
@@ -5518,10 +5666,11 @@ impl FieldTable for crate::world::draw::draw_plasma::DrawPlasma {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_flame) }
     fn class_name(&self) -> &'static str { "DrawPlasma" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawPlasma" }
 }
 
 impl FieldTable for crate::world::draw::draw_power::DrawPower {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "emptyRegion" => self.empty_region.set_json(v, cx),
             "fullRegion" => self.full_region.set_json(v, cx),
@@ -5569,10 +5718,11 @@ impl FieldTable for crate::world::draw::draw_power::DrawPower {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPower" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawPower" }
 }
 
 impl FieldTable for crate::world::draw::draw_pulse_shape::DrawPulseShape {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "stroke" => self.stroke.set_json(v, cx),
@@ -5627,10 +5777,11 @@ impl FieldTable for crate::world::draw::draw_pulse_shape::DrawPulseShape {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPulseShape" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawPulseShape" }
 }
 
 impl FieldTable for crate::world::draw::draw_pump_liquid::DrawPumpLiquid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquid" => self.liquid.set_json(v, cx),
             _ => return None,
@@ -5648,10 +5799,11 @@ impl FieldTable for crate::world::draw::draw_pump_liquid::DrawPumpLiquid {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawPumpLiquid" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawPumpLiquid" }
 }
 
 impl FieldTable for crate::world::draw::draw_region::DrawRegion {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "region" => self.region.set_json(v, cx),
             "suffix" => self.suffix.set_json(v, cx),
@@ -5716,10 +5868,11 @@ impl FieldTable for crate::world::draw::draw_region::DrawRegion {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawRegion" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawRegion" }
 }
 
 impl FieldTable for crate::world::draw::draw_shape::DrawShape {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "sides" => self.sides.set_json(v, cx),
@@ -5770,10 +5923,11 @@ impl FieldTable for crate::world::draw::draw_shape::DrawShape {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawShape" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawShape" }
 }
 
 impl FieldTable for crate::world::draw::draw_side_region::DrawSideRegion {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "top1" => self.top1.set_json(v, cx),
             "top2" => self.top2.set_json(v, cx),
@@ -5794,10 +5948,11 @@ impl FieldTable for crate::world::draw::draw_side_region::DrawSideRegion {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawSideRegion" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawSideRegion" }
 }
 
 impl FieldTable for crate::world::draw::draw_soft_particles::DrawSoftParticles {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "region" => self.region.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
@@ -5865,10 +6020,11 @@ impl FieldTable for crate::world::draw::draw_soft_particles::DrawSoftParticles {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawSoftParticles" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawSoftParticles" }
 }
 
 impl FieldTable for crate::world::draw::draw_spikes::DrawSpikes {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "amount" => self.amount.set_json(v, cx),
@@ -5927,13 +6083,14 @@ impl FieldTable for crate::world::draw::draw_spikes::DrawSpikes {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawSpikes" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawSpikes" }
 }
 
 impl FieldTable for crate::world::draw::draw_turret::DrawTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "parts" => self.parts.set_json(v, cx),
-            "ammoParts" => crate::mod_::parse_fields::set_map_entries(&self.ammo_parts, v, cx),
+            "ammoParts" => set_map_entries(&self.ammo_parts, v, cx),
             "basePrefix" => self.base_prefix.set_json(v, cx),
             "liquidDraw" => self.liquid_draw.set_json(v, cx),
             "turretLayer" => self.turret_layer.set_json(v, cx),
@@ -5993,10 +6150,11 @@ impl FieldTable for crate::world::draw::draw_turret::DrawTurret {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawTurret" }
 }
 
 impl FieldTable for crate::world::draw::draw_warmup_region::DrawWarmupRegion {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "sinMag" => self.sin_mag.set_json(v, cx),
             "sinScl" => self.sin_scl.set_json(v, cx),
@@ -6030,10 +6188,11 @@ impl FieldTable for crate::world::draw::draw_warmup_region::DrawWarmupRegion {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawWarmupRegion" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawWarmupRegion" }
 }
 
 impl FieldTable for crate::world::draw::draw_weave::DrawWeave {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "weave" => self.weave.set_json(v, cx),
             "x" => self.x.set_json(v, cx),
@@ -6064,10 +6223,11 @@ impl FieldTable for crate::world::draw::draw_weave::DrawWeave {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_block) }
     fn class_name(&self) -> &'static str { "DrawWeave" }
+    fn java_name(&self) -> &'static str { "mindustry.world.draw.DrawWeave" }
 }
 
 impl FieldTable for crate::world::blocks::production::drill::Drill {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "hardnessDrillMultiplier" => self.hardness_drill_multiplier.set_json(v, cx),
             "tier" => self.tier.set_json(v, cx),
@@ -6171,16 +6331,18 @@ impl FieldTable for crate::world::blocks::production::drill::Drill {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Drill" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.Drill" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::duct::Duct {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             "armored" => self.armored.set_json(v, cx),
-            "topRegions" => self.top_regions.set_json(v, cx),
-            "botRegions" => self.bot_regions.set_json(v, cx),
+            "topRegions" => set_array(&self.top_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "botRegions" => set_array(&self.bot_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             "capRegion" => self.cap_region.set_json(v, cx),
             "bridgeReplacement" => self.bridge_replacement.set_json(v, cx),
             "junctionReplacement" => self.junction_replacement.set_json(v, cx),
@@ -6217,11 +6379,13 @@ impl FieldTable for crate::world::blocks::distribution::duct::Duct {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Duct" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.Duct" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::duct_bridge::DuctBridge {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             _ => return None,
@@ -6244,11 +6408,13 @@ impl FieldTable for crate::world::blocks::distribution::duct_bridge::DuctBridge 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.direction_bridge) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "DuctBridge" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.DuctBridge" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::duct_junction::DuctJunction {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "transparentColor" => self.transparent_color.set_json(v, cx),
             "bottomRegion" => self.bottom_region.set_json(v, cx),
@@ -6280,11 +6446,13 @@ impl FieldTable for crate::world::blocks::distribution::duct_junction::DuctJunct
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "DuctJunction" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.DuctJunction" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::duct_router::DuctRouter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
@@ -6310,11 +6478,13 @@ impl FieldTable for crate::world::blocks::distribution::duct_router::DuctRouter 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "DuctRouter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.DuctRouter" }
 }
 
 impl FieldTable for crate::entities::effect_class::Effect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "lifetime" => self.lifetime.set_json(v, cx),
             "clip" => self.clip.set_json(v, cx),
@@ -6366,10 +6536,11 @@ impl FieldTable for crate::entities::effect_class::Effect {
         true
     }
     fn class_name(&self) -> &'static str { "Effect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.Effect" }
 }
 
 impl FieldTable for crate::entities::part::effect_spawner_part::EffectSpawnerPart {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
@@ -6454,10 +6625,11 @@ impl FieldTable for crate::entities::part::effect_spawner_part::EffectSpawnerPar
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "EffectSpawnerPart" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.part.EffectSpawnerPart" }
 }
 
 impl FieldTable for crate::entities::bullet::emp_bullet_type::EmpBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "radius" => self.radius.set_json(v, cx),
             "timeIncrease" => self.time_increase.set_json(v, cx),
@@ -6513,38 +6685,45 @@ impl FieldTable for crate::entities::bullet::emp_bullet_type::EmpBulletType {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "EmpBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.EmpBulletType" }
 }
 
 impl FieldTable for crate::entities::bullet::empty_bullet_type::EmptyBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "EmptyBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.EmptyBulletType" }
 }
 
 impl FieldTable for crate::entities::abilities::empty_data_ability::EmptyDataAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "EmptyDataAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.EmptyDataAbility" }
 }
 
 impl FieldTable for crate::world::blocks::environment::empty_floor::EmptyFloor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "EmptyFloor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.EmptyFloor" }
 }
 
 impl FieldTable for crate::entities::abilities::energy_field_ability::EnergyFieldAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "damage" => self.damage.set_json(v, cx),
             "reload" => self.reload.set_json(v, cx),
@@ -6682,37 +6861,44 @@ impl FieldTable for crate::entities::abilities::energy_field_ability::EnergyFiel
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "EnergyFieldAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.EnergyFieldAbility" }
 }
 
 impl FieldTable for crate::type_::unit::erekir_unit_type::ErekirUnitType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ErekirUnitType" }
+    fn java_name(&self) -> &'static str { "mindustry.type.unit.ErekirUnitType" }
 }
 
 impl FieldTable for crate::type_::error_content::ErrorContent {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.content) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ErrorContent" }
+    fn java_name(&self) -> &'static str { "mindustry.type.ErrorContent" }
 }
 
 impl FieldTable for crate::entities::bullet::explosion_bullet_type::ExplosionBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ExplosionBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.ExplosionBulletType" }
 }
 
 impl FieldTable for crate::entities::effect::explosion_effect::ExplosionEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "waveColor" => self.wave_color.set_json(v, cx),
             "smokeColor" => self.smoke_color.set_json(v, cx),
@@ -6789,10 +6975,11 @@ impl FieldTable for crate::entities::effect::explosion_effect::ExplosionEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "ExplosionEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.ExplosionEffect" }
 }
 
 impl FieldTable for crate::entities::bullet::fire_bullet_type::FireBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "colorFrom" => self.color_from.set_json(v, cx),
             "colorMid" => self.color_mid.set_json(v, cx),
@@ -6847,11 +7034,13 @@ impl FieldTable for crate::entities::bullet::fire_bullet_type::FireBulletType {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "FireBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.FireBulletType" }
 }
 
 impl FieldTable for crate::entities::bullet::flak_bullet_type::FlakBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "explodeRange" => self.explode_range.set_json(v, cx),
             "explodeDelay" => self.explode_delay.set_json(v, cx),
@@ -6886,11 +7075,13 @@ impl FieldTable for crate::entities::bullet::flak_bullet_type::FlakBulletType {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "FlakBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.FlakBulletType" }
 }
 
 impl FieldTable for crate::entities::part::flare_part::FlarePart {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "sides" => self.sides.set_json(v, cx),
             "radius" => self.radius.set_json(v, cx),
@@ -6975,10 +7166,11 @@ impl FieldTable for crate::entities::part::flare_part::FlarePart {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "FlarePart" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.part.FlarePart" }
 }
 
 impl FieldTable for crate::world::blocks::environment::floor::Floor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "edge" => self.edge.set_json(v, cx),
             "speedMultiplier" => self.speed_multiplier.set_json(v, cx),
@@ -7018,12 +7210,12 @@ impl FieldTable for crate::world::blocks::environment::floor::Floor {
             "autotileVariants" => self.autotile_variants.set_json(v, cx),
             "drawEdgeIn" => self.draw_edge_in.set_json(v, cx),
             "drawEdgeOut" => self.draw_edge_out.set_json(v, cx),
-            "tilingRegions" => self.tiling_regions.set_json(v, cx),
-            "autotileRegions" => self.autotile_regions.set_json(v, cx),
-            "autotileMidRegions" => self.autotile_mid_regions.set_json(v, cx),
-            "autotileVariantRegions" => self.autotile_variant_regions.set_json(v, cx),
+            "tilingRegions" => set_array(&self.tiling_regions, v, cx, "arc.graphics.g2d.TextureRegion[][]"),
+            "autotileRegions" => set_array(&self.autotile_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "autotileMidRegions" => set_array(&self.autotile_mid_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "autotileVariantRegions" => set_array(&self.autotile_variant_regions, v, cx, "arc.graphics.g2d.TextureRegion[]"),
             "tilingSize" => self.tiling_size.set_json(v, cx),
-            "edges" => self.edges.set_json(v, cx),
+            "edges" => set_array(&self.edges, v, cx, "arc.graphics.g2d.TextureRegion[]"),
             "edgeRegion" => self.edge_region.set_json(v, cx),
             _ => return None,
         })
@@ -7166,11 +7358,13 @@ impl FieldTable for crate::world::blocks::environment::floor::Floor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Floor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.Floor" }
 }
 
 impl FieldTable for crate::entities::abilities::force_field_ability::ForceFieldAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "radius" => self.radius.set_json(v, cx),
             "regen" => self.regen.set_json(v, cx),
@@ -7236,10 +7430,11 @@ impl FieldTable for crate::entities::abilities::force_field_ability::ForceFieldA
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ForceFieldAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.ForceFieldAbility" }
 }
 
 impl FieldTable for crate::world::blocks::defense::force_projector::ForceProjector {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerUse" => self.timer_use.set_json(v, cx),
             "phaseUseTime" => self.phase_use_time.set_json(v, cx),
@@ -7342,11 +7537,13 @@ impl FieldTable for crate::world::blocks::defense::force_projector::ForceProject
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ForceProjector" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.ForceProjector" }
 }
 
 impl FieldTable for crate::world::blocks::production::fracker::Fracker {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "itemUseTime" => self.item_use_time.set_json(v, cx),
             _ => return None,
@@ -7369,17 +7566,19 @@ impl FieldTable for crate::world::blocks::production::fracker::Fracker {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.solid_pump) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Fracker" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.Fracker" }
 }
 
 impl FieldTable for crate::world::blocks::production::generic_crafter::GenericCrafter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "outputItem" => self.output_item.set_json(v, cx),
-            "outputItems" => self.output_items.set_json(v, cx),
+            "outputItems" => set_array(&self.output_items, v, cx, "mindustry.type.ItemStack"),
             "outputLiquid" => self.output_liquid.set_json(v, cx),
-            "outputLiquids" => self.output_liquids.set_json(v, cx),
-            "liquidOutputDirections" => self.liquid_output_directions.set_json(v, cx),
+            "outputLiquids" => set_array(&self.output_liquids, v, cx, "mindustry.type.LiquidStack"),
+            "liquidOutputDirections" => set_array(&self.liquid_output_directions, v, cx, "int"),
             "dumpExtraLiquid" => self.dump_extra_liquid.set_json(v, cx),
             "ignoreLiquidFullness" => self.ignore_liquid_fullness.set_json(v, cx),
             "craftTime" => self.craft_time.set_json(v, cx),
@@ -7444,11 +7643,13 @@ impl FieldTable for crate::world::blocks::production::generic_crafter::GenericCr
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "GenericCrafter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.GenericCrafter" }
 }
 
 impl FieldTable for crate::entities::part::halo_part::HaloPart {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "hollow" => self.hollow.set_json(v, cx),
             "tri" => self.tri.set_json(v, cx),
@@ -7577,10 +7778,11 @@ impl FieldTable for crate::entities::part::halo_part::HaloPart {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "HaloPart" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.part.HaloPart" }
 }
 
 impl FieldTable for crate::world::blocks::heat::heat_conductor::HeatConductor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "visualMaxHeat" => self.visual_max_heat.set_json(v, cx),
             "drawer" => self.drawer.set_json(v, cx),
@@ -7610,11 +7812,13 @@ impl FieldTable for crate::world::blocks::heat::heat_conductor::HeatConductor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "HeatConductor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.heat.HeatConductor" }
 }
 
 impl FieldTable for crate::world::blocks::production::heat_crafter::HeatCrafter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "heatRequirement" => self.heat_requirement.set_json(v, cx),
             "overheatScale" => self.overheat_scale.set_json(v, cx),
@@ -7645,11 +7849,13 @@ impl FieldTable for crate::world::blocks::production::heat_crafter::HeatCrafter 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "HeatCrafter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.HeatCrafter" }
 }
 
 impl FieldTable for crate::world::blocks::heat::heat_producer::HeatProducer {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "heatOutput" => self.heat_output.set_json(v, cx),
             "warmupRate" => self.warmup_rate.set_json(v, cx),
@@ -7676,11 +7882,13 @@ impl FieldTable for crate::world::blocks::heat::heat_producer::HeatProducer {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.generic_crafter) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "HeatProducer" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.heat.HeatProducer" }
 }
 
 impl FieldTable for crate::world::blocks::power::heater_generator::HeaterGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "heatOutput" => self.heat_output.set_json(v, cx),
             "warmupRate" => self.warmup_rate.set_json(v, cx),
@@ -7707,11 +7915,13 @@ impl FieldTable for crate::world::blocks::power::heater_generator::HeaterGenerat
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.consume_generator) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "HeaterGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.HeaterGenerator" }
 }
 
 impl FieldTable for crate::entities::part::hover_part::HoverPart {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "radius" => self.radius.set_json(v, cx),
             "x" => self.x.set_json(v, cx),
@@ -7782,10 +7992,11 @@ impl FieldTable for crate::entities::part::hover_part::HoverPart {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "HoverPart" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.part.HoverPart" }
 }
 
 impl FieldTable for crate::world::blocks::power::impact_reactor::ImpactReactor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerUse" => self.timer_use.set_json(v, cx),
             "warmupSpeed" => self.warmup_speed.set_json(v, cx),
@@ -7816,11 +8027,13 @@ impl FieldTable for crate::world::blocks::power::impact_reactor::ImpactReactor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ImpactReactor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.ImpactReactor" }
 }
 
 impl FieldTable for crate::world::blocks::production::incinerator::Incinerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "effect" => self.effect.set_json(v, cx),
             "flameColor" => self.flame_color.set_json(v, cx),
@@ -7840,20 +8053,24 @@ impl FieldTable for crate::world::blocks::production::incinerator::Incinerator {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Incinerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.Incinerator" }
 }
 
 impl FieldTable for crate::entities::bullet::interceptor_bullet_type::InterceptorBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "InterceptorBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.InterceptorBulletType" }
 }
 
 impl FieldTable for crate::type_::item::Item {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "explosiveness" => self.explosiveness.set_json(v, cx),
@@ -7927,11 +8144,13 @@ impl FieldTable for crate::type_::item::Item {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Item" }
+    fn java_name(&self) -> &'static str { "mindustry.type.Item" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::item_bridge::ItemBridge {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerCheckMoved" => self.timer_check_moved.set_json(v, cx),
             "range" => self.range.set_json(v, cx),
@@ -8012,19 +8231,22 @@ impl FieldTable for crate::world::blocks::distribution::item_bridge::ItemBridge 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ItemBridge" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.ItemBridge" }
 }
 
 impl FieldTable for crate::world::item_buffer::ItemBuffer {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn class_name(&self) -> &'static str { "ItemBuffer" }
+    fn java_name(&self) -> &'static str { "mindustry.world.ItemBuffer" }
 }
 
 impl FieldTable for crate::world::blocks::production::item_incinerator::ItemIncinerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "effect" => self.effect.set_json(v, cx),
             "effectChance" => self.effect_chance.set_json(v, cx),
@@ -8056,11 +8278,13 @@ impl FieldTable for crate::world::blocks::production::item_incinerator::ItemInci
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ItemIncinerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.ItemIncinerator" }
 }
 
 impl FieldTable for crate::type_::item_seq::ItemSeq {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -8068,10 +8292,11 @@ impl FieldTable for crate::type_::item_seq::ItemSeq {
         f("total", &self.total);
     }
     fn class_name(&self) -> &'static str { "ItemSeq" }
+    fn java_name(&self) -> &'static str { "mindustry.type.ItemSeq" }
 }
 
 impl FieldTable for crate::world::blocks::sandbox::item_source::ItemSource {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "itemsPerSecond" => self.items_per_second.set_json(v, cx),
             _ => return None,
@@ -8094,11 +8319,13 @@ impl FieldTable for crate::world::blocks::sandbox::item_source::ItemSource {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ItemSource" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.sandbox.ItemSource" }
 }
 
 impl FieldTable for crate::type_::item_stack::ItemStack {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -8107,12 +8334,13 @@ impl FieldTable for crate::type_::item_stack::ItemStack {
         f("amount", &self.amount);
     }
     fn class_name(&self) -> &'static str { "ItemStack" }
+    fn java_name(&self) -> &'static str { "mindustry.type.ItemStack" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::item_turret::ItemTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
+            "ammoTypes" => set_map_entries(&self.ammo_types, v, cx),
             _ => return None,
         })
     }
@@ -8127,20 +8355,24 @@ impl FieldTable for crate::world::blocks::defense::turrets::item_turret::ItemTur
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ItemTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.ItemTurret" }
 }
 
 impl FieldTable for crate::world::blocks::sandbox::item_void::ItemVoid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ItemVoid" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.sandbox.ItemVoid" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::junction::Junction {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             "capacity" => self.capacity.set_json(v, cx),
@@ -8171,12 +8403,15 @@ impl FieldTable for crate::world::blocks::distribution::junction::Junction {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Junction" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.Junction" }
 }
 
 impl FieldTable for crate::world::blocks::campaign::landing_pad::LandingPad {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
+            "podRegion" => self.pod_region.set_json(v, cx),
             "arrivalDuration" => self.arrival_duration.set_json(v, cx),
             "cooldownTime" => self.cooldown_time.set_json(v, cx),
             "consumeLiquidAmount" => self.consume_liquid_amount.set_json(v, cx),
@@ -8203,6 +8438,7 @@ impl FieldTable for crate::world::blocks::campaign::landing_pad::LandingPad {
         })
     }
     fn each_own(&self, f: &mut dyn FnMut(&'static str, &dyn std::any::Any)) {
+        f("podRegion", &self.pod_region);
         f("arrivalDuration", &self.arrival_duration);
         f("cooldownTime", &self.cooldown_time);
         f("consumeLiquidAmount", &self.consume_liquid_amount);
@@ -8217,6 +8453,7 @@ impl FieldTable for crate::world::blocks::campaign::landing_pad::LandingPad {
     }
     fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {
         match name {
+            "podRegion" => PatchSlot::patch_slot(&self.pod_region, at, path, v, cx),
             "arrivalDuration" => PatchSlot::patch_slot(&self.arrival_duration, at, path, v, cx),
             "cooldownTime" => PatchSlot::patch_slot(&self.cooldown_time, at, path, v, cx),
             "consumeLiquidAmount" => PatchSlot::patch_slot(&self.consume_liquid_amount, at, path, v, cx),
@@ -8233,11 +8470,13 @@ impl FieldTable for crate::world::blocks::campaign::landing_pad::LandingPad {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LandingPad" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.campaign.LandingPad" }
 }
 
 impl FieldTable for crate::entities::bullet::laser_bolt_bullet_type::LaserBoltBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "width" => self.width.set_json(v, cx),
             "height" => self.height.set_json(v, cx),
@@ -8264,13 +8503,15 @@ impl FieldTable for crate::entities::bullet::laser_bolt_bullet_type::LaserBoltBu
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LaserBoltBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.LaserBoltBulletType" }
 }
 
 impl FieldTable for crate::entities::bullet::laser_bullet_type::LaserBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "colors" => self.colors.set_json(v, cx),
+            "colors" => set_array(&self.colors, v, cx, "arc.graphics.Color"),
             "laserEffect" => self.laser_effect.set_json(v, cx),
             "length" => self.length.set_json(v, cx),
             "width" => self.width.set_json(v, cx),
@@ -8333,11 +8574,13 @@ impl FieldTable for crate::entities::bullet::laser_bullet_type::LaserBulletType 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LaserBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.LaserBulletType" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::laser_turret::LaserTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "firingMoveFract" => self.firing_move_fract.set_json(v, cx),
             "shootDuration" => self.shoot_duration.set_json(v, cx),
@@ -8364,11 +8607,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::laser_turret::LaserT
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LaserTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.LaserTurret" }
 }
 
 impl FieldTable for crate::world::blocks::campaign::launch_pad::LaunchPad {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "launchTime" => self.launch_time.set_json(v, cx),
             "launchSoundPitchRand" => self.launch_sound_pitch_rand.set_json(v, cx),
@@ -8432,38 +8677,46 @@ impl FieldTable for crate::world::blocks::campaign::launch_pad::LaunchPad {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LaunchPad" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.campaign.LaunchPad" }
 }
 
 impl FieldTable for crate::world::blocks::legacy::legacy_block::LegacyBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LegacyBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.legacy.LegacyBlock" }
 }
 
 impl FieldTable for crate::world::blocks::legacy::legacy_command_center::LegacyCommandCenter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.legacy_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LegacyCommandCenter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.legacy.LegacyCommandCenter" }
 }
 
 impl FieldTable for crate::world::blocks::legacy::legacy_mech_pad::LegacyMechPad {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.legacy_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LegacyMechPad" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.legacy.LegacyMechPad" }
 }
 
 impl FieldTable for crate::world::blocks::legacy::legacy_unit_factory::LegacyUnitFactory {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "replacement" => self.replacement.set_json(v, cx),
             _ => return None,
@@ -8480,11 +8733,13 @@ impl FieldTable for crate::world::blocks::legacy::legacy_unit_factory::LegacyUni
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.legacy_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LegacyUnitFactory" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.legacy.LegacyUnitFactory" }
 }
 
 impl FieldTable for crate::world::blocks::power::light_block::LightBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "brightness" => self.brightness.set_json(v, cx),
             "radius" => self.radius.set_json(v, cx),
@@ -8514,20 +8769,24 @@ impl FieldTable for crate::world::blocks::power::light_block::LightBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LightBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.LightBlock" }
 }
 
 impl FieldTable for crate::entities::bullet::lightning_bullet_type::LightningBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LightningBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.LightningBulletType" }
 }
 
 impl FieldTable for crate::type_::liquid::Liquid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "gas" => self.gas.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
@@ -8550,7 +8809,7 @@ impl FieldTable for crate::type_::liquid::Liquid {
             "capPuddles" => self.cap_puddles.set_json(v, cx),
             "vaporEffect" => self.vapor_effect.set_json(v, cx),
             "hidden" => self.hidden.set_json(v, cx),
-            "canStayOn" => self.can_stay_on.set_json(v, cx),
+            "canStayOn" => set_object_set(&self.can_stay_on, v, cx),
             _ => return None,
         })
     }
@@ -8626,11 +8885,13 @@ impl FieldTable for crate::type_::liquid::Liquid {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Liquid" }
+    fn java_name(&self) -> &'static str { "mindustry.type.Liquid" }
 }
 
 impl FieldTable for crate::world::blocks::liquid::liquid_block::LiquidBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquidRegion" => self.liquid_region.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
@@ -8653,20 +8914,24 @@ impl FieldTable for crate::world::blocks::liquid::liquid_block::LiquidBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.liquid.LiquidBlock" }
 }
 
 impl FieldTable for crate::world::blocks::liquid::liquid_bridge::LiquidBridge {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.item_bridge) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidBridge" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.liquid.LiquidBridge" }
 }
 
 impl FieldTable for crate::entities::bullet::liquid_bullet_type::LiquidBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquid" => self.liquid.set_json(v, cx),
             "puddleSize" => self.puddle_size.set_json(v, cx),
@@ -8700,11 +8965,14 @@ impl FieldTable for crate::entities::bullet::liquid_bullet_type::LiquidBulletTyp
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn missing_own(&self) -> Option<&'static str> { if self.liquid.get().is_none() { return Some("liquid"); } None }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.LiquidBulletType" }
 }
 
 impl FieldTable for crate::entities::abilities::liquid_explode_ability::LiquidExplodeAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquid" => self.liquid.set_json(v, cx),
             "amount" => self.amount.set_json(v, cx),
@@ -8747,27 +9015,31 @@ impl FieldTable for crate::entities::abilities::liquid_explode_ability::LiquidEx
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "LiquidExplodeAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.LiquidExplodeAbility" }
 }
 
 impl FieldTable for crate::world::blocks::liquid::liquid_junction::LiquidJunction {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidJunction" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.liquid.LiquidJunction" }
 }
 
 impl FieldTable for crate::world::modules::liquid_module::LiquidModule {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn class_name(&self) -> &'static str { "LiquidModule" }
+    fn java_name(&self) -> &'static str { "mindustry.world.modules.LiquidModule" }
 }
 
 impl FieldTable for crate::entities::abilities::liquid_regen_ability::LiquidRegenAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquid" => self.liquid.set_json(v, cx),
             "slurpSpeed" => self.slurp_speed.set_json(v, cx),
@@ -8804,11 +9076,13 @@ impl FieldTable for crate::entities::abilities::liquid_regen_ability::LiquidRege
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
+    fn missing_own(&self) -> Option<&'static str> { if self.liquid.get().is_none() { return Some("liquid"); } None }
     fn class_name(&self) -> &'static str { "LiquidRegenAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.LiquidRegenAbility" }
 }
 
 impl FieldTable for crate::world::blocks::liquid::liquid_router::LiquidRouter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquidPadding" => self.liquid_padding.set_json(v, cx),
             _ => return None,
@@ -8831,11 +9105,13 @@ impl FieldTable for crate::world::blocks::liquid::liquid_router::LiquidRouter {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidRouter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.liquid.LiquidRouter" }
 }
 
 impl FieldTable for crate::world::blocks::sandbox::liquid_source::LiquidSource {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "crossRegion" => self.cross_region.set_json(v, cx),
             "bottomRegion" => self.bottom_region.set_json(v, cx),
@@ -8855,11 +9131,13 @@ impl FieldTable for crate::world::blocks::sandbox::liquid_source::LiquidSource {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidSource" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.sandbox.LiquidSource" }
 }
 
 impl FieldTable for crate::type_::liquid_stack::LiquidStack {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -8868,12 +9146,13 @@ impl FieldTable for crate::type_::liquid_stack::LiquidStack {
         f("amount", &self.amount);
     }
     fn class_name(&self) -> &'static str { "LiquidStack" }
+    fn java_name(&self) -> &'static str { "mindustry.type.LiquidStack" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::liquid_turret::LiquidTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
+            "ammoTypes" => set_map_entries(&self.ammo_types, v, cx),
             "extinguish" => self.extinguish.set_json(v, cx),
             _ => return None,
         })
@@ -8897,20 +9176,24 @@ impl FieldTable for crate::world::blocks::defense::turrets::liquid_turret::Liqui
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.LiquidTurret" }
 }
 
 impl FieldTable for crate::world::blocks::sandbox::liquid_void::LiquidVoid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LiquidVoid" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.sandbox.LiquidVoid" }
 }
 
 impl FieldTable for crate::world::blocks::logic::logic_block::LogicBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "maxInstructionScale" => self.max_instruction_scale.set_json(v, cx),
             "instructionsPerTick" => self.instructions_per_tick.set_json(v, cx),
@@ -8945,11 +9228,13 @@ impl FieldTable for crate::world::blocks::logic::logic_block::LogicBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LogicBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.logic.LogicBlock" }
 }
 
 impl FieldTable for crate::world::blocks::logic::logic_display::LogicDisplay {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "maxSides" => self.max_sides.set_json(v, cx),
             "displaySize" => self.display_size.set_json(v, cx),
@@ -8983,11 +9268,13 @@ impl FieldTable for crate::world::blocks::logic::logic_display::LogicDisplay {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LogicDisplay" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.logic.LogicDisplay" }
 }
 
 impl FieldTable for crate::world::blocks::power::long_power_node::LongPowerNode {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "glow" => self.glow.set_json(v, cx),
             "glowColor" => self.glow_color.set_json(v, cx),
@@ -9020,28 +9307,33 @@ impl FieldTable for crate::world::blocks::power::long_power_node::LongPowerNode 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_node) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "LongPowerNode" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.LongPowerNode" }
 }
 
 impl FieldTable for crate::type_::weather::magnetic_storm::MagneticStorm {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MagneticStorm" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weather.MagneticStorm" }
 }
 
 impl FieldTable for crate::type_::map_locales::MapLocales {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn class_name(&self) -> &'static str { "MapLocales" }
+    fn java_name(&self) -> &'static str { "mindustry.type.MapLocales" }
 }
 
 impl FieldTable for crate::ctype::mappable_content::MappableContent {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -9050,11 +9342,13 @@ impl FieldTable for crate::ctype::mappable_content::MappableContent {
     }
     fn no_patch_own(&self, name: &str) -> bool { matches!(name, "name") }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.content) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MappableContent" }
+    fn java_name(&self) -> &'static str { "mindustry.ctype.MappableContent" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::mass_driver::MassDriver {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "range" => self.range.set_json(v, cx),
             "rotateSpeed" => self.rotate_speed.set_json(v, cx),
@@ -9134,20 +9428,24 @@ impl FieldTable for crate::world::blocks::distribution::mass_driver::MassDriver 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MassDriver" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.MassDriver" }
 }
 
 impl FieldTable for crate::entities::bullet::mass_driver_bolt::MassDriverBolt {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MassDriverBolt" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.MassDriverBolt" }
 }
 
 impl FieldTable for crate::world::blocks::logic::memory_block::MemoryBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "memoryCapacity" => self.memory_capacity.set_json(v, cx),
             _ => return None,
@@ -9170,11 +9468,13 @@ impl FieldTable for crate::world::blocks::logic::memory_block::MemoryBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MemoryBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.logic.MemoryBlock" }
 }
 
 impl FieldTable for crate::world::blocks::defense::mend_projector::MendProjector {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerUse" => self.timer_use.set_json(v, cx),
             "baseColor" => self.base_color.set_json(v, cx),
@@ -9241,11 +9541,13 @@ impl FieldTable for crate::world::blocks::defense::mend_projector::MendProjector
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MendProjector" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.MendProjector" }
 }
 
 impl FieldTable for crate::world::blocks::logic::message_block::MessageBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "maxTextLength" => self.max_text_length.set_json(v, cx),
             "maxNewlines" => self.max_newlines.set_json(v, cx),
@@ -9272,38 +9574,45 @@ impl FieldTable for crate::world::blocks::logic::message_block::MessageBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MessageBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.logic.MessageBlock" }
 }
 
 impl FieldTable for crate::type_::weapons::mine_weapon::MineWeapon {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "MineWeapon" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weapons.MineWeapon" }
 }
 
 impl FieldTable for crate::entities::bullet::missile_bullet_type::MissileBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic_bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MissileBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.MissileBulletType" }
 }
 
 impl FieldTable for crate::type_::unit::missile_unit_type::MissileUnitType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MissileUnitType" }
+    fn java_name(&self) -> &'static str { "mindustry.type.unit.MissileUnitType" }
 }
 
 impl FieldTable for crate::entities::abilities::move_effect_ability::MoveEffectAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "minVelocity" => self.min_velocity.set_json(v, cx),
             "interval" => self.interval.set_json(v, cx),
@@ -9393,10 +9702,11 @@ impl FieldTable for crate::entities::abilities::move_effect_ability::MoveEffectA
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "MoveEffectAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.MoveEffectAbility" }
 }
 
 impl FieldTable for crate::entities::abilities::move_lightning_ability::MoveLightningAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "damage" => self.damage.set_json(v, cx),
             "chance" => self.chance.set_json(v, cx),
@@ -9480,12 +9790,13 @@ impl FieldTable for crate::entities::abilities::move_lightning_ability::MoveLigh
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "MoveLightningAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.MoveLightningAbility" }
 }
 
 impl FieldTable for crate::entities::bullet::multi_bullet_type::MultiBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "bullets" => self.bullets.set_json(v, cx),
+            "bullets" => set_array(&self.bullets, v, cx, "mindustry.entities.bullet.BulletType"),
             "repeat" => self.repeat.set_json(v, cx),
             _ => return None,
         })
@@ -9509,13 +9820,15 @@ impl FieldTable for crate::entities::bullet::multi_bullet_type::MultiBulletType 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "MultiBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.MultiBulletType" }
 }
 
 impl FieldTable for crate::entities::effect::multi_effect::MultiEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "effects" => self.effects.set_json(v, cx),
+            "effects" => set_array(&self.effects, v, cx, "mindustry.entities.Effect"),
             _ => return None,
         })
     }
@@ -9531,19 +9844,22 @@ impl FieldTable for crate::entities::effect::multi_effect::MultiEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "MultiEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.MultiEffect" }
 }
 
 impl FieldTable for crate::type_::unit::neoplasm_unit_type::NeoplasmUnitType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "NeoplasmUnitType" }
+    fn java_name(&self) -> &'static str { "mindustry.type.unit.NeoplasmUnitType" }
 }
 
 impl FieldTable for crate::entities::effect::noise_effect::NoiseEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "noisePath" => self.noise_path.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
@@ -9614,11 +9930,13 @@ impl FieldTable for crate::entities::effect::noise_effect::NoiseEffect {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
+    fn missing_own(&self) -> Option<&'static str> { if self.tex.borrow().is_none() { return Some("tex"); } None }
     fn class_name(&self) -> &'static str { "NoiseEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.NoiseEffect" }
 }
 
 impl FieldTable for crate::world::blocks::power::nuclear_reactor::NuclearReactor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerFuel" => self.timer_fuel.set_json(v, cx),
             "lightColor" => self.light_color.set_json(v, cx),
@@ -9695,20 +10013,24 @@ impl FieldTable for crate::world::blocks::power::nuclear_reactor::NuclearReactor
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "NuclearReactor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.NuclearReactor" }
 }
 
 impl FieldTable for crate::world::blocks::environment::ore_block::OreBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.overlay_floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "OreBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.OreBlock" }
 }
 
 impl FieldTable for crate::world::blocks::defense::overdrive_projector::OverdriveProjector {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "topRegion" => self.top_region.set_json(v, cx),
             "reload" => self.reload.set_json(v, cx),
@@ -9764,11 +10086,13 @@ impl FieldTable for crate::world::blocks::defense::overdrive_projector::Overdriv
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "OverdriveProjector" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.OverdriveProjector" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::overflow_duct::OverflowDuct {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             "invert" => self.invert.set_json(v, cx),
@@ -9798,11 +10122,13 @@ impl FieldTable for crate::world::blocks::distribution::overflow_duct::OverflowD
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "OverflowDuct" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.OverflowDuct" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::overflow_gate::OverflowGate {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             "invert" => self.invert.set_json(v, cx),
@@ -9829,20 +10155,24 @@ impl FieldTable for crate::world::blocks::distribution::overflow_gate::OverflowG
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "OverflowGate" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.OverflowGate" }
 }
 
 impl FieldTable for crate::world::blocks::environment::overlay_floor::OverlayFloor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "OverlayFloor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.OverlayFloor" }
 }
 
 impl FieldTable for crate::entities::effect::particle_effect::ParticleEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "colorFrom" => self.color_from.set_json(v, cx),
             "colorTo" => self.color_to.set_json(v, cx),
@@ -10005,10 +10335,11 @@ impl FieldTable for crate::entities::effect::particle_effect::ParticleEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "ParticleEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.ParticleEffect" }
 }
 
 impl FieldTable for crate::type_::weather::particle_weather::ParticleWeather {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "particleRegion" => self.particle_region.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
@@ -10141,14 +10472,16 @@ impl FieldTable for crate::type_::weather::particle_weather::ParticleWeather {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ParticleWeather" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weather.ParticleWeather" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::payload_ammo_turret::PayloadAmmoTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "ammoTypes" => crate::mod_::parse_fields::set_map_entries(&self.ammo_types, v, cx),
-            "ammoKeys" => self.ammo_keys.set_json(v, cx),
+            "ammoTypes" => set_map_entries(&self.ammo_types, v, cx),
+            "ammoKeys" => set_array(&self.ammo_keys, v, cx, "mindustry.ctype.UnlockableContent"),
             _ => return None,
         })
     }
@@ -10165,11 +10498,14 @@ impl FieldTable for crate::world::blocks::defense::turrets::payload_ammo_turret:
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
+    fn missing_own(&self) -> Option<&'static str> { if self.ammo_keys.borrow().is_empty() { return Some("ammoKeys"); } None }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadAmmoTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.PayloadAmmoTurret" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_block::PayloadBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "payloadSpeed" => self.payload_speed.set_json(v, cx),
             "payloadRotateSpeed" => self.payload_rotate_speed.set_json(v, cx),
@@ -10209,11 +10545,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_block::PayloadBlock 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadBlock" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_conveyor::PayloadConveyor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "moveTime" => self.move_time.set_json(v, cx),
             "moveForce" => self.move_force.set_json(v, cx),
@@ -10257,11 +10595,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_conveyor::PayloadCon
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadConveyor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadConveyor" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_deconstructor::PayloadDeconstructor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "maxPayloadSize" => self.max_payload_size.set_json(v, cx),
             "deconstructSpeed" => self.deconstruct_speed.set_json(v, cx),
@@ -10296,11 +10636,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_deconstructor::Paylo
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadDeconstructor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadDeconstructor" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_loader::PayloadLoader {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerLoad" => self.timer_load.set_json(v, cx),
             "loadTime" => self.load_time.set_json(v, cx),
@@ -10354,11 +10696,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_loader::PayloadLoade
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadLoader" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadLoader" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_mass_driver::PayloadMassDriver {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "range" => self.range.set_json(v, cx),
             "rotateSpeed" => self.rotate_speed.set_json(v, cx),
@@ -10463,11 +10807,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_mass_driver::Payload
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadMassDriver" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadMassDriver" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_router::PayloadRouter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "invert" => self.invert.set_json(v, cx),
             "overRegion" => self.over_region.set_json(v, cx),
@@ -10493,28 +10839,33 @@ impl FieldTable for crate::world::blocks::payloads::payload_router::PayloadRoute
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_conveyor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadRouter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadRouter" }
 }
 
 impl FieldTable for crate::type_::payload_seq::PayloadSeq {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn class_name(&self) -> &'static str { "PayloadSeq" }
+    fn java_name(&self) -> &'static str { "mindustry.type.PayloadSeq" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_source::PayloadSource {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadSource" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadSource" }
 }
 
 impl FieldTable for crate::type_::payload_stack::PayloadStack {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -10523,10 +10874,11 @@ impl FieldTable for crate::type_::payload_stack::PayloadStack {
         f("amount", &self.amount);
     }
     fn class_name(&self) -> &'static str { "PayloadStack" }
+    fn java_name(&self) -> &'static str { "mindustry.type.PayloadStack" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_unloader::PayloadUnloader {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "offloadSpeed" => self.offload_speed.set_json(v, cx),
             "maxPowerUnload" => self.max_power_unload.set_json(v, cx),
@@ -10553,11 +10905,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_unloader::PayloadUnl
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_loader) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadUnloader" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadUnloader" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::payload_void::PayloadVoid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "incinerateEffect" => self.incinerate_effect.set_json(v, cx),
             "incinerateSound" => self.incinerate_sound.set_json(v, cx),
@@ -10577,11 +10931,13 @@ impl FieldTable for crate::world::blocks::payloads::payload_void::PayloadVoid {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PayloadVoid" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.PayloadVoid" }
 }
 
 impl FieldTable for crate::type_::planet::Planet {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "position" => self.position.set_json(v, cx),
             "generator" => self.generator.set_json(v, cx),
@@ -10646,10 +11002,10 @@ impl FieldTable for crate::type_::planet::Planet {
             "autoAssignPlanet" => self.auto_assign_planet.set_json(v, cx),
             "unlockedOnLand" => self.unlocked_on_land.set_json(v, cx),
             "statParent" => self.stat_parent.set_json(v, cx),
-            "updateGroup" => self.update_group.set_json(v, cx),
+            "updateGroup" => set_object_set(&self.update_group, v, cx),
             "campaignRules" => self.campaign_rules.set_json(v, cx),
             "campaignRuleDefaults" => self.campaign_rule_defaults.set_json(v, cx),
-            "sectorCaptureReplacements" => crate::mod_::parse_fields::set_map_entries(&self.sector_capture_replacements, v, cx),
+            "sectorCaptureReplacements" => set_map_entries(&self.sector_capture_replacements, v, cx),
             "showRtsAIRule" => self.show_rts_ai_rule.set_json(v, cx),
             "loadPlanetData" => self.load_planet_data.set_json(v, cx),
             _ => return None,
@@ -10866,11 +11222,13 @@ impl FieldTable for crate::type_::planet::Planet {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Planet" }
+    fn java_name(&self) -> &'static str { "mindustry.type.Planet" }
 }
 
 impl FieldTable for crate::maps::generators::planet_generator::PlanetGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "baseSeed" => self.base_seed.set_json(v, cx),
             "seed" => self.seed.set_json(v, cx),
@@ -10899,10 +11257,11 @@ impl FieldTable for crate::maps::generators::planet_generator::PlanetGenerator {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.basic) }
     fn class_name(&self) -> &'static str { "PlanetGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.maps.generators.PlanetGenerator" }
 }
 
 impl FieldTable for crate::entities::bullet::point_bullet_type::PointBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "trailSpacing" => self.trail_spacing.set_json(v, cx),
             _ => return None,
@@ -10925,11 +11284,13 @@ impl FieldTable for crate::entities::bullet::point_bullet_type::PointBulletType 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PointBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.PointBulletType" }
 }
 
 impl FieldTable for crate::type_::weapons::point_defense_bullet_weapon::PointDefenseBulletWeapon {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "damageTargetWeight" => self.damage_target_weight.set_json(v, cx),
             _ => return None,
@@ -10953,10 +11314,11 @@ impl FieldTable for crate::type_::weapons::point_defense_bullet_weapon::PointDef
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "PointDefenseBulletWeapon" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weapons.PointDefenseBulletWeapon" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::point_defense_turret::PointDefenseTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerTarget" => self.timer_target.set_json(v, cx),
             "retargetTime" => self.retarget_time.set_json(v, cx),
@@ -11013,11 +11375,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::point_defense_turret
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.reload_turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PointDefenseTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.PointDefenseTurret" }
 }
 
 impl FieldTable for crate::type_::weapons::point_defense_weapon::PointDefenseWeapon {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "color" => self.color.set_json(v, cx),
             "beamEffect" => self.beam_effect.set_json(v, cx),
@@ -11038,10 +11402,11 @@ impl FieldTable for crate::type_::weapons::point_defense_weapon::PointDefenseWea
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "PointDefenseWeapon" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weapons.PointDefenseWeapon" }
 }
 
 impl FieldTable for crate::entities::bullet::point_laser_bullet_type::PointLaserBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "sprite" => self.sprite.set_json(v, cx),
             "laser" => self.laser.set_json(v, cx),
@@ -11100,20 +11465,24 @@ impl FieldTable for crate::entities::bullet::point_laser_bullet_type::PointLaser
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PointLaserBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.PointLaserBulletType" }
 }
 
 impl FieldTable for crate::world::blocks::power::power_block::PowerBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.PowerBlock" }
 }
 
 impl FieldTable for crate::world::blocks::power::power_diode::PowerDiode {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "arrow" => self.arrow.set_json(v, cx),
             _ => return None,
@@ -11130,20 +11499,24 @@ impl FieldTable for crate::world::blocks::power::power_diode::PowerDiode {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerDiode" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.PowerDiode" }
 }
 
 impl FieldTable for crate::world::blocks::power::power_distributor::PowerDistributor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerDistributor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.PowerDistributor" }
 }
 
 impl FieldTable for crate::world::blocks::power::power_generator::PowerGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "powerProduction" => self.power_production.set_json(v, cx),
             "drawer" => self.drawer.set_json(v, cx),
@@ -11235,11 +11608,13 @@ impl FieldTable for crate::world::blocks::power::power_generator::PowerGenerator
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_distributor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.PowerGenerator" }
 }
 
 impl FieldTable for crate::world::blocks::power::power_graph::PowerGraph {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -11250,10 +11625,11 @@ impl FieldTable for crate::world::blocks::power::power_graph::PowerGraph {
         f("all", &self.all);
     }
     fn class_name(&self) -> &'static str { "PowerGraph" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.PowerGraph" }
 }
 
 impl FieldTable for crate::world::modules::power_module::PowerModule {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -11264,10 +11640,11 @@ impl FieldTable for crate::world::modules::power_module::PowerModule {
         f("links", &self.links);
     }
     fn class_name(&self) -> &'static str { "PowerModule" }
+    fn java_name(&self) -> &'static str { "mindustry.world.modules.PowerModule" }
 }
 
 impl FieldTable for crate::world::blocks::power::power_node::PowerNode {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "laser" => self.laser.set_json(v, cx),
             "laserEnd" => self.laser_end.set_json(v, cx),
@@ -11330,11 +11707,13 @@ impl FieldTable for crate::world::blocks::power::power_node::PowerNode {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerNode" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.PowerNode" }
 }
 
 impl FieldTable for crate::world::blocks::sandbox::power_source::PowerSource {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "powerProduction" => self.power_production.set_json(v, cx),
             _ => return None,
@@ -11357,11 +11736,13 @@ impl FieldTable for crate::world::blocks::sandbox::power_source::PowerSource {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_node) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerSource" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.sandbox.PowerSource" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::power_turret::PowerTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "shootType" => self.shoot_type.set_json(v, cx),
             _ => return None,
@@ -11378,20 +11759,25 @@ impl FieldTable for crate::world::blocks::defense::turrets::power_turret::PowerT
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.turret) }
+    fn missing_own(&self) -> Option<&'static str> { if self.shoot_type.get().is_none() { return Some("shootType"); } None }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.PowerTurret" }
 }
 
 impl FieldTable for crate::world::blocks::sandbox::power_void::PowerVoid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "PowerVoid" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.sandbox.PowerVoid" }
 }
 
 impl FieldTable for crate::world::blocks::environment::prop::Prop {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "layer" => self.layer.set_json(v, cx),
             _ => return None,
@@ -11414,11 +11800,13 @@ impl FieldTable for crate::world::blocks::environment::prop::Prop {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Prop" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.Prop" }
 }
 
 impl FieldTable for crate::world::blocks::production::pump::Pump {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "pumpAmount" => self.pump_amount.set_json(v, cx),
             "consumeTime" => self.consume_time.set_json(v, cx),
@@ -11452,11 +11840,13 @@ impl FieldTable for crate::world::blocks::production::pump::Pump {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.liquid_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Pump" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.Pump" }
 }
 
 impl FieldTable for crate::world::blocks::defense::radar::Radar {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "discoveryTime" => self.discovery_time.set_json(v, cx),
             "rotateSpeed" => self.rotate_speed.set_json(v, cx),
@@ -11500,11 +11890,13 @@ impl FieldTable for crate::world::blocks::defense::radar::Radar {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Radar" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.Radar" }
 }
 
 impl FieldTable for crate::entities::effect::radial_effect::RadialEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "effect" => self.effect.set_json(v, cx),
             "rotationSpacing" => self.rotation_spacing.set_json(v, cx),
@@ -11547,10 +11939,11 @@ impl FieldTable for crate::entities::effect::radial_effect::RadialEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
     fn class_name(&self) -> &'static str { "RadialEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.RadialEffect" }
 }
 
 impl FieldTable for crate::entities::bullet::rail_bullet_type::RailBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "pierceEffect" => self.pierce_effect.set_json(v, cx),
             "pointEffect" => self.point_effect.set_json(v, cx),
@@ -11589,11 +11982,13 @@ impl FieldTable for crate::entities::bullet::rail_bullet_type::RailBulletType {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RailBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.RailBulletType" }
 }
 
 impl FieldTable for crate::type_::weather::rain_weather::RainWeather {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "yspeed" => self.yspeed.set_json(v, cx),
             "xspeed" => self.xspeed.set_json(v, cx),
@@ -11604,7 +11999,7 @@ impl FieldTable for crate::type_::weather::rain_weather::RainWeather {
             "sizeMax" => self.size_max.set_json(v, cx),
             "splashTimeScale" => self.splash_time_scale.set_json(v, cx),
             "liquid" => self.liquid.set_json(v, cx),
-            "splashes" => self.splashes.set_json(v, cx),
+            "splashes" => set_array(&self.splashes, v, cx, "arc.graphics.g2d.TextureRegion"),
             "color" => self.color.set_json(v, cx),
             _ => return None,
         })
@@ -11653,15 +12048,17 @@ impl FieldTable for crate::type_::weather::rain_weather::RainWeather {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RainWeather" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weather.RainWeather" }
 }
 
 impl FieldTable for crate::world::blocks::units::reconstructor::Reconstructor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "constructTime" => self.construct_time.set_json(v, cx),
             "upgrades" => self.upgrades.set_json(v, cx),
-            "capacities" => self.capacities.set_json(v, cx),
+            "capacities" => set_array(&self.capacities, v, cx, "int"),
             "createSound" => self.create_sound.set_json(v, cx),
             "createSoundVolume" => self.create_sound_volume.set_json(v, cx),
             "showAllCommands" => self.show_all_commands.set_json(v, cx),
@@ -11697,11 +12094,13 @@ impl FieldTable for crate::world::blocks::units::reconstructor::Reconstructor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Reconstructor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.Reconstructor" }
 }
 
 impl FieldTable for crate::entities::abilities::regen_ability::RegenAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "percentAmount" => self.percent_amount.set_json(v, cx),
             "amount" => self.amount.set_json(v, cx),
@@ -11729,10 +12128,11 @@ impl FieldTable for crate::entities::abilities::regen_ability::RegenAbility {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "RegenAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.RegenAbility" }
 }
 
 impl FieldTable for crate::world::blocks::defense::regen_projector::RegenProjector {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "range" => self.range.set_json(v, cx),
             "healPercent" => self.heal_percent.set_json(v, cx),
@@ -11780,19 +12180,21 @@ impl FieldTable for crate::world::blocks::defense::regen_projector::RegenProject
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RegenProjector" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.RegenProjector" }
 }
 
 impl FieldTable for crate::entities::part::region_part::RegionPart {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "childParam" => self.child_param.set_json(v, cx),
             "suffix" => self.suffix.set_json(v, cx),
             "name" => self.name.set_json(v, cx),
             "heat" => self.heat.set_json(v, cx),
             "light" => self.light.set_json(v, cx),
-            "regions" => self.regions.set_json(v, cx),
-            "outlines" => self.outlines.set_json(v, cx),
+            "regions" => set_array(&self.regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "outlines" => set_array(&self.outlines, v, cx, "arc.graphics.g2d.TextureRegion"),
             "mirror" => self.mirror.set_json(v, cx),
             "outline" => self.outline.set_json(v, cx),
             "replaceOutline" => self.replace_outline.set_json(v, cx),
@@ -11955,10 +12357,11 @@ impl FieldTable for crate::entities::part::region_part::RegionPart {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "RegionPart" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.part.RegionPart" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::reload_turret::ReloadTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "reload" => self.reload.set_json(v, cx),
             _ => return None,
@@ -11981,29 +12384,35 @@ impl FieldTable for crate::world::blocks::defense::turrets::reload_turret::Reloa
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.base_turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ReloadTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.ReloadTurret" }
 }
 
 impl FieldTable for crate::world::blocks::environment::remove_ore::RemoveOre {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.overlay_floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RemoveOre" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.RemoveOre" }
 }
 
 impl FieldTable for crate::world::blocks::environment::remove_wall::RemoveWall {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RemoveWall" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.RemoveWall" }
 }
 
 impl FieldTable for crate::type_::weapons::repair_beam_weapon::RepairBeamWeapon {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "targetBuildings" => self.target_buildings.set_json(v, cx),
             "targetUnits" => self.target_units.set_json(v, cx),
@@ -12087,10 +12496,11 @@ impl FieldTable for crate::type_::weapons::repair_beam_weapon::RepairBeamWeapon 
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weapon) }
     fn class_name(&self) -> &'static str { "RepairBeamWeapon" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weapons.RepairBeamWeapon" }
 }
 
 impl FieldTable for crate::entities::abilities::repair_field_ability::RepairFieldAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "amount" => self.amount.set_json(v, cx),
             "reload" => self.reload.set_json(v, cx),
@@ -12207,10 +12617,11 @@ impl FieldTable for crate::entities::abilities::repair_field_ability::RepairFiel
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "RepairFieldAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.RepairFieldAbility" }
 }
 
 impl FieldTable for crate::world::blocks::units::repair_tower::RepairTower {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "range" => self.range.set_json(v, cx),
             "circleColor" => self.circle_color.set_json(v, cx),
@@ -12270,11 +12681,13 @@ impl FieldTable for crate::world::blocks::units::repair_tower::RepairTower {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RepairTower" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.RepairTower" }
 }
 
 impl FieldTable for crate::world::blocks::units::repair_turret::RepairTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerTarget" => self.timer_target.set_json(v, cx),
             "timerEffect" => self.timer_effect.set_json(v, cx),
@@ -12365,11 +12778,13 @@ impl FieldTable for crate::world::blocks::units::repair_turret::RepairTurret {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RepairTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.RepairTurret" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::router::Router {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "speed" => self.speed.set_json(v, cx),
             _ => return None,
@@ -12392,13 +12807,15 @@ impl FieldTable for crate::world::blocks::distribution::router::Router {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Router" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.Router" }
 }
 
 impl FieldTable for crate::world::blocks::environment::rune_overlay::RuneOverlay {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "letterRegions" => self.letter_regions.set_json(v, cx),
+            "letterRegions" => set_array(&self.letter_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             "color" => self.color.set_json(v, cx),
             _ => return None,
         })
@@ -12416,11 +12833,13 @@ impl FieldTable for crate::world::blocks::environment::rune_overlay::RuneOverlay
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.overlay_floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "RuneOverlay" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.RuneOverlay" }
 }
 
 impl FieldTable for crate::entities::bullet::sap_bullet_type::SapBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "length" => self.length.set_json(v, cx),
             "lengthRand" => self.length_rand.set_json(v, cx),
@@ -12468,11 +12887,13 @@ impl FieldTable for crate::entities::bullet::sap_bullet_type::SapBulletType {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SapBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.SapBulletType" }
 }
 
 impl FieldTable for crate::world::blocks::environment::sea_bush::SeaBush {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "botRegion" => self.bot_region.set_json(v, cx),
             "centerRegion" => self.center_region.set_json(v, cx),
@@ -12537,20 +12958,24 @@ impl FieldTable for crate::world::blocks::environment::sea_bush::SeaBush {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SeaBush" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.SeaBush" }
 }
 
 impl FieldTable for crate::world::blocks::environment::seaweed::Seaweed {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Seaweed" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.Seaweed" }
 }
 
 impl FieldTable for crate::type_::sector::Sector {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "preset" => self.preset.set_json(v, cx),
             "threat" => self.threat.set_json(v, cx),
@@ -12587,10 +13012,11 @@ impl FieldTable for crate::type_::sector::Sector {
         true
     }
     fn class_name(&self) -> &'static str { "Sector" }
+    fn java_name(&self) -> &'static str { "mindustry.type.Sector" }
 }
 
 impl FieldTable for crate::type_::sector_preset::SectorPreset {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "planet" => self.planet.set_json(v, cx),
             "captureWave" => self.capture_wave.set_json(v, cx),
@@ -12686,13 +13112,15 @@ impl FieldTable for crate::type_::sector_preset::SectorPreset {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SectorPreset" }
+    fn java_name(&self) -> &'static str { "mindustry.type.SectorPreset" }
 }
 
 impl FieldTable for crate::world::blocks::production::separator::Separator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "results" => self.results.set_json(v, cx),
+            "results" => set_array(&self.results, v, cx, "mindustry.type.ItemStack"),
             "craftTime" => self.craft_time.set_json(v, cx),
             "drawer" => self.drawer.set_json(v, cx),
             _ => return None,
@@ -12719,13 +13147,16 @@ impl FieldTable for crate::world::blocks::production::separator::Separator {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn missing_own(&self) -> Option<&'static str> { if self.results.borrow().is_none() { return Some("results"); } None }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Separator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.Separator" }
 }
 
 impl FieldTable for crate::entities::effect::seq_effect::SeqEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "effects" => self.effects.set_json(v, cx),
+            "effects" => set_array(&self.effects, v, cx, "mindustry.entities.Effect"),
             _ => return None,
         })
     }
@@ -12741,10 +13172,11 @@ impl FieldTable for crate::entities::effect::seq_effect::SeqEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "SeqEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.SeqEffect" }
 }
 
 impl FieldTable for crate::world::blocks::environment::shallow_liquid::ShallowLiquid {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "liquidBase" => self.liquid_base.set_json(v, cx),
             "floorBase" => self.floor_base.set_json(v, cx),
@@ -12773,11 +13205,13 @@ impl FieldTable for crate::world::blocks::environment::shallow_liquid::ShallowLi
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ShallowLiquid" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.ShallowLiquid" }
 }
 
 impl FieldTable for crate::entities::part::shape_part::ShapePart {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "circle" => self.circle.set_json(v, cx),
             "hollow" => self.hollow.set_json(v, cx),
@@ -12878,10 +13312,11 @@ impl FieldTable for crate::entities::part::shape_part::ShapePart {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.draw_part) }
     fn class_name(&self) -> &'static str { "ShapePart" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.part.ShapePart" }
 }
 
 impl FieldTable for crate::entities::abilities::shield_arc_ability::ShieldArcAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "radius" => self.radius.set_json(v, cx),
             "regen" => self.regen.set_json(v, cx),
@@ -13007,10 +13442,11 @@ impl FieldTable for crate::entities::abilities::shield_arc_ability::ShieldArcAbi
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ShieldArcAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.ShieldArcAbility" }
 }
 
 impl FieldTable for crate::entities::abilities::shield_regen_field_ability::ShieldRegenFieldAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "amount" => self.amount.set_json(v, cx),
             "max" => self.max.set_json(v, cx),
@@ -13071,10 +13507,11 @@ impl FieldTable for crate::entities::abilities::shield_regen_field_ability::Shie
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "ShieldRegenFieldAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.ShieldRegenFieldAbility" }
 }
 
 impl FieldTable for crate::world::blocks::defense::shield_wall::ShieldWall {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "shieldHealth" => self.shield_health.set_json(v, cx),
             "breakCooldown" => self.break_cooldown.set_json(v, cx),
@@ -13119,11 +13556,13 @@ impl FieldTable for crate::world::blocks::defense::shield_wall::ShieldWall {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ShieldWall" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.ShieldWall" }
 }
 
 impl FieldTable for crate::world::blocks::defense::shock_mine::ShockMine {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerDamage" => self.timer_damage.set_json(v, cx),
             "cooldown" => self.cooldown.set_json(v, cx),
@@ -13187,11 +13626,13 @@ impl FieldTable for crate::world::blocks::defense::shock_mine::ShockMine {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ShockMine" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.ShockMine" }
 }
 
 impl FieldTable for crate::world::blocks::defense::shockwave_tower::ShockwaveTower {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerCheck" => self.timer_check.set_json(v, cx),
             "range" => self.range.set_json(v, cx),
@@ -13275,11 +13716,13 @@ impl FieldTable for crate::world::blocks::defense::shockwave_tower::ShockwaveTow
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ShockwaveTower" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.ShockwaveTower" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_alternate::ShootAlternate {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "barrels" => self.barrels.set_json(v, cx),
             "spread" => self.spread.set_json(v, cx),
@@ -13315,12 +13758,13 @@ impl FieldTable for crate::entities::pattern::shoot_alternate::ShootAlternate {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootAlternate" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootAlternate" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_barrel::ShootBarrel {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "barrels" => self.barrels.set_json(v, cx),
+            "barrels" => set_array(&self.barrels, v, cx, "float"),
             "barrelOffset" => self.barrel_offset.set_json(v, cx),
             _ => return None,
         })
@@ -13345,10 +13789,11 @@ impl FieldTable for crate::entities::pattern::shoot_barrel::ShootBarrel {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootBarrel" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootBarrel" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_helix::ShootHelix {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "scl" => self.scl.set_json(v, cx),
             "mag" => self.mag.set_json(v, cx),
@@ -13380,13 +13825,14 @@ impl FieldTable for crate::entities::pattern::shoot_helix::ShootHelix {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootHelix" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootHelix" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_multi::ShootMulti {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "source" => self.source.set_json(v, cx),
-            "dest" => self.dest.set_json(v, cx),
+            "dest" => set_array(&self.dest, v, cx, "mindustry.entities.pattern.ShootPattern"),
             _ => return None,
         })
     }
@@ -13403,11 +13849,13 @@ impl FieldTable for crate::entities::pattern::shoot_multi::ShootMulti {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
+    fn missing_own(&self) -> Option<&'static str> { if self.source.get().is_none() { return Some("source"); } None }
     fn class_name(&self) -> &'static str { "ShootMulti" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootMulti" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_pattern::ShootPattern {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "shots" => self.shots.set_json(v, cx),
             "firstShotDelay" => self.first_shot_delay.set_json(v, cx),
@@ -13438,10 +13886,11 @@ impl FieldTable for crate::entities::pattern::shoot_pattern::ShootPattern {
         true
     }
     fn class_name(&self) -> &'static str { "ShootPattern" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootPattern" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_sine::ShootSine {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "scl" => self.scl.set_json(v, cx),
             "mag" => self.mag.set_json(v, cx),
@@ -13469,10 +13918,11 @@ impl FieldTable for crate::entities::pattern::shoot_sine::ShootSine {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootSine" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootSine" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_spread::ShootSpread {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "spread" => self.spread.set_json(v, cx),
             _ => return None,
@@ -13496,10 +13946,11 @@ impl FieldTable for crate::entities::pattern::shoot_spread::ShootSpread {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootSpread" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootSpread" }
 }
 
 impl FieldTable for crate::entities::pattern::shoot_summon::ShootSummon {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "x" => self.x.set_json(v, cx),
             "y" => self.y.set_json(v, cx),
@@ -13535,10 +13986,11 @@ impl FieldTable for crate::entities::pattern::shoot_summon::ShootSummon {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.shoot_pattern) }
     fn class_name(&self) -> &'static str { "ShootSummon" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.pattern.ShootSummon" }
 }
 
 impl FieldTable for crate::entities::bullet::shrapnel_bullet_type::ShrapnelBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "length" => self.length.set_json(v, cx),
             "width" => self.width.set_json(v, cx),
@@ -13599,11 +14051,13 @@ impl FieldTable for crate::entities::bullet::shrapnel_bullet_type::ShrapnelBulle
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ShrapnelBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.ShrapnelBulletType" }
 }
 
 impl FieldTable for crate::world::blocks::production::single_block_producer::SingleBlockProducer {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "result" => self.result.set_json(v, cx),
             _ => return None,
@@ -13620,29 +14074,35 @@ impl FieldTable for crate::world::blocks::production::single_block_producer::Sin
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block_producer) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SingleBlockProducer" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.SingleBlockProducer" }
 }
 
 impl FieldTable for crate::type_::weather::solar_flare::SolarFlare {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.weather) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SolarFlare" }
+    fn java_name(&self) -> &'static str { "mindustry.type.weather.SolarFlare" }
 }
 
 impl FieldTable for crate::world::blocks::power::solar_generator::SolarGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SolarGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.SolarGenerator" }
 }
 
 impl FieldTable for crate::world::blocks::production::solid_pump::SolidPump {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "result" => self.result.set_json(v, cx),
             "updateEffect" => self.update_effect.set_json(v, cx),
@@ -13685,11 +14145,13 @@ impl FieldTable for crate::world::blocks::production::solid_pump::SolidPump {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.pump) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SolidPump" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.SolidPump" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::sorter::Sorter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "cross" => self.cross.set_json(v, cx),
             "invert" => self.invert.set_json(v, cx),
@@ -13715,11 +14177,13 @@ impl FieldTable for crate::world::blocks::distribution::sorter::Sorter {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Sorter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.Sorter" }
 }
 
 impl FieldTable for crate::entities::effect::sound_effect::SoundEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "sound" => self.sound.set_json(v, cx),
             "minPitch" => self.min_pitch.set_json(v, cx),
@@ -13760,11 +14224,13 @@ impl FieldTable for crate::entities::effect::sound_effect::SoundEffect {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
+    fn missing_own(&self) -> Option<&'static str> { if self.effect.get().is_none() { return Some("effect"); } None }
     fn class_name(&self) -> &'static str { "SoundEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.SoundEffect" }
 }
 
 impl FieldTable for crate::entities::bullet::space_liquid_bullet_type::SpaceLiquidBulletType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "orbSize" => self.orb_size.set_json(v, cx),
             _ => return None,
@@ -13787,20 +14253,24 @@ impl FieldTable for crate::entities::bullet::space_liquid_bullet_type::SpaceLiqu
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.bullet_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SpaceLiquidBulletType" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.bullet.SpaceLiquidBulletType" }
 }
 
 impl FieldTable for crate::world::blocks::environment::spawn_block::SpawnBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.overlay_floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SpawnBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.SpawnBlock" }
 }
 
 impl FieldTable for crate::entities::abilities::spawn_death_ability::SpawnDeathAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "unit" => self.unit.set_json(v, cx),
             "amount" => self.amount.set_json(v, cx),
@@ -13838,13 +14308,15 @@ impl FieldTable for crate::entities::abilities::spawn_death_ability::SpawnDeathA
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
+    fn missing_own(&self) -> Option<&'static str> { if self.unit.get().is_none() { return Some("unit"); } None }
     fn class_name(&self) -> &'static str { "SpawnDeathAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.SpawnDeathAbility" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::stack_conveyor::StackConveyor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "regions" => self.regions.set_json(v, cx),
+            "regions" => set_array(&self.regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             "edgeRegion" => self.edge_region.set_json(v, cx),
             "stackRegion" => self.stack_region.set_json(v, cx),
             "glowRegion" => self.glow_region.set_json(v, cx),
@@ -13905,11 +14377,13 @@ impl FieldTable for crate::world::blocks::distribution::stack_conveyor::StackCon
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "StackConveyor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.StackConveyor" }
 }
 
 impl FieldTable for crate::world::blocks::distribution::stack_router::StackRouter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "baseEfficiency" => self.base_efficiency.set_json(v, cx),
             "glowRegion" => self.glow_region.set_json(v, cx),
@@ -13942,11 +14416,13 @@ impl FieldTable for crate::world::blocks::distribution::stack_router::StackRoute
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.duct_router) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "StackRouter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.distribution.StackRouter" }
 }
 
 impl FieldTable for crate::world::meta::stat::Stat {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -13955,10 +14431,11 @@ impl FieldTable for crate::world::meta::stat::Stat {
         f("name", &self.name);
     }
     fn class_name(&self) -> &'static str { "Stat" }
+    fn java_name(&self) -> &'static str { "mindustry.world.meta.Stat" }
 }
 
 impl FieldTable for crate::world::meta::stat_cat::StatCat {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -13966,10 +14443,11 @@ impl FieldTable for crate::world::meta::stat_cat::StatCat {
         f("name", &self.name);
     }
     fn class_name(&self) -> &'static str { "StatCat" }
+    fn java_name(&self) -> &'static str { "mindustry.world.meta.StatCat" }
 }
 
 impl FieldTable for crate::world::meta::stat_unit::StatUnit {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "icon" => self.icon.set_json(v, cx),
             _ => return None,
@@ -13988,35 +14466,40 @@ impl FieldTable for crate::world::meta::stat_unit::StatUnit {
         true
     }
     fn class_name(&self) -> &'static str { "StatUnit" }
+    fn java_name(&self) -> &'static str { "mindustry.world.meta.StatUnit" }
 }
 
 impl FieldTable for crate::world::blocks::environment::static_prop::StaticProp {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "StaticProp" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.StaticProp" }
 }
 
 impl FieldTable for crate::world::blocks::environment::static_tree::StaticTree {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.static_wall) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "StaticTree" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.StaticTree" }
 }
 
 impl FieldTable for crate::world::blocks::environment::static_wall::StaticWall {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "large" => self.large.set_json(v, cx),
-            "split" => self.split.set_json(v, cx),
+            "split" => set_array(&self.split, v, cx, "arc.graphics.g2d.TextureRegion[]"),
             "autotile" => self.autotile.set_json(v, cx),
             "autotileMidVariants" => self.autotile_mid_variants.set_json(v, cx),
-            "autotileRegions" => self.autotile_regions.set_json(v, cx),
-            "autotileMidRegions" => self.autotile_mid_regions.set_json(v, cx),
+            "autotileRegions" => set_array(&self.autotile_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "autotileMidRegions" => set_array(&self.autotile_mid_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             _ => return None,
         })
     }
@@ -14048,11 +14531,13 @@ impl FieldTable for crate::world::blocks::environment::static_wall::StaticWall {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "StaticWall" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.StaticWall" }
 }
 
 impl FieldTable for crate::world::meta::stats::Stats {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -14063,10 +14548,11 @@ impl FieldTable for crate::world::meta::stats::Stats {
     }
     fn no_patch_own(&self, name: &str) -> bool { matches!(name, "useCategories" | "intialized" | "timePeriod" | "map" | "dirty") }
     fn class_name(&self) -> &'static str { "Stats" }
+    fn java_name(&self) -> &'static str { "mindustry.world.meta.Stats" }
 }
 
 impl FieldTable for crate::type_::status_effect::StatusEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "damageMultiplier" => self.damage_multiplier.set_json(v, cx),
             "healthMultiplier" => self.health_multiplier.set_json(v, cx),
@@ -14092,8 +14578,8 @@ impl FieldTable for crate::type_::status_effect::StatusEffect {
             "applyExtend" => self.apply_extend.set_json(v, cx),
             "applyColor" => self.apply_color.set_json(v, cx),
             "parentizeApplyEffect" => self.parentize_apply_effect.set_json(v, cx),
-            "affinities" => self.affinities.set_json(v, cx),
-            "opposites" => self.opposites.set_json(v, cx),
+            "affinities" => set_object_set(&self.affinities, v, cx),
+            "opposites" => set_object_set(&self.opposites, v, cx),
             "outline" => self.outline.set_json(v, cx),
             _ => return None,
         })
@@ -14188,11 +14674,13 @@ impl FieldTable for crate::type_::status_effect::StatusEffect {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "StatusEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.type.StatusEffect" }
 }
 
 impl FieldTable for crate::entities::abilities::status_field_ability::StatusFieldAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "effect" => self.effect.set_json(v, cx),
             "duration" => self.duration.set_json(v, cx),
@@ -14259,11 +14747,13 @@ impl FieldTable for crate::entities::abilities::status_field_ability::StatusFiel
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
+    fn missing_own(&self) -> Option<&'static str> { if self.effect.get().is_none() { return Some("effect"); } None }
     fn class_name(&self) -> &'static str { "StatusFieldAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.StatusFieldAbility" }
 }
 
 impl FieldTable for crate::world::blocks::environment::steam_vent::SteamVent {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "parent" => self.parent.set_json(v, cx),
             "effect" => self.effect.set_json(v, cx),
@@ -14295,11 +14785,13 @@ impl FieldTable for crate::world::blocks::environment::steam_vent::SteamVent {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SteamVent" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.SteamVent" }
 }
 
 impl FieldTable for crate::world::blocks::storage::storage_block::StorageBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "coreMerge" => self.core_merge.set_json(v, cx),
             _ => return None,
@@ -14322,11 +14814,13 @@ impl FieldTable for crate::world::blocks::storage::storage_block::StorageBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "StorageBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.storage.StorageBlock" }
 }
 
 impl FieldTable for crate::entities::abilities::suppression_field_ability::SuppressionFieldAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "reload" => self.reload.set_json(v, cx),
             "maxDelay" => self.max_delay.set_json(v, cx),
@@ -14430,10 +14924,11 @@ impl FieldTable for crate::entities::abilities::suppression_field_ability::Suppr
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
     fn class_name(&self) -> &'static str { "SuppressionFieldAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.SuppressionFieldAbility" }
 }
 
 impl FieldTable for crate::world::blocks::logic::switch_block::SwitchBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "clickSound" => self.click_sound.set_json(v, cx),
             "onRegion" => self.on_region.set_json(v, cx),
@@ -14453,11 +14948,13 @@ impl FieldTable for crate::world::blocks::logic::switch_block::SwitchBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "SwitchBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.logic.SwitchBlock" }
 }
 
 impl FieldTable for crate::world::blocks::environment::tall_block::TallBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "shadowOffset" => self.shadow_offset.set_json(v, cx),
             "layer" => self.layer.set_json(v, cx),
@@ -14496,20 +14993,24 @@ impl FieldTable for crate::world::blocks::environment::tall_block::TallBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TallBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.TallBlock" }
 }
 
 impl FieldTable for crate::type_::unit::tank_unit_type::TankUnitType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.erekir_unit_type) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TankUnitType" }
+    fn java_name(&self) -> &'static str { "mindustry.type.unit.TankUnitType" }
 }
 
 impl FieldTable for crate::world::blocks::defense::target_dummy::TargetDummy {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "dpsUpdateTime" => self.dps_update_time.set_json(v, cx),
             "unitType" => self.unit_type.set_json(v, cx),
@@ -14552,11 +15053,13 @@ impl FieldTable for crate::world::blocks::defense::target_dummy::TargetDummy {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TargetDummy" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.TargetDummy" }
 }
 
 impl FieldTable for crate::type_::team_entry::TeamEntry {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -14564,11 +15067,13 @@ impl FieldTable for crate::type_::team_entry::TeamEntry {
         f("team", &self.team);
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TeamEntry" }
+    fn java_name(&self) -> &'static str { "mindustry.type.TeamEntry" }
 }
 
 impl FieldTable for crate::world::blocks::power::thermal_generator::ThermalGenerator {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "generateEffect" => self.generate_effect.set_json(v, cx),
             "effectChance" => self.effect_chance.set_json(v, cx),
@@ -14612,11 +15117,13 @@ impl FieldTable for crate::world::blocks::power::thermal_generator::ThermalGener
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "ThermalGenerator" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.ThermalGenerator" }
 }
 
 impl FieldTable for crate::world::blocks::defense::thruster::Thruster {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "topRegion" => self.top_region.set_json(v, cx),
             _ => return None,
@@ -14633,11 +15140,13 @@ impl FieldTable for crate::world::blocks::defense::thruster::Thruster {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.wall) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Thruster" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.Thruster" }
 }
 
 impl FieldTable for crate::world::tile::Tile {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "data" => self.data.set_json(v, cx),
             "floorData" => self.floor_data.set_json(v, cx),
@@ -14694,10 +15203,11 @@ impl FieldTable for crate::world::tile::Tile {
         true
     }
     fn class_name(&self) -> &'static str { "Tile" }
+    fn java_name(&self) -> &'static str { "mindustry.world.Tile" }
 }
 
 impl FieldTable for crate::world::tile_gen::TileGen {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -14707,13 +15217,14 @@ impl FieldTable for crate::world::tile_gen::TileGen {
         f("overlay", &self.overlay);
     }
     fn class_name(&self) -> &'static str { "TileGen" }
+    fn java_name(&self) -> &'static str { "mindustry.world.TileGen" }
 }
 
 impl FieldTable for crate::world::blocks::logic::tileable_logic_display::TileableLogicDisplay {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "maxDisplayDimensions" => self.max_display_dimensions.set_json(v, cx),
-            "tileRegion" => self.tile_region.set_json(v, cx),
+            "tileRegion" => set_array(&self.tile_region, v, cx, "arc.graphics.g2d.TextureRegion"),
             "backRegion" => self.back_region.set_json(v, cx),
             "frameSize" => self.frame_size.set_json(v, cx),
             _ => return None,
@@ -14743,13 +15254,15 @@ impl FieldTable for crate::world::blocks::logic::tileable_logic_display::Tileabl
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.logic_display) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TileableLogicDisplay" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.logic.TileableLogicDisplay" }
 }
 
 impl FieldTable for crate::world::blocks::environment::tiled_floor::TiledFloor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "sizedRegions" => self.sized_regions.set_json(v, cx),
+            "sizedRegions" => set_array(&self.sized_regions, v, cx, "arc.graphics.g2d.TextureRegion[][][]"),
             "maxSize" => self.max_size.set_json(v, cx),
             _ => return None,
         })
@@ -14773,13 +15286,16 @@ impl FieldTable for crate::world::blocks::environment::tiled_floor::TiledFloor {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.floor) }
+    fn missing_own(&self) -> Option<&'static str> { if self.sized_regions.borrow().is_empty() { return Some("sizedRegions"); } None }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TiledFloor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.TiledFloor" }
 }
 
 impl FieldTable for crate::world::blocks::environment::tiled_wall::TiledWall {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "sizedRegions" => self.sized_regions.set_json(v, cx),
+            "sizedRegions" => set_array(&self.sized_regions, v, cx, "arc.graphics.g2d.TextureRegion[][][]"),
             "maxSize" => self.max_size.set_json(v, cx),
             _ => return None,
         })
@@ -14803,14 +15319,17 @@ impl FieldTable for crate::world::blocks::environment::tiled_wall::TiledWall {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.static_wall) }
+    fn missing_own(&self) -> Option<&'static str> { if self.sized_regions.borrow().is_empty() { return Some("sizedRegions"); } None }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TiledWall" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.TiledWall" }
 }
 
 impl FieldTable for crate::world::tiles::Tiles {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "tmpFloorState" => self.tmp_floor_state.set_json(v, cx),
-            "tmpBlockState" => self.tmp_block_state.set_json(v, cx),
+            "tmpFloorState" => set_array(&self.tmp_floor_state, v, cx, "long"),
+            "tmpBlockState" => set_array(&self.tmp_block_state, v, cx, "long"),
             _ => return None,
         })
     }
@@ -14829,10 +15348,11 @@ impl FieldTable for crate::world::tiles::Tiles {
         true
     }
     fn class_name(&self) -> &'static str { "Tiles" }
+    fn java_name(&self) -> &'static str { "mindustry.world.Tiles" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::tractor_beam_turret::TractorBeamTurret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerTarget" => self.timer_target.set_json(v, cx),
             "retargetTime" => self.retarget_time.set_json(v, cx),
@@ -14924,11 +15444,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::tractor_beam_turret:
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.base_turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TractorBeamTurret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.TractorBeamTurret" }
 }
 
 impl FieldTable for crate::world::blocks::environment::tree_block::TreeBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "shadowOffset" => self.shadow_offset.set_json(v, cx),
             "shadow" => self.shadow.set_json(v, cx),
@@ -14954,11 +15476,13 @@ impl FieldTable for crate::world::blocks::environment::tree_block::TreeBlock {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "TreeBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.TreeBlock" }
 }
 
 impl FieldTable for crate::entities::effect::triangle_effect::TriangleEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "colorFrom" => self.color_from.set_json(v, cx),
             "colorTo" => self.color_to.set_json(v, cx),
@@ -15059,10 +15583,11 @@ impl FieldTable for crate::entities::effect::triangle_effect::TriangleEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "TriangleEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.TriangleEffect" }
 }
 
 impl FieldTable for crate::world::blocks::defense::turrets::turret::Turret {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "timerTarget" => self.timer_target.set_json(v, cx),
             "targetInterval" => self.target_interval.set_json(v, cx),
@@ -15309,11 +15834,13 @@ impl FieldTable for crate::world::blocks::defense::turrets::turret::Turret {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.reload_turret) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Turret" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.turrets.Turret" }
 }
 
 impl FieldTable for crate::world::blocks::units::unit_assembler::UnitAssembler {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "sideRegion1" => self.side_region1.set_json(v, cx),
             "sideRegion2" => self.side_region2.set_json(v, cx),
@@ -15321,7 +15848,7 @@ impl FieldTable for crate::world::blocks::units::unit_assembler::UnitAssembler {
             "droneType" => self.drone_type.set_json(v, cx),
             "dronesCreated" => self.drones_created.set_json(v, cx),
             "droneConstructTime" => self.drone_construct_time.set_json(v, cx),
-            "capacities" => self.capacities.set_json(v, cx),
+            "capacities" => set_array(&self.capacities, v, cx, "int"),
             "plans" => self.plans.set_json(v, cx),
             "createSound" => self.create_sound.set_json(v, cx),
             "createSoundVolume" => self.create_sound_volume.set_json(v, cx),
@@ -15368,11 +15895,13 @@ impl FieldTable for crate::world::blocks::units::unit_assembler::UnitAssembler {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnitAssembler" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.UnitAssembler" }
 }
 
 impl FieldTable for crate::world::blocks::units::unit_assembler_module::UnitAssemblerModule {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "sideRegion1" => self.side_region1.set_json(v, cx),
             "sideRegion2" => self.side_region2.set_json(v, cx),
@@ -15401,20 +15930,24 @@ impl FieldTable for crate::world::blocks::units::unit_assembler_module::UnitAsse
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnitAssemblerModule" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.UnitAssemblerModule" }
 }
 
 impl FieldTable for crate::world::blocks::units::unit_block::UnitBlock {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.payload_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnitBlock" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.UnitBlock" }
 }
 
 impl FieldTable for crate::world::blocks::units::unit_cargo_loader::UnitCargoLoader {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "unitType" => self.unit_type.set_json(v, cx),
             "unitBuildTime" => self.unit_build_time.set_json(v, cx),
@@ -15459,11 +15992,13 @@ impl FieldTable for crate::world::blocks::units::unit_cargo_loader::UnitCargoLoa
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnitCargoLoader" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.UnitCargoLoader" }
 }
 
 impl FieldTable for crate::world::blocks::units::unit_cargo_unload_point::UnitCargoUnloadPoint {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "staleTimeDuration" => self.stale_time_duration.set_json(v, cx),
             "topRegion" => self.top_region.set_json(v, cx),
@@ -15489,13 +16024,15 @@ impl FieldTable for crate::world::blocks::units::unit_cargo_unload_point::UnitCa
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnitCargoUnloadPoint" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.UnitCargoUnloadPoint" }
 }
 
 impl FieldTable for crate::world::blocks::units::unit_factory::UnitFactory {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
-            "capacities" => self.capacities.set_json(v, cx),
+            "capacities" => set_array(&self.capacities, v, cx, "int"),
             "plans" => self.plans.set_json(v, cx),
             "createSound" => self.create_sound.set_json(v, cx),
             "createSoundVolume" => self.create_sound_volume.set_json(v, cx),
@@ -15525,11 +16062,13 @@ impl FieldTable for crate::world::blocks::units::unit_factory::UnitFactory {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unit_block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnitFactory" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.units.UnitFactory" }
 }
 
 impl FieldTable for crate::world::blocks::payloads::unit_payload::UnitPayload {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "overlayTime" => self.overlay_time.set_json(v, cx),
             "overlayRegion" => self.overlay_region.set_json(v, cx),
@@ -15556,10 +16095,11 @@ impl FieldTable for crate::world::blocks::payloads::unit_payload::UnitPayload {
         true
     }
     fn class_name(&self) -> &'static str { "UnitPayload" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.payloads.UnitPayload" }
 }
 
 impl FieldTable for crate::entities::abilities::unit_spawn_ability::UnitSpawnAbility {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "unit" => self.unit.set_json(v, cx),
             "spawnTime" => self.spawn_time.set_json(v, cx),
@@ -15604,11 +16144,13 @@ impl FieldTable for crate::entities::abilities::unit_spawn_ability::UnitSpawnAbi
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.ability) }
+    fn missing_own(&self) -> Option<&'static str> { if self.unit.get().is_none() { return Some("unit"); } None }
     fn class_name(&self) -> &'static str { "UnitSpawnAbility" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.abilities.UnitSpawnAbility" }
 }
 
 impl FieldTable for crate::type_::unit_type::UnitType {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "envRequired" => self.env_required.set_json(v, cx),
             "envEnabled" => self.env_enabled.set_json(v, cx),
@@ -15758,7 +16300,7 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             "trailColor" => self.trail_color.set_json(v, cx),
             "flowfieldPathType" => self.flowfield_path_type.set_json(v, cx),
             "pathCostId" => self.path_cost_id.set_json(v, cx),
-            "targetFlags" => self.target_flags.set_json(v, cx),
+            "targetFlags" => set_array(&self.target_flags, v, cx, "mindustry.world.meta.BlockFlag"),
             "allowChangeCommands" => self.allow_change_commands.set_json(v, cx),
             "commands" => self.commands.set_json(v, cx),
             "defaultCommand" => self.default_command.set_json(v, cx),
@@ -15806,7 +16348,7 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             "mechStride" => self.mech_stride.set_json(v, cx),
             "mechStepParticles" => self.mech_step_particles.set_json(v, cx),
             "mechLegColor" => self.mech_leg_color.set_json(v, cx),
-            "treadRects" => self.tread_rects.set_json(v, cx),
+            "treadRects" => set_array(&self.tread_rects, v, cx, "arc.math.geom.Rect"),
             "treadFrames" => self.tread_frames.set_json(v, cx),
             "treadPullOffset" => self.tread_pull_offset.set_json(v, cx),
             "crushFragile" => self.crush_fragile.set_json(v, cx),
@@ -15843,14 +16385,14 @@ impl FieldTable for crate::type_::unit_type::UnitType {
             "treadRegion" => self.tread_region.set_json(v, cx),
             "mineLaserRegion" => self.mine_laser_region.set_json(v, cx),
             "mineLaserEndRegion" => self.mine_laser_end_region.set_json(v, cx),
-            "wreckRegions" => self.wreck_regions.set_json(v, cx),
-            "segmentRegions" => self.segment_regions.set_json(v, cx),
-            "segmentCellRegions" => self.segment_cell_regions.set_json(v, cx),
-            "segmentOutlineRegions" => self.segment_outline_regions.set_json(v, cx),
-            "treadRegions" => self.tread_regions.set_json(v, cx),
+            "wreckRegions" => set_array(&self.wreck_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "segmentRegions" => set_array(&self.segment_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "segmentCellRegions" => set_array(&self.segment_cell_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "segmentOutlineRegions" => set_array(&self.segment_outline_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
+            "treadRegions" => set_array(&self.tread_regions, v, cx, "arc.graphics.g2d.TextureRegion[]"),
             "buildTime" => self.build_time.set_json(v, cx),
-            "totalRequirements" => self.total_requirements.set_json(v, cx),
-            "cachedRequirements" => self.cached_requirements.set_json(v, cx),
+            "totalRequirements" => set_array(&self.total_requirements, v, cx, "mindustry.type.ItemStack"),
+            "cachedRequirements" => set_array(&self.cached_requirements, v, cx, "mindustry.type.ItemStack"),
             "firstRequirements" => self.first_requirements.set_json(v, cx),
             _ => return None,
         })
@@ -16544,11 +17086,13 @@ impl FieldTable for crate::type_::unit_type::UnitType {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnitType" }
+    fn java_name(&self) -> &'static str { "mindustry.type.UnitType" }
 }
 
 impl FieldTable for crate::world::blocks::storage::unloader::Unloader {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "centerRegion" => self.center_region.set_json(v, cx),
             "speed" => self.speed.set_json(v, cx),
@@ -16578,11 +17122,13 @@ impl FieldTable for crate::world::blocks::storage::unloader::Unloader {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Unloader" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.storage.Unloader" }
 }
 
 impl FieldTable for crate::ctype::unlockable_content::UnlockableContent {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "localizedName" => self.localized_name.set_json(v, cx),
             "description" => self.description.set_json(v, cx),
@@ -16598,8 +17144,8 @@ impl FieldTable for crate::ctype::unlockable_content::UnlockableContent {
             "fullIcon" => self.full_icon.set_json(v, cx),
             "fullOverride" => self.full_override.set_json(v, cx),
             "allDatabaseTabs" => self.all_database_tabs.set_json(v, cx),
-            "shownPlanets" => self.shown_planets.set_json(v, cx),
-            "databaseTabs" => self.database_tabs.set_json(v, cx),
+            "shownPlanets" => set_object_set(&self.shown_planets, v, cx),
+            "databaseTabs" => set_object_set(&self.database_tabs, v, cx),
             "databaseCategory" => self.database_category.set_json(v, cx),
             "databaseTag" => self.database_tag.set_json(v, cx),
             _ => return None,
@@ -16667,11 +17213,13 @@ impl FieldTable for crate::ctype::unlockable_content::UnlockableContent {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.mappable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "UnlockableContent" }
+    fn java_name(&self) -> &'static str { "mindustry.ctype.UnlockableContent" }
 }
 
 impl FieldTable for crate::world::blocks::power::variable_reactor::VariableReactor {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "maxHeat" => self.max_heat.set_json(v, cx),
             "unstableSpeed" => self.unstable_speed.set_json(v, cx),
@@ -16733,11 +17281,13 @@ impl FieldTable for crate::world::blocks::power::variable_reactor::VariableReact
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.power_generator) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "VariableReactor" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.power.VariableReactor" }
 }
 
 impl FieldTable for crate::world::blocks::defense::wall::Wall {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "lightningChance" => self.lightning_chance.set_json(v, cx),
             "lightningDamage" => self.lightning_damage.set_json(v, cx),
@@ -16749,7 +17299,7 @@ impl FieldTable for crate::world::blocks::defense::wall::Wall {
             "flashColor" => self.flash_color.set_json(v, cx),
             "deflectSound" => self.deflect_sound.set_json(v, cx),
             "autotile" => self.autotile.set_json(v, cx),
-            "autotileRegions" => self.autotile_regions.set_json(v, cx),
+            "autotileRegions" => set_array(&self.autotile_regions, v, cx, "arc.graphics.g2d.TextureRegion"),
             _ => return None,
         })
     }
@@ -16795,11 +17345,13 @@ impl FieldTable for crate::world::blocks::defense::wall::Wall {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Wall" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.defense.Wall" }
 }
 
 impl FieldTable for crate::world::blocks::production::wall_crafter::WallCrafter {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "topRegion" => self.top_region.set_json(v, cx),
             "rotatorBottomRegion" => self.rotator_bottom_region.set_json(v, cx),
@@ -16871,11 +17423,13 @@ impl FieldTable for crate::world::blocks::production::wall_crafter::WallCrafter 
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.block) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "WallCrafter" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.production.WallCrafter" }
 }
 
 impl FieldTable for crate::entities::effect::wave_effect::WaveEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "colorFrom" => self.color_from.set_json(v, cx),
             "colorTo" => self.color_to.set_json(v, cx),
@@ -16950,10 +17504,11 @@ impl FieldTable for crate::entities::effect::wave_effect::WaveEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect) }
     fn class_name(&self) -> &'static str { "WaveEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.WaveEffect" }
 }
 
 impl FieldTable for crate::type_::weapon::Weapon {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "name" => self.name.set_json(v, cx),
             "bullet" => self.bullet.set_json(v, cx),
@@ -17254,10 +17809,11 @@ impl FieldTable for crate::type_::weapon::Weapon {
         true
     }
     fn class_name(&self) -> &'static str { "Weapon" }
+    fn java_name(&self) -> &'static str { "mindustry.type.Weapon" }
 }
 
 impl FieldTable for crate::type_::weather_class::Weather {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "duration" => self.duration.set_json(v, cx),
             "opacityMultiplier" => self.opacity_multiplier.set_json(v, cx),
@@ -17325,11 +17881,13 @@ impl FieldTable for crate::type_::weather_class::Weather {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.unlockable) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "Weather" }
+    fn java_name(&self) -> &'static str { "mindustry.type.Weather" }
 }
 
 impl FieldTable for crate::world::blocks::environment::wobble_prop::WobbleProp {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "wscl" => self.wscl.set_json(v, cx),
             "wmag" => self.wmag.set_json(v, cx),
@@ -17364,11 +17922,13 @@ impl FieldTable for crate::world::blocks::environment::wobble_prop::WobbleProp {
         true
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.prop) }
+    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }
     fn class_name(&self) -> &'static str { "WobbleProp" }
+    fn java_name(&self) -> &'static str { "mindustry.world.blocks.environment.WobbleProp" }
 }
 
 impl FieldTable for crate::world::world_params::WorldParams {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         let _ = (name, v, cx);
         None
     }
@@ -17378,10 +17938,11 @@ impl FieldTable for crate::world::world_params::WorldParams {
         f("corePositionOverride", &self.core_position_override);
     }
     fn class_name(&self) -> &'static str { "WorldParams" }
+    fn java_name(&self) -> &'static str { "mindustry.world.WorldParams" }
 }
 
 impl FieldTable for crate::entities::effect::wrap_effect::WrapEffect {
-    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {
+    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {
         Some(match name {
             "effect" => self.effect.set_json(v, cx),
             "color" => self.color.set_json(v, cx),
@@ -17411,6 +17972,7 @@ impl FieldTable for crate::entities::effect::wrap_effect::WrapEffect {
     }
     fn parent(&self) -> Option<&dyn FieldTable> { Some(&self.effect_base) }
     fn class_name(&self) -> &'static str { "WrapEffect" }
+    fn java_name(&self) -> &'static str { "mindustry.entities.effect.WrapEffect" }
 }
 
 /// The field table of the most derived class of a content (`content.getClass()`).
@@ -17783,133 +18345,133 @@ pub fn make_consume(name: &str) -> Option<(&'static dyn crate::world::consumers:
 
 // ---- `Json.readValue(Enum)`: the constants of every `java_enum!` enum
 
-impl crate::mod_::parse_fields::FromJson for crate::service::achievement::Achievement { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Achievement") } }
+impl crate::mod_::parse_fields::FromJson for crate::service::achievement::Achievement { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.service.Achievement") } }
 impl crate::mod_::patch_fields::PatchValue for crate::service::achievement::Achievement {}
-impl crate::mod_::parse_fields::FromJson for crate::net::administration::ActionType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ActionType") } }
+impl crate::mod_::parse_fields::FromJson for crate::net::administration::ActionType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.net.Administration$ActionType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::net::administration::ActionType {}
-impl crate::mod_::parse_fields::FromJson for crate::net::packets::AdminAction { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "AdminAction") } }
+impl crate::mod_::parse_fields::FromJson for crate::net::packets::AdminAction { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.net.Packets$AdminAction") } }
 impl crate::mod_::patch_fields::PatchValue for crate::net::packets::AdminAction {}
-impl crate::mod_::parse_fields::FromJson for arc_core::application::ApplicationType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ApplicationType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::application::ApplicationType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.Application$ApplicationType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::application::ApplicationType {}
-impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_flag::BlockFlag { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BlockFlag") } }
+impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_flag::BlockFlag { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.world.meta.BlockFlag") } }
 impl crate::mod_::patch_fields::PatchValue for crate::world::meta::block_flag::BlockFlag {}
-impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_group::BlockGroup { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BlockGroup") } }
+impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_group::BlockGroup { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.world.meta.BlockGroup") } }
 impl crate::mod_::patch_fields::PatchValue for crate::world::meta::block_group::BlockGroup {}
-impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_status::BlockStatus { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BlockStatus") } }
+impl crate::mod_::parse_fields::FromJson for crate::world::meta::block_status::BlockStatus { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.world.meta.BlockStatus") } }
 impl crate::mod_::patch_fields::PatchValue for crate::world::meta::block_status::BlockStatus {}
-impl crate::mod_::parse_fields::FromJson for crate::graphics::building_cache_layer::BuildingCacheLayer { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "BuildingCacheLayer") } }
+impl crate::mod_::parse_fields::FromJson for crate::graphics::building_cache_layer::BuildingCacheLayer { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.graphics.BuildingCacheLayer") } }
 impl crate::mod_::patch_fields::PatchValue for crate::graphics::building_cache_layer::BuildingCacheLayer {}
-impl crate::mod_::parse_fields::FromJson for crate::type_::category::Category { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Category") } }
+impl crate::mod_::parse_fields::FromJson for crate::type_::category::Category { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.type.Category") } }
 impl crate::mod_::patch_fields::PatchValue for crate::type_::category::Category {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::condition_op::ConditionOp { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ConditionOp") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::condition_op::ConditionOp { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.ConditionOp") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::condition_op::ConditionOp {}
-impl crate::mod_::parse_fields::FromJson for crate::ctype::content_type::ContentType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ContentType") } }
+impl crate::mod_::parse_fields::FromJson for crate::ctype::content_type::ContentType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.ctype.ContentType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::ctype::content_type::ContentType {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics::cubemap::CubemapSide { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "CubemapSide") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics::cubemap::CubemapSide { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.graphics.Cubemap$CubemapSide") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::cubemap::CubemapSide {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::cutscene_action::CutsceneAction { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "CutsceneAction") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::cutscene_action::CutsceneAction { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.CutsceneAction") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::cutscene_action::CutsceneAction {}
-impl crate::mod_::parse_fields::FromJson for crate::mod_::data::data_asset_type::DataAssetType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "DataAssetType") } }
+impl crate::mod_::parse_fields::FromJson for crate::mod_::data::data_asset_type::DataAssetType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.mod.data.DataAssetType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::mod_::data::data_asset_type::DataAssetType {}
-impl crate::mod_::parse_fields::FromJson for crate::game::difficulty::Difficulty { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Difficulty") } }
+impl crate::mod_::parse_fields::FromJson for crate::game::difficulty::Difficulty { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.game.Difficulty") } }
 impl crate::mod_::patch_fields::PatchValue for crate::game::difficulty::Difficulty {}
-impl crate::mod_::parse_fields::FromJson for crate::editor::editor_tool::EditorTool { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "EditorTool") } }
+impl crate::mod_::parse_fields::FromJson for crate::editor::editor_tool::EditorTool { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.editor.EditorTool") } }
 impl crate::mod_::patch_fields::PatchValue for crate::editor::editor_tool::EditorTool {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::fetch_type::FetchType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "FetchType") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::fetch_type::FetchType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.FetchType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::fetch_type::FetchType {}
-impl crate::mod_::parse_fields::FromJson for arc_core::files_class::FileType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "FileType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::files_class::FileType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.Files$FileType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::files_class::FileType {}
-impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::focus_listener::FocusEventType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "FocusEventType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::focus_listener::FocusEventType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "FocusEventType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::scene::event::focus_listener::FocusEventType {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics::pixmap::Format { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Format") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics::pixmap::Format { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.graphics.Pixmap$Format") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::pixmap::Format {}
-impl crate::mod_::parse_fields::FromJson for crate::game::gamemode::Gamemode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Gamemode") } }
+impl crate::mod_::parse_fields::FromJson for crate::game::gamemode::Gamemode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.game.Gamemode") } }
 impl crate::mod_::patch_fields::PatchValue for crate::game::gamemode::Gamemode {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics::gl::gl_version::GlType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "GlType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics::gl::gl_version::GlType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.graphics.gl.GLVersion$GlType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::gl::gl_version::GlType {}
-impl crate::mod_::parse_fields::FromJson for crate::world::blocks::logic::logic_display::GraphicsType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "GraphicsType") } }
+impl crate::mod_::parse_fields::FromJson for crate::world::blocks::logic::logic_display::GraphicsType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.world.blocks.logic.LogicDisplay$GraphicsType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::world::blocks::logic::logic_display::GraphicsType {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics::gl::hdpi_mode::HdpiMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "HdpiMode") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics::gl::hdpi_mode::HdpiMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.graphics.gl.HdpiMode") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::gl::hdpi_mode::HdpiMode {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::http::HttpMethod { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "HttpMethod") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::http::HttpMethod { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.Http$HttpMethod") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::http::HttpMethod {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::http::HttpStatus { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "HttpStatus") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::http::HttpStatus { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.Http$HttpStatus") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::http::HttpStatus {}
-impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::input_event::InputEventType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "InputEventType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::input_event::InputEventType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.scene.event.InputEvent$InputEventType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::scene::event::input_event::InputEventType {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::jval::Jformat { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Jformat") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::jval::Jformat { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.serialization.Jval$Jformat") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::jval::Jformat {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::jval::Jtype { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Jtype") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::jval::Jtype { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.serialization.Jval$Jtype") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::jval::Jtype {}
-impl crate::mod_::parse_fields::FromJson for arc_core::input::key_code::KeyCode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "KeyCode") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::input::key_code::KeyCode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.input.KeyCode") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::input::key_code::KeyCode {}
-impl crate::mod_::parse_fields::FromJson for arc_core::input::key_code::KeyType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "KeyType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::input::key_code::KeyType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.input.KeyCode$KeyType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::input::key_code::KeyType {}
-impl crate::mod_::parse_fields::FromJson for crate::net::packets::KickReason { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "KickReason") } }
+impl crate::mod_::parse_fields::FromJson for crate::net::packets::KickReason { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.net.Packets$KickReason") } }
 impl crate::mod_::patch_fields::PatchValue for crate::net::packets::KickReason {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::l_access::LAccess { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LAccess") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::l_access::LAccess { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.LAccess") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::l_access::LAccess {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::l_locate::LLocate { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LLocate") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::l_locate::LLocate { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.LLocate") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::l_locate::LLocate {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::l_marker_control::LMarkerControl { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LMarkerControl") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::l_marker_control::LMarkerControl { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.LMarkerControl") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::l_marker_control::LMarkerControl {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::l_unit_control::LUnitControl { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LUnitControl") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::l_unit_control::LUnitControl { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.LUnitControl") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::l_unit_control::LUnitControl {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::log::LogLevel { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LogLevel") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::log::LogLevel { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.Log$LogLevel") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::log::LogLevel {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::logic_op::LogicOp { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LogicOp") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::logic_op::LogicOp { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.LogicOp") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::logic_op::LogicOp {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::logic_rule::LogicRule { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "LogicRule") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::logic_rule::LogicRule { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.LogicRule") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::logic_rule::LogicRule {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::message_type::MessageType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "MessageType") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::message_type::MessageType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.MessageType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::message_type::MessageType {}
-impl crate::mod_::parse_fields::FromJson for crate::mod_::mods::ModState { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ModState") } }
+impl crate::mod_::parse_fields::FromJson for crate::mod_::mods::ModState { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.mod.Mods$ModState") } }
 impl crate::mod_::patch_fields::PatchValue for crate::mod_::mods::ModState {}
-impl crate::mod_::parse_fields::FromJson for arc_core::input_class::Orientation { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Orientation") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::input_class::Orientation { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.Input$Orientation") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::input_class::Orientation {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::json_writer::OutputType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "OutputType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::json_writer::OutputType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.serialization.JsonWriter$OutputType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::json_writer::OutputType {}
-impl crate::mod_::parse_fields::FromJson for crate::graphics::multi_packer::PageType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "PageType") } }
+impl crate::mod_::parse_fields::FromJson for crate::graphics::multi_packer::PageType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.graphics.MultiPacker$PageType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::graphics::multi_packer::PageType {}
-impl crate::mod_::parse_fields::FromJson for arc_core::input_class::Peripheral { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Peripheral") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::input_class::Peripheral { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.Input$Peripheral") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::input_class::Peripheral {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics::g2d::animation::PlayMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "PlayMode") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics::g2d::animation::PlayMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.graphics.g2d.Animation$PlayMode") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::g2d::animation::PlayMode {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::query_shape::QueryShape { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "QueryShape") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::query_shape::QueryShape { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.QueryShape") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::query_shape::QueryShape {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::query_type::QueryType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "QueryType") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::query_type::QueryType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.QueryType") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::query_type::QueryType {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::radar_sort::RadarSort { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "RadarSort") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::radar_sort::RadarSort { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.RadarSort") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::radar_sort::RadarSort {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::radar_target::RadarTarget { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "RadarTarget") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::radar_target::RadarTarget { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.RadarTarget") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::radar_target::RadarTarget {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::command_handler::ResponseType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ResponseType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::command_handler::ResponseType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.CommandHandler$ResponseType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::command_handler::ResponseType {}
-impl crate::mod_::parse_fields::FromJson for crate::service::s_stat::SStat { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "SStat") } }
+impl crate::mod_::parse_fields::FromJson for crate::service::s_stat::SStat { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.service.SStat") } }
 impl crate::mod_::patch_fields::PatchValue for crate::service::s_stat::SStat {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::scaling::Scaling { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Scaling") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::scaling::Scaling { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.Scaling") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::scaling::Scaling {}
-impl crate::mod_::parse_fields::FromJson for crate::maps::maps::ShuffleMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ShuffleMode") } }
+impl crate::mod_::parse_fields::FromJson for crate::maps::maps::ShuffleMode { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.maps.Maps$ShuffleMode") } }
 impl crate::mod_::patch_fields::PatchValue for crate::maps::maps::ShuffleMode {}
-impl crate::mod_::parse_fields::FromJson for crate::core::game_state::State { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "State") } }
+impl crate::mod_::parse_fields::FromJson for crate::core::game_state::State { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.core.GameState$State") } }
 impl crate::mod_::patch_fields::PatchValue for crate::core::game_state::State {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics_class::SystemCursor { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "SystemCursor") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics_class::SystemCursor { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.Graphics$Cursor$SystemCursor") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics_class::SystemCursor {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics::texture::TextureFilter { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TextureFilter") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics::texture::TextureFilter { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.graphics.Texture$TextureFilter") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::texture::TextureFilter {}
-impl crate::mod_::parse_fields::FromJson for arc_core::graphics::texture::TextureWrap { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TextureWrap") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::graphics::texture::TextureWrap { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.graphics.Texture$TextureWrap") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::graphics::texture::TextureWrap {}
-impl crate::mod_::parse_fields::FromJson for crate::logic::tile_layer::TileLayer { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TileLayer") } }
+impl crate::mod_::parse_fields::FromJson for crate::logic::tile_layer::TileLayer { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.logic.TileLayer") } }
 impl crate::mod_::patch_fields::PatchValue for crate::logic::tile_layer::TileLayer {}
-impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::touchable::Touchable { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Touchable") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::scene::event::touchable::Touchable { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.scene.event.Touchable") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::scene::event::touchable::Touchable {}
-impl crate::mod_::parse_fields::FromJson for crate::ui::layout::branch_tree_layout::TreeAlignment { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TreeAlignment") } }
+impl crate::mod_::parse_fields::FromJson for crate::ui::layout::branch_tree_layout::TreeAlignment { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.ui.layout.BranchTreeLayout$TreeAlignment") } }
 impl crate::mod_::patch_fields::PatchValue for crate::ui::layout::branch_tree_layout::TreeAlignment {}
-impl crate::mod_::parse_fields::FromJson for crate::ui::layout::branch_tree_layout::TreeLocation { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "TreeLocation") } }
+impl crate::mod_::parse_fields::FromJson for crate::ui::layout::branch_tree_layout::TreeLocation { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.ui.layout.BranchTreeLayout$TreeLocation") } }
 impl crate::mod_::patch_fields::PatchValue for crate::ui::layout::branch_tree_layout::TreeLocation {}
-impl crate::mod_::parse_fields::FromJson for crate::game::event_type::Trigger { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "Trigger") } }
+impl crate::mod_::parse_fields::FromJson for crate::game::event_type::Trigger { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.game.EventType$Trigger") } }
 impl crate::mod_::patch_fields::PatchValue for crate::game::event_type::Trigger {}
-impl crate::mod_::parse_fields::FromJson for crate::ui::builder::ui_key::UiKey { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "UiKey") } }
+impl crate::mod_::parse_fields::FromJson for crate::ui::builder::ui_key::UiKey { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "mindustry.ui.builder.UiKey") } }
 impl crate::mod_::patch_fields::PatchValue for crate::ui::builder::ui_key::UiKey {}
-impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::json_value::ValueType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> { crate::mod_::parse_fields::enum_from_json(v, "ValueType") } }
+impl crate::mod_::parse_fields::FromJson for arc_core::util::serialization::json_value::ValueType { fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> { crate::mod_::parse_fields::enum_from_json(v, "arc.util.serialization.JsonValue$ValueType") } }
 impl crate::mod_::patch_fields::PatchValue for arc_core::util::serialization::json_value::ValueType {}

@@ -1,0 +1,3 @@
+type: Separator
+results: ["copper/5", "lead/3"]
+consumes: {power: 1, liquid: "slag/0.07"}

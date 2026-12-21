@@ -1,0 +1,5 @@
+frames: 4
+transitionFrames: 2
+frameTime: 6.5
+color: "#1a2b3c4d"
+research: {parent: "no-such-parent"}

@@ -358,7 +358,7 @@ impl AssetView for MapAudioView {
                             match r {
                                 Ok(true) => {}
                                 Ok(false) => return,
-                                Err(e) => Vars::ui().show_exception("", e.get_message().unwrap_or("null"), ""),
+                                Err(e) => Vars::ui().show_exception("", e),
                             }
                         }
 

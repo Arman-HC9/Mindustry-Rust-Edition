@@ -1,0 +1,4 @@
+captureWave: 12
+difficulty: 4
+startWaveTimeMultiplier: 2.5
+rules: {winWave: 13, unitDamageMultiplier: 2}

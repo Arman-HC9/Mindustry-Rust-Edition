@@ -329,7 +329,10 @@ impl PausedDialog {
         if save {
             Vars::ui().load_and_text("@saving", move || {
                 if let Some(c) = Vars::control().saves.get_current() {
-                    c.save();
+                    if let Err(e) = arc_core::rt::throwable::try_catch(|| c.save()) {
+                        arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+                        Vars::ui().show_exception(&format!("[accent]{}", Core::bundle().get("savefail")), e);
+                    }
                 }
                 Vars::logic().reset();
             });

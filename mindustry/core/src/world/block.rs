@@ -43,7 +43,10 @@ use arc_core::struct_::object_float_map::ObjectFloatMap;
 use crate::content::fx::Fx;
 use crate::ctype::content::{ContentT, ContentVt, leak};
 use crate::ctype::content_type::ContentType;
-use crate::ctype::unlockable_content::{UnlockableContent, UnlockableT};
+use crate::ctype::unlockable_content::{UnlockableContent, UnlockableExt, UnlockableT};
+use crate::logic::l_access::LAccess;
+use crate::logic::l_var::LObj;
+use crate::logic::senseable::{Senseable, Sensed};
 use crate::entities::effect_class::EffectT;
 use crate::entities::target_priority::TargetPriority;
 use crate::game::team::Team;
@@ -1579,7 +1582,7 @@ impl Block {
             for consl in b.consumers.borrow().iter() {
                 if let Some(liq) = consl.as_any().downcast_ref::<crate::world::consumers::consume_liquid::ConsumeLiquid>() {
                     added = true;
-                    b.add_liquid_bar(liq.liquid.get());
+                    b.add_liquid_bar(liq.liquid());
                 } else if let Some(multi) = consl.as_any().downcast_ref::<crate::world::consumers::consume_liquids::ConsumeLiquids>() {
                     added = true;
                     for stack in multi.liquids.borrow().iter() {
@@ -2841,5 +2844,38 @@ fn same_region(a: &TextureRegion, b: &TextureRegion) -> bool {
             same_tex && a.u == b.u && a.v == b.v && a.u2 == b.u2 && a.v2 == b.v2
         }
         _ => false,
+    }
+}
+
+impl Senseable for Block {
+    /// `sense(LAccess sensor)`
+    fn sense(&self, sensor: LAccess) -> f64 {
+        match sensor {
+            LAccess::color => self.map_color.get().to_double_bits(),
+            LAccess::health | LAccess::maxHealth => self.health.get() as f64,
+            LAccess::armor => self.armor.get() as f64,
+            LAccess::solid => self.solid.get() as i32 as f64,
+            LAccess::size => self.size.get() as f64,
+            LAccess::itemCapacity => self.item_capacity.get() as f64,
+            LAccess::liquidCapacity => self.liquid_capacity.get() as f64,
+            LAccess::powerCapacity => self.cons_power.get().map(|c| c.power_part()).filter(|c| c.buffered.get()).map_or(0.0, |c| c.capacity.get() as f64),
+            LAccess::id => self.get_logic_id() as f64,
+            _ => f64::NAN,
+        }
+    }
+
+    /// `sense(Content content)`
+    fn sense_content(&self, content: &'static dyn ContentT) -> f64 {
+        let Some(item) = content.find_class::<Item>() else { return f64::NAN };
+        let rules = &Vars::state().rules;
+        if rules.infinite_resources {
+            return 0.0;
+        }
+        self.requirements.borrow().iter().find(|r| std::ptr::eq(r.item, item)).map_or(0.0, |r| arc_core::rt::java::math_round_f(r.amount as f32 * rules.build_cost_multiplier) as f64)
+    }
+
+    /// `senseObject(LAccess sensor)`
+    fn sense_object(&self, sensor: LAccess) -> Sensed {
+        if sensor == LAccess::name { Sensed::Value(Some(LObj::Str(self.name.as_str().into()))) } else { Sensed::NoSensed }
     }
 }

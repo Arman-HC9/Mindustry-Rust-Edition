@@ -1,0 +1,10 @@
+type: RainWeather
+density: 900
+stroke: 1.5
+color: 0011ff
+liquid: slag
+splashTimeScale: 12
+attrs: {water: 0.5, light: -0.5, custom-attribute: 2}
+duration: 6000
+status: burning
+sound: rain

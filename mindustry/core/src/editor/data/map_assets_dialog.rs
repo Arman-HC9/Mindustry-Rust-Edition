@@ -399,7 +399,7 @@ impl MapAssetsDialog {
             idiag.show();
         });
         if let Err(e) = r {
-            Vars::ui().show_exception("", e.get_message().unwrap_or("null"), "");
+            Vars::ui().show_exception("", e);
         }
     }
 }

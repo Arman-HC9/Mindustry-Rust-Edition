@@ -1,9 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/net/ArcNetProvider.java
 
-// PORT-INCOMPLETE: `Client.handleNetException` override (allow occasional UDP errors on the client: the port's client
-// panics on them), `ArcNet.errorHandler`'s debug log of the final cause, `server.setMulticast` is applied but the SRV
-// ping falls back to `ArcDns` only for the default port like Java.
-
 //! Port notes: packets cross threads as [`SentPacket`] (an `Arc<dyn Packet>`; packets are written, never mutated, by the
 //! network thread) and [`ReceivedPacket`] (a packet read by the network thread and taken by the main thread). The
 //! framing is the Java one: `[id][length u16][compression][data]`, LZ4 block compression above 36 bytes (`lz4_flex`
@@ -15,6 +11,7 @@ use std::sync::atomic::{AtomicI32, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use arc_core::core::Core;
+use arc_core::rt::throwable::Throwable;
 use arc_core::events::Events;
 use arc_core::rt::jio::{DataInputStream, DataOutputStream};
 use arc_core::rt::nio::ByteBuffer;
@@ -326,7 +323,7 @@ pub struct ArcNetProvider {
     server: Arc<Server>,
     connections: Arc<Mutex<Vec<Arc<ArcConnection>>>>,
     server_thread: Mutex<Option<std::thread::JoinHandle<()>>>,
-    client_udp_error_rate: Mutex<Ratekeeper>,
+    client_udp_error_rate: Arc<Mutex<Ratekeeper>>,
 }
 
 /// Runs `f` on the main thread (`Core.app.post`).
@@ -363,6 +360,19 @@ impl ArcNetProvider {
         let client = Client::new(16384, CLIENT_READ_BUFFER_SIZE, Arc::new(PacketSerializer));
         client.set_discovery_packet(Arc::new(|| arc_ext_arcnet::net::client_discovery_handler::DatagramPacket::new(512)));
         client.add_listener(Arc::new(ClientListener));
+        let client_udp_error_rate = Arc::new(Mutex::new(Ratekeeper::new()));
+        {
+            // allow occasional UDP network errors (once connected)
+            let rate = client_udp_error_rate.clone();
+            let connection = client.connection().clone();
+            client.set_net_exception_filter(Arc::new(move |e| {
+                let ignored = connection.is_connected() && e.message.as_ref().is_some_and(|m| m.contains("UDP deserialization")) && rate.lock().unwrap().allow(5000, 5);
+                if ignored {
+                    Log::err("UDP network error: @", &[&e]);
+                }
+                ignored
+            }));
+        }
 
         // include extra 16kb headroom for when the write buffer is full
         let server = Server::new(CLIENT_READ_BUFFER_SIZE + 16_000, 16384, Arc::new(PacketSerializer));
@@ -375,13 +385,12 @@ impl ArcNetProvider {
             packet_spam_limit,
         }));
 
-        ArcNetProvider { client, server, connections, server_thread: Mutex::new(None), client_udp_error_rate: Mutex::new(Ratekeeper::new()) }
+        ArcNetProvider { client, server, connections, server_thread: Mutex::new(None), client_udp_error_rate }
     }
 
     /// `isLocal(InetAddress addr)`
     fn is_local(addr: std::net::IpAddr) -> bool {
-        // `isAnyLocalAddress() || isLoopbackAddress()`; the interface lookup of Java is approximated by the loopback check
-        addr.is_unspecified() || addr.is_loopback()
+        addr.is_unspecified() || addr.is_loopback() || arc_ext_arcnet::net::client::interface_addresses().contains(&addr)
     }
 
     /// `pingHostImpl(String address, int port)`
@@ -433,9 +442,8 @@ impl NetListener for ClientListener {
         let Some(p) = object.downcast_ref::<ReceivedPacket>().and_then(|r| r.take()) else { return };
 
         post(move || {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Vars::net().handle_client_received(p)));
-            if let Err(e) = result {
-                Vars::net().handle_exception(arc_ext_arcnet::net::tcp_connection::panic_message(&*e));
+            if let Err(e) = arc_core::rt::throwable::try_catch(|| Vars::net().handle_client_received(p)) {
+                Vars::net().handle_exception(e);
             }
         });
     }
@@ -561,24 +569,33 @@ impl NetProvider for ArcNetProvider {
     fn connect_client(&self, ip: &str, port: i32, success: Box<dyn FnOnce()>) -> std::io::Result<()> {
         self.client_udp_error_rate.lock().unwrap().reset();
 
-        // just in case
-        self.client.stop();
-
         let client = self.client.clone();
-        std::thread::Builder::new()
-            .name("Net Client".into())
-            .spawn(move || {
-                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| client.run()));
-                if let Err(e) = result {
-                    let message = arc_ext_arcnet::net::tcp_connection::panic_message(&*e);
-                    if !message.contains("ClosedSelectorException") {
-                        post(move || Vars::net().handle_exception(message));
+        let ip = ip.to_string();
+        // (runs on the main thread: everything that it uses belongs to it)
+        let success = arc_core::rt::main_post::remote_once(success);
+        arc_core::rt::concurrent::start_thread(None, move || {
+            // just in case
+            client.stop();
+
+            let runner = client.clone();
+            arc_core::rt::concurrent::start_thread(Some("Net Client"), move || {
+                if let Err(e) = arc_core::rt::throwable::try_catch(|| runner.run()) {
+                    if !e.class_name.ends_with("ClosedSelectorException") {
+                        post(move || Vars::net().handle_exception(e));
                     }
                 }
-            })?;
+            });
 
-        self.client.connect_host_udp(5000, ip, port, port)?;
-        success();
+            let result = arc_core::rt::throwable::try_catch(|| client.connect_host_udp(5000, &ip, port, port)).and_then(|r| r.map_err(Throwable::from));
+            match result {
+                Ok(()) => success.send(()),
+                Err(e) => post(move || {
+                    if Vars::net_client().is_connecting() {
+                        Vars::net().handle_exception(e);
+                    }
+                }),
+            }
+        });
         Ok(())
     }
 
@@ -589,15 +606,15 @@ impl NetProvider for ArcNetProvider {
 
     fn send_client(&self, object: Arc<dyn Packet>, reliable: bool) {
         // sending things can cause an under/overflow, catch it and disconnect instead of crashing
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let result = arc_core::rt::throwable::try_catch(|| {
             if reliable {
                 self.client.send_tcp(&SentPacket(object));
             } else {
                 self.client.send_udp(&SentPacket(object));
             }
-        }));
+        });
         if let Err(e) = result {
-            Vars::net().show_error(&arc_ext_arcnet::net::tcp_connection::panic_message(&*e));
+            Vars::net().show_error(&e);
         }
     }
 

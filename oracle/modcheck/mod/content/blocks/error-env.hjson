@@ -1,0 +1,2 @@
+type: Wall
+envEnabled: ["terrestrial", 5]

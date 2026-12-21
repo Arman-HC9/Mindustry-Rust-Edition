@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/Liquid.java
 
-// PORT-INCOMPLETE: sense/senseObject (Senseable).
-
 //! A better name for this class would be "fluid", but it's too late for that.
 //!
 //! Port notes: liquids have subclasses (CellLiquid), so they are referenced as `&'static dyn LiquidT` (the outer
@@ -19,7 +17,10 @@ use arc_core::util::time::Time;
 
 use crate::ctype::content::{leak, same, ContentT, ContentVt};
 use crate::ctype::content_type::ContentType;
-use crate::ctype::unlockable_content::{UnlockableContent, UnlockableT};
+use crate::ctype::unlockable_content::{UnlockableContent, UnlockableExt, UnlockableT};
+use crate::logic::l_access::LAccess;
+use crate::logic::l_var::LObj;
+use crate::logic::senseable::{Senseable, Sensed};
 use crate::world::meta::stat::Stat;
 
 /// A `Liquid` of any class.
@@ -311,5 +312,21 @@ impl Liquid {
 
     fn to_string(this: &dyn ContentT) -> String {
         Self::of(this).localized_name.borrow().clone()
+    }
+}
+
+impl Senseable for Liquid {
+    /// `sense(LAccess sensor)`
+    fn sense(&self, sensor: LAccess) -> f64 {
+        match sensor {
+            LAccess::color => self.color.get().to_double_bits(),
+            LAccess::id => self.get_logic_id() as f64,
+            _ => f64::NAN,
+        }
+    }
+
+    /// `senseObject(LAccess sensor)`
+    fn sense_object(&self, sensor: LAccess) -> Sensed {
+        if sensor == LAccess::name { Sensed::Value(Some(LObj::Str(self.name.as_str().into()))) } else { Sensed::NoSensed }
     }
 }

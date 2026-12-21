@@ -1,0 +1,2 @@
+color: ffffff
+research: {parent: copper, requirements: [lead/5]}

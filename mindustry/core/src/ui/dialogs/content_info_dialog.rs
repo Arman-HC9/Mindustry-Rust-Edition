@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/ContentInfoDialog.java
 
-// PORT-INCOMPLETE: the `viewfields` wiki link (reflection class names).
-
 use std::rc::Rc;
 
 use arc_core::core::Core;
@@ -92,7 +90,8 @@ impl ContentInfoDialog {
             table.row();
         }
 
-        if let Some(description) = content.description.borrow().clone() {
+        let description = content.description.borrow().is_some().then(|| content.display_description()).flatten();
+        if let Some(description) = description {
             let any = !stat_map.is_empty() && stat_map.iter().any(|(_, m)| !m.is_empty());
 
             if any {
@@ -155,9 +154,12 @@ impl ContentInfoDialog {
         }
 
         if Core::settings().get_bool("console") {
-            table.button_style("@viewfields", Styles::grayt(), Some(Rc::new(|| {
-                // PORT-INCOMPLETE: the wiki link needs the Java class name
-            })))
+            table.button_image_style("@viewfields", crate::gen_::Icon::link(), Styles::grayt(), Rc::new(move || {
+                // (the class table of an anonymous subclass has the name of its superclass)
+                let name = content.vt().class_name;
+                let simple_name = name.rsplit(['.', '$']).next().unwrap_or(name);
+                Core::app().open_uri(&format!("https://mindustrygame.github.io/wiki/Modding%20Classes/{simple_name}"));
+            }))
             .margin(8.0)
             .pad(4.0)
             .pad_top(16.0)

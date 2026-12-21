@@ -1,0 +1,21 @@
+type: Floor
+variants: 0
+speedMultiplier: 0.5
+dragMultiplier: 0.75
+damageTaken: 0.25
+isLiquid: true
+status: freezing
+statusDuration: 90
+liquidDrop: test-liquid
+liquidMultiplier: 1.5
+cacheLayer: water
+attributes: {heat: 0.5, custom-attribute: 2}
+walkSound: metalWalk
+wall: stone-wall
+decoration: boulder
+blendGroup: stone
+mapColor: 778899
+albedo: 0.4
+itemDrop: test-ore
+playerUnmineable: true
+buildVisibility: editorOnly

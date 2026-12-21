@@ -394,9 +394,9 @@ impl LoadDialog {
                                         match meta {
                                             Ok(m) if m.rules.sector.is_some() => Vars::ui().show_error_message("@save.nocampaign"),
                                             _ => {
-                                                if let Err(e) = Vars::control().saves.import_save(&file) {
-                                                    arc_core::util::log::Log::err("@", &[&e]);
-                                                    Vars::ui().show_exception("@save.import.fail", &e, "");
+                                                if let Err(e) = arc_core::rt::throwable::try_catch(|| Vars::control().saves.import_save(&file)).and_then(|r| r.map_err(Into::into)) {
+                                                    arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+                                                    Vars::ui().show_exception("@save.import.fail", e);
                                                 }
                                             }
                                         }
@@ -483,7 +483,10 @@ impl LoadDialog {
                 d.hide();
             }
             Vars::ui().loadfrag.borrow().as_ref().unwrap().hide();
-            slot.save();
+            if let Err(e) = arc_core::rt::throwable::try_catch(|| slot.save()) {
+                arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+                Vars::ui().show_exception(&format!("[accent]{}", Core::bundle().get("savefail")), e);
+            }
         });
     }
 

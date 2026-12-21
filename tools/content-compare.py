@@ -4,8 +4,11 @@
 The dumps are written by `java -Ddump=<out> ModDump <data folder>` (oracle/modcheck/ModDump.java) and `mindustry-tools dump-content <data
 folder> <out>` for the same data folder (see tools/content-compare.sh). Differences are grouped by class and field, with an example;
 with a group name (`UnitType.speed`) every difference of that group is listed. `?` values are not compared.
+
+`tools/content-compare.py --golden <java dump> <java messages> <out>` keeps the messages and the contents that the mod oracle/modcheck/mod makes
+or patches, for the test oracle_mod_content.
 """
-import collections, re, sys
+import collections, os, re, sys
 
 
 def read(path):
@@ -14,7 +17,8 @@ def read(path):
         for l in fh:
             k, sep, v = l.rstrip("\n").partition(" = ")
             if sep:
-                out[k] = v
+                # (the text of an error may hold the address of an object)
+                out[k] = re.sub(r"([A-Za-z])@[0-9a-f]+\b", r"\1@#", v) if k.startswith("error:") else v
     return out
 
 
@@ -26,10 +30,9 @@ def close(a, b):
     return len(x) == len(y) and all(abs(float(p) - float(q)) < 0.0015 for p, q in zip(x, y))
 
 
-def main():
-    java, rust = read(sys.argv[1]), read(sys.argv[2])
-    only = sys.argv[3] if len(sys.argv) > 3 else None
-    classes = {k[:-6]: v for d in (rust, java) for k, v in d.items() if k.endswith(".class")}
+def grouping(dumps):
+    """`path -> Class.field`"""
+    classes = {k[:-6]: v for d in dumps for k, v in d.items() if k.endswith(".class")}
 
     def group(path):
         # the longest prefix that is an object, then the field below it
@@ -42,6 +45,37 @@ def main():
                 rest = path[i + 1:]
                 return classes[path[:i]] + "." + re.sub(r"\[.*?\]", "[]", re.sub(r"\.\d+", ".#", rest))
 
+    return group
+
+
+def golden(dump, messages, out):
+    mod = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "oracle/modcheck/mod")
+    # the files that patch a content of the game have its name
+    patched = {os.path.splitext(f)[0] for _, _, files in os.walk(mod + "/content") for f in files}
+    with open(messages, encoding="utf-8") as fh:
+        lines = fh.readlines()
+    values = {k: v for k, v in read(dump).items() if not v.startswith("?")}
+    # the usual value of a field says nothing about the mod
+    group = grouping([values])
+    counts = collections.defaultdict(collections.Counter)
+    for k, v in values.items():
+        counts[group(k)][v] += 1
+    usual = {g: c.most_common(1)[0] for g, c in counts.items()}
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.writelines("# " + l for l in lines)
+        for k, v in values.items():
+            name = re.split(r"[.:]", k)[1]
+            value, count = usual[group(k)]
+            if (name.startswith("parser-check") or name in patched) and not (v == value and count > 5 and not k.endswith(".class")):
+                fh.write(f"{k} = {v}\n")
+
+
+def main():
+    if sys.argv[1] == "--golden":
+        return golden(*sys.argv[2:5])
+    java, rust = read(sys.argv[1]), read(sys.argv[2])
+    only = sys.argv[3] if len(sys.argv) > 3 else None
+    group = grouping([rust, java])
     kinds = {"value": collections.OrderedDict(), "missing in the port": collections.OrderedDict(), "only in the port": collections.OrderedDict()}
     unknown = collections.Counter()
     compared = 0
@@ -84,6 +118,9 @@ def main():
                         print(f"{k}: java {j[:110]} | port {r[:110]}")
                 continue
             k, j, r = items[0]
+            if k.startswith("error:"):
+                print(f"       {k}\n         java {j}\n         port {r}")
+                continue
             print(f"{len(items):6} {g}   e.g. {k}: java {j[:70]} | port {r[:70]}")
     if only is None and unknown:
         print("\n== not compared by the port's dump: " + ", ".join(f"{g} ({n})" for g, n in unknown.most_common()))

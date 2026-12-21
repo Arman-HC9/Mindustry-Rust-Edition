@@ -15,6 +15,9 @@ use arc_core::math::rand::Rand;
 use arc_core::rt::global::Global;
 
 use crate::graphics::pal::Pal;
+use crate::logic::l_access::LAccess;
+use crate::logic::l_var::LObj;
+use crate::logic::senseable::{Senseable, Sensed};
 
 pub struct Team {
     pub id: i32,
@@ -273,6 +276,22 @@ impl Team {
             Ordering::Equal => 0,
             Ordering::Greater => 1,
         }
+    }
+}
+
+impl Senseable for Team {
+    /// `sense(LAccess sensor)`
+    fn sense(&self, sensor: LAccess) -> f64 {
+        match sensor {
+            LAccess::id => self.id as f64,
+            LAccess::color => self.color.get().to_double_bits(),
+            _ => f64::NAN,
+        }
+    }
+
+    /// `senseObject(LAccess sensor)`
+    fn sense_object(&self, sensor: LAccess) -> Sensed {
+        if sensor == LAccess::name { Sensed::Value(Some(LObj::Str(self.name.borrow().as_str().into()))) } else { Sensed::NoSensed }
     }
 }
 

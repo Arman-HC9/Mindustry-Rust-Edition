@@ -1,0 +1,20 @@
+parent: sun
+radius: 0.75
+sectorSize: 2
+orbitRadius: 40
+rotateTime: 1200
+orbitTime: 80000
+accessible: false
+bloom: false
+visible: true
+atmosphereColor: ff000040
+atmosphereRadIn: 0.02
+atmosphereRadOut: 0.3
+iconColor: 00ff88
+startSector: 3
+generator: {}
+defaultAttributes: {heat: 0.3}
+defaultEnv: ["terrestrial", "spores"]
+rules: {fire: false}
+mesh: {type: "NoiseMesh", seed: 4, divisions: 2, radius: 1, color1: "ff0000", color2: "00ff00"}
+unlockedOnLand: ["test-ore", "copper"]

@@ -1,0 +1,5 @@
+permanent: true
+dragMultiplier: 2
+disarm: true
+show: false
+effect: {type: "SoundEffect", sound: "shoot", minPitch: 0.5, effect: {type: "RadialEffect", amount: 3, rotationSpacing: 45, effect: {type: "WrapEffect", effect: "hitLancer", color: "ff00ff", rotation: 30}}}

@@ -6,6 +6,7 @@ Java's ContentParser sets fields by reflection (`Json.readFields`). The Rust str
   - `impl FieldTable`: a `match` on the Java field name (taken from the Java source) calling `JsonSlot::set_json`, and the
     superclass link (`parent`), so that `read_fields` walks the class hierarchy like `Json.getFields`;
   - the factory table that replaces `ClassMap.classes` (simple name -> constructor), grouped by family.
+It also gives the full Java class names and the fields that must not stay null (`checkNullFields`), which the error messages need.
 Usage (from mindustry-rs/): python3 tools/gen-fields.py [--report]
 """
 import os, re, sys, collections
@@ -20,6 +21,15 @@ OUT = os.path.join(SRC, "mod_/class_tables.rs")
 SKIP_TYPE = re.compile(r"fn\(|Box<dyn|Rc<dyn Fn|Rc<dyn crate::gen_::(Player|Unit|Building)c|Rc<Tile>|Rc<crate::world::tile::Tile>|Shader|Weak<|ThreadOwned|Mesh|FrameBuffer|Texture\b|Pixmap")
 SKIP_FIELD = {"minfo", "id", "stats", "outer", "removed"}
 
+
+# The fields without `@Nullable` that are null in a new object (or in a new content before `init`/`load`), as the original game reports them:
+# `checkNullFields` on an instance of every class of `ClassMap`.
+NULL_FIELDS = {
+    "ConsumeLiquid": ["liquid"], "DrawLiquidRegion": ["drawLiquid"], "DrawLiquidTile": ["drawLiquid"], "LiquidBulletType": ["liquid"],
+    "LiquidRegenAbility": ["liquid"], "NoiseEffect": ["tex"], "PayloadAmmoTurret": ["ammoKeys"], "PowerTurret": ["shootType"],
+    "Separator": ["results"], "ShootMulti": ["source"], "SoundEffect": ["effect"], "SpawnDeathAbility": ["unit"],
+    "StatusFieldAbility": ["effect"], "TiledFloor": ["sizedRegions"], "TiledWall": ["sizedRegions"], "UnitSpawnAbility": ["unit"],
+}
 
 SKIPPED = collections.defaultdict(list)
 ENUMS = {}  # short name -> rust path (java_enum! enums of arc-core and core)
@@ -40,11 +50,41 @@ def scan_enums():
                     ENUMS.setdefault(m.group(1), mod + "::" + m.group(1))
 
 
+CLASSES = {"String": "java.lang.String"}  # simple name -> `Class.getName()` of the Java classes
+
+
+def scan_classes():
+    """The full name of every Java class of the game and of Arc (`package.Outer$Inner`)."""
+    token = re.compile(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])+'|\b(?:class|interface|enum|record)\s+([A-Z]\w*)|[{}]", re.S)
+    for base in (os.path.join(P, "Arc-160.8/arc-core/src"), JAVA):
+        for root, _, files in sorted(os.walk(base)):
+            for f in sorted(files):
+                if not f.endswith(".java"):
+                    continue
+                with open(os.path.join(root, f), encoding="utf-8") as fh:
+                    src = fh.read()
+                package = re.search(r"^package ([\w.]+);", src, re.M)
+                stack, pending = [], None
+                for m in token.finditer(src):
+                    if m.group(1):
+                        pending = m.group(1)
+                    elif m.group(0) == "{":
+                        stack.append(pending)
+                        if pending:
+                            full = (package.group(1) + "." if package else "") + "$".join(n for n in stack if n)
+                            if pending not in CLASSES or len(full.split("$")) < len(CLASSES[pending].split("$")):
+                                CLASSES[pending] = full
+                        pending = None
+                    elif m.group(0) == "}" and stack:
+                        stack.pop()
+
+
 PRIMS = {"f64", "CampaignRules", "PartParams", "UnitPlan", "AssemblerUnitPlan", "UnitEngine", "PartMove", "PayloadStack", "Sortf", "f32", "i32", "i16", "i64", "i8", "bool", "String", "Color", "Vec2", "Vec3", "TextureRegion", "Blending", "ItemStack", "LiquidStack", "PartProgress", "Attribute", "Attributes", "Rect"}
 REFS = {"CacheLayerT", "ConsumeT", "BlockT", "LiquidT", "UnitTypeT", "EffectT", "BulletTypeT", "DrawBlockT", "DrawPartT", "AbilityT", "WeaponT", "ShootPatternT", "Interp", "UnlockableT", "PlanetGeneratorT"}
 STATIC_REFS = {"Item", "StatusEffect", "Attribute", "BuildVisibility", "Team", "UnitCommand", "UnitStance", "Planet", "SectorPreset", "MassDriverBolt"}
 COLLECTIONS = {"ObjectFloatMap<&Item>", "ObjectSet<&StatusEffect>"}
 NO_PATCH = collections.defaultdict(list)  # class -> its fields annotated with @NoPatch
+JAVA_TYPES = collections.defaultdict(dict)  # class -> field -> (type without its parameters, @Nullable)
 
 
 def norm(t):
@@ -213,6 +253,9 @@ def java_fields(path, cls):
         if c == "}":
             depth -= 1
             i += 1
+            # the body of a method or of a nested class ends a declaration, an initializer does not
+            if depth == 1 and "=" not in re.sub(r"\([^()]*\)", "", "".join(cur).rsplit(";", 1)[-1]):
+                cur.append(";")
             continue
         if depth == 1:
             cur.append(c)
@@ -222,6 +265,7 @@ def java_fields(path, cls):
     for stmt in text.split(";"):
         s = stmt.replace("{}", " ").strip()
         no_patch = class_no_patch or "@NoPatch" in s
+        nullable = "@Nullable" in s
         s = re.sub(r"@\w+(\([^)]*\))?\s*", "", s)
         if not s:
             continue
@@ -259,6 +303,7 @@ def java_fields(path, cls):
         for nm in names:
             if re.fullmatch(r"[A-Za-z_]\w*", nm):
                 fields.append(nm)
+                JAVA_TYPES[cls][nm] = (parts[0], nullable)
                 if no_patch:
                     NO_PATCH[cls].append(nm)
     return fields
@@ -272,6 +317,7 @@ def classmap():
 def main():
     report = "--report" in sys.argv
     scan_enums()
+    scan_classes()
     ridx = index_rust()
     out = []
     emitted = {}
@@ -318,7 +364,18 @@ def main():
             if SKIP_TYPE.search(t) or not supported(re.sub(r"^(?:Ref)?Cell<(.*)>$", r"\1", t)):
                 SKIPPED[norm(t)].append(cls + "." + jn)
                 continue
-            arms.append((jn, rn, is_map_entries(t)))
+            java_type, _ = JAVA_TYPES[cls].get(jn, ("", False))
+            if is_map_entries(t):
+                read = f"set_map_entries(&self.{rn}, v, cx)"
+            elif java_type.endswith("[]") and re.match(r"RefCell<(?:Option<)?Vec<", t):
+                component = java_type[:-2]
+                base = component.rstrip("[]")
+                read = f'set_array(&self.{rn}, v, cx, "{component.replace(base, CLASSES.get(base, base))}")'
+            elif java_type == "ObjectSet" and re.match(r"RefCell<Vec<", t):
+                read = f"set_object_set(&self.{rn}, v, cx)"
+            else:
+                read = f"self.{rn}.set_json(v, cx)"
+            arms.append((jn, rn, is_map_entries(t), read))
             if re.fullmatch(r"(?:Cell<(?:f32|i32|i16|i64|i8|bool)>|RefCell<String>)", t):
                 getters.append((jn, rn))
         d = deref_of(text, cls)
@@ -339,14 +396,11 @@ def main():
             if tgt in ok_structs:
                 parent = d[1]
         lines.append(f"impl FieldTable for {modpath}::{cls} {{")
-        lines.append("    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), String>> {")
+        lines.append("    fn set_own(&self, name: &str, v: &JsonValue, cx: &ParseCx) -> Option<Result<(), Throwable>> {")
         if arms:
             lines.append("        Some(match name {")
-            for jn, rn, is_map in arms:
-                if is_map:
-                    lines.append(f'            "{jn}" => crate::mod_::parse_fields::set_map_entries(&self.{rn}, v, cx),')
-                else:
-                    lines.append(f'            "{jn}" => self.{rn}.set_json(v, cx),')
+            for jn, rn, is_map, read in arms:
+                lines.append(f'            "{jn}" => {read},')
             lines.append("            _ => return None,")
             lines.append("        })")
         else:
@@ -372,7 +426,7 @@ def main():
         if arms:
             lines.append("    fn patch_own(&'static self, name: &str, at: &str, path: &[&str], v: &JsonValue, cx: &PatchCx) -> bool {")
             lines.append("        match name {")
-            for jn, rn, is_map in arms:
+            for jn, rn, is_map, _ in arms:
                 if jn in NO_PATCH.get(cls, ()):
                     continue
                 call = f"patch_map_entries(&self.{rn}, at, path, v, cx)" if is_map else f"PatchSlot::patch_slot(&self.{rn}, at, path, v, cx)"
@@ -383,12 +437,26 @@ def main():
             lines.append("    }")
         if parent:
             lines.append(f"    fn parent(&self) -> Option<&dyn FieldTable> {{ Some(&self.{parent}) }}")
+        missing = []
+        for jn in NULL_FIELDS.get(cls, ()):
+            rn = next(n for n, _ in tables[cls][2] if n in (snake(jn), snake(jn) + "_"))
+            t = dict(tables[cls][2])[rn].replace("std::cell::", "")
+            get = f"self.{rn}.borrow()" if t.startswith("RefCell<") else f"self.{rn}.get()"
+            missing.append(f'if {get}.{"is_none" if re.match(r"(?:Ref)?Cell<Option<", t) else "is_empty"}() {{ return Some("{jn}"); }}')
+        if missing:
+            lines.append(f"    fn missing_own(&self) -> Option<&'static str> {{ {' '.join(missing)} None }}")
+        root = cls
+        while ok_structs.get(root, (0, 0, None))[2]:
+            root = ok_structs[root][2][0].split("::")[-1]
+        if root == "Content" or root.endswith("Content"):
+            lines.append("    fn text(&self) -> String { crate::ctype::content::ContentExt::to_string_(self) }")
         lines.append('    fn class_name(&self) -> &\'static str { "%s" }' % cls)
+        lines.append('    fn java_name(&self) -> &\'static str { "%s" }' % CLASSES[cls])
         lines.append("}")
         lines.append("")
 
     body = "\n".join(lines)
-    hdr = "// @generated by tools/gen-fields.py: do not edit.\n// port of: Mindustry-160.8/core/src/mindustry/mod/ClassMap.java (field tables of the content classes)\n\n#![allow(unused_imports, clippy::all)]\n\nuse arc_core::util::serialization::json_value::JsonValue;\n\nuse crate::mod_::parse_fields::{FieldTable, JsonSlot, ParseCx};\nuse crate::mod_::patch_fields::{patch_map_entries, PatchCx, PatchSlot};\n\n"
+    hdr = "// @generated by tools/gen-fields.py: do not edit.\n// port of: Mindustry-160.8/core/src/mindustry/mod/ClassMap.java (field tables of the content classes)\n\n#![allow(unused_imports, clippy::all)]\n\nuse arc_core::rt::throwable::Throwable;\nuse arc_core::util::serialization::json_value::JsonValue;\n\nuse crate::mod_::parse_fields::{set_array, set_map_entries, set_object_set, FieldTable, JsonSlot, ParseCx};\nuse crate::mod_::patch_fields::{patch_map_entries, PatchCx, PatchSlot};\n\n"
     # ---- factories (ClassMap.classes)
     fam_root = {
         "Block": ("block", "&'static dyn crate::ctype::content::ContentT", "name"),
@@ -528,7 +596,7 @@ def main():
     body += "\n".join(fo) + "\n"
     enums = ["", "// ---- `Json.readValue(Enum)`: the constants of every `java_enum!` enum", ""]
     for n, path in sorted(ENUMS.items()):
-        enums.append(f'impl crate::mod_::parse_fields::FromJson for {path} {{ fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {{ crate::mod_::parse_fields::enum_from_json(v, "{n}") }} }}')
+        enums.append(f'impl crate::mod_::parse_fields::FromJson for {path} {{ fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, Throwable> {{ crate::mod_::parse_fields::enum_from_json(v, "{CLASSES.get(n, n)}") }} }}')
         enums.append(f"impl crate::mod_::patch_fields::PatchValue for {path} {{}}")
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write(hdr + body + "\n".join(enums) + "\n")

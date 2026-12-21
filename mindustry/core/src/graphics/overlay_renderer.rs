@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/graphics/OverlayRenderer.java
 
-// PORT-INCOMPLETE: `input.drawOtherBuildPlans()` (PlayerComp previewPlans).
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -163,7 +161,9 @@ impl OverlayRenderer {
     pub fn draw_bottom(&self) {
         let Some(input) = Vars::control().input_opt() else { return };
 
-        // PORT-INCOMPLETE: `if(renderer.showOtherBuildPlans) input.drawOtherBuildPlans()`
+        if Vars::renderer().show_other_build_plans.get() {
+            input.draw_other_build_plans();
+        }
 
         let player = Vars::player();
         if player.dead() {

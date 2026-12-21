@@ -639,17 +639,17 @@ impl SettingsMenuDialog {
                         "@confirm",
                         "@data.import.confirm",
                         Rc::new(|| {
-                            FileChooser::open(&["zip"]).submit(Rc::new(|file: Fi| match Self::import_data(&file) {
+                            FileChooser::open(&["zip"]).submit(Rc::new(|file: Fi| match arc_core::rt::throwable::try_catch(|| Self::import_data(&file)) {
                                 Ok(()) => {
                                     Vars::map_preview_directory().delete_directory();
                                     Vars::control().saves.reset_save();
                                     Vars::set_state(crate::core::game_state::GameState::new());
                                     Core::app().exit();
                                 }
-                                Err(e) if e == "Not valid save data." || e.contains("too short") => Vars::ui().show_error_message("@data.invalid"),
+                                Err(e) if e.class_name.ends_with("IllegalArgumentException") || e.get_message().is_some_and(|m| m.contains("too short")) => Vars::ui().show_error_message("@data.invalid"),
                                 Err(e) => {
-                                    arc_core::util::log::Log::err("@", &[&e]);
-                                    Vars::ui().show_exception("", &e, "");
+                                    arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+                                    Vars::ui().show_exception("", e);
                                 }
                             }));
                         }),
@@ -1059,14 +1059,14 @@ impl SettingsMenuDialog {
     }
 
     /// `importData(Fi file)`
-    pub fn import_data(file: &Fi) -> Result<(), String> {
+    pub fn import_data(file: &Fi) {
         let dest = Core::files().local("zipdata.zip");
         file.copy_to(&dest);
         let zipped = arc_core::files::zip_fi::ZipFi::new(&dest);
 
         let base = Core::settings().get_data_directory();
         if !zipped.child("settings.bin").exists() {
-            return Err("Not valid save data.".to_string());
+            panic!("IllegalArgumentException: Not valid save data.");
         }
 
         // delete old saves so they don't interfere
@@ -1085,7 +1085,6 @@ impl SettingsMenuDialog {
         Core::settings().clear();
         // load data so it's saved on exit
         Core::settings().load();
-        Ok(())
     }
 
     fn back(s: &Rc<State>) {

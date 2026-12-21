@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/Objectives.java
 
-// PORT-INCOMPLETE: `Objective.build(Table)` (UI) and the emoji prefix of the Research/Produce display text (Fonts).
-
 //! Holds objective classes.
 
 use arc_core::core::Core;
@@ -22,6 +20,9 @@ pub trait Objective {
     /// e.g. when the objective is 'complete 10 waves', this would display "complete 10 waves".
     fn display(&self) -> String;
 
+    /// Build a display for this zone requirement.
+    fn build(&self, _table: &std::rc::Rc<arc_core::scene::ui::layout::table::Table>) {}
+
     /// `toString()`
     fn java_to_string(&self) -> String;
 
@@ -39,6 +40,11 @@ pub trait Objective {
     fn as_produce(&self) -> Option<&Produce> {
         None
     }
+}
+
+/// `content.emoji() + " " + content.localizedName`
+fn with_emoji(content: &dyn UnlockableT) -> String {
+    format!("{} {}", content.emoji(), content.localized_name.borrow())
 }
 
 pub struct Research {
@@ -66,7 +72,7 @@ impl Objective for Research {
                 Some(p) => p.content.unlocked_host(),
             },
         };
-        let text = if known { self.content.unlockable_part().localized_name.borrow().clone() } else { "???".to_string() };
+        let text = if known { with_emoji(self.content) } else { "???".to_string() };
         Core::bundle().format("requirement.research", &[FmtArg::Str(text)])
     }
 
@@ -99,11 +105,7 @@ impl Objective for Produce {
     }
 
     fn display(&self) -> String {
-        let text = if self.content.unlocked_host() {
-            self.content.unlockable_part().localized_name.borrow().clone()
-        } else {
-            "???".to_string()
-        };
+        let text = if self.content.unlocked_host() { with_emoji(self.content) } else { "???".to_string() };
         Core::bundle().format("requirement.produce", &[FmtArg::Str(text)])
     }
 

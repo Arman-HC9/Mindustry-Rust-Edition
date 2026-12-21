@@ -1,0 +1,6 @@
+health: 251
+ammoTypes: {
+  add: true
+  test-ore: {damage: 99, speed: 5}
+}
+shoot: {type: "ShootBarrel", barrels: [0, 1, 0, 3, 2, 10, -3, 2, -10], barrelOffset: 1, shots: 2}

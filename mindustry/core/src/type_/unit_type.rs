@@ -15,7 +15,10 @@ use arc_core::struct_::object_set::ObjectSet;
 
 use crate::ctype::content::{leak, ContentT, ContentVt};
 use crate::ctype::content_type::ContentType;
-use crate::ctype::unlockable_content::{UnlockableContent, UnlockableT};
+use crate::ctype::unlockable_content::{UnlockableContent, UnlockableExt, UnlockableT};
+use crate::logic::l_access::LAccess;
+use crate::logic::l_var::LObj;
+use crate::logic::senseable::{Senseable, Sensed};
 use crate::ai::unit_command::UnitCommand;
 use crate::ai::unit_stance::UnitStance;
 use crate::content::status_effects::StatusEffects;
@@ -2617,5 +2620,34 @@ impl UnitType {
             stats.add(Stat::immunities(), StatValues::status_effects(list));
         }
     }
+}
 
+impl Senseable for UnitType {
+    /// `sense(LAccess sensor)`
+    fn sense(&self, sensor: LAccess) -> f64 {
+        let tilesize = Vars::tilesize as f32;
+        match sensor {
+            LAccess::health | LAccess::maxHealth => self.health.get() as f64,
+            LAccess::armor => self.armor.get() as f64,
+            LAccess::range => crate::core::world::World::conv(self.max_range.get()) as f64,
+            LAccess::size => (self.hit_size.get() / tilesize) as f64,
+            LAccess::flying => self.flying.get() as i32 as f64,
+            LAccess::itemCapacity => self.item_capacity.get() as f64,
+            LAccess::speed => (self.speed.get() * 60.0 / tilesize) as f64,
+            LAccess::payloadCapacity => {
+                if self.sample.borrow().as_ref().is_some_and(|s| s.as_payloadc().is_some()) {
+                    (self.payload_capacity.get() / Vars::tilePayload) as f64
+                } else {
+                    0.0
+                }
+            }
+            LAccess::id => self.get_logic_id() as f64,
+            _ => f64::NAN,
+        }
+    }
+
+    /// `senseObject(LAccess sensor)`
+    fn sense_object(&self, sensor: LAccess) -> Sensed {
+        if sensor == LAccess::name { Sensed::Value(Some(LObj::Str(self.name.as_str().into()))) } else { Sensed::NoSensed }
+    }
 }

@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use arc_core::core::Core;
+use arc_core::rt::throwable::{try_catch, Throwable};
 use arc_core::files::fi::Fi;
 use arc_core::util::strings::Strings;
 
@@ -129,9 +130,9 @@ impl FileChooser {
             Self::save(&[extension]).name(&file_name).submit(Rc::new(move |file| {
                 let writer = writer.clone();
                 Vars::ui().load_and(move || {
-                    if let Err(e) = writer(&file) {
-                        Vars::ui().show_exception("", &e, "");
-                        arc_core::util::log::Log::err("@", &[&e]);
+                    if let Err(e) = try_catch(|| writer(&file)).and_then(|r| r.map_err(Throwable::from)) {
+                        arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+                        Vars::ui().show_exception("", e);
                     }
                 });
             }));
@@ -139,11 +140,11 @@ impl FileChooser {
             let (name, extension) = (name.to_string(), extension.to_string());
             Vars::ui().load_and(move || {
                 let result = Core::files().local(&format!("{name}.{extension}"));
-                match writer(&result) {
+                match try_catch(|| writer(&result)).and_then(|r| r.map_err(Throwable::from)) {
                     Ok(()) => Vars::platform().share_file(&result),
                     Err(e) => {
-                        Vars::ui().show_exception("", &e, "");
-                        arc_core::util::log::Log::err("@", &[&e]);
+                        arc_core::util::log::Log::err("@", &[&e.stack_trace_string()]);
+                        Vars::ui().show_exception("", e);
                     }
                 }
             });

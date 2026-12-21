@@ -1,0 +1,16 @@
+color: ff0000
+damage: 0.1
+speedMultiplier: 0.9
+healthMultiplier: 1.1
+opposites: ["wet", "second-status"]
+affinities: ["burning", "shocked"]
+transitionDamage: 14
+effect: {
+  type: MultiEffect
+  effects: [
+    burning
+    {type: "WaveEffect", sizeFrom: 1, sizeTo: 20, strokeFrom: 2, strokeTo: 0, sides: 6, colorFrom: "ffaa00", colorTo: "aa0000", interp: "pow3In", lifetime: 33}
+    {type: "ExplosionEffect", waveColor: "00ffff", sparks: 3, smokes: 2, smokeSize: 5.5}
+  ]
+}
+applyEffect: ["hitBulletSmall", {particles: 4, line: true, strokeFrom: 3, lenFrom: 5, region: "circle", cone: 60}]

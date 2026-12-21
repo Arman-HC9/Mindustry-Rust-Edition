@@ -1,0 +1,5 @@
+type: LogicBlock
+maxInstructionsPerTick: 12
+range: 90
+requirements: ["copper/1"]
+buildVisibility: sandboxOnly

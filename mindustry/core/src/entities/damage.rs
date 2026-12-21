@@ -1,15 +1,13 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/Damage.java
 
-// PORT-INCOMPLETE: `Call.createBullet` (runs locally), and the particles of applySuppression (`!headless`).
-
 //! Port notes: the static scratch objects (`rect`, `vec`, the `damages` map…) are locals, except `damages` which keeps
 //! its map semantics (the iteration order of an `IntFloatMap` decides the order the buildings are damaged in).
 
 use std::rc::Rc;
 
 use arc_core::events::Events;
+use arc_core::graphics::color::Color;
 use arc_core::math::geom::point2::Point2;
-use arc_core::math::geom::position::Position;
 use arc_core::math::geom::rect::Rect;
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::geom::vector::Vector;
@@ -25,7 +23,8 @@ use crate::gen_::{Buildingc, Bulletc, Healthc, Unitc};
 use crate::entities::comp::bullet_comp::BulletComp;
 use arc_core::math::geom::geometry::Geometry;
 use arc_core::math::geom::intersector::Intersector;
-use arc_core::rt::java::float_compare;
+use arc_core::rt::java::{float_compare, AnyObj};
+use crate::content::fx::Fx;
 use crate::world::tile::Tile;
 use crate::type_::status_effect::StatusEffect;
 use crate::vars::Vars;
@@ -34,10 +33,11 @@ use crate::vars::Vars;
 pub struct Damage;
 
 impl Damage {
-    /// `applySuppression(Team team, float x, float y, float range, float reload, float maxDelay, float applyParticleChance, Position source)`
-    pub fn apply_suppression(team: &'static Team, x: f32, y: f32, range: f32, reload: f32, _max_delay: f32, _apply_particle_chance: f32, _source: Option<&dyn Position>) {
-        // the effect color defaults to `Pal.sapBullet`
-        let color = crate::graphics::pal::Pal::sapBullet;
+    /// `applySuppression(Team team, float x, float y, float range, float reload, float maxDelay, float applyParticleChance, Position source, Color effectColor)`
+    /// (the source as the data of the effect; the color is `Pal.sapBullet` by default)
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_suppression(team: &'static Team, x: f32, y: f32, range: f32, reload: f32, max_delay: f32, apply_particle_chance: f32, source: Option<AnyObj>, effect_color: Color) {
+        let mut builds: Vec<Rc<dyn Buildingc>> = Vec::new();
         Vars::indexer().each_block(
             None,
             x,
@@ -45,11 +45,30 @@ impl Damage {
             range,
             |build| !std::ptr::eq(build.team(), team),
             |build| {
-                let _prev = build.heal_suppression_time();
-                build.apply_heal_suppression_color(reload + 1.0, color);
-                // the particles (`!headless && ...`): never run on a headless server
+                let prev = build.heal_suppression_time();
+                build.apply_heal_suppression_color(reload + 1.0, effect_color);
+
+                // TODO maybe should be block field instead of instanceof check
+                if build.was_recently_healed(60.0 * 12.0) || build.block().suppressable.get() {
+                    // add prev check so ability spam doesn't lead to particle spam (essentially, recently suppressed blocks don't get new particles)
+                    if !Vars::headless() && prev - Time::get().time <= reload / 2.0 {
+                        builds.push(build.clone());
+                    }
+                }
             },
         );
+
+        // to prevent particle spam, the amount of particles is to remain constant (scales with number of buildings)
+        let scaled_chance = apply_particle_chance / builds.len() as f32;
+        for build in builds {
+            if Mathf::chance(scaled_chance as f64) {
+                let source = source.clone();
+                Time::run(Mathf::random_f(max_delay), move || {
+                    let range = build.block().size.get() as f32 * Vars::tilesize as f32 / 2.0;
+                    Fx::regen_suppress_seek().at_full(build.x() + Mathf::range(range), build.y() + Mathf::range(range), 0.0, effect_color, source.clone());
+                });
+            }
+        }
     }
 
     /// `createIncend(float x, float y, float range, int amount)`

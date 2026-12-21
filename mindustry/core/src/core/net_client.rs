@@ -27,6 +27,7 @@ use mindustry_attrs::remote;
 use crate::core::game_state::State;
 use crate::entities::effect_class::EffectT;
 use crate::game::event_type::{PlayerChatEvent, WaveEvent};
+use crate::game::map_objectives::MapObjectives;
 use crate::game::rules::Rules;
 use crate::gen_::{EntityMapping, Groups, Playerc, Syncc};
 use crate::io::type_io::JObj;
@@ -210,8 +211,11 @@ impl NetClient {
                 input.read_fully(&mut png)?;
                 if !Vars::headless() {
                     // empty image data means we're removing the texture instead. see NetServer.removeTexture()
-                    // PORT-INCOMPLETE: `state.data.removeTexture(name)` / `addTexture(name, pngData)` (DataManager textures)
-                    let _ = (name, png);
+                    if png.is_empty() {
+                        Vars::state().data.remove_texture(&name);
+                    } else {
+                        Vars::state().data.add_texture(&name, &png);
+                    }
                 }
                 Ok(())
             })();
@@ -240,9 +244,9 @@ impl NetClient {
                 let total = data.total;
                 let stream = data.incremental_stream.clone();
                 let done = arc_core::rt::main_post::remote_once(|| crate::gen_::call::Call::request_world());
-                let fail = arc_core::rt::main_post::remote(|e: String| {
+                let fail = arc_core::rt::main_post::remote(|e: arc_core::rt::throwable::Throwable| {
                     if let Some(ui) = Vars::ui_opt() {
-                        ui.show_exception("@receiving.assets.fail", &e, "");
+                        ui.show_exception("@receiving.assets.fail", e);
                     }
                     Vars::net_client().disconnect_quietly();
                 });
@@ -251,14 +255,15 @@ impl NetClient {
                     .spawn(move || {
                         Log::info("Receiving asset data: @", &[&arc_core::util::strings::Strings::format_byte_count(total as i64)]);
 
-                        let result = match stream {
+                        let result = arc_core::rt::throwable::try_catch(|| match stream {
                             Some(s) => NetworkIO::load_assets(&*s),
                             None => Ok(()),
-                        };
+                        })
+                        .and_then(|r| r.map_err(Into::into));
                         match result {
                             // after receiving assets, tell the server that the client is ready to handle the world
                             Ok(()) => done.send(()),
-                            Err(e) => fail.send(e.to_string()),
+                            Err(e) => fail.send(e),
                         }
                     })
                     .ok();
@@ -371,9 +376,7 @@ impl NetClient {
     pub fn effect_data(effect: Option<&'static dyn EffectT>, x: f32, y: f32, rotation: f32, color: Color, data: Option<JObj>) {
         let Some(effect) = effect else { return };
 
-        // PORT-INCOMPLETE: the `Object data` of an effect is a `JObj` here, the effects read an `AnyObj`
-        let _ = data;
-        effect.at_rot_color(x, y, rotation, color);
+        effect.at_full(x, y, rotation, color, data.and_then(|d| d.effect_data()));
     }
 
     #[remote(variants = both, packet = "EffectReliableCallPacket")]
@@ -575,6 +578,12 @@ impl NetClient {
             Log::err("Failed to read rule", &[]);
             Log::err("@", &[&error.stack_trace_string()]);
         }
+    }
+
+    /// NOTE: avoid using this, runs into packet/buffer size limitations
+    #[remote(variants = both, packet = "SetObjectivesCallPacket")]
+    pub fn set_objectives(executor: MapObjectives) {
+        Vars::state().rules.objectives = executor;
     }
 
     #[remote(variants = both, called = server, packet = "ClearObjectivesCallPacket")]

@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/net/NetworkIO.java
 
-// PORT-INCOMPLETE: `loadWorld` (client side: `netClient`, `Groups`, the player reset), `writeServerData`'s player count setting.
-
 use std::io;
 use std::rc::Rc;
 
@@ -150,15 +148,14 @@ impl NetworkIO {
     }
 
     /// `writeRequiredAssets(OutputStream os, Seq<DataAsset> assets)`
-    pub fn write_required_assets(out: &mut Vec<u8>, assets: &[DataAssetRef]) {
+    /// (`assets` as their hashes: the assets belong to the main thread, this method runs in the executor)
+    pub fn write_required_assets(out: &mut Vec<u8>, hashes: &[Vec<u8>]) {
         let mut raw = Vec::new();
         {
             let mut stream = DataOutputStream::new(&mut raw);
             let mut run = || -> io::Result<()> {
-                stream.write_int(assets.len() as i32)?;
-                for asset in assets {
-                    let a = asset.borrow();
-                    let hash = a.base().byte_hash.as_ref().unwrap_or_else(|| panic!("RuntimeException: Invalid asset (missing hash): {}", a.base().path));
+                stream.write_int(hashes.len() as i32)?;
+                for hash in hashes {
                     stream.write_bytes(hash)?;
                 }
                 Ok(())
@@ -186,13 +183,23 @@ impl NetworkIO {
         run().unwrap_or_else(|e| panic!("RuntimeException: {e}"))
     }
 
-    /// `writeAssets(OutputStream os, Seq<DataAsset> assets)`
-    pub fn write_assets(os: &mut Vec<u8>, assets: &[DataAssetRef]) {
+    /// The hashes that `write_required_assets` sends.
+    pub fn asset_hashes(assets: &[DataAssetRef]) -> Vec<Vec<u8>> {
+        assets
+            .iter()
+            .map(|asset| {
+                let a = asset.borrow();
+                a.base().byte_hash.as_ref().unwrap_or_else(|| panic!("RuntimeException: Invalid asset (missing hash): {}", a.base().path)).to_vec()
+            })
+            .collect()
+    }
+
+    /// `writeAssets(OutputStream os, Seq<DataAsset> assets)` (`files`: the cache files of the assets)
+    pub fn write_assets(os: &mut Vec<u8>, files: &[arc_core::files::fi::Fi]) {
         let mut stream = DataOutputStream::new(&mut *os);
         let mut run = || -> io::Result<()> {
-            stream.write_int(assets.len() as i32)?;
-            for asset in assets {
-                let file = asset.borrow().base().get_cache_file_no_null();
+            stream.write_int(files.len() as i32)?;
+            for file in files {
                 let bytes = file.read_bytes();
                 stream.write_int(bytes.len() as i32)?;
                 stream.write_bytes(&bytes)?;

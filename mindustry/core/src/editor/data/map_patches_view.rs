@@ -168,7 +168,7 @@ impl MapPatchesView {
         });
         if let Err(e) = r {
             data.set_assets(DataAssetType::patch, old_patches);
-            Vars::ui().show_exception("@patch.importerror", e.get_message().unwrap_or("null"), "");
+            Vars::ui().show_exception("@patch.importerror", e);
         }
     }
 

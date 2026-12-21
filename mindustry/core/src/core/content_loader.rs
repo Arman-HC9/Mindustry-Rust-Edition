@@ -185,7 +185,7 @@ impl ContentLoader {
                 if let Err(e) = r {
                     if content.content().minfo.borrow().mod_.is_some() {
                         arc_core::util::log::Log::err_throwable(&e);
-                        crate::vars::Vars::mods().handle_content_error(content, e.get_message().unwrap_or("null"));
+                        crate::vars::Vars::mods().handle_content_error(content, &e);
                     } else {
                         panic!("RuntimeException: {}", e.get_message().unwrap_or("null"));
                     }

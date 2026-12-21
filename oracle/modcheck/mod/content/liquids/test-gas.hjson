@@ -1,0 +1,13 @@
+gas: true
+gasColor: "80808080"
+explosiveness: 0.2
+flammability: 1
+barColor: ff00ff
+lightColor: 12345678
+effect: {
+  name: nested-status
+  speedMultiplier: 0.5
+  damage: 0.2
+  effect: burning
+  color: 123123
+}

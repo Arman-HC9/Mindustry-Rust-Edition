@@ -1,0 +1,14 @@
+color: 112233
+research: {
+  parent: test-ore
+  requirements: ["copper/100", {item: "lead", amount: 25}, "test-ore/5"]
+  objectives: [
+    graphite
+    {type: "SectorComplete", preset: "frozenForest"}
+    {type: "OnSector", preset: "groundZero"}
+    {type: "onPlanet", planet: "serpulo"}
+    {type: "Produce", content: "titanium"}
+    {type: "Research", content: "duo"}
+    {preset: "ruinousShores"}
+  ]
+}

@@ -448,6 +448,11 @@ pub fn main(args: &[String]) {
         eprintln!("usage: mindustry-tools dump-content <data folder> <out>");
         std::process::exit(2);
     };
+    std::fs::write(out, dump(data)).expect("write the dump");
+}
+
+/// Loads the game with the mods of the folder `data` and returns the text of the dump.
+pub fn dump(data: &str) -> String {
     headless_setup::setup_in(Some(data));
 
     let part = |warmup, reload, smooth_reload, heat, recoil, life, charge| PartParams { warmup, reload, smooth_reload, heat, recoil, life, charge, ..PartParams::default() };
@@ -463,5 +468,19 @@ pub fn main(args: &[String]) {
             }
         }
     }
-    std::fs::write(out, d.out).expect("write the dump");
+    // what the "content errors" dialog shows
+    let mut errors = Vec::new();
+    for m in Vars::mods().list().iter() {
+        for c in m.errored_content.borrow().iter() {
+            let content = c.content();
+            let minfo = content.minfo.borrow();
+            let file = minfo.source_file.as_ref().map(|f| f.name()).unwrap_or_default();
+            errors.push(format!("{}/{file}.error = {}", m.name, minfo.error.clone().unwrap_or_default().replace('\\', "\\\\").replace('\n', "\\n")));
+        }
+    }
+    errors.sort();
+    for error in errors {
+        let _ = writeln!(d.out, "error:{error}");
+    }
+    d.out
 }

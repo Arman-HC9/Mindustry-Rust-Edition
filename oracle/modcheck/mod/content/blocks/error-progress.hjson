@@ -1,0 +1,3 @@
+type: PowerTurret
+shootType: {damage: 1}
+drawer: {type: "DrawTurret", parts: [{progress: {type: "warmup", op: "twist", amount: 4}}]}

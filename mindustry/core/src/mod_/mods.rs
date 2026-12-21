@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
 use arc_core::core::Core;
+use arc_core::rt::throwable::Throwable;
 use arc_core::events::Events;
 use arc_core::files::fi::Fi;
 use arc_core::files::zip_fi::ZipFi;
@@ -608,13 +609,13 @@ impl Mods {
 
     /// Imports an external mod file. Folders are not supported here.
     /// `importMod(Fi file)`
-    pub fn import_mod(&self, file: &Fi) -> Result<Rc<LoadedMod>, String> {
+    pub fn import_mod(&self, file: &Fi) -> Result<Rc<LoadedMod>, Throwable> {
         self.import_mod_force(file, true)
     }
 
     /// Imports an external mod file. Folders are not supported here.
     /// `importMod(Fi file, boolean forceEnable)`
-    pub fn import_mod_force(&self, file: &Fi, force_enable: bool) -> Result<Rc<LoadedMod>, String> {
+    pub fn import_mod_force(&self, file: &Fi, force_enable: bool) -> Result<Rc<LoadedMod>, Throwable> {
         //for some reason, android likes to add colons to file names, e.g. primary:ExampleJavaMod.jar, which breaks dexing
         let base_name = file.name_without_extension().replace([':', ' '], "_");
         let mut final_name = base_name.clone();
@@ -659,7 +660,8 @@ impl Mods {
             Ok(m) => Ok(m),
             Err(e) => {
                 dest.delete();
-                Err(e.get_message().unwrap_or("null").to_string())
+                // `throw new IOException(t)`
+                Err(if e.class_name.ends_with("IOException") { e } else { Throwable::new("java.io.IOException", Some(&e.to_string())).with_cause(e) })
             }
         }
     }
@@ -1137,25 +1139,18 @@ impl Mods {
                 //this binds the content but does not load it entirely
                 self.parser.parse(&l.mod_, &l.file.name_without_extension(), &l.file.read_string(), &l.file, l.type_)
             });
-            let error: Option<String> = match r {
-                Ok(Ok(loaded)) => {
-                    Log::debug("[@] Loaded '@'.", &[&l.mod_.meta.name.clone().unwrap_or_default(), &loaded.content().minfo.borrow().source_file.as_ref().map_or(String::new(), |f| f.name_without_extension())]);
-                    None
+            match r.unwrap_or_else(Err) {
+                Ok(loaded) => {
+                    let file = loaded.content().minfo.borrow().source_file.as_ref().map_or(String::new(), |f| f.name_without_extension());
+                    Log::debug("[@] Loaded '@'.", &[&l.mod_.meta.name.clone().unwrap_or_default(), &file]);
                 }
-                Ok(Err(e)) => Some(e),
-                Err(e) => Some(e.get_message().unwrap_or("null").to_string()),
-            };
-            if let Some(error) = error {
-                let last = Vars::content().get_last_added();
-                let changed = match (current, last) {
-                    (Some(a), Some(b)) => !same_content(a, b),
-                    (None, Some(_)) => true,
-                    _ => false,
-                };
-                if changed {
-                    self.parser.mark_error_file(last.unwrap(), &l.mod_, &l.file, &error);
-                } else {
-                    let content = ErrorContent::new();
+                Err(error) => {
+                    let last = Vars::content().get_last_added();
+                    let content: &'static dyn ContentT = match (current, last) {
+                        (Some(a), Some(b)) if !same_content(a, b) => b,
+                        (None, Some(b)) => b,
+                        _ => ErrorContent::new(),
+                    };
                     self.parser.mark_error_file(content, &l.mod_, &l.file, &error);
                 }
             }
@@ -1194,7 +1189,7 @@ impl Mods {
     }
 
     /// `handleContentError(Content content, Throwable error)`
-    pub fn handle_content_error(&self, content: &'static dyn ContentT, error: &str) {
+    pub fn handle_content_error(&self, content: &'static dyn ContentT, error: &arc_core::rt::throwable::Throwable) {
         self.parser.mark_error(content, error);
     }
 

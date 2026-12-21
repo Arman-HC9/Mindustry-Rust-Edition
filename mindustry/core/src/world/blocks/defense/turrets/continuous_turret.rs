@@ -156,7 +156,7 @@ impl ContinuousTurretBuild {
         let mut ammo_fract = this.efficiency();
         if let Some(c) = Self::of(this).outer.find_consumer(|f| f.as_liquid_base().is_some()) {
             if let Some(cons) = c.as_any().downcast_ref::<ConsumeLiquid>() {
-                ammo_fract = ammo_fract.min(this.liquids().as_ref().unwrap().get(cons.liquid.get()) / this.block().liquid_capacity.get());
+                ammo_fract = ammo_fract.min(this.liquids().as_ref().unwrap().get(cons.liquid()) / this.block().liquid_capacity.get());
             }
         }
         ammo_fract

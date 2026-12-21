@@ -1,0 +1,10 @@
+type: GenericCrafter
+consumes: {
+  items: "copper/4"
+  liquid: water/0.5
+  itemFlammable: {minFlammability: 0.3}
+  liquidFlammable: {amount: 0.3, minFlammability: 0.5}
+  itemList: {itemDurationMultipliers: {copper: 0.5, test-ore: 2}}
+  itemExplode: {damage: 5, threshold: 0.6}
+  powerBuffered: 200
+}

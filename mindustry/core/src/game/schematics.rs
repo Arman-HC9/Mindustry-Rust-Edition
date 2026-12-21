@@ -115,7 +115,7 @@ impl Schematics {
                 arc_core::util::log::Log::err("Failed to overwrite schematic '@' (@)", &[&new_schematic.name(), &file.path()]);
                 arc_core::util::log::Log::err("@", &[&e]);
                 if let Some(ui) = Vars::ui_opt() {
-                    ui.show_exception("", &e.to_string(), "");
+                    ui.show_exception("", e);
                 }
             }
         }
@@ -165,7 +165,7 @@ impl Schematics {
         if let Some(file) = copy.file.clone() {
             if let Err(e) = Self::write_file(&mut copy, &file) {
                 if let Some(ui) = Vars::ui_opt() {
-                    ui.show_exception("", &e.to_string(), "");
+                    ui.show_exception("", e);
                 }
             }
         }
@@ -370,7 +370,7 @@ impl Schematics {
                 }
                 Err(e) => {
                     if let Some(ui) = Vars::ui_opt() {
-                        ui.show_exception("", &e.to_string(), "");
+                        ui.show_exception("", e);
                     }
                 }
             }
@@ -481,10 +481,10 @@ impl Schematics {
         match Self::write_file(&mut schematic, &file) {
             Ok(()) => schematic.file = Some(file),
             Err(e) => {
-                if let Some(ui) = Vars::ui_opt() {
-                    ui.show_exception("", &e.to_string(), "");
-                }
                 arc_core::util::log::Log::err("@", &[&e]);
+                if let Some(ui) = Vars::ui_opt() {
+                    ui.show_exception("", e);
+                }
             }
         }
         let s = std::rc::Rc::new(schematic);

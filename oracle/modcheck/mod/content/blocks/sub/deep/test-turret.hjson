@@ -1,0 +1,55 @@
+type: ItemTurret
+size: 3
+range: 200
+reload: 31
+inaccuracy: 2
+shootCone: 12
+rotateSpeed: 3
+targetAir: false
+
+shootSound: ["shoot", "shootBig"]
+ammoPerShot: 2
+maxAmmo: 40
+minRange: 10
+recoil: 2
+recoils: 2
+shootEffect: ["shootBig", {type: "WaveEffect", sizeTo: 12}]
+heatColor: ff0000
+coolantMultiplier: 0.5
+unitSort: strongest
+liquidCapacity: 30
+consumes: {
+  coolant: {amount: 0.3, optional: false}
+  power: 2
+}
+ammoTypes: {
+  copper: {damage: 11, speed: 3, lifetime: 70, width: 8, height: 10, ammoMultiplier: 3, status: "test-status", statusDuration: 30, fragBullets: 3, fragBullet: {type: "bullet", damage: 1}}
+  test-ore: {type: "MissileBulletType", damage: 4, homingPower: 0.1, trailColor: "00ff00", frontColor: "ffff00", hitEffect: ["hitBulletSmall", {type: "ParticleEffect", particles: 2}], sprite: "missile-large"}
+  graphite: {type: "laser", damage: 33, length: 90, colors: ["ff0000", "00ff00", "0000ff80"], sideAngle: 20, collidesAir: false}
+  silicon: [{type: "BasicBulletType", damage: 2}, {type: "LightningBulletType", lightningLength: 12, lightningColor: "00ffff"}]
+  lead: {type: "FlakBulletType", splashDamage: 20, splashDamageRadius: 30, explodeRange: 25, collidesGround: true, intervalBullet: {damage: 3}, bulletInterval: 5, intervalBullets: 2, spawnUnit: "dagger"}
+}
+shoot: {type: "ShootAlternate", spread: 7, shots: 3, shotDelay: 4, barrels: 2, firstShotDelay: 10}
+drawer: {
+  type: DrawTurret
+  basePrefix: reinforced-
+  parts: [
+    {suffix: "-barrel", progress: "recoil", moveY: -4, under: true, mirror: true, children: [{type: "ShapePart", circle: true, color: "ff0000", radiusTo: 4}], moves: [{progress: "heat", x: 1, y: 2, rot: 30}, {gy: 0.5, progress: {type: "warmup", op: "curve", interp: "pow2"}}]}
+    {type: "HaloPart", tri: true, shapes: 4, progress: {type: "warmup", operation: "delay", amount: 0.4}, layer: 110, haloRotateSpeed: -1}
+    {type: "FlarePart", progress: {type: "reload", ops: [{op: "inv"}, {op: "slope"}, {op: "mul", amount: 0.5}, {op: "add", amount: 0.25}, {op: "clamp"}]}, color1: "00ff00"}
+    {type: "HoverPart", sides: 5}
+    {
+      suffix: -all
+      progress: {type: "smoothReload", op: "compress", start: 0.2, end: 0.9}
+      growProgress: {type: "charge", op: "blend", other: "life", amount: 0.3}
+      heatProgress: {type: "warmup", ops: [{op: "sin", scl: 3, mag: 0.2}, {op: "absin", scl: 2, mag: 0.1}, {op: "mod", amount: 0.7}, {op: "min", other: "heat"}, {op: "shorten", amount: 0.2}, {op: "sustain", offset: 0.1, grow: 0.2, sustain: 0.3}, {operation: "curve", offset: 0.1, duration: 0.8}, {op: "mul", other: {type: "recoil", op: "inv"}}, {op: "add", other: 0.1}]}
+      blending: additive
+      color: ffffff80
+      colorTo: 00000000
+      mixColor: ff0000
+    }
+  ]
+}
+category: turret
+requirements: ["copper/40"]
+research: duo

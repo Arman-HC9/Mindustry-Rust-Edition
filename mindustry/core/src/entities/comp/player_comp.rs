@@ -17,6 +17,7 @@ use crate::entities::units::build_plan::BuildPlan;
 use crate::entities::units::unit_controller::UnitController;
 use crate::game::team::Team;
 use crate::gen_::*;
+use crate::input::input_handler::{PlanTree, QueryEachable};
 use crate::net::net_connection::NetConnection;
 use crate::net::packets::KickReason;
 use crate::vars::Vars;
@@ -101,6 +102,10 @@ pub struct PlayerComp {
     #[transient]
     #[init(Vec::new())]
     preview_plans_assembling: Vec<Rc<BuildPlan>>,
+    #[transient]
+    preview_plan_tree: Option<PlanTree>,
+    #[transient]
+    plan_eachable: Option<Rc<QueryEachable>>,
     #[transient]
     preview_plans_dirty: bool,
 }

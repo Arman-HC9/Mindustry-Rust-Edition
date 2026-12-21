@@ -475,7 +475,7 @@ impl NetServer {
 
         self.send_world_and_assets(&player);
 
-        // PORT-INCOMPLETE: `platform.updateRPC()`
+        Vars::platform().update_rpc();
 
         Events::fire(&PlayerConnect { player });
     }
@@ -721,12 +721,13 @@ impl NetServer {
 
     /// `sendAssetRequirements(Player player)`
     pub fn send_asset_requirements(&self, player: &Rc<dyn Playerc>) {
-        // PORT-INCOMPLETE: runs in `mainExecutor` in Java; inline here
-        let assets = Vars::state().data.get_all_external_assets();
-        let mut stream = Vec::new();
-        crate::net::network_io::NetworkIO::write_required_assets(&mut stream, &assets);
+        let hashes = crate::net::network_io::NetworkIO::asset_hashes(&Vars::state().data.get_all_external_assets());
         let con = player.con().clone().expect("con");
-        con.send_stream_async(crate::net::net::Net::get_packet_id(&crate::net::packets::AssetRequirementStream::default()), stream);
+        Core::executor().execute(move || {
+            let mut stream = Vec::new();
+            crate::net::network_io::NetworkIO::write_required_assets(&mut stream, &hashes);
+            con.send_stream_async(crate::net::net::Net::get_packet_id(&crate::net::packets::AssetRequirementStream::default()), stream);
+        });
     }
 
     /// `sendWorldData(Player player)`
@@ -738,6 +739,41 @@ impl NetServer {
         con.send_stream_bytes(crate::net::net::Net::packet_id_world_stream() as i8, stream);
 
         Log::debug("Packed @ of world data to @ (@ / @)", &[&Strings::format_byte_count(size), &player.name(), &con.address(), &player.uuid()]);
+    }
+
+    /// Streams a texture to a single connected client. This may take some time if the image is large or if the connection is poor.
+    /// Make sure to call `remove_texture_from` when the image is no longer needed to prevent resource leaks.
+    /// Use `PixmapIO.writePngBytes` to get Pixmap bytes. Respect `DataPatcher.maxImageSize`.
+    /// Should be called on main thread to ensure correct ordering of sends (multiple with same name), and removals (remove called right after adding).
+    /// `sendTexture(NetConnection con, String name, byte[] pngData)`
+    pub fn send_texture_to(&self, con: &dyn NetConnection, name: &str, png_data: &[u8]) {
+        let mut stream = Vec::new();
+        crate::net::network_io::NetworkIO::pack_texture(&mut stream, name, png_data);
+        con.send_stream_async(crate::net::net::Net::get_packet_id(&crate::net::packets::TextureStream::default()), stream);
+    }
+
+    /// Streams a texture to every connected client. See `send_texture_to` for more info.
+    /// `sendTexture(String name, byte[] pngData)`
+    pub fn send_texture(&self, name: &str, png_data: &[u8]) {
+        let mut stream = Vec::new();
+        crate::net::network_io::NetworkIO::pack_texture(&mut stream, name, png_data);
+        for con in Vars::net().get_connections() {
+            con.send_stream_async(crate::net::net::Net::get_packet_id(&crate::net::packets::TextureStream::default()), stream.clone());
+        }
+    }
+
+    /// Removes a texture previously sent with `send_texture_to` from a single client.
+    /// If called while the texture is in use, it will be replaced with a black rectangle. Do not do this.
+    /// Should be called on main thread for the same reasons as `send_texture`.
+    /// `removeTexture(NetConnection con, String name)`
+    pub fn remove_texture_from(&self, con: &dyn NetConnection, name: &str) {
+        self.send_texture_to(con, name, &[]);
+    }
+
+    /// Removes a texture previously sent with `send_texture` from every connected client.
+    /// `removeTexture(String name)`
+    pub fn remove_texture(&self, name: &str) {
+        self.send_texture(name, &[]);
     }
 
     /// `addPacketHandler(String type, Cons2<Player, String> handler)`
@@ -1262,13 +1298,20 @@ impl NetServer {
                 res.push(all_assets[id as usize].clone());
             }
 
-            // PORT-INCOMPLETE: runs in `mainExecutor` in Java
-            let mut stream = Vec::new();
-            crate::net::network_io::NetworkIO::write_assets(&mut stream, &res);
+            // packing the data and reading it from disk can be async; it shouldn't need to block the main thread.
+            let files: Vec<arc_core::files::fi::Fi> = res.iter().map(|asset| asset.borrow().base().get_cache_file_no_null()).collect();
+            let (name, uuid) = (player.name(), player.uuid());
+            Core::executor().execute(move || {
+                let mut stream = Vec::new();
+                match arc_core::rt::throwable::try_catch(|| crate::net::network_io::NetworkIO::write_assets(&mut stream, &files)) {
+                    Ok(()) => {
+                        Log::debug("Packed @ of asset data to @ (@ / @)", &[&Strings::format_byte_count(stream.len() as i64), &name, &con.address(), &uuid]);
 
-            Log::debug("Packed @ of asset data to @ (@ / @)", &[&Strings::format_byte_count(stream.len() as i64), &player.name(), &con.address(), &player.uuid()]);
-
-            con.send_stream_async(crate::net::net::Net::packet_id_asset_stream() as i8, stream);
+                        con.send_stream_async(crate::net::net::Net::packet_id_asset_stream() as i8, stream);
+                    }
+                    Err(e) => Log::err("@", &[&e.stack_trace_string()]),
+                }
+            });
         }
     }
 
@@ -1333,9 +1376,14 @@ impl NetServer {
         let state = Vars::state();
         if !Vars::headless() && !self.closing.get() && Vars::net().server() && state.is_menu() {
             self.closing.set(true);
-            // PORT-INCOMPLETE: `ui.loadfrag.show("@server.closing")`
-            Time::run(5.0, || {
+            if let Some(l) = Vars::ui().loadfrag.borrow().as_ref() {
+                l.show_text("@server.closing");
+            }
+            Time::run_task(5.0, || {
                 Vars::net().close_server();
+                if let Some(l) = Vars::ui().loadfrag.borrow().as_ref() {
+                    l.hide();
+                }
                 Vars::net_server().closing.set(false);
             });
         }
@@ -1683,7 +1731,13 @@ impl NetServer {
 
         // TODO: this system is a big bandwidth waster, it would be nicer to have a diff system instead
         if Groups::player().size() > 0 && self.plan_preview_sync_time.borrow_mut().poll() {
-            // PORT-INCOMPLETE: `if(!headless){ player.previewPlansCurrent... control.input.getSyncedPlans }` (the local player)
+            if !Vars::headless() {
+                // update local player's plans so that clients see it
+                let mut plans = Vec::new();
+                Vars::control().input().get_synced_plans(&mut plans);
+                plans.truncate(Vars::maxPlayerPreviewPlans as usize);
+                *Vars::player().preview_plans_current() = plans;
+            }
 
             let players: Vec<Rc<dyn Playerc>> = Groups::player().iter().collect();
             for player in players {

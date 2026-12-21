@@ -1280,7 +1280,8 @@ impl BulletType {
                 this.suppression_duration.get(),
                 0.0,
                 this.suppression_effect_chance.get(),
-                Some(&Vec2::new(b.x(), b.y())),
+                Some(Rc::new(Vec2::new(b.x(), b.y()))),
+                this.suppress_color.get(),
             );
         }
 

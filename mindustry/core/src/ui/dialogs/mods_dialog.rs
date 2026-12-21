@@ -61,22 +61,18 @@ pub struct ModsDialog {
 pub struct ModError {
     /// the Java name of the `HttpStatus` of a `HttpStatusException`
     pub status: Option<String>,
-    pub message: String,
-    /// the messages of the causes
-    pub causes: Vec<String>,
+    pub error: Throwable,
 }
 
 impl ModError {
-    /// An error with no other causes.
-    pub fn new(status: Option<String>, message: String) -> ModError {
-        ModError { status, causes: vec![message.clone()], message }
+    pub fn from_http(e: &HttpError) -> ModError {
+        ModError { status: e.status().map(|s| arc_core::rt::java::JavaEnum::java_name(s).to_string()), error: e.to_throwable() }
     }
+}
 
-    fn from_http(e: &HttpError) -> ModError {
-        let t = e.to_throwable();
-        let mut causes: Vec<String> = arc_core::util::strings::Strings::get_causes(&t).iter().filter_map(|c| c.message.clone()).collect();
-        causes.push(t.message.clone().unwrap_or_default());
-        ModError { status: e.status().map(|s| arc_core::rt::java::JavaEnum::java_name(s).to_string()), message: t.message.unwrap_or_default(), causes }
+impl<T: Into<Throwable>> From<T> for ModError {
+    fn from(e: T) -> ModError {
+        ModError { status: None, error: e.into() }
     }
 }
 
@@ -147,7 +143,7 @@ impl ImportCtx {
             Ok(false) => {}
             Err(e) => {
                 if !self.cancelled() {
-                    self.msg.send(ImportMsg::Fail(ModError::new(None, e.to_string())));
+                    self.msg.send(ImportMsg::Fail(e.into()));
                 }
             }
         }
@@ -497,7 +493,7 @@ impl ModsDialog {
                             FileChooser::open(&["zip", "jar"]).submit_multi(Rc::new(move |files| {
                                 for file in files {
                                     if let Err(e) = Vars::mods().import_mod(&file) {
-                                        Vars::ui().show_exception("", &e, "");
+                                        Vars::ui().show_exception(if e.get_message().is_some_and(|m| m.to_lowercase().contains("writable dex")) { "@error.moddex" } else { "" }, e.clone());
                                         Log::err("@", &[&e]);
                                     }
                                 }
@@ -1009,7 +1005,7 @@ impl ModsDialog {
                     }
                     Err(e) => {
                         fi.delete();
-                        self.show_mod_error(&ModError::new(None, e));
+                        self.show_mod_error(&e.into());
                     }
                 }
             }
@@ -1034,15 +1030,16 @@ impl ModsDialog {
             lf.hide();
         }
 
-        if error.causes.iter().any(|c| c.contains("trust anchor") || c.contains("SSL") || c.contains("protocol")) {
+        let has = |t: &Throwable, text: &str| t.get_message().is_some_and(|m| m.contains(text));
+        if Strings::get_causes(&error.error).iter().any(|c| has(c, "trust anchor") || has(c, "SSL") || has(c, "protocol")) {
             Vars::ui().show_error_message("@feature.unsupported");
         } else if let Some(status) = &error.status {
             use arc_core::rt::message_format::FmtArg;
             Vars::ui().show_error_message(&Core::bundle().format("connectfail", &[FmtArg::Str(Strings::capitalize(&status.to_lowercase()))]));
-        } else if error.message.to_lowercase().contains("writable dex") {
-            Vars::ui().show_exception("@error.moddex", &error.message, "");
+        } else if error.error.get_message().is_some_and(|m| m.to_lowercase().contains("writable dex")) {
+            Vars::ui().show_exception("@error.moddex", error.error.clone());
         } else {
-            Vars::ui().show_exception("", &error.message, "");
+            Vars::ui().show_exception("", error.error.clone());
         }
     }
 
@@ -1068,7 +1065,7 @@ impl ModsDialog {
         let releases: Vec<Jval> = match Jval::try_read(json) {
             Ok(j) => j.as_array().iter().cloned().collect(),
             Err(e) => {
-                self.show_mod_error(&ModError::new(None, e.get_message().to_string()));
+                self.show_mod_error(&e.to_string().into());
                 return;
             }
         };

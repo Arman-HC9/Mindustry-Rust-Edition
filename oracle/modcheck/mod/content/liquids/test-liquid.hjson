@@ -1,0 +1,13 @@
+type: CellLiquid
+color: 00ff00
+viscosity: 0.4
+temperature: 0.9
+heatCapacity: 0.6
+effect: wet
+canStayOn: ["water", "oil"]
+colorFrom: 010203
+colorTo: 040506
+cells: 9
+spreadTarget: water
+maxSpread: 0.5
+research: water

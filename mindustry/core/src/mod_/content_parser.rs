@@ -1,14 +1,16 @@
 // port of: Mindustry-160.8/core/src/mindustry/mod/ContentParser.java
 
-// PORT-INCOMPLETE: the field types that have no `FromJson` yet (effects, consumers, drawers, bullets as nested objects, regions…), planets/sector
-// presets/teams, unit templates and controllers, `research` (tech tree nodes), `checkNullFields`, the `add` merge syntax of collections,
-// `readBlockConsumers`, listeners (`ParseListener`) are only stored.
+//! Port notes: the class parsers (`classParsers`) and the conversions of `readValue` are the `FromJson` implementations of `parse_fields.rs`,
+//! `parse_types.rs` and `patch_fields.rs`; the fields of a content are set through the generated tables (`class_tables.rs`), its class comes from
+//! `class_map.rs`. The classes of the jar mods (`Class.forName`) do not exist here.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use arc_core::files::fi::Fi;
 use arc_core::graphics::color::Color;
+use arc_core::rt::throwable::{try_catch, Throwable};
 use arc_core::util::log::Log;
 use arc_core::util::serialization::jval::{Jformat, Jval};
 use arc_core::util::serialization::json_reader::JsonReader;
@@ -18,6 +20,7 @@ use arc_ext_g3d::math::geom::mat3_d::Mat3D;
 
 use crate::ctype::content::{same, ContentExt, ContentT};
 use crate::ctype::content_type::ContentType;
+use crate::game::objectives::{Objective, OnPlanet, OnSector, Produce, Research, SectorComplete};
 use crate::graphics::g3d::generic_mesh::GenericMesh;
 use crate::graphics::g3d::hex_sky_mesh::HexSkyMesh;
 use crate::graphics::g3d::mat_mesh::MatMesh;
@@ -28,7 +31,10 @@ use crate::graphics::g3d::sun_mesh::SunMesh;
 use crate::graphics::shaders::Shaders;
 use crate::mod_::class_map;
 use crate::mod_::mods::LoadedMod;
-use crate::mod_::parse_fields::{read_fields, FieldTable, FromJson, Made, ParseCx};
+use crate::mod_::parse_fields::{array_from_json, cannot_convert, check_null_fields, field_error, missing_field, parse_shorthand, read_fields, read_object_json, split_amount, struct_from_json, FieldTable, FromJson, Made, ParseCx};
+use crate::mod_::parse_types::class_name;
+use crate::type_::item_stack::ItemStack;
+use crate::type_::liquid_stack::LiquidStack;
 use crate::type_::planet::Planet;
 use crate::vars::Vars;
 
@@ -44,7 +50,7 @@ pub enum ParseEvent {
 }
 
 /// A deferred read (`reads`/`postreads`): runs with the mod, file and content that were current when it was queued.
-type Read = Box<dyn FnOnce(&ContentParser) -> Result<(), String>>;
+type Read = Box<dyn FnOnce(&ContentParser) -> Result<(), Throwable>>;
 
 /// `ContentParser`
 pub struct ContentParser {
@@ -61,8 +67,19 @@ pub struct ContentParser {
     pub current_file: RefCell<Option<Fi>>,
     /// The collected events, when `DataPatcher` listens.
     pub events: RefCell<Option<Vec<ParseEvent>>>,
-    reads: RefCell<Vec<(Option<Rc<LoadedMod>>, Option<&'static dyn ContentT>, Option<Fi>, Read)>>,
-    postreads: RefCell<Vec<(Option<Rc<LoadedMod>>, Option<&'static dyn ContentT>, Option<Fi>, Read)>>,
+    /// Stores things that need to be parsed fully, e.g. reading fields of content.
+    /// This is done to accommodate binding of content names first.
+    reads: RefCell<Vec<QueuedRead>>,
+    postreads: RefCell<Vec<QueuedRead>>,
+    /// `toBeParsed`: the contents whose fields are not read yet (their addresses).
+    to_be_parsed: RefCell<HashSet<usize>>,
+}
+
+/// A read with its `currentMod`, `currentContent` and `currentFile`.
+type QueuedRead = (Option<Rc<LoadedMod>>, Option<&'static dyn ContentT>, Option<Fi>, Read);
+
+fn key(content: &dyn ContentT) -> usize {
+    std::ptr::from_ref(content).addr()
 }
 
 impl ContentParser {
@@ -79,6 +96,7 @@ impl ContentParser {
             events: RefCell::new(None),
             reads: RefCell::new(Vec::new()),
             postreads: RefCell::new(Vec::new()),
+            to_be_parsed: RefCell::new(HashSet::new()),
         }
     }
 
@@ -106,6 +124,12 @@ impl ContentParser {
         Log::warn("@@", &[&prefix, &message]);
     }
 
+    /// The warning of `resolve(String base, Class<T> def)`.
+    pub fn warn_unknown_type(&self, base: &str, default: &str) {
+        let file = self.current_file.borrow().as_ref().map(|f| f.path()).unwrap_or_else(|| self.mod_name().unwrap_or_default());
+        self.warn(&format!("[{file}] No type '{base}' found, defaulting to type '{default}'"));
+    }
+
     /// `listeners.each(hook -> hook.parsed(type, jsonData, t))` for the objects that patches have to initialize.
     pub fn created(&self, object: crate::mod_::patch_fields::Created) {
         if let Some(events) = self.events.borrow_mut().as_mut() {
@@ -114,7 +138,7 @@ impl ContentParser {
     }
 
     /// `Reflect.get(Env.class, field)`: the bit of an `Env` constant.
-    pub fn env_bit(&self, name: &str) -> Result<i32, String> {
+    pub fn env_bit(&self, name: &str) -> Result<i32, Throwable> {
         use crate::world::meta::env::Env;
         Ok(match name {
             "terrestrial" => Env::terrestrial,
@@ -127,7 +151,7 @@ impl ContentParser {
             "oxygen" => Env::oxygen,
             "any" => Env::any,
             "none" => Env::none,
-            _ => return Err(format!("ArcRuntimeException: Field not found: {name}")),
+            _ => return Err(format!("ArcRuntimeException: Field not found: {name}").into()),
         })
     }
 
@@ -149,45 +173,55 @@ impl ContentParser {
     }
 
     /// `find(ContentType type, String name)`
-    pub fn find(&self, type_: ContentType, name: &str) -> Result<&'static dyn ContentT, String> {
+    pub fn find(&self, type_: ContentType, name: &str) -> Result<&'static dyn ContentT, Throwable> {
         let mut c = Vars::content().get_by_name(type_, Some(name));
         if c.is_none() {
             if let Some(m) = self.mod_name() {
                 c = Vars::content().get_by_name(type_, Some(&format!("{m}-{name}")));
             }
         }
-        c.ok_or_else(|| format!("IllegalArgumentException: No {} found with name '{}'", type_.name(), name))
+        c.ok_or_else(|| format!("IllegalArgumentException: No {} found with name '{}'", type_.name(), name).into())
     }
 
     /// `read(Runnable run)`: reads the extra info of a content later, once every content name is bound.
-    fn read(&self, run: impl FnOnce(&ContentParser) -> Result<(), String> + 'static) {
-        self.reads.borrow_mut().push((self.current_mod.borrow().clone(), self.current_content.get(), self.current_file.borrow().clone(), Box::new(run)));
+    fn read(&self, run: impl FnOnce(&ContentParser) -> Result<(), Throwable> + 'static) {
+        let content = self.current_content.get();
+        let read: Read = Box::new(move |p| {
+            run(p)?;
+
+            //check nulls after parsing
+            let Some(content) = content else { return Ok(()) };
+            p.to_be_parsed.borrow_mut().remove(&key(content));
+            p.check_content(content)
+        });
+        self.reads.borrow_mut().push((self.current_mod.borrow().clone(), content, self.current_file.borrow().clone(), read));
     }
 
     /// `finishParsing()`
     pub fn finish_parsing(&self) {
         // `reads.each(this::attempt); postreads.each(this::attempt);` (the reads queue the postreads)
-        for round in 0..2 {
-            let batch: Vec<_> = if round == 0 { self.reads.borrow_mut().drain(..).collect() } else { self.postreads.borrow_mut().drain(..).collect() };
+        for queue in [&self.reads, &self.postreads] {
+            let batch: Vec<QueuedRead> = queue.borrow_mut().drain(..).collect();
             for (mod_, content, file, run) in batch {
                 *self.current_mod.borrow_mut() = mod_;
                 self.current_content.set(content);
                 *self.current_file.borrow_mut() = file;
-                let r = arc_core::rt::throwable::try_catch(|| run(self));
-                let r = r.map_err(|t| t.get_message().unwrap_or("null").to_string());
-                let err = match r {
-                    Ok(Ok(())) => None,
-                    Ok(Err(e)) => Some(e),
-                    Err(t) => Some(t),
-                };
-                if let (Some(e), Some(c)) = (err, content) {
-                    // don't overwrite double errors
+                if let (Err(e), Some(c)) = (try_catch(|| run(self)).unwrap_or_else(Err), content) {
                     self.mark_error(c, &e);
                 }
             }
         }
+        self.to_be_parsed.borrow_mut().clear();
         *self.current_mod.borrow_mut() = None;
         *self.current_file.borrow_mut() = None;
+    }
+
+    /// `checkNullFields(content)`; a content whose fields are still to be read passes.
+    pub fn check_content(&self, content: &'static dyn ContentT) -> Result<(), Throwable> {
+        if self.to_be_parsed.borrow().contains(&key(content)) {
+            return Ok(());
+        }
+        crate::mod_::class_tables::fields_of(content).map_or(Ok(()), check_null_fields)
     }
 
     /// `readBundle(ContentType type, String name, JsonValue value)`
@@ -222,40 +256,40 @@ impl ContentParser {
     }
 
     /// `resolve(String base, Class<T> def, ...)` for the `Block` family.
-    fn make_block(&self, type_: &str, name: &str) -> Result<Made<&'static dyn ContentT>, String> {
+    fn make_block(&self, type_: &str, name: &str) -> Result<Made<&'static dyn ContentT>, Throwable> {
         self.make_named(class_map::BLOCK, type_, "Block", name)
     }
 
-    fn make_named<T>(&self, table: &[(&str, fn(&str) -> Made<T>)], base: &str, default: &str, name: &str) -> Result<Made<T>, String> {
-        let wanted = if base.is_empty() { default.to_string() } else if base.chars().next().is_some_and(|c| c.is_lowercase()) { Strings::capitalize(base) } else { base.to_string() };
-        if let Some((_, f)) = table.iter().find(|(n, _)| *n == wanted) {
-            return Ok(f(name));
+    fn make_named<T>(&self, table: &[(&str, fn(&str) -> Made<T>)], base: &str, default: &str, name: &str) -> Result<Made<T>, Throwable> {
+        let find = |wanted: &str| table.iter().find(|(n, _)| *n == wanted).map(|(_, make)| *make);
+        if let Some(make) = find(&class_name(base)) {
+            return Ok(make(name));
         }
-        if let Some((_, f)) = table.iter().find(|(n, _)| *n == default) {
-            let file = self.current_file.borrow().as_ref().map(|f| f.path()).unwrap_or_else(|| self.mod_name().unwrap_or_default());
-            self.warn(&format!("[{file}] No type '{base}' found, defaulting to type '{default}'"));
-            return Ok(f(name));
+        let make = find(default).ok_or_else(|| Throwable::from(format!("IllegalArgumentException: Type not found: {base}")))?;
+        if !base.is_empty() {
+            self.warn_unknown_type(base, default);
         }
-        Err(format!("IllegalArgumentException: Type not found: {base}"))
+        Ok(make(name))
     }
 
     /// `ContentParser.parse`: parses content from a JSON file. `name` is the file name without its extension.
-    pub fn parse(&self, mod_: &Rc<LoadedMod>, name: &str, json: &str, file: &Fi, type_: ContentType) -> Result<&'static dyn ContentT, String> {
+    pub fn parse(&self, mod_: &Rc<LoadedMod>, name: &str, json: &str, file: &Fi, type_: ContentType) -> Result<&'static dyn ContentT, Throwable> {
         // remove extra # characters to make it valid json... apparently some people have *unquoted* # characters in their json
         let json = if file.extension() == "json" { json.replace('#', "\\#") } else { json.to_string() };
 
         *self.current_file.borrow_mut() = Some(file.clone());
         *self.current_mod.borrow_mut() = Some(mod_.clone());
 
-        let text = arc_core::rt::throwable::try_catch(|| Jval::read(&json).to_string_format(Jformat::plain)).map_err(|e| format!("JsonParseException: {}", e.get_message().unwrap_or("null")))?;
-        let value = arc_core::rt::throwable::try_catch(|| JsonReader::new().parse(&text)).map_err(|e| format!("SerializationException: {}", e.get_message().unwrap_or("null")))?;
+        let text = try_catch(|| Jval::read(&json).to_string_format(Jformat::plain))?;
+        let value = JsonReader::new().try_parse(&text).map_err(|e| e.to_throwable())?;
         if !value.is_object() {
-            return Err("SerializationException: Content JSON must be an object, not a single value.".to_string());
+            return Err("SerializationException: Content JSON must be an object, not a single value.".into());
         }
 
         let located = self.allow_patching.get() && self.locate(type_, name).is_some();
         let c = self.parse_type(type_, &mod_.name, name, &value)?;
         c.content().minfo.borrow_mut().source_file = Some(file.clone());
+        self.to_be_parsed.borrow_mut().insert(key(c));
 
         if !located {
             c.content().minfo.borrow_mut().mod_ = Some(mod_.clone());
@@ -267,7 +301,7 @@ impl ContentParser {
     }
 
     /// `parsers.get(type).parse(mod, name, value)`
-    fn parse_type(&self, type_: ContentType, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
+    fn parse_type(&self, type_: ContentType, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, Throwable> {
         match type_ {
             ContentType::block => {
                 self.read_bundle(ContentType::block, name, value);
@@ -283,8 +317,8 @@ impl ContentParser {
                 } else {
                     // `resolve(type, allowPatching ? Block.class : null)`: without a default, an unknown type is an error
                     let type_ = value.get_string_or("type", "Block").unwrap_or_default();
-                    if !self.allow_patching.get() && !class_map::BLOCK.iter().any(|(n, _)| *n == (if type_.chars().next().is_some_and(|c| c.is_lowercase()) { Strings::capitalize(&type_) } else { type_.clone() })) {
-                        return Err(format!("IllegalArgumentException: Type not found: {type_}"));
+                    if !self.allow_patching.get() && !class_map::BLOCK.iter().any(|(n, _)| *n == class_name(&type_)) {
+                        return Err(format!("IllegalArgumentException: Type not found: {type_}").into());
                     }
                     block = self.make_block(&type_, &format!("{mod_}-{name}"))?;
                 }
@@ -301,7 +335,7 @@ impl ContentParser {
                     value.remove("type");
                     p.read_content_fields(obj, fields, &value, &cx)?;
                     if b.size.get() > Vars::maxBlockSize {
-                        return Err(format!("IllegalArgumentException: Blocks cannot be larger than {}", Vars::maxBlockSize));
+                        return Err(format!("IllegalArgumentException: Blocks cannot be larger than {}", Vars::maxBlockSize).into());
                     }
                     //make block visible by default if there are requirements and no visibility set
                     if value.has("requirements") && std::ptr::eq(b.build_visibility.get(), crate::world::meta::build_visibility::BuildVisibility::hidden()) {
@@ -339,7 +373,10 @@ impl ContentParser {
                     self.read_bundle(ContentType::weather, name, value);
                 } else {
                     self.read_bundle(ContentType::weather, name, value);
-                    let type_ = value.get_string("type").ok_or("IllegalArgumentException: You are missing a \"type\". It must be added before the file can be parsed.")?;
+                    if !value.has("type") {
+                        return Err("IllegalArgumentException: You are missing a \"type\". It must be added before the file can be parsed.".into());
+                    }
+                    let type_ = value.get_string("type").unwrap_or_default();
                     item = self.make_named(class_map::WEATHER, &type_, "ParticleWeather", &format!("{mod_}-{name}"))?;
                     value.remove("type");
                 }
@@ -371,12 +408,12 @@ impl ContentParser {
                 });
                 Ok(content)
             }
-            _ => Err(format!("SerializationException: No parsers for content type '{}'", type_.name())),
+            _ => Err(format!("SerializationException: No parsers for content type '{}'", type_.name()).into()),
         }
     }
 
     /// `parser(ContentType type, Func<String, T> constructor)`
-    fn simple(&self, type_: ContentType, mod_: &str, name: &str, value: &JsonValue, ctor: impl FnOnce(&str) -> Made<&'static dyn ContentT>) -> Result<&'static dyn ContentT, String> {
+    fn simple(&self, type_: ContentType, mod_: &str, name: &str, value: &JsonValue, ctor: impl FnOnce(&str) -> Made<&'static dyn ContentT>) -> Result<&'static dyn ContentT, Throwable> {
         let item: Made<&'static dyn ContentT>;
         if self.allow_patching.get() && self.locate(type_, name).is_some() {
             let c = self.locate(type_, name).unwrap();
@@ -393,66 +430,66 @@ impl ContentParser {
     }
 
     /// `markError(Content content, LoadedMod mod, Fi file, Throwable error)`
-    pub fn mark_error_file(&self, content: &'static dyn ContentT, mod_: &Rc<LoadedMod>, file: &Fi, error: &str) {
-        Log::err("Error loading content: @: @", &[&file.path(), &error]);
-        {
-            let c = content.content();
-            let mut minfo = c.minfo.borrow_mut();
-            minfo.mod_ = Some(mod_.clone());
-            minfo.source_file = Some(file.clone());
-            minfo.error = Some(Self::make_error(error, file));
-            minfo.base_error = Some(arc_core::rt::throwable::Throwable::new("java.lang.RuntimeException", Some(error)));
-        }
-        if !mod_.errored_content.borrow().iter().any(|e| same(*e, content)) {
-            mod_.errored_content.borrow_mut().push(content);
+    pub fn mark_error_file(&self, content: &'static dyn ContentT, mod_: &Rc<LoadedMod>, file: &Fi, error: &Throwable) {
+        self.mark_error_in(content, Some(mod_), Some(file), error);
+    }
+
+    /// `markError(Content content, Throwable error)`: doesn't overwrite double errors
+    pub fn mark_error(&self, content: &'static dyn ContentT, error: &Throwable) {
+        let (errored, mod_, file) = {
+            let minfo = content.content().minfo.borrow();
+            (minfo.error.is_some(), minfo.mod_.clone(), minfo.source_file.clone())
+        };
+        if !errored {
+            self.mark_error_in(content, mod_.as_ref(), file.as_ref(), error);
         }
     }
 
-    /// `markError(Content content, Throwable error)`
-    pub fn mark_error(&self, content: &'static dyn ContentT, error: &str) {
-        let (errored, mod_, file) = {
-            let c = content.content();
-            let minfo = c.minfo.borrow();
-            (minfo.error.is_some(), minfo.mod_.clone(), minfo.source_file.clone())
-        };
-        if errored {
-            return;
+    fn mark_error_in(&self, content: &'static dyn ContentT, mod_: Option<&Rc<LoadedMod>>, file: Option<&Fi>, error: &Throwable) {
+        Log::err_with(&format!("Error loading content: {}", file.map_or("null".to_string(), |f| f.path())), error);
+        {
+            let mut minfo = content.content().minfo.borrow_mut();
+            minfo.mod_ = mod_.cloned();
+            minfo.source_file = file.cloned();
+            minfo.error = Some(Self::make_error(error, file));
+            minfo.base_error = Some(error.clone());
         }
-        match (mod_, file) {
-            (Some(m), Some(f)) => self.mark_error_file(content, &m, &f, error),
-            _ => {
-                Log::err("Error loading content: @", &[&error]);
-                let c = content.content();
-                let mut minfo = c.minfo.borrow_mut();
-                minfo.error = Some(error.to_string());
-                minfo.base_error = Some(arc_core::rt::throwable::Throwable::new("java.lang.RuntimeException", Some(error)));
+        if let Some(mod_) = mod_ {
+            let mut errored = mod_.errored_content.borrow_mut();
+            if !errored.iter().any(|e| same(*e, content)) {
+                errored.push(content);
             }
         }
     }
 
     /// `makeError(Throwable t, Fi file)`
-    fn make_error(error: &str, file: &Fi) -> String {
-        let mut out = format!("[lightgray]File: {}[]\n\n", file.name());
-        for line in error.lines() {
-            let line = line.replace("mindustry.", "").replace("arc.", "");
-            match line.split_once(": ") {
-                Some((kind, msg)) if !kind.contains(' ') && kind.ends_with("Exception") => out.push_str(&format!("[accent][[{}][] {}\n", kind.replace("Exception", ""), msg)),
-                _ => out.push_str(&format!("{line}\n")),
+    fn make_error(t: &Throwable, file: Option<&Fi>) -> String {
+        let mut out = format!("[lightgray]File: {}[]\n\n", file.map_or("null".to_string(), |f| f.name()));
+        match (t.simple_name(), t.get_message()) {
+            ("JsonParseException", Some(message)) => out.push_str(&format!("[accent][[JsonParse][] :\n{message}")),
+            ("NullPointerException", _) => out.push_str(&Strings::neat_error(t)),
+            _ => {
+                for e in Strings::get_causes(t).iter() {
+                    let message = e.get_message().unwrap_or("").replace("mindustry.", "").replace("arc.", "");
+                    out.push_str(&format!("[accent][[{}][] {message}\n", e.simple_name().replace("Exception", "")));
+                }
             }
         }
         out
     }
 
-    /// Typed lookup of a content by name for the `Content` field types (`Vars.content.getByName(ctype, prefix + name)`).
-    pub fn content_by_name(&self, type_: ContentType, name: &str) -> Result<&'static dyn ContentT, String> {
+    /// `readValue(type, ...)` for a `Content` class: the content that the value names.
+    pub fn content_by_name(&self, type_: ContentType, v: &JsonValue) -> Result<&'static dyn ContentT, Throwable> {
+        let name = v.as_string().unwrap_or_else(|| "null".to_string());
         let prefix = self.mod_name().map(|m| format!("{m}-")).unwrap_or_default();
-        if let Some(one) = Vars::content().get_by_name(type_, Some(&format!("{prefix}{name}"))) {
-            return Ok(one);
+        let found = [format!("{prefix}{name}"), name.clone()].iter().find_map(|n| Vars::content().get_by_name(type_, Some(n)));
+        if let Some(content) = found {
+            self.check_content(content)?;
+            return Ok(content);
         }
-        if let Some(two) = Vars::content().get_by_name(type_, Some(name)) {
-            return Ok(two);
-        }
-        Err(format!("IllegalArgumentException: No {} found with name '{}'.\nMake sure '{}' is spelled correctly, and that it really exists!\nThis may also occur because its file failed to parse.", type_.name(), name, name))
+        let field = v.name().map(|n| format!("\"{n}\": ")).unwrap_or_default();
+        let type_ = type_.name();
+        Err(format!("IllegalArgumentException: {field}No {type_} found with name '{name}'.\nMake sure '{name}' is spelled correctly, and that it really exists!\nThis may also occur because its file failed to parse.").into())
     }
 }
 
@@ -462,38 +499,23 @@ impl Default for ContentParser {
     }
 }
 
-#[allow(dead_code)]
-fn _unused(_: &dyn FieldTable) {}
-
 impl ContentParser {
-    /// `parser.readValue(Consume<Kind>.class, child)`: the default object, then its fields (`Json.readFields`: unknown ones are ignored).
-    fn read_consumer(&self, kind: &str, child: &JsonValue, cx: &ParseCx) -> Result<&'static dyn crate::world::consumers::consume::ConsumeT, String> {
+    /// `parser.readValue(Consume<Kind>.class, child)`: these classes have no parser of their own.
+    fn read_consumer(&self, kind: &str, child: &JsonValue, cx: &ParseCx) -> Result<&'static dyn crate::world::consumers::consume::ConsumeT, Throwable> {
+        //try to parse "liquid/amount" syntax
+        if kind == "liquid" {
+            if let Some((liquid, amount)) = split_amount(child)? {
+                return self.read_consumer(kind, &parse_shorthand(&format!("{{liquid: {liquid}, amount: {amount}}}"))?, cx);
+            }
+        }
         let class = format!("Consume{}", Strings::capitalize(kind));
-        // the "liquid/amount" syntax
-        let text = if kind == "liquid" && child.is_string() { child.as_string().unwrap_or_default() } else { String::new() };
-        let parsed;
-        let child = if let Some((liquid, amount)) = text.split_once('/') {
-            parsed = JsonReader::new().parse(&format!("{{liquid: {liquid}, amount: {amount}}}"));
-            &parsed
-        } else {
-            child
-        };
-        if !child.is_object() {
-            return Err(format!("SerializationException: Unable to convert value to required type: {child} (mindustry.world.consumers.{class})"));
-        }
-        if kind == "liquid" && !child.has("liquid") {
-            return Err("RuntimeException: 'liquid' in ConsumeLiquid is missing!".to_string());
-        }
-        let (consumer, fields) = crate::mod_::class_tables::make_consume(&class).ok_or_else(|| format!("IllegalArgumentException: Type not found: {class}"))?;
-        crate::mod_::parse_fields::read_fields_json(fields, child, cx)?;
+        let (consumer, fields) = crate::mod_::class_tables::make_consume(&class).ok_or_else(|| Throwable::from(format!("IllegalArgumentException: Type not found: {class}")))?;
+        read_object_json(fields, child, cx)?;
         Ok(consumer)
     }
 
     /// `readBlockConsumers(Block block, JsonValue value)`
-    pub fn read_block_consumers(&self, block: &crate::world::block::Block, value: &JsonValue) -> Result<(), String> {
-        use crate::type_::item_stack::ItemStack;
-        use crate::type_::liquid_stack::LiquidStack;
-        use crate::mod_::parse_fields::FromJson;
+    pub fn read_block_consumers(&self, block: &crate::world::block::Block, value: &JsonValue) -> Result<(), Throwable> {
         use crate::world::consumers::consume;
 
         let cx = ParseCx { parser: self };
@@ -511,6 +533,9 @@ impl ContentParser {
                             if class_map::CONSUME.contains(&class.as_str()) {
                                 block.remove_consumers(|c| crate::mod_::class_tables::consume_fields(c).is_some_and(|t| crate::mod_::parse_fields::instance_of(t, &class)));
                             } else {
+                                if class != "Consume" {
+                                    self.warn_unknown_type(&class, "Consume");
+                                }
                                 self.warn(&format!("Unknown consumer type '{type_}' (Class: {class}) in consume: remove."));
                             }
                         }
@@ -527,7 +552,11 @@ impl ContentParser {
                     let boost = name.strip_suffix("Boost");
                     let kind = boost.unwrap_or(&name);
                     let c: &'static dyn consume::ConsumeT = if child.is_array() {
-                        if kind == "items" { block.consume_items(Vec::<ItemStack>::from_json(&child, &cx)?) } else { block.consume_liquids(Vec::<LiquidStack>::from_json(&child, &cx)?) }
+                        if kind == "items" {
+                            block.consume_items(array_from_json::<Vec<ItemStack>>(&child, &cx, "mindustry.type.ItemStack")?)
+                        } else {
+                            block.consume_liquids(array_from_json::<Vec<LiquidStack>>(&child, &cx, "mindustry.type.LiquidStack")?)
+                        }
                     } else if name == "items" && child.is_string() {
                         block.consume_items(vec![ItemStack::from_json(&child, &cx)?])
                     } else {
@@ -547,7 +576,7 @@ impl ContentParser {
                 "powerBuffered" => {
                     block.consume_power_buffered(child.as_float());
                 }
-                _ => return Err(format!("IllegalArgumentException: Unknown consumption type: '{}' for block '{}'.", name, block.name)),
+                _ => return Err(format!("IllegalArgumentException: Unknown consumption type: '{}' for block '{}'.", name, block.name).into()),
             }
             child_opt = child.next();
         }
@@ -558,31 +587,18 @@ impl ContentParser {
 
 /// `ContentParser.UnitReq`: the `requirements` of a unit (`{block, requirements, previous, time}`).
 struct UnitReq {
-    block: &'static dyn crate::world::block::BlockT,
-    requirements: Vec<crate::type_::item_stack::ItemStack>,
+    block: Option<&'static dyn crate::world::block::BlockT>,
+    requirements: Vec<ItemStack>,
     previous: Option<&'static dyn crate::type_::unit_type::UnitTypeT>,
     time: f32,
 }
-
-impl crate::mod_::parse_fields::FromJson for UnitReq {
-    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<UnitReq, String> {
-        let block = <&'static dyn crate::world::block::BlockT>::from_json(&v.get("block").ok_or("SerializationException: requirements need a 'block'")?, cx)?;
-        let requirements = match v.get("requirements") {
-            Some(r) => Vec::<crate::type_::item_stack::ItemStack>::from_json(&r, cx)?,
-            None => Vec::new(),
-        };
-        let previous = match v.get("previous") {
-            Some(p) if !p.is_null() => Some(<&'static dyn crate::type_::unit_type::UnitTypeT>::from_json(&p, cx)?),
-            _ => None,
-        };
-        let time = v.get("time").map_or(60.0 * 10.0, |t| t.as_float());
-        Ok(UnitReq { block, requirements, previous, time })
-    }
-}
+struct_from_json!(UnitReq, "mindustry.mod.ContentParser$UnitReq", UnitReq { block: None, requirements: Vec::new(), previous: None, time: 60.0 * 10.0 }, {
+    "block" => block, "requirements" => requirements ["mindustry.type.ItemStack"], "previous" => previous, "time" => time
+}, required { "block" => block });
 
 impl ContentParser {
     /// `unitType(JsonValue value)`
-    pub(crate) fn unit_type_constructor(&self, value: Option<&JsonValue>) -> Result<crate::gen_::entity_mapping::EntityProv, String> {
+    pub(crate) fn unit_type_constructor(&self, value: Option<&JsonValue>) -> Result<crate::gen_::entity_mapping::EntityProv, Throwable> {
         use crate::gen_::*;
         let Some(value) = value else { return Ok(|| unit_entity::UnitEntity::create() as std::rc::Rc<dyn Entityc>) };
         let s = value.as_string().unwrap_or_default();
@@ -597,25 +613,24 @@ impl ContentParser {
             "hover" => || elevation_move_unit::ElevationMoveUnit::create() as std::rc::Rc<dyn Entityc>,
             "tether" => || building_tether_payload_unit::BuildingTetherPayloadUnit::create() as std::rc::Rc<dyn Entityc>,
             "crawl" => || crawl_unit::CrawlUnit::create() as std::rc::Rc<dyn Entityc>,
-            _ => return Err(format!("IllegalArgumentException: Invalid unit type: '{s}'. Must be 'flying/mech/legs/naval/payload/missile/tether/crawl'.")),
+            _ => return Err(format!("IllegalArgumentException: Invalid unit type: '{s}'. Must be 'flying/mech/legs/naval/payload/missile/tether/crawl'.").into()),
         })
     }
 
     /// `resolveController(String type)`
-    pub(crate) fn resolve_controller(&self, type_: &str) -> Result<fn() -> std::rc::Rc<dyn crate::entities::units::unit_controller::UnitController>, String> {
-        let wanted = if type_.chars().next().is_some_and(|c| c.is_lowercase()) { Strings::capitalize(type_) } else { type_.to_string() };
-        if let Some((_, f)) = class_map::AI.iter().find(|(n, _)| *n == wanted) {
-            return Ok(*f);
+    pub(crate) fn resolve_controller(&self, type_: &str) -> Result<fn() -> std::rc::Rc<dyn crate::entities::units::unit_controller::UnitController>, Throwable> {
+        let find = |wanted: &str| class_map::AI.iter().find(|(n, _)| *n == wanted).map(|(_, make)| *make);
+        if let Some(make) = find(&class_name(type_)) {
+            return Ok(make);
         }
         if !type_.is_empty() {
-            self.warn(&format!("No type '{type_}' found, defaulting to type 'FlyingAI'"));
+            self.warn_unknown_type(type_, "FlyingAI");
         }
-        Ok(class_map::AI.iter().find(|(n, _)| *n == "FlyingAI").ok_or("FlyingAI missing")?.1)
+        find("FlyingAI").ok_or_else(|| "IllegalArgumentException: Type not found: FlyingAI".into())
     }
 
     /// `parsers.get(ContentType.unit)`
-    fn parse_unit(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
-        use crate::mod_::parse_fields::FromJson;
+    fn parse_unit(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, Throwable> {
         use crate::type_::unit_type::UnitType;
 
         self.read_bundle(ContentType::unit, name, value);
@@ -633,7 +648,7 @@ impl ContentParser {
             if ut.constructor.get().is_none() || type_val.is_some() {
                 if let Some(t) = &type_val {
                     if !t.is_string() {
-                        return Err(format!("RuntimeException: Unit '{name}' has an incorrect type. Types must be strings."));
+                        return Err(format!("RuntimeException: Unit '{name}' has an incorrect type. Types must be strings.").into());
                     }
                 }
                 ut.constructor.set(Some(self.unit_type_constructor(type_val.as_ref())?));
@@ -660,14 +675,15 @@ impl ContentParser {
 
                 let req = UnitReq::from_json(&rec, &cx)?;
 
-                if let Some(r) = req.block.as_any().downcast_ref::<crate::world::blocks::units::reconstructor::Reconstructor>() {
+                let block = req.block.expect("NullPointerException");
+                if let Some(r) = block.as_any().downcast_ref::<crate::world::blocks::units::reconstructor::Reconstructor>() {
                     if let Some(prev) = req.previous {
                         r.upgrades.borrow_mut().push(vec![prev, ut.this()]);
                     }
-                } else if let Some(f) = req.block.as_any().downcast_ref::<crate::world::blocks::units::unit_factory::UnitFactory>() {
+                } else if let Some(f) = block.as_any().downcast_ref::<crate::world::blocks::units::unit_factory::UnitFactory>() {
                     f.plans.borrow_mut().push(crate::world::blocks::units::unit_factory::UnitPlan::new(ut.this(), req.time, req.requirements));
                 } else {
-                    return Err("IllegalArgumentException: Missing a valid 'block' in 'requirements'".to_string());
+                    return Err("IllegalArgumentException: Missing a valid 'block' in 'requirements'".into());
                 }
             }
 
@@ -688,21 +704,21 @@ impl ContentParser {
             if value.has("waves") {
                 let waves = value.get("waves").unwrap();
                 value.remove("waves");
-                let mut groups = Vec::new();
-                let mut c = waves.child();
-                while let Some(e) = c {
-                    let mut g = crate::game::spawn_group::SpawnGroup::new_default();
-                    arc_core::util::serialization::json::JsonSerializable::read(&mut g, crate::io::json_io::JsonIO::json(), &e).map_err(|e| format!("SerializationException: {e:?}"))?;
+                let groups: Vec<crate::game::spawn_group::SpawnGroup> = array_from_json(&waves, &cx, "mindustry.game.SpawnGroup")?;
+                for mut g in groups {
                     g.type_ = Some(ut.this());
-                    groups.push(g);
-                    c = e.next();
-                }
-                for g in groups {
                     Vars::waves().get().add(g);
                 }
             }
 
             value.remove("type");
+            // (the constructor is a function: only Java code can give one)
+            for functions in ["constructor", "pathCost"] {
+                if let Some(child) = value.get(functions).filter(|v| !v.is_null()) {
+                    let class = if functions == "constructor" { "arc.func.Prov" } else { "mindustry.ai.Pathfinder$PathCost" };
+                    return Err(field_error(cannot_convert(&child, class), &child, functions, "mindustry.type.UnitType"));
+                }
+            }
             p.read_content_fields(obj, fields, &value, &cx)
         });
 
@@ -712,14 +728,11 @@ impl ContentParser {
 
 impl ContentParser {
     /// `readFields(Object object, JsonValue jsonMap)` for a content: the fields, then the `research` entry (a tech tree node).
-    pub fn read_content_fields(&self, obj: &'static dyn ContentT, fields: &dyn FieldTable, json_map: &JsonValue, cx: &ParseCx) -> Result<(), String> {
+    pub fn read_content_fields(&self, obj: &'static dyn ContentT, fields: &dyn FieldTable, json_map: &JsonValue, cx: &ParseCx) -> Result<(), Throwable> {
         use crate::content::tech_tree::{TechNode, TechTree};
-        use crate::game::objectives::Produce;
 
-        if !json_map.is_object() {
-            return Err(format!("SerializationException: Expecting an object, but found: '{}'", json_map.to_json(arc_core::util::serialization::json_writer::OutputType::json).unwrap_or_default()));
-        }
-        let research = json_map.remove("research");
+        let research = if json_map.is_object() { json_map.remove("research") } else { None };
+        self.to_be_parsed.borrow_mut().remove(&key(obj));
         read_fields(fields, json_map, cx)?;
 
         let (Some(research), Some(unlock)) = (research, obj.as_unlockable()) else { return Ok(()) };
@@ -729,7 +742,7 @@ impl ContentParser {
         }
 
         //add research tech node
-        let (research_name, custom_requirements): (Option<String>, Option<Vec<crate::type_::item_stack::ItemStack>>);
+        let (research_name, custom_requirements): (Option<String>, Option<Vec<ItemStack>>);
         //research can be a single string or an object with parent and requirements
         if research.is_string() {
             research_name = research.as_string();
@@ -737,7 +750,7 @@ impl ContentParser {
         } else {
             research_name = research.get_string_or("parent", None);
             custom_requirements = match research.get("requirements") {
-                Some(r) => Some(<Vec<crate::type_::item_stack::ItemStack> as crate::mod_::parse_fields::FromJson>::from_json(&r, cx)?),
+                Some(r) => array_from_json(&r, cx, "mindustry.type.ItemStack")?,
                 None => None,
             };
         }
@@ -760,7 +773,7 @@ impl ContentParser {
                 let cx = ParseCx { parser: p };
                 //add custom objectives
                 if let Some(objs) = research.get("objectives") {
-                    let list = p.read_objectives(&objs, &cx)?;
+                    let list: Vec<Rc<dyn Objective>> = array_from_json(&objs, &cx, "mindustry.game.Objectives$Objective")?;
                     for o in list {
                         node.objectives.borrow_mut().add(o);
                     }
@@ -819,42 +832,53 @@ impl ContentParser {
         Ok(())
     }
 
-    /// `parser.readValue(Objective[].class, ...)`
-    fn read_objectives(&self, v: &JsonValue, cx: &ParseCx) -> Result<Vec<Rc<dyn crate::game::objectives::Objective>>, String> {
-        use crate::game::objectives::*;
-        let mut out: Vec<Rc<dyn Objective>> = Vec::new();
-        let mut c = v.child();
-        while let Some(e) = c {
-            if e.is_string() {
-                //`classParsers.put(Objective.class, ...)`: a string is a Research of that content
-                let name = e.as_string().unwrap_or_default();
-                let found = ContentType::all.iter().find_map(|t| self.locate(*t, &name));
-                let Some(cont) = found.and_then(|f| f.as_unlockable()) else { return Err(format!("IllegalArgumentException: Unknown objective content: {name}")) };
-                out.push(Rc::new(Research::new(cont)));
-            } else {
-                let t = e.get_string_or("type", "").unwrap_or_default();
-                let wanted = crate::mod_::parse_types::class_name(&t);
-                fn field<T: crate::mod_::parse_fields::FromJson>(e: &JsonValue, class: &str, key: &str, cx: &ParseCx) -> Result<T, String> {
-                    // (`checkNullFields`)
-                    T::from_json(&e.get(key).ok_or(format!("RuntimeException: '{key}' in {class} is missing!"))?, cx)
-                }
-                out.push(match wanted.as_str() {
-                    "Research" => Rc::new(Research::new(field(&e, "Research", "content", cx)?)) as Rc<dyn Objective>,
-                    "Produce" => Rc::new(Produce::new(field(&e, "Produce", "content", cx)?)),
-                    "OnSector" => Rc::new(OnSector::new(field(&e, "OnSector", "preset", cx)?)),
-                    "OnPlanet" => Rc::new(OnPlanet::new(field(&e, "OnPlanet", "planet", cx)?)),
-                    _ => {
-                        if wanted != "SectorComplete" && !wanted.is_empty() {
-                            self.warn(&format!("No type '{t}' found, defaulting to type 'SectorComplete'"));
-                        }
-                        Rc::new(SectorComplete::new(field(&e, "SectorComplete", "preset", cx)?))
-                    }
-                });
-            }
-            c = e.next();
+}
+
+impl FromJson for Rc<dyn Objective> {
+    /// `classParsers.put(Objective.class, ...)`
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, Throwable> {
+        use crate::ctype::unlockable_content::UnlockableT;
+
+        if v.is_string() {
+            let name = v.as_string().unwrap_or_default();
+            let found = ContentType::all.iter().find_map(|t| cx.parser.locate(*t, &name));
+            let content = found.and_then(|f| f.as_unlockable()).ok_or_else(|| Throwable::from(format!("IllegalArgumentException: Unknown objective content: {name}")))?;
+            return Ok(Rc::new(Research::new(content)));
         }
-        Ok(out)
+
+        let base = v.get_string_or("type", "").unwrap_or_default();
+        v.remove("type");
+        Ok(match class_name(&base).as_str() {
+            "Research" => Rc::new(Research::new(objective_field::<&dyn UnlockableT>(v, "Research", "content", cx)?)),
+            "Produce" => Rc::new(Produce::new(objective_field::<&dyn UnlockableT>(v, "Produce", "content", cx)?)),
+            "OnSector" => Rc::new(OnSector::new(objective_field(v, "OnSector", "preset", cx)?)),
+            "OnPlanet" => Rc::new(OnPlanet::new(objective_field(v, "OnPlanet", "planet", cx)?)),
+            class => {
+                if class != "SectorComplete" && !base.is_empty() {
+                    cx.parser.warn_unknown_type(&base, "SectorComplete");
+                }
+                Rc::new(SectorComplete::new(objective_field(v, "SectorComplete", "preset", cx)?))
+            }
+        })
     }
+}
+
+/// `readFields(obj, data)` of an objective, whose classes have one field.
+fn objective_field<T: FromJson>(v: &JsonValue, class: &str, field: &str, cx: &ParseCx) -> Result<T, Throwable> {
+    let java_name = format!("mindustry.game.Objectives${class}");
+    if !v.is_object() {
+        return Err(format!("SerializationException: Expecting an object, but found: '{v}'").into());
+    }
+    let mut value = None;
+    for child in v.iter() {
+        if child.name().as_deref() == Some(field) {
+            value = Some(try_catch(|| T::from_json(&child, cx)).unwrap_or_else(Err).map_err(|e| field_error(e, &child, field, &java_name))?);
+        } else {
+            cx.parser.warn_unknown_field(&child.name().unwrap_or_default(), class);
+        }
+    }
+    // (the address of the text is the one of the JSON value: the objective does not exist)
+    value.ok_or_else(|| missing_field(class, &format!("{java_name}@{:x}", std::ptr::from_ref(v).addr() as u32), field))
 }
 
 /// `content.name`
@@ -863,7 +887,7 @@ fn cname(c: &dyn ContentT) -> String {
 }
 
 /// `JsonIO.json.readFields(rules, r)`
-fn read_rules_into(rules: &mut crate::game::rules::Rules, data: &JsonValue) -> Result<(), String> {
+fn read_rules_into(rules: &mut crate::game::rules::Rules, data: &JsonValue) -> Result<(), Throwable> {
     use arc_core::rt::reflect::{AsAny, Value};
     let owned = std::mem::take(rules);
     let v = Value::obj(owned);
@@ -875,18 +899,18 @@ fn read_rules_into(rules: &mut crate::game::rules::Rules, data: &JsonValue) -> R
             std::mem::swap(rules, back);
         }
     }
-    r.map_err(|e| format!("{e}"))
+    r.map_err(|e| e.to_throwable())
 }
 
 impl ContentParser {
     /// `parsers.get(ContentType.sector)`
-    fn parse_sector(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
+    fn parse_sector(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, Throwable> {
         use crate::type_::planet::Planet;
         use crate::type_::sector_preset::SectorPreset;
 
         self.read_bundle(ContentType::sector, name, value);
         if value.is_string() {
-            return self.locate(ContentType::sector, name).ok_or_else(|| format!("NullPointerException: no sector '{name}'"));
+            return self.locate(ContentType::sector, name).ok_or_else(|| "NullPointerException".into());
         }
 
         let found = if self.allow_patching.get() { self.locate(ContentType::sector, name) } else { None };
@@ -894,7 +918,7 @@ impl ContentParser {
             Some(f) => f.find_class::<SectorPreset>().expect("ClassCastException: not a SectorPreset"),
             None => {
                 if !value.get("sector").is_some_and(|s| s.is_number()) {
-                    return Err("RuntimeException: SectorPresets must have a sector number.".to_string());
+                    return Err("RuntimeException: SectorPresets must have a sector number.".into());
                 }
                 let p = SectorPreset::new_file(&format!("{mod_}-{name}"), None);
                 p.minfo.borrow_mut().mod_ = self.current_mod.borrow().clone();
@@ -909,7 +933,7 @@ impl ContentParser {
             let mut planet: &'static Planet = preset.planet.get().unwrap_or_else(crate::content::planets::Planets::serpulo);
             if value.has("planet") {
                 let pn = value.get_string_or("planet", "serpulo").unwrap_or_default();
-                planet = p.locate(ContentType::planet, &pn).ok_or_else(|| format!("RuntimeException: Planet '{pn}' not found."))?.find_class::<Planet>().expect("ClassCastException: not a Planet");
+                planet = p.locate(ContentType::planet, &pn).ok_or_else(|| Throwable::runtime(format!("Planet '{pn}' not found.")))?.find_class::<Planet>().expect("ClassCastException: not a Planet");
             }
 
             if value.has("sector") {
@@ -923,7 +947,7 @@ impl ContentParser {
                 let size = planet.sectors.borrow().len() as i32;
                 let sector = value.get("sector").map_or(0, |s| s.as_int()) % size;
                 if !p.allow_patching.get() && sector > 0 && planet.sectors.borrow()[sector as usize].preset.get().is_some() {
-                    return Err("RuntimeException: Overwriting existing sectors is not allowed.".to_string());
+                    return Err("RuntimeException: Overwriting existing sectors is not allowed.".into());
                 }
                 preset.initialize_override(planet, sector, true);
             }
@@ -933,12 +957,12 @@ impl ContentParser {
 
             if let Some(r) = value.remove("rules") {
                 if !r.is_object() {
-                    return Err("RuntimeException: Rules must be an object!".to_string());
+                    return Err("RuntimeException: Rules must be an object!".into());
                 }
                 *preset.rules.borrow_mut() = Rc::new(move |rules| {
                     //Try not to crash here, as that would be catastrophic and confusing
-                    if let Err(e) = read_rules_into(rules, &r) {
-                        Log::err("@", &[&e]);
+                    if let Err(e) = try_catch(|| read_rules_into(rules, &r)).unwrap_or_else(Err) {
+                        Log::err_throwable(&e);
                     }
                 });
             }
@@ -949,10 +973,10 @@ impl ContentParser {
     }
 
     /// `parsers.get(ContentType.planet)`
-    fn parse_planet(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
+    fn parse_planet(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, Throwable> {
         self.read_bundle(ContentType::planet, name, value);
         if value.is_string() {
-            return self.locate(ContentType::planet, name).ok_or_else(|| format!("NullPointerException: no planet '{name}'"));
+            return self.locate(ContentType::planet, name).ok_or_else(|| "NullPointerException".into());
         }
 
         let parent = self.locate(ContentType::planet, &value.get_string_or("parent", "").unwrap_or_default()).map(|c| c.find_class::<Planet>().expect("ClassCastException: not a Planet"));
@@ -965,21 +989,11 @@ impl ContentParser {
         for key in ["mesh", "cloudMesh"] {
             let Some(mesh) = value.get(key) else { continue };
             if !mesh.is_object() && !mesh.is_array() {
-                return Err("RuntimeException: Meshes must be objects.".to_string());
+                return Err("RuntimeException: Meshes must be objects.".into());
             }
             value.remove(key);
             //don't crash, just log an error
-            let parse = move |planet: &'static Planet| match arc_core::rt::throwable::try_catch(|| parse_mesh(planet, &mesh)) {
-                Ok(Ok(mesh)) => Some(mesh),
-                Ok(Err(e)) => {
-                    Log::err("@", &[&e]);
-                    None
-                }
-                Err(e) => {
-                    Log::err_throwable(&e);
-                    None
-                }
-            };
+            let parse = move |planet: &'static Planet| try_catch(|| parse_mesh(planet, &mesh)).unwrap_or_else(Err).inspect_err(Log::err_throwable).ok();
             if key == "mesh" {
                 *planet.mesh_loader.borrow_mut() =
                     Some(Rc::new(move |planet| parse(planet).unwrap_or_else(|| Rc::new(ShaderSphereMesh::new(planet, Shaders::unlit(), 2)))));
@@ -990,12 +1004,12 @@ impl ContentParser {
 
         if let Some(r) = value.remove("rules") {
             if !r.is_object() {
-                return Err("RuntimeException: Rules must be an object!".to_string());
+                return Err("RuntimeException: Rules must be an object!".into());
             }
             *planet.rule_setter.borrow_mut() = Rc::new(move |rules| {
                 //Try not to crash here, as that would be catastrophic and confusing
-                if let Err(e) = read_rules_into(rules, &r) {
-                    Log::err("@", &[&e]);
+                if let Err(e) = try_catch(|| read_rules_into(rules, &r)).unwrap_or_else(Err) {
+                    Log::err_throwable(&e);
                 }
             });
         }
@@ -1010,22 +1024,11 @@ impl ContentParser {
     }
 
     /// `parsers.get(ContentType.team)`
-    fn parse_team(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, String> {
+    fn parse_team(&self, mod_: &str, name: &str, value: &JsonValue) -> Result<&'static dyn ContentT, Throwable> {
         use crate::type_::team_entry::TeamEntry;
 
-        let Some(team_v) = value.get("team") else { return Err("RuntimeException: Team field missing.".to_string()) };
-        let team: &'static crate::game::team::Team = if team_v.is_string() {
-            let s = team_v.as_string().unwrap_or_default();
-            crate::game::team::Team::base_teams().iter().flatten().find(|t| *t.name.borrow() == s).copied().ok_or_else(|| format!("IllegalArgumentException: Unknown team: {s}"))?
-        } else if team_v.is_number() {
-            let n = team_v.as_int();
-            if n < 0 || n as usize >= crate::game::team::Team::all().len() {
-                return Err(format!("IllegalArgumentException: Unknown team: {n}"));
-            }
-            crate::game::team::Team::get(n)
-        } else {
-            return Err(format!("IllegalArgumentException: Unknown team: {}. Team must either be a string or a number.", team_v.as_string().unwrap_or_default()));
-        };
+        let Some(team_v) = value.get("team") else { return Err("RuntimeException: Team field missing.".into()) };
+        let team = <&'static crate::game::team::Team>::from_json(&team_v, &ParseCx { parser: self })?;
         value.remove("team");
 
         let entry: &'static TeamEntry;
@@ -1044,18 +1047,18 @@ impl ContentParser {
 }
 
 /// `parseMeshes(Planet planet, JsonValue array)`
-fn parse_meshes(planet: &'static Planet, array: &JsonValue) -> Result<Vec<Rc<dyn GenericMesh>>, String> {
+fn parse_meshes(planet: &'static Planet, array: &JsonValue) -> Result<Vec<Rc<dyn GenericMesh>>, Throwable> {
     array.iter().map(|m| parse_mesh(planet, &m)).collect()
 }
 
 /// `parseMesh(Planet planet, JsonValue data)`
-fn parse_mesh(planet: &'static Planet, data: &JsonValue) -> Result<Rc<dyn GenericMesh>, String> {
+fn parse_mesh(planet: &'static Planet, data: &JsonValue) -> Result<Rc<dyn GenericMesh>, Throwable> {
     if data.is_array() {
         return Ok(Rc::new(MultiMesh::new(parse_meshes(planet, data)?)));
     }
 
     let string = |key: &str, def: &str| data.get_string_or(key, def).unwrap_or_default();
-    let child = |key: &str| data.get(key).ok_or_else(|| format!("NullPointerException: '{key}' is missing"));
+    let child = |key: &str| data.get(key).ok_or_else(|| Throwable::from("NullPointerException"));
     let int = |key: &str, def: i32| data.get_int_or(key, def);
     let float = |key: &str, def: f32| data.get_float_or(key, def);
     let tname = Strings::capitalize(&string("type", "NoiseMesh"));
@@ -1119,6 +1122,6 @@ fn parse_mesh(planet: &'static Planet, data: &JsonValue) -> Result<Rc<dyn Generi
             };
             Rc::new(MatMesh::new(mesh, mat))
         }
-        _ => return Err(format!("RuntimeException: Unknown mesh type: {tname}")),
+        _ => return Err(format!("RuntimeException: Unknown mesh type: {tname}").into()),
     })
 }

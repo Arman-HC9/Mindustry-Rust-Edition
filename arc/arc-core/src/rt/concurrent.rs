@@ -443,7 +443,7 @@ mod tests {
         assert!(e.get_pool_size() <= 2);
         let bad = e.submit(|| -> i32 { panic!("ArcRuntimeException: boom") });
         let err = bad.get().unwrap_err();
-        assert_eq!(err.class_name, "ArcRuntimeException");
+        assert_eq!(err.class_name, "arc.util.ArcRuntimeException");
         e.shutdown();
         assert!(e.await_termination(Duration::from_secs(5)));
 

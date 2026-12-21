@@ -1,0 +1,2 @@
+type: UnitFactory
+plans: [{time: 60}]

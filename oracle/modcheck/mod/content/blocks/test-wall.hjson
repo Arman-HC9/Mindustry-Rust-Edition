@@ -1,0 +1,20 @@
+type: Wall
+description: A wall
+health: 500
+size: 2
+insulated: true
+absorbLasers: true
+lightningChance: 0.1
+flashHit: true
+flashColor: ff00aa
+category: defense
+requirements: ["copper/12", {item: "test-ore", amount: 3}]
+envRequired: ["space", "terrestrial"]
+envDisabled: 4
+priority: 2
+group: walls
+destroyEffect: massiveExplosion
+destroySound: explosion
+placeableLiquid: true
+research: {parent: "copper-wall", requirements: ["copper/50"]}
+destroyBullet: {type: "ShrapnelBulletType", length: 40, damage: 9}

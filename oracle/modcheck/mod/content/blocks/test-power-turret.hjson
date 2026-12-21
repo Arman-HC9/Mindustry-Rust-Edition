@@ -1,0 +1,8 @@
+type: PowerTurret
+size: 2
+consumes: {power: 3.5}
+shootType: {type: "ContinuousLaserBulletType", length: 60, damage: 7, colors: ["ff000055", "ff0000aa", "ff0000"], oscScl: 0.9, lightStroke: 40}
+shoot: {type: "ShootMulti", source: {type: "ShootSpread", spread: 5, shots: 3}, dest: [{type: "ShootHelix", scl: 3, mag: 2}, {type: "ShootSine", scl: 4, mag: 20}, {type: "ShootPattern", shots: 2}]}
+targetHealing: true
+targetInterval: 11
+requirements: ["silicon/5"]

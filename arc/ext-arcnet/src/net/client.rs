@@ -104,9 +104,13 @@ pub struct Client {
     connect: Mutex<ConnectInfo>,
     is_closed: AtomicBool,
     discovery_packet: Mutex<PacketProvider>,
+    net_exception_filter: Mutex<Option<NetExceptionFilter>>,
     tcp_key: usize,
     udp_key: usize,
 }
+
+/// An override of `handleNetException`: whether the client ignores the error.
+pub type NetExceptionFilter = Arc<dyn Fn(&ArcNetException) -> bool + Send + Sync>;
 
 impl Deref for Client {
     type Target = Connection;
@@ -140,6 +144,7 @@ impl Client {
             connect: Mutex::new(ConnectInfo { timeout: 0, host: None, tcp_port: 0, udp_port: -1 }),
             is_closed: AtomicBool::new(false),
             discovery_packet: Mutex::new(Arc::new(|| DatagramPacket::new(256))),
+            net_exception_filter: Mutex::new(None),
             tcp_key,
             udp_key,
         });
@@ -151,6 +156,12 @@ impl Client {
     /// The client's connection (`this` as a `Connection` in Java).
     pub fn connection(&self) -> &Arc<Connection> {
         &self.connection
+    }
+
+    /// Replaces the anonymous subclasses that override `handleNetException(ArcNetException ex)`: the errors for which `filter` returns
+    /// `true` do not stop the client.
+    pub fn set_net_exception_filter(&self, filter: NetExceptionFilter) {
+        *self.net_exception_filter.lock().unwrap() = Some(filter);
     }
 
     pub fn set_discovery_packet(&self, discovery_packet: PacketProvider) {
@@ -364,7 +375,11 @@ impl Client {
         }
     }
 
-    pub fn handle_net_exception(&self, ex: ArcNetException) -> ! {
+    pub fn handle_net_exception(&self, ex: ArcNetException) {
+        let filter = self.net_exception_filter.lock().unwrap().clone();
+        if filter.is_some_and(|ignored| ignored(&ex)) {
+            return;
+        }
         *self.connection.last_protocol_error.lock().unwrap() = ex.message.clone();
         self.close();
         panic!("{ex}");
@@ -501,6 +516,37 @@ fn broadcast_addresses() -> Vec<Ipv4Addr> {
 #[cfg(not(unix))]
 fn broadcast_addresses() -> Vec<Ipv4Addr> {
     vec![Ipv4Addr::BROADCAST]
+}
+
+/// The addresses of the network interfaces of this computer (`NetworkInterface.getByInetAddress(address) != null`).
+#[cfg(unix)]
+pub fn interface_addresses() -> Vec<IpAddr> {
+    let mut out = Vec::new();
+    unsafe {
+        let mut ifap: *mut libc::ifaddrs = std::ptr::null_mut();
+        if libc::getifaddrs(&mut ifap) != 0 {
+            return out;
+        }
+        let mut cur = ifap;
+        while !cur.is_null() {
+            let ifa = &*cur;
+            if !ifa.ifa_addr.is_null() {
+                match (*ifa.ifa_addr).sa_family as i32 {
+                    libc::AF_INET => out.push(IpAddr::V4(Ipv4Addr::from(u32::from_be((*(ifa.ifa_addr as *const libc::sockaddr_in)).sin_addr.s_addr)))),
+                    libc::AF_INET6 => out.push(IpAddr::V6((*(ifa.ifa_addr as *const libc::sockaddr_in6)).sin6_addr.s6_addr.into())),
+                    _ => {}
+                }
+            }
+            cur = ifa.ifa_next;
+        }
+        libc::freeifaddrs(ifap);
+    }
+    out
+}
+
+#[cfg(not(unix))]
+pub fn interface_addresses() -> Vec<IpAddr> {
+    Vec::new()
 }
 
 impl EndPoint for Client {
