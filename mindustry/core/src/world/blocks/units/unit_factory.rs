@@ -69,6 +69,10 @@ impl UnitFactory {
         set_bars: Self::set_bars_vt,
 
         draw_plan_region: Self::dpr,
+        icons: |this| {
+            let f = (this as &dyn crate::ctype::content::ContentT).find_class::<UnitFactory>().expect("ClassCastException: not a UnitFactory");
+            vec![this.block().region.borrow().clone(), f.payload_block.out_region.borrow().clone(), f.payload_block.top_region.borrow().clone()]
+        },
         get_plan_configs: |this, options| {
             use crate::ctype::unlockable_content::UnlockableExt;
             let f = (this as &dyn crate::ctype::content::ContentT).find_class::<UnitFactory>().expect("UnitFactory");

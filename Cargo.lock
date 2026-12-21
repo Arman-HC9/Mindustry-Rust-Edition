@@ -628,7 +628,6 @@ dependencies = [
 name = "mindustry-tools"
 version = "160.8.0"
 dependencies = [
- "arc-backend-headless",
  "arc-core",
  "arc-ext-packer",
  "mindustry-core",

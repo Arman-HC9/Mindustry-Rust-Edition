@@ -110,7 +110,7 @@ fn fix_map(f: &Fi) {
     {
         let mut unlocalized: Vec<String> = Vec::new();
         for m in state.rules.objectives.all.iter() {
-            m.borrow_mut().downcast_mut::<TimerObjective>().map(|t| {
+            if let Some(t) = m.borrow_mut().downcast_mut::<TimerObjective>() {
                 if let Some(text) = t.text.clone().filter(|_| !t.hidden) {
                     if !text.is_empty() && !text.contains('@') {
                         unlocalized.push(text.clone());
@@ -120,7 +120,7 @@ fn fix_map(f: &Fi) {
                         }
                     }
                 }
-            });
+            }
         }
         if !unlocalized.is_empty() {
             Log::warn("@: Unlocalized objectives: @", &[&map.name(), &unlocalized.iter().map(|t| format!("'{t}'")).collect::<Vec<_>>().join(", ")]);
@@ -131,13 +131,13 @@ fn fix_map(f: &Fi) {
     {
         let mut typos: Vec<String> = Vec::new();
         for m in state.rules.objectives.all.iter() {
-            m.borrow_mut().downcast_mut::<TimerObjective>().map(|t| {
+            if let Some(t) = m.borrow_mut().downcast_mut::<TimerObjective>() {
                 if !t.hidden && t.text.as_deref().is_some_and(|x| !x.is_empty() && x.trim() == "@objective.enemyescelating") {
                     typos.push(t.text.clone().unwrap_or_default());
                     t.text = Some("@objective.enemyescalating".to_string());
                     changed = true;
                 }
-            });
+            }
         }
         if !typos.is_empty() {
             Log::warn("@: Typo in objective: @", &[&map.name(), &typos.iter().map(|t| format!("'{t}'")).collect::<Vec<_>>().join(", ")]);

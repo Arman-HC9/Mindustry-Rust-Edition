@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 arc-core = { path = "../../arc/arc-core" }
-arc-backend-headless = { path = "../../arc/backend-headless" }
+
 arc-ext-packer = { path = "../../arc/ext-packer" }
 mindustry-core = { path = "../core" }
 

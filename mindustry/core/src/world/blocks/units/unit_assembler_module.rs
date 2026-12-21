@@ -44,6 +44,11 @@ impl UnitAssemblerModule {
     pub const BVT: BlockVt = BlockVt {
         draw_place: Self::draw_place_vt,
         draw_plan_region: Self::dpr,
+        icons: |this| {
+            let b = this.block();
+            let m = (this as &dyn crate::ctype::content::ContentT).find_class::<UnitAssemblerModule>().expect("ClassCastException: not a UnitAssemblerModule");
+            vec![b.region.borrow().clone(), m.payload_block.top_region.borrow().clone()]
+        },
 
         build_type: Some(UnitAssemblerModuleBuild::create),
         can_place_on: Self::can_place_on_module,

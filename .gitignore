@@ -4,3 +4,4 @@
 **/config/
 *.log
 __pycache__/
+/assets-raw/sprites_out/

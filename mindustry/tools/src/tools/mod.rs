@@ -5,3 +5,4 @@ pub mod icon_converter;
 pub mod image_packer;
 pub mod image_tile_generator;
 pub mod map_fixer;
+pub mod pack;

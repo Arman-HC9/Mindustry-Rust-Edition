@@ -64,6 +64,7 @@ impl PayloadConveyor {
  class_name: "mindustry.world.blocks.payloads.PayloadConveyor", init: Self::init_content, ..Block::VT };
     pub const BVT: BlockVt = BlockVt {
         draw_place: Self::draw_place_vt,
+        icons: |this| vec![arc_core::core::Core::atlas().find(&format!("{}-icon", this.block().name))],
  build_type: Some(PayloadConveyorBuild::create), ..Block::BVT };
 
     /// The fields and the constructor body of `PayloadConveyor(String name)`.

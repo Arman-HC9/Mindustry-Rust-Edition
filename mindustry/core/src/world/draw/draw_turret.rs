@@ -425,15 +425,9 @@ impl DrawTurret {
     }
 }
 
+/// Java `==` on two atlas regions: the identity of the atlas data (what `Core.atlas.find` returns for one name).
 fn same_region(a: &TextureRegion, b: &TextureRegion) -> bool {
-    a.texture
-        .as_ref()
-        .zip(b.texture.as_ref())
-        .is_some_and(|(x, y)| std::rc::Rc::ptr_eq(x, y))
-        && a.u == b.u
-        && a.v == b.v
-        && a.u2 == b.u2
-        && a.v2 == b.v2
+    arc_core::graphics::g2d::texture_atlas::same_region(Some(a), Some(b))
 }
 
 impl DrawTurret {

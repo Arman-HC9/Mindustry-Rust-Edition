@@ -166,6 +166,11 @@ impl Floor {
     pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.environment.Floor", load: Self::load_floor, init: Self::init_floor, ..Block::VT };
     pub const BVT: BlockVt = BlockVt {
         is_floor: |_| true,
+        icons: |this| {
+            let atlas = arc_core::core::Core::atlas();
+            let name = &this.block().name;
+            vec![atlas.find(&if atlas.has(name) { name.clone() } else { format!("{name}1") })]
+        },
         draw_base: |this, tile| Floor::of(this).draw_base(tile),
         draw_non_layer: |this, tile, layer| Floor::of(this).draw_non_layer(tile, layer),
         get_display_icon: |this, tile| match Floor::of(this).liquid_drop.get() {
