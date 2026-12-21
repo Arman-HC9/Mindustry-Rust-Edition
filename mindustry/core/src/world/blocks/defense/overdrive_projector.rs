@@ -316,7 +316,7 @@ impl OverdriveProjector {
             if let Some(items) = a.find_consumer(|c| c.as_any().is::<crate::world::consumers::consume_items::ConsumeItems>()).and_then(|c| c.as_any().downcast_ref::<crate::world::consumers::consume_items::ConsumeItems>()) {
                 stats.remove(Stat::booster());
                 let period = stats.time_period;
-                stats.add(Stat::booster(), StatValues::item_boosters("+{0}%", period, a.speed_boost_phase.get() * 100.0, a.phase_range_boost.get(), items.items.clone()));
+                stats.add(Stat::booster(), StatValues::item_boosters("+{0}%", period, a.speed_boost_phase.get() * 100.0, a.phase_range_boost.get(), items.items.borrow().clone()));
             }
         }
     }

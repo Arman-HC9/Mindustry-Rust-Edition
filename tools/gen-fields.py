@@ -40,9 +40,9 @@ def scan_enums():
                     ENUMS.setdefault(m.group(1), mod + "::" + m.group(1))
 
 
-PRIMS = {"f64", "UnitPlan", "AssemblerUnitPlan", "UnitEngine", "PartMove", "PayloadStack", "Sortf", "f32", "i32", "i16", "i64", "i8", "bool", "String", "Color", "Vec2", "Vec3", "TextureRegion", "Blending", "ItemStack", "LiquidStack", "PartProgress", "Attribute", "Attributes", "Rect"}
-REFS = {"CacheLayerT", "ConsumeT", "BlockT", "LiquidT", "UnitTypeT", "EffectT", "BulletTypeT", "DrawBlockT", "DrawPartT", "AbilityT", "WeaponT", "ShootPatternT", "Interp", "UnlockableT"}
-STATIC_REFS = {"Item", "StatusEffect", "Attribute", "BuildVisibility", "Team", "UnitCommand", "UnitStance", "Planet"}
+PRIMS = {"f64", "CampaignRules", "PartParams", "UnitPlan", "AssemblerUnitPlan", "UnitEngine", "PartMove", "PayloadStack", "Sortf", "f32", "i32", "i16", "i64", "i8", "bool", "String", "Color", "Vec2", "Vec3", "TextureRegion", "Blending", "ItemStack", "LiquidStack", "PartProgress", "Attribute", "Attributes", "Rect"}
+REFS = {"CacheLayerT", "ConsumeT", "BlockT", "LiquidT", "UnitTypeT", "EffectT", "BulletTypeT", "DrawBlockT", "DrawPartT", "AbilityT", "WeaponT", "ShootPatternT", "Interp", "UnlockableT", "PlanetGeneratorT"}
+STATIC_REFS = {"Item", "StatusEffect", "Attribute", "BuildVisibility", "Team", "UnitCommand", "UnitStance", "Planet", "SectorPreset", "MassDriverBolt"}
 COLLECTIONS = {"ObjectFloatMap<&Item>", "ObjectSet<&StatusEffect>"}
 NO_PATCH = collections.defaultdict(list)  # class -> its fields annotated with @NoPatch
 
@@ -50,7 +50,7 @@ NO_PATCH = collections.defaultdict(list)  # class -> its fields annotated with @
 def norm(t):
     t = t.replace("'static ", "").replace("'static", "")
     t = re.sub(r"\b(?:[a-z_][a-z0-9_]*::)+", "", t)
-    return t.replace(" ", "")
+    return re.sub(r",([)>])", r"\1", t.replace(" ", ""))
 
 
 def split_tuple(t):
@@ -94,7 +94,7 @@ def supported(t):
     m = re.fullmatch(r"&(\w+)", t)
     if m and m.group(1) in STATIC_REFS:
         return True
-    if t in ("Arc<Sound>",):
+    if t in ("Arc<Sound>", "Arc<Music>", "Rc<Schematic>"):
         return True
     return False
 
@@ -138,9 +138,22 @@ def parse_struct(text, name):
     m = re.search(r"pub struct %s\s*(?:<[^>]*>)?\s*\{(.*?)\n\}" % name, text, re.S)
     if not m:
         return None
-    fields = []
-    for fm in re.finditer(r"^\s*pub (\w+): (.+?),\s*$", m.group(1), re.M):
-        fields.append((fm.group(1), fm.group(2).strip()))
+    # comments and attributes out, then one declaration per top-level comma (a declaration may span several lines)
+    body = re.sub(r"^\s*(?://.*|#\[.*\])$", "", m.group(1), flags=re.M)
+    body = re.sub(r"\s//.*$", "", body, flags=re.M)
+    fields, depth, cur = [], 0, ""
+    for ch in body.replace("->", "\0") + ",":
+        if ch in "<([{":
+            depth += 1
+        elif ch in ">)]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            fm = re.fullmatch(r"\s*pub (\w+)\s*:\s*(.+?)\s*", cur.replace("\0", "->"), re.S)
+            if fm:
+                fields.append((fm.group(1), re.sub(r"\s+", " ", fm.group(2)).replace("< ", "<").replace(", >", ">").replace(",>", ">").replace(" >", ">")))
+            cur = ""
+        else:
+            cur += ch
     return fields
 
 
@@ -269,7 +282,7 @@ def main():
             continue
         cls = os.path.basename(jpath)[:-5]
         rel = os.path.relpath(rp, SRC)
-        if not re.match(r"(world/|type_/|ctype/|entities/(bullet|part|abilities|pattern|effect)|content/|game/objectives)", rel) and rel != "entities/effect_class.rs":
+        if not re.match(r"(world/|type_/|ctype/|entities/(bullet|part|abilities|pattern|effect)|content/|game/objectives|maps/generators/(basic|planet|blank_planet)_generator|maps/planet/asteroid)", rel) and rel != "entities/effect_class.rs":
             continue
         fields = parse_struct(text, cls)
         if fields is None:
@@ -281,10 +294,12 @@ def main():
 
     lines = []
     ok_structs = {}
+    every_of = {}
     for cls, (rp, text, fields, jf, jpath) in sorted(tables.items()):
         modpath = rust_module_path(rp)
         arms = []
         getters = []
+        every = []
         rf = {n: t for n, t in fields}
         for jn in jf:
             if jn in SKIP_FIELD:
@@ -297,6 +312,7 @@ def main():
             if rn is None:
                 continue
             t = rf[rn].replace("std::cell::", "")
+            every.append((jn, rn))
             if not (t.startswith("Cell<") or t.startswith("RefCell<")):
                 continue
             if SKIP_TYPE.search(t) or not supported(re.sub(r"^(?:Ref)?Cell<(.*)>$", r"\1", t)):
@@ -306,7 +322,14 @@ def main():
             if re.fullmatch(r"(?:Cell<(?:f32|i32|i16|i64|i8|bool)>|RefCell<String>)", t):
                 getters.append((jn, rn))
         d = deref_of(text, cls)
+        if d is None:
+            # embedded without `Deref`: the field whose type is the Java superclass
+            sm = re.search(r"\bclass %s\b(?:<[^>]*>)?\s+extends\s+(\w+)" % cls, open(os.path.join(P, jpath), encoding="utf-8").read())
+            emb = next((n for n, t in fields if sm and norm(t) == sm.group(1)), None)
+            if emb:
+                d = (sm.group(1), emb)
         ok_structs[cls] = (modpath, arms, d, getters)
+        every_of[cls] = every
 
     # parents must exist as generated tables, otherwise the chain stops there
     for cls, (modpath, arms, d, getters) in sorted(ok_structs.items()):
@@ -337,6 +360,11 @@ def main():
                 lines.append(f'            "{jn}" => crate::mod_::parse_fields::JsonGetSlot::get_json(&self.{rn}),')
             lines.append("            _ => return None,")
             lines.append("        })")
+            lines.append("    }")
+        if every_of[cls] and not re.search(r"pub struct %s\s*<" % cls, tables[cls][1]):
+            lines.append("    fn each_own(&self, f: &mut dyn FnMut(&'static str, &dyn std::any::Any)) {")
+            for jn, rn in every_of[cls]:
+                lines.append(f'        f("{jn}", &self.{rn});')
             lines.append("    }")
         if NO_PATCH.get(cls):
             names = " | ".join(f'"{n}"' for n in NO_PATCH[cls])
@@ -519,6 +547,10 @@ def main():
     for n, mp in ai_entries:
         fac.append(f'    ("{n}", || {mp}::{n}::new()),')
     fac.append("];")
+    fac.append("")
+    names = ", ".join(f'"{n}"' for n, fq in entries if n.startswith("Consume") and n != "Consume" and ".consumers." in fq)
+    fac.append("/// The consumer classes (`resolve(\"Consume\" + name)`).")
+    fac.append(f"pub static CONSUME: &[&str] = &[{names}];")
     fac.append("")
     # interpolations by name (`field(Interp.class, data)`)
     it = open(os.path.join(RS, "arc/arc-core/src/math/interp.rs"), encoding="utf-8").read()

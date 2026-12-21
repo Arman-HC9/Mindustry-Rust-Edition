@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/audio/SoundControl.java
 
-// PORT-INCOMPLETE: the music overrides of `Rules` (ambientMusic/darkMusic: not reflected) and of `Planet` (launchMusic, ambientMusic,
-// darkMusic), `ui.planet`/`ui.editor` music selection, mod music (`findMusic` through `Vars.tree.loadMusic`).
-
 //! Port notes: Java runs the ambient sources on a daemon `AudioThread` at 20 fps and reads its output in `updateLoops`; the sources
 //! hold buildings (not `Send`), so the port runs the same `doLoop` on the main thread, at most 20 times a second.
 
@@ -20,12 +17,16 @@ use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::math::geom::position::Position;
 use arc_core::math::mathf::Mathf;
+use arc_core::struct_::seq::Seq;
 use arc_core::util::interval::Interval;
 use arc_core::util::time::Time;
 
 use crate::audio::ambient_source::AmbientSource;
+use crate::audio::music_container::MusicContainer;
+use crate::core::file_tree::FileTree;
 use crate::game::event_type::{ClientLoadEvent, MusicRegisterEvent, ResetEvent, WaveEvent};
 use crate::gen_::{Musics, Sounds};
+use crate::type_::planet::Planet;
 use crate::vars::Vars;
 
 /// `SoundControl.SoundData`
@@ -296,8 +297,17 @@ impl SoundControl {
             self.stop();
         } else if state.is_menu() {
             self.silenced.set(false);
-            // PORT-INCOMPLETE: `ui.planet` (planet.launchMusic) and `ui.editor` (Musics.editor)
-            self.play(Some(Musics::menu()));
+            let ui = Vars::ui();
+            let planet = ui.planet.borrow().clone().filter(|p| p.base.dialog.is_shown());
+            let editor = ui.editor.borrow().clone().is_some_and(|e| e.is_shown());
+            if let Some(planet) = planet {
+                let music = planet.state.borrow().planet.launch_music.borrow().clone();
+                self.play(Some(music));
+            } else if editor {
+                self.play(Some(Musics::editor()));
+            } else {
+                self.play(Some(Musics::menu()));
+            }
         } else if state.rules.editor {
             self.silenced.set(false);
             self.play(Some(Musics::editor()));
@@ -374,16 +384,24 @@ impl SoundControl {
         state.rules.always_play_music || Core::settings().get_bool("alwaysmusic") || state.get_planet().is_some_and(|p| p.always_play_music.get())
     }
 
+    /// The music of the rules if they override it, else that of the planet if it does, else `default`.
+    fn overridden(rules: &Option<Seq<MusicContainer>>, planet: fn(&Planet) -> &RefCell<Option<Vec<Arc<Music>>>>, default: &RefCell<Vec<Arc<Music>>>) -> Vec<Arc<Music>> {
+        if let Some(music) = rules {
+            return music.iter().filter_map(|m| m.get()).collect();
+        }
+        Vars::state().get_planet().and_then(|p| planet(p).borrow().clone()).unwrap_or_else(|| default.borrow().clone())
+    }
+
     fn get_boss_music(&self) -> Vec<Arc<Music>> {
-        self.boss_music.borrow().clone()
+        Self::overridden(&Vars::state().rules.dark_music, |p| &p.dark_music, &self.boss_music)
     }
 
     fn get_ambient_music(&self) -> Vec<Arc<Music>> {
-        self.ambient_music.borrow().clone()
+        Self::overridden(&Vars::state().rules.ambient_music, |p| &p.ambient_music, &self.ambient_music)
     }
 
     fn get_dark_music(&self) -> Vec<Arc<Music>> {
-        self.dark_music.borrow().clone()
+        Self::overridden(&Vars::state().rules.dark_music, |p| &p.dark_music, &self.dark_music)
     }
 
     /// Whether to play dark music.
@@ -511,7 +529,11 @@ impl SoundControl {
                 }
             }
         }
-        // PORT-INCOMPLETE: try loading a modded file (`Vars.tree.loadMusic`)
+        if !Vars::mods().ordered_mods().is_empty() {
+            // try loading a modded file
+            FileTree::get_audio_path(&format!("music/{name}"))?;
+            return Some(Vars::tree().load_music(name));
+        }
         None
     }
 

@@ -84,7 +84,8 @@ impl PerfCounter {
     }
 
     fn frame_id() -> i64 {
-        Core::graphics().get_frame_id()
+        // (the unit tests have no graphics at all)
+        if arc_core::core::GRAPHICS.is_set() { Core::graphics().get_frame_id() } else { 0 }
     }
 
     /// `add(long nanos)`

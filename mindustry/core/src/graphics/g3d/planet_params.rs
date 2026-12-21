@@ -3,13 +3,15 @@
 use std::rc::Rc;
 
 use arc_core::math::geom::vec3::Vec3;
+use mindustry_attrs::Reflect;
 
 use crate::content::planets::Planets;
 use crate::graphics::g3d::planet_renderer::PlanetInterfaceRenderer;
 use crate::type_::planet::Planet;
 
 /// Parameters for rendering a solar system.
-#[derive(Clone)]
+#[derive(Clone, Reflect)]
+#[java(class = "mindustry.graphics.g3d.PlanetParams")]
 pub struct PlanetParams {
     /// Camera direction relative to the planet. Length is determined by zoom.
     pub cam_pos: Vec3,
@@ -34,11 +36,15 @@ pub struct PlanetParams {
     pub draw_skybox: bool,
 
     /// Handles drawing details (transient).
+    #[java(skip)]
     pub renderer: Option<Rc<dyn PlanetInterfaceRenderer>>,
     /// Viewport size. <=0 to use screen size. Do not change in rules (transient).
+    #[java(transient)]
     pub view_w: i32,
+    #[java(transient)]
     pub view_h: i32,
     /// If true, atmosphere will be drawn regardless of player options (transient).
+    #[java(transient)]
     pub always_draw_atmosphere: bool,
 }
 

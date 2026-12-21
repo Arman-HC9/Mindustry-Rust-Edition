@@ -75,13 +75,13 @@ impl ConsumeT for LandingPadConsume {
         // `ConsumeLiquid.apply`
         self.inner.consume_liquid_base.apply_base(block);
         let mut filter = block.liquid_filter.borrow_mut();
-        if (self.inner.liquid.id.get() as usize) < filter.len() {
-            filter[self.inner.liquid.id.get() as usize] = true;
+        if (self.inner.liquid.get().id.get() as usize) < filter.len() {
+            filter[self.inner.liquid.get().id.get() as usize] = true;
         }
     }
 
     fn build(&self, build: &Rc<dyn Buildingc>, table: &Rc<Table>) {
-        let (b2, liquid, amount) = (build.clone(), self.inner.liquid, self.inner.consume_liquid_base.amount.get());
+        let (b2, liquid, amount) = (build.clone(), self.inner.liquid.get(), self.inner.consume_liquid_base.amount.get());
         table
             .add(ReqImage::new_region(&UnlockableExt::unlockable_part(liquid).ui_icon.borrow().clone().unwrap_or_default(), Rc::new(move || b2.liquids().as_ref().is_some_and(|l| l.get(liquid) >= amount))))
             .size(Vars::iconMed)
@@ -97,7 +97,7 @@ impl ConsumeT for LandingPadConsume {
     fn display(&self, stats: &mut crate::world::meta::stats::Stats) {
         use crate::world::meta::{stat::Stat, stat_values::StatValues};
         let _ = StatValues::liquid;
-        stats.add(Stat::input(), StatValues::liquid(self.inner.liquid, self.inner.consume_liquid_base.amount.get(), false));
+        stats.add(Stat::input(), StatValues::liquid(self.inner.liquid.get(), self.inner.consume_liquid_base.amount.get(), false));
     }
 }
 
@@ -107,7 +107,7 @@ impl ConsumeLiquidBaseT for LandingPadConsume {
     }
 
     fn consumes(&self, liquid: &'static dyn crate::type_::liquid::LiquidT) -> bool {
-        crate::ctype::content::same(liquid, self.inner.liquid)
+        crate::ctype::content::same(liquid, self.inner.liquid.get())
     }
 }
 

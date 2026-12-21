@@ -350,6 +350,9 @@ pub static AI: &[(&str, fn() -> std::rc::Rc<dyn crate::entities::units::unit_con
     ("SuicideAI", || crate::ai::types::suicide_ai::SuicideAI::new()),
 ];
 
+/// The consumer classes (`resolve("Consume" + name)`).
+pub static CONSUME: &[&str] = &["ConsumeCoolant", "ConsumeItemCharged", "ConsumeItemDynamic", "ConsumeItemEfficiency", "ConsumeItemExplode", "ConsumeItemExplosive", "ConsumeItemFilter", "ConsumeItemFlammable", "ConsumeItemList", "ConsumeItemRadioactive", "ConsumeItems", "ConsumeLiquid", "ConsumeLiquidBase", "ConsumeLiquidFilter", "ConsumeLiquidFlammable", "ConsumeLiquids", "ConsumeLiquidsDynamic", "ConsumePayloadDynamic", "ConsumePayloadFilter", "ConsumePayloads", "ConsumePower", "ConsumePowerCondition", "ConsumePowerDynamic"];
+
 /// `Interp.<name>`
 pub fn interp_by_name(name: &str) -> Option<&'static dyn arc_core::math::interp::Interp> {
     use arc_core::math::interp as i;

@@ -60,8 +60,16 @@ crate::impl_block!(LogicDisplay, LogicDisplay::BVT);
 
 impl LogicDisplay {
     pub const VT: ContentVt = ContentVt {
+        class_name: "mindustry.world.blocks.logic.LogicDisplay",
         set_stats: Self::set_stats_vt,
- class_name: "mindustry.world.blocks.logic.LogicDisplay", ..Block::VT };
+        init: |this| {
+            (Block::VT.init)(this);
+
+            let d = this.find_class::<LogicDisplay>().expect("ClassCastException: not a LogicDisplay");
+            d.clip_size.set(d.clip_size.get().max(d.scale_factor.get() * arc_core::graphics::g2d::draw::Draw::scl() * d.display_size.get() as f32));
+        },
+        ..Block::VT
+    };
     pub const BVT: BlockVt = BlockVt { build_type: Some(LogicDisplayBuild::create), ..Block::BVT };
     pub const commandClear: i8 = 0;
     pub const commandColor: i8 = 1;

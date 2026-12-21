@@ -69,6 +69,9 @@ pub trait FieldTable {
     /// `getClass().getSimpleName()`
     fn class_name(&self) -> &'static str;
 
+    /// Calls `f` with the Java name and the value (its cell) of every field declared by this class that the port has.
+    fn each_own(&self, _f: &mut dyn FnMut(&'static str, &dyn std::any::Any)) {}
+
     /// Whether the field `name` declared by this class is annotated with `@NoPatch` (or its class is).
     fn no_patch_own(&self, _name: &str) -> bool {
         false
@@ -78,6 +81,18 @@ pub trait FieldTable {
     fn patch_own(&'static self, _name: &str, _at: &str, _path: &[&str], _v: &JsonValue, _cx: &crate::mod_::patch_fields::PatchCx) -> bool {
         false
     }
+}
+
+/// `Class.isAssignableFrom(object.getClass())`, by simple name.
+pub fn instance_of(obj: &dyn FieldTable, class: &str) -> bool {
+    let mut cur = Some(obj);
+    while let Some(t) = cur {
+        if t.class_name() == class {
+            return true;
+        }
+        cur = t.parent();
+    }
+    false
 }
 
 /// Reads a field of the object or of its superclasses as JSON text.
@@ -154,6 +169,15 @@ pub fn set_field(obj: &dyn FieldTable, name: &str, v: &JsonValue, cx: &ParseCx) 
 /// `ContentParser.readFields(Object object, JsonValue jsonMap)` without the research part: unknown fields only warn
 /// (`ignoreUnknownFields`).
 pub fn read_fields(obj: &dyn FieldTable, json_map: &JsonValue, cx: &ParseCx) -> Result<(), String> {
+    read_fields_with(obj, json_map, cx, true)
+}
+
+/// `Json.readFields(Object object, JsonValue jsonMap)`: for the classes without a parser of their own; unknown fields are ignored.
+pub fn read_fields_json(obj: &dyn FieldTable, json_map: &JsonValue, cx: &ParseCx) -> Result<(), String> {
+    read_fields_with(obj, json_map, cx, false)
+}
+
+fn read_fields_with(obj: &dyn FieldTable, json_map: &JsonValue, cx: &ParseCx, warn: bool) -> Result<(), String> {
     if !json_map.is_object() {
         return Err(format!("SerializationException: Expecting an object, but found: '{}'", json_map.to_json(arc_core::util::serialization::json_writer::OutputType::json).unwrap_or_default()));
     }
@@ -161,8 +185,8 @@ pub fn read_fields(obj: &dyn FieldTable, json_map: &JsonValue, cx: &ParseCx) -> 
     while let Some(c) = child {
         let name = c.name().unwrap_or_default().replace(' ', "_");
         match set_field(obj, &name, &c, cx) {
-            None => cx.parser.warn_unknown_field(&c.name().unwrap_or_default(), obj.class_name()),
-            Some(Ok(())) => {}
+            None if warn => cx.parser.warn_unknown_field(&c.name().unwrap_or_default(), obj.class_name()),
+            None | Some(Ok(())) => {}
             Some(Err(e)) => return Err(format!("{e}\n\t({} ({}))", name, obj.class_name())),
         }
         child = c.next();
@@ -329,7 +353,7 @@ impl FromJson for Color {
         if v.is_number() {
             let len = v.as_string().unwrap_or_default().chars().count();
             if len != 6 && len != 8 {
-                cx.parser.warn(&format!("Colors should strings, not numbers. Make sure you have quotes around the value, or they will not be parsed correctly: '{}'", describe(v)));
+                cx.parser.warn_in_file(&format!("Colors should strings, not numbers. Make sure you have quotes around the value, or they will not be parsed correctly: '{v}'"));
             }
         }
         Ok(Color::value_of(&v.as_string().unwrap_or_default()))

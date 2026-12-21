@@ -742,9 +742,27 @@ impl UnitType {
         research_requirements: Self::research_requirements_unit,
         get_dependencies: Self::get_dependencies_unit,
         init: Self::init_unit_type,
+        post_init: Self::post_init_unit_type,
         load: Self::load_unit_type,
         ..UnlockableContent::VT
     };
+
+    /// `postInit()`
+    fn post_init_unit_type(this: &dyn ContentT) {
+        let u = Self::of(this);
+        if u.database_tag.borrow().as_deref().is_none_or(str::is_empty) {
+            let tag = if u.flying.get() {
+                "unit-air"
+            } else if u.naval.get() {
+                "unit-naval"
+            } else {
+                "unit-ground"
+            };
+            *u.database_tag.borrow_mut() = Some(tag.to_string());
+        }
+
+        (UnlockableContent::VT.post_init)(this);
+    }
 
     /// `initPathType()`
     pub fn init_path_type(&self) {
@@ -1604,7 +1622,7 @@ impl UnitType {
                 if let Some(t) = time_return {
                     *t = rec.construct_time.get();
                 }
-                return Some(c.as_any().downcast_ref::<ConsumeItems>().unwrap().items.clone());
+                return Some(c.as_any().downcast_ref::<ConsumeItems>().unwrap().items.borrow().clone());
             }
         }
 

@@ -40,6 +40,11 @@ impl NetProvider for NoNet {
     fn close_server(&self) {}
 }
 
+/// `ApplicationTests.testDataFolder`: the data folder of the game of this test binary.
+pub fn test_data_folder() -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("mindustry_test_data_{}", std::process::id()))
+}
+
 /// `ApplicationTests.launchApplication(boolean clear)`: the headless game of the Java tests (on the calling thread: the
 /// game's statics belong to the first thread that touches them, so the test function runs the game itself). Only starts once.
 ///
@@ -65,7 +70,7 @@ pub fn launch_application(clear: bool) {
     Core::set_audio(arc_core::mock::mock_audio::MockAudio::new());
 
     //clear older data
-    let test_data_folder = std::env::temp_dir().join(format!("mindustry_test_data_{}", std::process::id()));
+    let test_data_folder = test_data_folder();
     if clear {
         let _ = std::fs::remove_dir_all(&test_data_folder);
     }

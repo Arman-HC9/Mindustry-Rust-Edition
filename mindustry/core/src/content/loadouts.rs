@@ -40,6 +40,18 @@ impl Loadouts {
         DATA.get().basic_shard.clone()
     }
 
+    /// The static field `name` of the Java class.
+    pub fn by_name(name: &str) -> Option<Rc<Schematic>> {
+        let d = DATA.get();
+        match name {
+            "basicShard" => d.basic_shard.clone(),
+            "basicFoundation" => d.basic_foundation.clone(),
+            "basicNucleus" => d.basic_nucleus.clone(),
+            "basicBastion" => d.basic_bastion.clone(),
+            _ => None,
+        }
+    }
+
     pub fn load() {
         let d = DATA.get();
         d.basic_shard = Some(Rc::new(Schematics::read_base64("bXNjaAF4nGNgZmBmZmDJS8xNZZDJKCkpKLbS16/MLy0p1UtK1XcNi/Q3cKwwyqkyYOBOSS1OLsosKMnMz2NgYGDLSUxKzSlmYIqOZWTgSs4vStUtzkgsSgFKMYIQkAAAhSEXTA==")));

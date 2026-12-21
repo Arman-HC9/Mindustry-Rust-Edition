@@ -10,13 +10,13 @@ use crate::world::consumers::consume::{Consume, ConsumeT};
 /// `ConsumeLiquids`
 pub struct ConsumeLiquids {
     pub consume: Consume,
-    pub liquids: Vec<LiquidStack>,
+    pub liquids: std::cell::RefCell<Vec<LiquidStack>>,
 }
 
 impl ConsumeLiquids {
     /// `ConsumeLiquids(LiquidStack[] liquids)`
     pub fn new(liquids: Vec<LiquidStack>) -> ConsumeLiquids {
-        ConsumeLiquids { consume: Consume::new(), liquids }
+        ConsumeLiquids { consume: Consume::new(), liquids: std::cell::RefCell::new(liquids) }
     }
 
     /// Mods.
@@ -30,7 +30,7 @@ impl ConsumeT for ConsumeLiquids {
 
     fn build(&self, build: &std::rc::Rc<dyn Buildingc>, table: &std::rc::Rc<arc_core::scene::ui::layout::table::Table>) {
         use crate::ui::req_image::ReqImage;
-        let liquids = self.liquids.clone();
+        let liquids = self.liquids.borrow().clone();
         let build = build.clone();
         table
             .table_cons(move |c| {
@@ -52,13 +52,13 @@ impl ConsumeT for ConsumeLiquids {
     fn display(&self, stats: &mut crate::world::meta::stats::Stats) {
         use crate::world::meta::{stat::Stat, stat_values::StatValues};
         let booster = self.consume.booster.get();
-        stats.add(if booster { Stat::booster() } else { Stat::input() }, StatValues::liquids_per_second(1.0, true, self.liquids.clone()));
+        stats.add(if booster { Stat::booster() } else { Stat::input() }, StatValues::liquids_per_second(1.0, true, self.liquids.borrow().clone()));
     }
 
     fn apply(&'static self, block: &'static dyn BlockT) {
         block.has_liquids.set(true);
         let mut filter = block.liquid_filter.borrow_mut();
-        for stack in &self.liquids {
+        for stack in self.liquids.borrow().iter() {
             if (stack.liquid.id.get() as usize) < filter.len() {
                 filter[stack.liquid.id.get() as usize] = true;
             }
@@ -67,7 +67,7 @@ impl ConsumeT for ConsumeLiquids {
 
     fn update(&self, build: &dyn Buildingc) {
         let mult = self.consume.mult(build);
-        for stack in &self.liquids {
+        for stack in self.liquids.borrow().iter() {
             let amount = stack.amount * build.edelta() * mult;
             build.liquids().as_mut().expect("NullPointerException: liquids").remove(stack.liquid, amount);
         }
@@ -80,7 +80,7 @@ impl ConsumeT for ConsumeLiquids {
             return 0.0;
         }
         let mut min = 1.0f32;
-        for stack in &self.liquids {
+        for stack in self.liquids.borrow().iter() {
             let have = build.liquids().as_ref().expect("NullPointerException: liquids").get(stack.liquid);
             min = java_fmin(have / (stack.amount * ed * mult), min);
         }

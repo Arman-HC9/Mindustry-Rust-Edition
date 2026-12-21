@@ -12,6 +12,7 @@ pub fn run(args: Vec<String>) {
         Some("image-packer") => tools::image_packer::main(),
         Some("load-save") => tools::load_save::main(&args[1..]),
         Some("dump-save") => tools::dump_save::main(&args[1..]),
+        Some("dump-content") => tools::dump_content::main(&args[1..]),
         Some("run-save") => tools::run_save::main(&args[1..]),
         Some("pack") => tools::pack::main(&args[1..]),
         Some("icon-converter") => tools::icon_converter::IconConverter::main(),

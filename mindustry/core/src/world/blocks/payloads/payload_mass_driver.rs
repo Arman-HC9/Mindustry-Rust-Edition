@@ -47,6 +47,8 @@ pub struct PayloadMassDriver {
     pub receive_sound: RefCell<std::sync::Arc<arc_core::audio::sound::Sound>>,
     pub shoot_sound_volume: Cell<f32>,
     pub shake: Cell<f32>,
+    /// the effect that draws the payload while it flies from one driver to the other
+    pub transfer_effect: Cell<&'static dyn crate::entities::effect_class::EffectT>,
     #[load("@-base")]
     pub base_region: RefCell<TextureRegion>,
     #[load("@-cap")]
@@ -111,6 +113,18 @@ impl PayloadMassDriver {
             receive_sound: RefCell::new(crate::gen_::Sounds::massdriverReceive()),
             shoot_sound_volume: Cell::new(0.7),
             shake: Cell::new(3.0),
+            transfer_effect: Cell::new(
+                Effect::new_clip(11.0, 600.0, |e| {
+                    let Some(data) = e.data::<PayloadMassDriverData>() else { return };
+                    use arc_core::math::{interp::Interp, scaled::Scaled};
+                    let t = arc_core::math::interp::sineIn.apply(e.fin());
+                    let (x, y) = (data.x + (data.ox - data.x) * t, data.y + (data.oy - data.y) * t);
+                    data.payload.set(x, y, e.rotation);
+                    data.payload.draw();
+                })
+                .layer(crate::graphics::layer::Layer::flyingUnitLow - 1.0)
+                .this(),
+            ),
             base_region: RefCell::new(Default::default()),
             cap_region: RefCell::new(Default::default()),
             left_region: RefCell::new(Default::default()),
@@ -163,9 +177,6 @@ impl PayloadDriverState {
     pub const all: [PayloadDriverState; 3] = [PayloadDriverState::idle, PayloadDriverState::accepting, PayloadDriverState::shooting];
 }
 
-/// `transferEffect.lifetime`
-pub const TRANSFER_EFFECT_LIFETIME: f32 = 11.0;
-
 /// `PayloadMassDriver.PayloadMassDriverData`
 pub struct PayloadMassDriverData {
     pub x: f32,
@@ -173,26 +184,6 @@ pub struct PayloadMassDriverData {
     pub ox: f32,
     pub oy: f32,
     pub payload: Rc<dyn crate::world::blocks::payloads::payload::Payload>,
-}
-
-thread_local! {
-    static TRANSFER_EFFECT: &'static crate::entities::effect_class::Effect = {
-        let e = crate::entities::effect_class::Effect::new_clip(TRANSFER_EFFECT_LIFETIME, 600.0, |e| {
-            let Some(data) = e.data::<PayloadMassDriverData>() else { return };
-            use arc_core::math::{interp::Interp, scaled::Scaled};
-            let t = arc_core::math::interp::sineIn.apply(e.fin());
-            let (x, y) = (data.x + (data.ox - data.x) * t, data.y + (data.oy - data.y) * t);
-            data.payload.set(x, y, e.rotation);
-            data.payload.draw();
-        });
-        e.layer(crate::graphics::layer::Layer::flyingUnitLow - 1.0);
-        e
-    };
-}
-
-/// `transferEffect`: the effect that draws the payload while it flies from one driver to the other.
-pub fn transfer_effect() -> &'static crate::entities::effect_class::Effect {
-    TRANSFER_EFFECT.with(|e| *e)
 }
 
 impl PayloadMassDriver {
@@ -538,14 +529,14 @@ impl PayloadDriverBuild {
                             o.shoot_sound.borrow().at_volume(this.x(), this.y(), Mathf::random_range(0.9, 1.1), o.shoot_sound_volume.get());
 
                             let pay = pb.payload.borrow().clone().expect("payload");
-                            transfer_effect().at_rot_data(
+                            o.transfer_effect.get().at_rot_data(
                                 this.x() + cx,
                                 this.y() + cy,
                                 me.turret_rotation.get(),
                                 Some(Rc::new(PayloadMassDriverData { x: this.x() + cx, y: this.y() + cy, ox: link.x() - cx, oy: link.y() - cy, payload: pay.clone() })),
                             );
                             *other.rec_payload.borrow_mut() = Some(pay.clone());
-                            other.effect_delay_timer.set(transfer_effect().lifetime.get());
+                            other.effect_delay_timer.set(o.transfer_effect.get().lifetime.get());
                             link.handle_payload(&me_rc, &pay);
                             *other.last_other.borrow_mut() = Some(me_rc.clone());
                             other.payload_block_build.pay_vector.borrow_mut().set_xy(-cx, -cy);

@@ -289,7 +289,7 @@ impl RegenProjector {
         if let Some(cons) = a.find_consumer(|c| c.as_any().is::<crate::world::consumers::consume_items::ConsumeItems>()).and_then(|c| c.as_any().downcast_ref::<crate::world::consumers::consume_items::ConsumeItems>()) {
             stats.remove(Stat::booster());
             let period = stats.time_period;
-            stats.add(Stat::booster(), StatValues::item_boosters(&format!("{{0}}{}", StatUnit::timesSpeed().localized()), period, a.optional_multiplier.get(), 0.0, cons.items.clone()));
+            stats.add(Stat::booster(), StatValues::item_boosters(&format!("{{0}}{}", StatUnit::timesSpeed().localized()), period, a.optional_multiplier.get(), 0.0, cons.items.borrow().clone()));
         }
     }
 

@@ -8,13 +8,13 @@ use crate::world::consumers::consume::{Consume, ConsumeT};
 /// `ConsumeItems`
 pub struct ConsumeItems {
     pub consume: Consume,
-    pub items: Vec<ItemStack>,
+    pub items: std::cell::RefCell<Vec<ItemStack>>,
 }
 
 impl ConsumeItems {
     /// `ConsumeItems(ItemStack[] items)`
     pub fn new(items: Vec<ItemStack>) -> ConsumeItems {
-        ConsumeItems { consume: Consume::new(), items }
+        ConsumeItems { consume: Consume::new(), items: std::cell::RefCell::new(items) }
     }
 
     /// Mods.
@@ -30,7 +30,7 @@ impl ConsumeT for ConsumeItems {
         use crate::ui::req_image::ReqImage;
         use crate::world::meta::stat_values::StatValues;
         let me = crate::world::consumers::consume::static_ref(self);
-        let items = self.items.clone();
+        let items = self.items.borrow().clone();
         let build = build.clone();
         table
             .table_cons(move |c| {
@@ -55,7 +55,7 @@ impl ConsumeT for ConsumeItems {
     fn display(&self, stats: &mut crate::world::meta::stats::Stats) {
         use crate::world::meta::{stat::Stat, stat_values::StatValues};
         let booster = self.consume.booster.get();
-        let v = if stats.time_period < 0.0 { StatValues::items_stacks(self.items.clone()) } else { StatValues::items_period(stats.time_period, self.items.clone()) };
+        let v = if stats.time_period < 0.0 { StatValues::items_stacks(self.items.borrow().clone()) } else { StatValues::items_period(stats.time_period, self.items.borrow().clone()) };
         stats.add(if booster { Stat::booster() } else { Stat::input() }, v);
     }
 
@@ -63,7 +63,7 @@ impl ConsumeT for ConsumeItems {
         block.has_items.set(true);
         block.accepts_items.set(true);
         let mut filter = block.item_filter.borrow_mut();
-        for stack in &self.items {
+        for stack in self.items.borrow().iter() {
             if (stack.item.id.get() as usize) < filter.len() {
                 filter[stack.item.id.get() as usize] = true;
             }
@@ -72,14 +72,14 @@ impl ConsumeT for ConsumeItems {
 
     fn trigger(&self, build: &dyn Buildingc) {
         let mult = self.consume.mult(build);
-        for stack in &self.items {
+        for stack in self.items.borrow().iter() {
             build.items().as_mut().expect("NullPointerException: items").remove(stack.item, arc_core::rt::java::math_round_f(stack.amount as f32 * mult));
         }
     }
 
     fn efficiency(&self, build: &dyn Buildingc) -> f32 {
         let mult = self.consume.mult(build);
-        if build.consume_trigger_valid() || build.items().as_ref().expect("NullPointerException: items").has_stacks_mult(&self.items, mult) {
+        if build.consume_trigger_valid() || build.items().as_ref().expect("NullPointerException: items").has_stacks_mult(&self.items.borrow(), mult) {
             1.0
         } else {
             0.0

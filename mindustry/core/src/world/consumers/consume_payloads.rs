@@ -7,13 +7,18 @@ use crate::world::consumers::consume::{Consume, ConsumeT};
 /// `ConsumePayloads`
 pub struct ConsumePayloads {
     pub consume: Consume,
-    pub payloads: Vec<PayloadStack>,
+    pub payloads: std::cell::RefCell<Vec<PayloadStack>>,
 }
 
 impl ConsumePayloads {
     /// `ConsumePayloads(Seq<PayloadStack> payloads)`
     pub fn new(payloads: Vec<PayloadStack>) -> ConsumePayloads {
-        ConsumePayloads { consume: Consume::new(), payloads }
+        ConsumePayloads { consume: Consume::new(), payloads: std::cell::RefCell::new(payloads) }
+    }
+
+    /// Mods.
+    pub fn new_default() -> ConsumePayloads {
+        Self::new(Vec::new())
     }
 }
 
@@ -24,7 +29,7 @@ impl ConsumeT for ConsumePayloads {
         use crate::ui::req_image::ReqImage;
         use crate::world::meta::stat_values::StatValues;
         let me = crate::world::consumers::consume::static_ref(self);
-        let payloads = self.payloads.clone();
+        let payloads = self.payloads.borrow().clone();
         let build = build.clone();
         table
             .table_cons(move |c| {
@@ -48,7 +53,7 @@ impl ConsumeT for ConsumePayloads {
 
     fn display(&self, stats: &mut crate::world::meta::stats::Stats) {
         use crate::world::meta::{stat::Stat, stat_values::StatValues};
-        for stack in self.payloads.iter() {
+        for stack in self.payloads.borrow().iter() {
             let stack = *stack;
             stats.add(Stat::input(), std::rc::Rc::new(move |t: &std::rc::Rc<arc_core::scene::ui::layout::table::Table>| {
                 t.add(StatValues::stack_content(stack.item, stack.amount));
@@ -60,7 +65,7 @@ impl ConsumeT for ConsumePayloads {
     fn efficiency(&self, build: &dyn Buildingc) -> f32 {
         let mult = self.consume.mult(build);
         let pays = build.get_payloads().expect("NullPointerException: payloads");
-        for stack in self.payloads.iter() {
+        for stack in self.payloads.borrow().iter() {
             if !pays.contains_amount(stack.item, arc_core::rt::java::math_round_f(stack.amount as f32 * mult)) {
                 return 0.0;
             }
@@ -71,7 +76,7 @@ impl ConsumeT for ConsumePayloads {
     fn trigger(&self, build: &dyn Buildingc) {
         let mult = self.consume.mult(build);
         let pays = build.get_payloads().expect("NullPointerException: payloads");
-        for stack in self.payloads.iter() {
+        for stack in self.payloads.borrow().iter() {
             pays.remove_amount(stack.item, arc_core::rt::java::math_round_f(stack.amount as f32 * mult));
         }
     }

@@ -173,6 +173,10 @@ plain_values!(
     arc_core::graphics::g2d::texture_region::TextureRegion,
     arc_core::graphics::blending::Blending,
     Arc<arc_core::audio::sound::Sound>,
+    Arc<arc_core::audio::music::Music>,
+    &'static dyn crate::maps::generators::planet_generator::PlanetGeneratorT,
+    crate::game::campaign_rules::CampaignRules,
+    crate::entities::part::draw_part::PartParams,
     &'static dyn arc_core::math::interp::Interp,
     &'static Attribute,
     &'static crate::world::meta::build_visibility::BuildVisibility,
@@ -483,6 +487,8 @@ shared_objects! {
     Item => |o| Visited::Content(o), Some(o as &'static dyn FieldTable);
     StatusEffect => |o| Visited::Content(o), Some(o as &'static dyn FieldTable);
     crate::type_::planet::Planet => |o| Visited::Content(o), Some(o as &'static dyn FieldTable);
+    crate::type_::sector_preset::SectorPreset => |o| Visited::Content(o), Some(o as &'static dyn FieldTable);
+    crate::entities::bullet::mass_driver_bolt::MassDriverBolt => |o| Visited::Content(o), Some(o as &'static dyn FieldTable);
     dyn BlockT => |o| Visited::Content(o), tables::fields_of(o);
     dyn LiquidT => |o| Visited::Content(o), tables::fields_of(o);
     dyn UnitTypeT => |o| Visited::Content(o), tables::fields_of(o);
@@ -499,17 +505,16 @@ shared_objects! {
 
 // ---- the values that only patches read (`classParsers` and `Json.readValue` of the plan classes)
 
-/// `Json.readFields` of a class kept by value: starts from its default object.
-fn read_struct<T: PatchValue>(mut object: T, v: &JsonValue, cx: &ParseCx, set: impl Fn(&mut T, &str, &JsonValue) -> Option<Result<(), String>>) -> Result<T, String> {
+/// `Json.readFields` of a class kept by value: starts from its default object, ignores the unknown fields.
+fn read_struct<T: PatchValue>(mut object: T, v: &JsonValue, set: impl Fn(&mut T, &str, &JsonValue) -> Option<Result<(), String>>) -> Result<T, String> {
     if !v.is_object() {
         return Err(format!("SerializationException: Expecting an object, but found: '{v}'"));
     }
     let mut child = v.child();
     while let Some(c) = child {
         let name = c.name().unwrap_or_default();
-        match set(&mut object, &name, &c) {
-            Some(r) => r?,
-            None => cx.parser.warn_unknown_field(&name, std::any::type_name::<T>().rsplit("::").next().unwrap_or_default()),
+        if let Some(r) = set(&mut object, &name, &c) {
+            r?;
         }
         child = c.next();
     }
@@ -520,7 +525,7 @@ macro_rules! struct_from_json {
     ($t:ty, $default:expr, { $($java:literal => $field:ident),* $(,)? }) => {
         impl FromJson for $t {
             fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
-                read_struct($default, v, cx, |o: &mut $t, name, value| {
+                read_struct($default, v, |o: &mut $t, name, value| {
                     Some(match name {
                         $($java => FromJson::from_json(value, cx).map(|x| o.$field = x),)*
                         _ => return None,
@@ -536,6 +541,25 @@ struct_from_json!(crate::world::blocks::units::unit_assembler::AssemblerUnitPlan
 });
 struct_from_json!(crate::type_::unit_type::UnitEngine, Self::new(0.0, 0.0, 0.0, 0.0), { "x" => x, "y" => y, "radius" => radius, "rotation" => rotation, "color" => color });
 struct_from_json!(crate::entities::part::draw_part::PartMove, Self::default(), { "progress" => progress, "x" => x, "y" => y, "gx" => gx, "gy" => gy, "rot" => rot });
+
+struct_from_json!(crate::game::campaign_rules::CampaignRules, Self::new(), {
+    "difficulty" => difficulty, "fog" => fog, "hideSpawns" => hide_spawns, "sectorInvasion" => sector_invasion, "randomWaveAI" => random_wave_ai,
+    "legacyLaunchPads" => legacy_launch_pads, "rtsAI" => rts_ai, "clearSectorOnLose" => clear_sector_on_lose, "pauseDisabled" => pause_disabled
+});
+struct_from_json!(crate::entities::part::draw_part::PartParams, Self::default(), {
+    "warmup" => warmup, "reload" => reload, "smoothReload" => smooth_reload, "heat" => heat, "recoil" => recoil, "life" => life, "charge" => charge,
+    "x" => x, "y" => y, "rotation" => rotation, "sideOverride" => side_override, "sideMultiplier" => side_multiplier
+});
+
+impl FromJson for &'static crate::entities::bullet::mass_driver_bolt::MassDriverBolt {
+    /// `classParsers.put(MassDriverBolt.class, ...)`
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
+        let result = crate::entities::bullet::mass_driver_bolt::MassDriverBolt::new();
+        crate::mod_::parse_fields::read_fields(result, v, cx)?;
+        cx.parser.created(Created::Content(result));
+        Ok(result)
+    }
+}
 
 impl FromJson for crate::type_::payload_stack::PayloadStack {
     /// The `payloaditem/amount` syntax: a unit or a block.

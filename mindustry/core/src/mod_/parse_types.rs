@@ -7,19 +7,26 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use arc_core::audio::music::Music;
 use arc_core::audio::sound::Sound;
 use arc_core::core::Core;
 use arc_core::graphics::g2d::texture_region::TextureRegion;
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::geom::vec3::Vec3;
 use arc_core::util::serialization::json_value::JsonValue;
+use arc_ext_g3d::math::geom::mat3_d::Mat3D;
 
+use crate::content::loadouts::Loadouts;
 use crate::ctype::content_type::ContentType;
 use crate::entities::abilities::ability::AbilityT;
 use crate::entities::bullet::bullet_type::BulletTypeT;
 use crate::entities::effect_class::EffectT;
 use crate::entities::part::draw_part::{DrawPartT, PartProgress};
 use crate::entities::pattern::shoot_pattern::ShootPatternT;
+use crate::game::schematic::Schematic;
+use crate::game::schematics::Schematics;
+use crate::maps::generators::planet_generator::PlanetGeneratorT;
+use crate::maps::planet::asteroid_generator::AsteroidGenerator;
 use crate::mod_::class_map;
 use crate::mod_::parse_fields::{read_fields, FromJson, Made, ParseCx};
 use crate::mod_::patch_fields::Created;
@@ -27,9 +34,11 @@ use crate::type_::item::Item;
 use crate::type_::item_stack::ItemStack;
 use crate::type_::liquid::LiquidT;
 use crate::type_::liquid_stack::LiquidStack;
+use crate::type_::sector_preset::SectorPreset;
 use crate::type_::status_effect::StatusEffect;
 use crate::type_::unit_type::UnitTypeT;
 use crate::type_::weapon::WeaponT;
+use crate::vars::Vars;
 use crate::world::block::BlockT;
 use crate::world::draw::draw_block::DrawBlockT;
 
@@ -67,6 +76,8 @@ impl FromJson for &'static StatusEffect {
         let prefix = cx.parser.current_mod.borrow().as_ref().map(|m| format!("{}-", m.name)).unwrap_or_default();
         let effect = StatusEffect::new(&format!("{prefix}{}", jstr(v, "name")));
         effect.minfo.borrow_mut().mod_ = cx.parser.current_mod.borrow().clone();
+        // (Java overwrites the `name` field too, which only loses the prefix that its registration keeps)
+        v.remove("name");
         read_fields(effect, v, cx)?;
         cx.parser.created(Created::Content(effect));
         Ok(effect)
@@ -132,6 +143,9 @@ impl FromJson for TextureRegion {
 impl FromJson for Arc<Sound> {
     /// `classParsers.put(Sound.class, ...)`
     fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Arc<Sound>, String> {
+        if v.is_array() {
+            return Ok(Arc::new(arc_core::audio::random_sound::RandomSound::new(Vec::<Arc<Sound>>::from_json(v, cx)?)));
+        }
         if crate::vars::Vars::headless() {
             return Ok(crate::gen_::Sounds::none()); //no reason to fetch on a server
         }
@@ -139,18 +153,41 @@ impl FromJson for Arc<Sound> {
         if let Some(f) = crate::gen_::Sounds::by_name(&s) {
             return Ok(f);
         }
-        for ext in [".ogg", ".mp3", ""] {
-            if let Some(f) = Core::assets().get_or_null(&format!("{s}{ext}"), arc_core::assets::asset_descriptor::AssetType::of::<Arc<Sound>>()) {
-                if let Ok(f) = f.downcast::<Arc<Sound>>() {
-                    return Ok((*f).clone());
-                }
-            }
+        //try grabbing it from the asset manager directly (relevant for data patches)
+        if let Some(f) = loaded_asset::<Arc<Sound>>(&s) {
+            return Ok(f);
         }
         if !cx.parser.allow_asset_loading.get() {
             cx.parser.warn(&format!("Sound not found: {s}"));
             return Ok(crate::gen_::Sounds::none());
         }
-        Err(format!("ArcRuntimeException: Sound not found: {s}"))
+        Ok(crate::vars::Vars::tree().load_sound(&s))
+    }
+}
+
+/// The asset `name`, `name.ogg` or `name.mp3` if it is loaded.
+fn loaded_asset<T: arc_core::assets::asset_descriptor::Asset + Clone>(name: &str) -> Option<T> {
+    [".ogg", ".mp3", ""].iter().find_map(|ext| {
+        let asset = Core::assets().get_or_null(&format!("{name}{ext}"), arc_core::assets::asset_descriptor::AssetType::of::<T>())?;
+        asset.downcast::<T>().ok().map(|f| (*f).clone())
+    })
+}
+
+impl FromJson for Arc<Music> {
+    /// `classParsers.put(Music.class, ...)`
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Arc<Music>, String> {
+        if crate::vars::Vars::headless() {
+            return Ok(Arc::new(Music::new())); //no reason to fetch on a server
+        }
+        let s = name_of(v)?;
+        if let Some(m) = crate::gen_::Musics::by_name(&s).or_else(|| loaded_asset::<Arc<Music>>(&s)) {
+            return Ok(m);
+        }
+        if !cx.parser.allow_asset_loading.get() {
+            cx.parser.warn(&format!("Music not found: {s}"));
+            return Ok(Arc::new(Music::new()));
+        }
+        Ok(crate::vars::Vars::tree().load_music(&s))
     }
 }
 
@@ -184,13 +221,90 @@ impl FromJson for Vec3 {
     }
 }
 
-impl FromJson for arc_core::math::geom::rect::Rect {
-    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Self, String> {
-        let a = v.as_float_array();
-        if v.is_array() && a.len() == 4 {
-            return Ok(arc_core::math::geom::rect::Rect::new(a[0], a[1], a[2], a[3]));
+impl FromJson for Mat3D {
+    /// `classParsers.put(Mat3D.class, ...)`
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Mat3D, String> {
+        let mut mat = Mat3D::new();
+        //transform x y z format
+        if v.has("x") && v.has("y") && v.has("z") {
+            mat.translate_xyz(v.get_float_or("x", 0.0), v.get_float_or("y", 0.0), v.get_float_or("z", 0.0));
+            return Ok(mat);
         }
-        Ok(arc_core::math::geom::rect::Rect::new(v.get_float_or("x", 0.0), v.get_float_or("y", 0.0), v.get_float_or("width", 0.0), v.get_float_or("height", 0.0)))
+
+        //transform array format
+        if v.is_array() && v.size() == 3 {
+            mat.set_to_translation(&Vec3::from_json(v, cx)?);
+            return Ok(mat);
+        }
+
+        //TODO this is kinda bad
+        for val in v.iter() {
+            let name = val.name().unwrap_or_default();
+            match name.as_str() {
+                "translate" | "trans" => {
+                    mat.translate(&Vec3::from_json(v, cx)?);
+                }
+                "scale" | "scl" => {
+                    mat.scale(&Vec3::from_json(v, cx)?);
+                }
+                "rotate" | "rot" => {
+                    mat.rotate(&Vec3::from_json(v, cx)?, v.get_float_or("degrees", 0.0));
+                }
+                // (`parser.readValue(Mat3D.class, data)` reads the same object again, without end)
+                "multiply" | "mul" => return Err("StackOverflowError".to_string()),
+                "x" | "y" | "z" => {}
+                _ => return Err(format!("RuntimeException: Unknown matrix transformation: '{name}'")),
+            }
+        }
+
+        Ok(mat)
+    }
+}
+
+impl FromJson for &'static dyn PlanetGeneratorT {
+    /// `classParsers.put(PlanetGenerator.class, ...)`
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
+        let result = AsteroidGenerator::new(); //only one type for now
+        if v.is_object() {
+            crate::mod_::parse_fields::read_fields(result, v, cx)?;
+        }
+        Ok(result)
+    }
+}
+
+impl FromJson for Schematic {
+    /// `classParsers.put(Schematic.class, ...)`
+    fn from_json(v: &JsonValue, _cx: &ParseCx) -> Result<Schematic, String> {
+        let s = name_of(v)?;
+        if let Some(loadout) = Loadouts::by_name(&s) {
+            return Ok(loadout.copy_data());
+        }
+        arc_core::rt::throwable::try_catch(|| {
+            if s.starts_with(Vars::schematicBaseStart) {
+                Schematics::read_base64(&s)
+            } else {
+                let file = Vars::tree().get(&format!("schematics/{s}.{}", Vars::schematicExtension));
+                Schematics::read_file(&file).unwrap_or_else(|e| panic!("RuntimeException: {e}"))
+            }
+        })
+        .map_err(|e| e.to_string())
+    }
+}
+
+impl FromJson for &'static SectorPreset {
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<&'static SectorPreset, String> {
+        cx.parser.content_by_name(ContentType::sector, &name_of(v)?)?.find_class::<SectorPreset>().ok_or("ClassCastException: not a SectorPreset".to_string())
+    }
+}
+
+impl FromJson for arc_core::math::geom::rect::Rect {
+    /// `Json.readFields`: `{x, y, width, height}`
+    fn from_json(v: &JsonValue, cx: &ParseCx) -> Result<Self, String> {
+        if !v.is_object() {
+            return Err(format!("SerializationException: Unable to convert value to required type: {v} (arc.math.geom.Rect)"));
+        }
+        let field = |name: &str| v.get(name).map_or(Ok(0.0), |c| f32::from_json(&c, cx));
+        Ok(Self::new(field("x")?, field("y")?, field("width")?, field("height")?))
     }
 }
 
@@ -261,10 +375,15 @@ impl FromJson for crate::world::blocks::attributes::Attributes {
 
 // ---- effects, bullets and the other polymorphic families (`{type: "Name", ...}`)
 
+/// The name that `resolve(base)` looks up in `ClassMap`: the first letter is capitalized.
+pub(crate) fn class_name(base: &str) -> String {
+    if base.chars().next().is_some_and(|c| c.is_lowercase()) { arc_core::util::strings::Strings::capitalize(base) } else { base.to_string() }
+}
+
 /// `resolve(type, def)` + `make(class)` + `readFields(result, data)` of a family whose objects are built without arguments.
 fn make_family<T>(table: &[(&str, fn() -> Made<T>)], data: &JsonValue, default: &str, cx: &ParseCx) -> Result<T, String> {
     let type_name = data.get_string_or("type", "").unwrap_or_default();
-    let wanted = if type_name.chars().next().is_some_and(|c| c.is_lowercase()) { arc_core::util::strings::Strings::capitalize(&type_name) } else { type_name.clone() };
+    let wanted = class_name(&type_name);
     let found = table.iter().find(|(n, _)| *n == wanted).or_else(|| {
         if !type_name.is_empty() {
             cx.parser.warn(&format!("No type '{type_name}' found, defaulting to type '{default}'"));
@@ -311,7 +430,7 @@ impl FromJson for &'static dyn BulletTypeT {
         let made = match alt {
             Some((_, f)) => f(),
             None => {
-                let wanted = if type_name.is_empty() { "BasicBulletType".to_string() } else { type_name.clone() };
+                let wanted = if type_name.is_empty() { "BasicBulletType".to_string() } else { class_name(&type_name) };
                 match table.iter().find(|(n, _)| *n == wanted) {
                     Some((_, f)) => f(),
                     None => {
@@ -335,7 +454,7 @@ impl FromJson for &'static dyn DrawBlockT {
         if v.is_string() {
             let s = v.as_string().unwrap_or_default();
             let table = class_map::DRAW_BLOCK;
-            return match table.iter().find(|(n, _)| *n == s) {
+            return match table.iter().find(|(n, _)| *n == class_name(&s)) {
                 Some((_, f)) => Ok(f().obj),
                 None => Err(format!("IllegalArgumentException: Type not found: {s}")),
             };

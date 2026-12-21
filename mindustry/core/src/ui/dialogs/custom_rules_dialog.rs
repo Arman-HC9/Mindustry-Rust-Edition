@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/CustomRulesDialog.java
 
-// PORT-INCOMPLETE: the music rules (`ambientMusic`/`darkMusic`: `Rules` has no `Seq<MusicContainer>` fields yet), the `@edit` clipboard buttons use the plain
-// `JsonIO` copy (the `spawns` hack included), `MapProcessors`.
-
 //! Port notes: `rules` is a shared `Rc<RefCell<Rules>>`; the `Cons<T>`/`Prov<T>` pairs of Java are closures on `&mut Rules` / `&Rules`.
 //! The dialog is a composition (`Rc<BaseDialog>` + `Rc<State>`); the `check`/`number`/`numberi`/`text`/`team` helpers are public functions taking the state.
 
@@ -18,6 +15,7 @@ use arc_core::scene::ui::image::Image;
 use arc_core::scene::ui::layout::cell::Cell as UiCell;
 use arc_core::scene::ui::layout::scl::Scl;
 use arc_core::scene::ui::layout::table::Table;
+use arc_core::struct_::seq::Seq;
 use arc_core::scene::ui::scroll_pane::ScrollPane;
 use arc_core::scene::ui::text_button::TextButton;
 use arc_core::scene::ui::text_field::TextField;
@@ -25,6 +23,7 @@ use arc_core::util::log::Log;
 use arc_core::util::strings::Strings;
 use arc_core::util::time::toMinutes;
 
+use crate::audio::music_container::MusicContainer;
 use crate::ctype::content_type::ContentType;
 use crate::editor::banned_content_dialog::{BannedContentDialog, BannedKind};
 use crate::game::rules::Rules;
@@ -496,7 +495,23 @@ impl CustomRulesDialog {
         let allow_music: fn(&Rules) -> bool = |r| !r.disable_music;
         check!("@rules.alwaysplaymusic", always_play_music, allow_music);
         check!("@rules.nomusic", disable_music);
-        // PORT-INCOMPLETE: `@rules.ambientmusic` and `@rules.darkmusic` (text rules over `Seq<MusicContainer>`)
+
+        // `parser.get(text)`: null when the list cannot be parsed
+        fn parse_music(text: &str) -> Option<Seq<MusicContainer>> {
+            let names = arc_core::rt::throwable::try_catch(|| arc_core::util::serialization::json_reader::JsonReader::new().parse(&format!("[{text}]")).as_string_array()).ok()?;
+            Some(names.iter().map(|n| MusicContainer::new(n.as_deref().unwrap_or_default())).collect::<Vec<_>>().into())
+        }
+        fn show_music(music: &Option<Seq<MusicContainer>>) -> String {
+            music.as_ref().map(|m| m.iter().map(|c| c.java_to_string()).collect::<Vec<_>>().join(", ")).unwrap_or_default()
+        }
+        fn set_music(text: &str) -> Option<Seq<MusicContainer>> {
+            if text.trim().is_empty() { None } else { parse_music(text) }
+        }
+        let valid_music: Rc<dyn Fn(&str) -> bool> = Rc::new(|text| parse_music(text).is_some());
+
+        Self::text(s, "@rules.ambientmusic", Rc::new(|r, t| r.ambient_music = set_music(&t)), Rc::new(|r| show_music(&r.ambient_music)), valid_music.clone(), Rc::new(allow_music));
+
+        Self::text(s, "@rules.darkmusic", Rc::new(|r, t| r.dark_music = set_music(&t)), Rc::new(|r| show_music(&r.dark_music)), valid_music, Rc::new(allow_music));
 
         Self::category(s, "planet");
         if Core::bundle().get("rules.title.planet").to_lowercase().contains(&search) {

@@ -365,7 +365,7 @@ impl WallCrafter {
         if let Some(coni) = a.item_consumer.get().and_then(|c| c.as_any().downcast_ref::<crate::world::consumers::consume_items::ConsumeItems>()) {
             stats.remove(Stat::booster());
             let period = stats.time_period;
-            stats.add(Stat::booster(), StatValues::item_boosters(&format!("{{0}}{}", StatUnit::timesSpeed().localized()), period, a.item_boost_intensity.get(), 0.0, coni.items.clone()));
+            stats.add(Stat::booster(), StatValues::item_boosters(&format!("{{0}}{}", StatUnit::timesSpeed().localized()), period, a.item_boost_intensity.get(), 0.0, coni.items.borrow().clone()));
         }
         if a.liquid_boost_intensity.get() != 1.0 {
             if let Some(cb) = a.find_consumer(|f| f.as_liquid_base().is_some() && f.consume().booster.get()).and_then(|f| f.as_liquid_base()) {

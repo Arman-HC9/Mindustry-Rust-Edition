@@ -1,12 +1,10 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/Renderer.java
 
-// PORT-INCOMPLETE: (`updateAllDarkness`, `drawBackground`), `control.input`
-// (cutscene zoom, `drawCommanded`, config dialogs of `showLaunch`), `MapPreviewLoader.checkPreviews`,
-// `takeMapScreenshot`, `ui.showErrorMessage` of `setupBloom`.
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use arc_core::assets::asset_descriptor::AssetType;
+use arc_core::assets::loaders::texture_loader::TextureParameter;
 use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::graphics::color::Color;
@@ -15,6 +13,7 @@ use arc_core::graphics::g2d::draw::Draw;
 use arc_core::graphics::g2d::texture_region::TextureRegion;
 use arc_core::graphics::gl::frame_buffer::FrameBuffer;
 use arc_core::graphics::gl_class::Gl;
+use arc_core::graphics::texture::{Texture, TextureFilter, TextureWrap};
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::geom::vector::Vector;
 use arc_core::math::mathf::Mathf;
@@ -24,6 +23,7 @@ use arc_core::struct_::object_map::ObjectMap;
 use arc_core::util::log::Log;
 use arc_core::util::time::Time;
 
+use crate::core::perf_counter::PerfCounter;
 use crate::game::event_type::{ClientLoadEvent, DisposeEvent, ResetEvent, Trigger, WorldLoadEvent};
 use crate::graphics::block_renderer::BlockRenderer;
 use crate::graphics::cache_layer::CacheLayer;
@@ -232,11 +232,11 @@ impl Renderer {
             Vars::renderer().load_fluid_frames();
         });
 
-        let desc = Core::assets().load("sprites/clouds.png", arc_core::assets::asset_descriptor::AssetType::of::<arc_core::graphics::texture::Texture>());
+        let desc = Core::assets().load("sprites/clouds.png", AssetType::of::<Texture>());
         desc.borrow_mut().loaded = Rc::new(|t| {
-            if let Ok(t) = t.clone().downcast::<arc_core::graphics::texture::Texture>() {
-                t.set_wrap(arc_core::graphics::texture::TextureWrap::repeat);
-                t.set_filter(arc_core::graphics::texture::TextureFilter::linear);
+            if let Ok(t) = t.clone().downcast::<Texture>() {
+                t.set_wrap(TextureWrap::repeat);
+                t.set_filter(TextureFilter::linear);
             }
         });
 
@@ -274,11 +274,14 @@ impl Renderer {
 
     /// `update()`
     pub fn update(&self) {
+        PerfCounter::render.begin();
         // `Color.white.set(1f, 1f, 1f, 1f)`: the shared constant is immutable here and never modified.
 
-        let base_target = self.targetscale.get();
+        let mut base_target = self.targetscale.get();
 
-        // PORT-INCOMPLETE: `if(control.input.logicCutscene) baseTarget = Mathf.lerp(minZoom, maxZoom, control.input.logicCutsceneZoom)`
+        if Self::logic_cutscene() {
+            base_target = Mathf::lerp(self.min_zoom.get(), self.max_zoom.get(), Vars::control().input().logic_cutscene_zoom.get());
+        }
 
         let dest = Mathf::clamp(base_target, self.min_scale(), self.max_scale());
         self.camerascale.set(Mathf::lerp_delta(self.camerascale.get(), dest, 0.1));
@@ -383,6 +386,8 @@ impl Renderer {
                 self.gl_errors.set(self.gl_errors.get() + 1);
             }
         }
+
+        PerfCounter::render.end();
     }
 
     /// `updateAllDarkness()`
@@ -424,7 +429,7 @@ impl Renderer {
             Ok(b) => *self.bloom.borrow_mut() = Some(b),
             Err(_) => {
                 Core::settings().put("bloom", false);
-                // PORT-INCOMPLETE: `ui.showErrorMessage("@error.bloom")`
+                Vars::ui().show_error_message("@error.bloom");
             }
         }
     }
@@ -533,7 +538,7 @@ impl Renderer {
             self.pixelator.register();
         }
 
-        // PORT-INCOMPLETE: `drawBackground` (background texture, planet background, custom backgrounds)
+        Draw::draw(Layer::background, Rc::new(|| Vars::renderer().draw_background()));
         Draw::draw(Layer::floor, Rc::new(|| Vars::renderer().blocks.floor.draw_floor()));
         Draw::draw(Layer::block - 1.0, Rc::new(|| Vars::renderer().blocks.draw_shadows()));
         Draw::draw(
@@ -659,6 +664,101 @@ impl Renderer {
         Events::fire_enum(Trigger::postDraw);
     }
 
+    /// `control.input.logicCutscene`
+    fn logic_cutscene() -> bool {
+        Vars::control_opt().and_then(|c| c.input_opt()).is_some_and(|i| i.logic_cutscene.get())
+    }
+
+    /// `drawBackground()`
+    fn draw_background(&self) {
+        let rules = &mut Vars::state().rules;
+        let camera = Core::camera();
+
+        // draw background only if there is no planet background with a skybox
+        if let Some(path) = rules.background_texture.as_ref().filter(|_| rules.planet_background.as_ref().is_none_or(|p| !p.draw_skybox)) {
+            let assets = Core::assets();
+            let type_ = AssetType::of::<Texture>();
+            if !assets.is_loaded_type(path, type_) {
+                let file = (assets.get_file_handle_resolver())(path);
+
+                // don't draw invalid/non-existent backgrounds.
+                if !file.exists() || !file.ext_equals("png") {
+                    return;
+                }
+
+                let desc = assets.load_params(
+                    path,
+                    type_,
+                    Some(Rc::new(TextureParameter {
+                        wrap_u: TextureWrap::mirroredRepeat,
+                        wrap_v: TextureWrap::mirroredRepeat,
+                        mag_filter: TextureFilter::linear,
+                        min_filter: TextureFilter::linear,
+                        ..Default::default()
+                    })),
+                );
+
+                Core::assets().finish_loading_asset_desc(&desc);
+            }
+
+            let tex = Core::assets().get(path).downcast::<Texture>().unwrap_or_else(|_| panic!("ClassCastException: {path} is not a Texture"));
+            let mut region = TextureRegion::new_texture(&tex);
+            region.u = 0.0;
+            region.v = 0.0;
+
+            let ratio = camera.width / camera.height;
+            let size = rules.background_scl;
+
+            region.u2 = size;
+            region.v2 = size / ratio;
+
+            let (mut sx, mut sy) = (0.0, 0.0);
+
+            if !Mathf::zero(rules.background_speed) {
+                sx = camera.position.x / rules.background_speed;
+                sy = camera.position.y / rules.background_speed;
+            }
+
+            region.scroll(sx + rules.background_offset_x, -sy + rules.background_offset_y);
+
+            Draw::rect_wh(&region, camera.position.x, camera.position.y, camera.width, camera.height);
+        }
+
+        if let Some(params) = rules.planet_background.as_mut() {
+            let size = Core::graphics().get_width().max(Core::graphics().get_height());
+
+            let mut resized = false;
+            if self.background_buffer.borrow().is_none() {
+                resized = true;
+                *self.background_buffer.borrow_mut() = Some(FrameBuffer::new_size(size, size));
+            }
+
+            let mut buffer = self.background_buffer.borrow_mut();
+            let buffer = buffer.as_mut().unwrap();
+            if resized || buffer.resize_check(size, size) {
+                buffer.begin_clear(&Color::clear);
+
+                // override some values
+                params.view_w = size;
+                params.view_h = size;
+                params.always_draw_atmosphere = true;
+                params.draw_ui = false;
+
+                self.planets().render(params);
+
+                buffer.end();
+            }
+
+            let draw_size = camera.width.max(camera.height);
+            Draw::rect_wh(&Draw::wrap(buffer.get_texture()), camera.position.x, camera.position.y, draw_size, -draw_size);
+        }
+
+        let custom = rules.custom_background_callback.as_ref().and_then(|name| self.custom_backgrounds.borrow().get(name).cloned());
+        if let Some(run) = custom {
+            run();
+        }
+    }
+
     /// `scaleCamera(float amount)`
     pub fn scale_camera(&self, amount: f32) {
         self.targetscale.set(self.targetscale.get() * (amount / 4.0 + 1.0));
@@ -677,14 +777,12 @@ impl Renderer {
 
     /// `minScale()`
     pub fn min_scale(&self) -> f32 {
-        // PORT-INCOMPLETE: `control.input.logicCutscene ? Scl.scl(minZoom) : ...`
-        Scl::scl(self.min_zoom_in_game.get())
+        Scl::scl(if Self::logic_cutscene() { self.min_zoom.get() } else { self.min_zoom_in_game.get() })
     }
 
     /// `maxScale()`
     pub fn max_scale(&self) -> f32 {
-        // PORT-INCOMPLETE: `control.input.logicCutscene ? Mathf.round(Scl.scl(maxZoom)) : ...`
-        Mathf::round(Scl::scl(self.max_zoom_in_game.get())) as f32
+        Mathf::round(Scl::scl(if Self::logic_cutscene() { self.max_zoom.get() } else { self.max_zoom_in_game.get() })) as f32
     }
 
     /// `getScale()`
@@ -731,7 +829,10 @@ impl Renderer {
 
     /// `showLaunch(LaunchAnimator landCore)`
     pub fn show_launch(&self, land_core: Rc<dyn LaunchAnimator>) {
-        // PORT-INCOMPLETE: `control.input.config.hideConfig(); control.input.planConfig.hide(); control.input.inv.hide()`
+        let input = Vars::control().input();
+        input.config.hide_config();
+        input.plan_config.hide();
+        input.inv.hide();
 
         self.launching.set(true);
         self.land_time.set(land_core.launch_duration());

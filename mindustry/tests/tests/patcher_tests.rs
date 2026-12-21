@@ -98,7 +98,7 @@ fn upgrades(r: &Reconstructor) -> Vec<Vec<String>> {
 
 fn consumed_items(r: &Reconstructor) -> Vec<(String, i32)> {
     let c = r.find_consumer(|c| c.as_any().is::<ConsumeItems>()).expect("ConsumeItems");
-    c.as_any().downcast_ref::<ConsumeItems>().unwrap().items.iter().map(|s| (s.item.name.clone(), s.amount)).collect()
+    c.as_any().downcast_ref::<ConsumeItems>().unwrap().items.borrow().iter().map(|s| (s.item.name.clone(), s.amount)).collect()
 }
 
 fn reconstructor_plans() {

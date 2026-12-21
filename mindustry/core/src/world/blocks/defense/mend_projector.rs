@@ -309,7 +309,7 @@ impl MendProjector {
         if let Some(cons) = a.find_consumer(|c| c.as_any().is::<crate::world::consumers::consume_items::ConsumeItems>()).and_then(|c| c.as_any().downcast_ref::<crate::world::consumers::consume_items::ConsumeItems>()) {
             stats.remove(Stat::booster());
             let period = stats.time_period;
-            stats.add(Stat::booster(), StatValues::item_boosters(&format!("{{0}}{}", StatUnit::timesSpeed().localized()), period, (a.phase_boost.get() + a.heal_percent.get()) / a.heal_percent.get(), a.phase_range_boost.get(), cons.items.clone()));
+            stats.add(Stat::booster(), StatValues::item_boosters(&format!("{{0}}{}", StatUnit::timesSpeed().localized()), period, (a.phase_boost.get() + a.heal_percent.get()) / a.heal_percent.get(), a.phase_range_boost.get(), cons.items.borrow().clone()));
         }
     }
 

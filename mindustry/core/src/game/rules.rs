@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/Rules.java
 
-// PORT-INCOMPLETE: ambientMusic/darkMusic (Seq<MusicContainer>: the music containers are not reflected), planetBackground (PlanetParams: custom
-// planet backgrounds of maps; `Renderer.drawBackground` reads it).
-
 use arc_core::graphics::color::Color;
 use arc_core::rt::reflect::{self as r, Class, ClassOf, FromValue, HasClass, Reflect, ToValue, Value};
 use arc_core::struct_::int_set::IntSet;
@@ -14,9 +11,11 @@ use arc_core::util::serialization::json_value::JsonValue;
 use arc_core::util::time;
 use mindustry_attrs::Reflect;
 
+use crate::audio::music_container::MusicContainer;
 use crate::content::items::Items;
 use crate::ctype::content_type::ContentType;
 use crate::game::team::Team;
+use crate::graphics::g3d::planet_params::PlanetParams;
 use crate::type_::item_stack::ItemStack;
 use crate::type_::unit_type::UnitTypeT;
 use crate::vars::Vars;
@@ -172,6 +171,10 @@ pub struct Rules {
     pub attributes: Attributes,
     /// The sector this game is played on (`sector`).
     pub sector: crate::type_::sector::RulesSector,
+    /// Overrides random ambient music to be played.
+    pub ambient_music: Option<Seq<MusicContainer>>,
+    /// Overrides music that is played in certain situations, like during boss waves or low core health.
+    pub dark_music: Option<Seq<MusicContainer>>,
     /// If true, this overrides the game setting to always play ambient music.
     pub always_play_music: bool,
     /// If true, automatic music is disabled.
@@ -251,6 +254,8 @@ pub struct Rules {
     pub background_offset_x: f32,
     /// background UV offsets
     pub background_offset_y: f32,
+    /// Parameters for planet rendered in the background. Cannot be changed once a map is loaded.
+    pub planet_background: Option<PlanetParams>,
     /// The planet these rules are for (`planet`, `Planets.serpulo` by default).
     pub planet: Option<&'static crate::type_::planet::Planet>,
     /// If the `data` instruction is allowed for world processors
@@ -337,6 +342,8 @@ impl Default for Rules {
             env: Vars::defaultEnv,
             attributes: Attributes::new(),
             sector: crate::type_::sector::RulesSector(None),
+            ambient_music: None,
+            dark_music: None,
             always_play_music: false,
             disable_music: false,
             music_volume: 1.0,
@@ -373,6 +380,7 @@ impl Default for Rules {
             background_scl: 1.0,
             background_offset_x: 0.1,
             background_offset_y: 0.1,
+            planet_background: None,
             planet: crate::content::planets::Planets::serpulo_opt(),
             allow_logic_data: false,
         }
@@ -380,14 +388,28 @@ impl Default for Rules {
 }
 
 impl Rules {
-    /// This function copies original map rule data from `source` (obtained after map load) that may contain new content into
-    /// this ruleset. (`isPatchContent` is always false: data patches are not ported.)
+    /// When a map is played, it uses rules from the rules dialog, which cannot contain patched content, since it doesn't exist at that point in time.
+    /// This means that any existing rules containing patched content will contain garbage or empty data.
+    /// This function copies original map rule data from `source` (obtained after map load) that may contain new content into this ruleset.
     /// `retainContentFields(Rules source)`
     pub fn retain_content_fields(&mut self, source: &Rules) {
         // these fields can't be modified in the custom rules anyway, so force-overwriting them is fine
         self.spawns = source.spawns.clone();
         self.objectives = source.objectives.clone();
         self.weather = source.weather.clone();
+
+        // TODO: this overwrites banned blocks/units and loadouts if someone set it in custom rules when playing; there isn't a good way to avoid this
+        use crate::mod_::data_patcher::DataPatcher;
+        let patched = |type_: ContentType, id: i32| Vars::content().get_by_id(type_, id).is_some_and(DataPatcher::is_patch_content);
+        if source.banned_blocks.iter().any(|b| patched(ContentType::block, b)) {
+            self.banned_blocks = source.banned_blocks.clone();
+        }
+        if source.banned_units.iter().any(|u| patched(ContentType::unit, u)) {
+            self.banned_units = source.banned_units.clone();
+        }
+        if source.loadout.iter().any(|i| DataPatcher::is_patch_content(i.item)) {
+            self.loadout = source.loadout.clone();
+        }
     }
 
     /// Returns the gamemode that best fits these rules.

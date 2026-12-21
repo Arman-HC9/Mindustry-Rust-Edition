@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/SectorPreset.java
 
-// PORT-INCOMPLETE: createIcons/loadIcon (MultiPacker, Icon), `LoadedMod` (the mod is its name).
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -54,7 +52,8 @@ pub struct SectorPreset {
     pub outline_radius: Cell<i32>,
     pub outline_color: Cell<Color>,
 
-    file_name: RefCell<Option<String>>,
+    /// (private in Java, but readable from JSON)
+    pub file_name: RefCell<Option<String>>,
 }
 
 impl std::ops::Deref for SectorPreset {
@@ -81,6 +80,17 @@ impl SectorPreset {
                 let (c, r) = (s.outline_color.get(), s.outline_radius.get());
                 crate::ctype::unlockable_content::make_outline(crate::graphics::multi_packer::PageType::ui, packer, &arc_core::core::Core::atlas().find(&name), false, &c, r, r);
             }
+        },
+        load_icon: |this| {
+            // (`Icon.terrain != null`)
+            if crate::gen_::Icon::icons().is_empty() {
+                return;
+            }
+            let Some(terrain) = crate::gen_::Icon::terrain().as_texture_region_drawable().and_then(|d| d.get_region()) else { return };
+            let s = this.find_class::<SectorPreset>().expect("ClassCastException: not a SectorPreset");
+            let icon = arc_core::core::Core::atlas().find_or(&format!("sector-{}", s.unlockable.name), &terrain);
+            *s.unlockable.ui_icon.borrow_mut() = Some(icon.clone());
+            *s.unlockable.full_icon.borrow_mut() = Some(icon);
         },
         get_content_type: |_| ContentType::sector,
         remove_content: Self::remove_content,

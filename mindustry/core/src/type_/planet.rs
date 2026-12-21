@@ -160,6 +160,12 @@ pub struct Planet {
     pub allow_campaign_rules: Cell<bool>,
     /// If true, this overrides the game setting to always play ambient music.
     pub always_play_music: Cell<bool>,
+    /// Plays in the planet dialog when this planet is selected.
+    pub launch_music: RefCell<std::sync::Arc<arc_core::audio::music::Music>>,
+    /// Overrides random ambient music to be played.
+    pub ambient_music: RefCell<Option<Vec<std::sync::Arc<arc_core::audio::music::Music>>>>,
+    /// Overrides music that is played in certain situations, like during boss waves or low core health.
+    pub dark_music: RefCell<Option<Vec<std::sync::Arc<arc_core::audio::music::Music>>>>,
     /// Icon as displayed in the planet selection dialog. This is a string, as drawables are null at load time.
     pub icon: RefCell<String>,
     /// Default core block for launching.
@@ -213,6 +219,8 @@ pub struct Planet {
     pub grid_mesh: RefCell<Option<arc_core::graphics::mesh::Mesh>>,
     /// `meshLoader` (the planet is passed in place of the Java closure capture; `None` = a `ShaderSphereMesh` with `unlitWhite`)
     pub mesh_loader: RefCell<Option<Rc<dyn Fn(&'static Planet) -> Rc<dyn GenericMesh>>>>,
+    /// Loads the planet grid outline mesh. Clientside only. (`None` = `MeshBuilder.buildPlanetGrid(grid, outlineColor, outlineRad * radius)`)
+    pub grid_mesh_loader: RefCell<Option<Rc<dyn Fn(&'static Planet) -> arc_core::graphics::mesh::Mesh>>>,
     /// `cloudMeshLoader` (`None` = no clouds)
     pub cloud_mesh_loader: RefCell<Option<Rc<dyn Fn(&'static Planet) -> Option<Rc<dyn GenericMesh>>>>>,
 }
@@ -298,6 +306,9 @@ impl Planet {
             allow_launch_to_numbered: Cell::new(true),
             allow_campaign_rules: Cell::new(false),
             always_play_music: Cell::new(false),
+            launch_music: RefCell::new(crate::gen_::Musics::launch()),
+            ambient_music: RefCell::new(None),
+            dark_music: RefCell::new(None),
             icon: RefCell::new("planet".to_string()),
             default_core: Cell::new(Blocks::core_shard_opt().map(|b| b as &'static dyn BlockT)),
             parent: Cell::new(parent),
@@ -322,6 +333,7 @@ impl Planet {
             cloud_mesh: RefCell::new(None),
             grid_mesh: RefCell::new(None),
             mesh_loader: RefCell::new(None),
+            grid_mesh_loader: RefCell::new(None),
             cloud_mesh_loader: RefCell::new(None),
         });
         UnlockableContent::init(p);
@@ -697,9 +709,13 @@ impl Planet {
             p.reload_mesh_unchecked();
             let loader = p.cloud_mesh_loader.borrow().clone();
             *p.cloud_mesh.borrow_mut() = loader.and_then(|l| l(p));
-            if p.grid.borrow().is_some() {
-                let grid = p.grid.borrow().clone().unwrap();
-                *p.grid_mesh.borrow_mut() = Some(MeshBuilder::build_planet_grid(&grid, &crate::graphics::g3d::planet_renderer::outline_color(), OUTLINE_RAD * p.radius.get()));
+            let grid = p.grid.borrow().clone();
+            if let Some(grid) = grid {
+                let loader = p.grid_mesh_loader.borrow().clone();
+                *p.grid_mesh.borrow_mut() = Some(match loader {
+                    Some(l) => l(p),
+                    None => MeshBuilder::build_planet_grid(&grid, &crate::graphics::g3d::planet_renderer::outline_color(), OUTLINE_RAD * p.radius.get()),
+                });
             }
         }
     }

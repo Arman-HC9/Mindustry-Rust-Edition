@@ -50,6 +50,7 @@ pub struct SuppressionFieldAbility {
     pub rotate_scl: Cell<f32>,
     pub particle_life: Cell<f32>,
     pub active: Cell<bool>,
+    pub particle_interp: Cell<&'static dyn arc_core::math::interp::Interp>,
     pub particle_color: Cell<Color>,
     pub effect_color: Cell<Color>,
     pub apply_particle_chance: Cell<f32>,
@@ -74,7 +75,6 @@ impl SuppressionFieldAbility {
 
     /// `draw(Unit unit)`
     pub fn draw(this: &dyn AbilityT, unit: &Rc<dyn Unitc>) {
-        use arc_core::math::interp::Interp;
         use arc_core::math::rand::Rand;
         let me = this.part::<SuppressionFieldAbility>();
         Draw::z(me.layer.get());
@@ -93,7 +93,7 @@ impl SuppressionFieldAbility {
             let fin = (rand.random(1.0) + base) % 1.0;
             let fout = 1.0 - fin;
             let angle = rand.random(360.0) + (Time::get().time / me.rotate_scl.get() + unit.rotation()) % 360.0;
-            let len = me.particle_len.get() * arc_core::math::interp::circleOut.apply(arc_core::math::interp::slope.apply(fout));
+            let len = me.particle_len.get() * me.particle_interp.get().apply(fout);
             Fill::circle(rx + Angles::trnsx(angle, len), ry + Angles::trnsy(angle, len), me.particle_size.get() * Mathf::slope(fin));
         }
 
@@ -130,6 +130,10 @@ impl SuppressionFieldAbility {
             rotate_scl: Cell::new(3.0),
             particle_life: Cell::new(110.0),
             active: Cell::new(true),
+            particle_interp: Cell::new(&arc_core::math::interp::InterpFn(|f| {
+                use arc_core::math::interp::{circleOut, slope, Interp};
+                circleOut.apply(slope.apply(f))
+            })),
             particle_color: Cell::new(crate::graphics::pal::Pal::sap),
             effect_color: Cell::new(crate::graphics::pal::Pal::sapBullet),
             apply_particle_chance: Cell::new(13.0),

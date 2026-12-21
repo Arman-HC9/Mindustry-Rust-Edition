@@ -1,7 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/async/PhysicsProcess.java
 
 //! Port notes: the per-layer world updates run on the main thread, right after the bodies are flushed (`begin`); their result is
-//! applied at the next `begin`, as with the executor of Java. `PerfCounter`s are not ported.
+//! applied at the next `begin`, as with the executor of Java.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -13,8 +13,10 @@ use arc_core::math::geom::vector::Vector;
 use arc_core::math::mathf::Mathf;
 use arc_core::math::rand::Rand;
 use arc_core::struct_::seq::Seq;
+use arc_core::util::time::Time;
 
 use crate::async_::async_process::AsyncProcess;
+use crate::core::perf_counter::PerfCounter;
 use crate::gen_::Unitc;
 use crate::vars::Vars;
 
@@ -194,6 +196,8 @@ pub struct PhysicsProcess {
     refs: RefCell<Vec<PhysicRef>>,
     pending_adds: RefCell<Vec<(BodyRef, i32)>>,
     has_updated: Cell<bool>,
+    /// `maxPhysicsTime`: the longest world update of the last step (nanoseconds)
+    max_physics_time: Cell<i64>,
 }
 
 impl Default for PhysicsProcess {
@@ -211,7 +215,7 @@ impl PhysicsProcess {
 
     /// `PhysicsProcess()`
     pub fn new() -> PhysicsProcess {
-        PhysicsProcess { physics: RefCell::new(None), refs: RefCell::new(Vec::new()), pending_adds: RefCell::new(Vec::new()), has_updated: Cell::new(false) }
+        PhysicsProcess { physics: RefCell::new(None), refs: RefCell::new(Vec::new()), pending_adds: RefCell::new(Vec::new()), has_updated: Cell::new(false), max_physics_time: Cell::new(0) }
     }
 
     /// `add(Unit unit)`
@@ -243,6 +247,11 @@ impl AsyncProcess for PhysicsProcess {
             return;
         }
         let local = !Vars::net().client();
+
+        // (the worlds were updated by the previous `end`: there is nothing to wait for)
+        PerfCounter::unitPhysicsWait.begin();
+        PerfCounter::unitPhysicsWait.end();
+        PerfCounter::unitPhysicsAsync.add(self.max_physics_time.replace(0));
 
         // flush newly added entities
         {
@@ -306,7 +315,9 @@ impl AsyncProcess for PhysicsProcess {
 
         // one task per world (run now: the results are read at the next `begin`)
         for world in self.physics.borrow().as_ref().unwrap().iter() {
+            let begin = Time::nanos();
             world.update();
+            self.max_physics_time.set(self.max_physics_time.get().max(Time::time_since_nanos(begin)));
         }
         self.has_updated.set(true);
     }

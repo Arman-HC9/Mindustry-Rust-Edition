@@ -14,6 +14,7 @@ use arc_core::math::mathf::Mathf;
 use arc_core::util::time::Time;
 
 use crate::core::game_state::{GameState, State};
+use crate::core::perf_counter::PerfCounter;
 use crate::ctype::content::ContentT;
 use crate::ctype::unlockable_content::UnlockableExt;
 use crate::game::event_type::*;
@@ -550,6 +551,9 @@ impl Logic {
     fn update_entities(&self) {
         let editor = Vars::state().is_editor();
 
+        PerfCounter::entityUpdate.begin();
+
+        PerfCounter::entityMisc.begin();
         Groups::update_pooling();
         Vars::collisions().update_physics(&*Groups::bullet());
         Vars::collisions().update_physics(&*Groups::unit());
@@ -558,29 +562,45 @@ impl Logic {
         if !editor {
             Groups::all().update();
         }
+        PerfCounter::entityMisc.end();
 
+        PerfCounter::unitUpdate.begin();
         if editor {
             Groups::unit().update_filter(|u| u.is_player() || u.spawned_by_core());
         } else {
             Groups::unit().update();
         }
+        PerfCounter::unitUpdate.end();
 
+        PerfCounter::powerUpdate.begin();
         if !editor {
             Groups::power_graph().update();
         }
+        PerfCounter::powerUpdate.end();
 
+        PerfCounter::buildingUpdate.begin();
         if !editor {
             Groups::build().update();
         }
+        PerfCounter::buildingUpdate.end();
 
+        PerfCounter::bulletUpdate.begin();
         if !editor {
             Groups::bullet().update();
             Vars::collisions().collide_group(&*Groups::bullet());
         }
+        PerfCounter::bulletUpdate.end();
+
+        PerfCounter::entityUpdate.end();
     }
 
     /// `update()`
     pub fn update(&self) {
+        PerfCounter::frame.end();
+        PerfCounter::frame.begin();
+
+        PerfCounter::stateUpdate.begin();
+
         Events::fire_enum(Trigger::update);
         Vars::universe().update_global();
 
@@ -705,6 +725,8 @@ impl Logic {
         else if Vars::net_server_opt().is_some_and(|ns| ns.is_waiting_for_players()) && run_state_check {
             self.check_game_state();
         }
+
+        PerfCounter::stateUpdate.end_subtract(PerfCounter::entityUpdate.latest_value_ns());
 
         // the pathfinding "thread" of Java (`Pathfinder.run()`) runs one iteration per frame
         if let Some(pathfinder) = Vars::pathfinder_opt() {

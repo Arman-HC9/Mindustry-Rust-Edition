@@ -157,7 +157,7 @@ impl SeparatorBuild {
         let mut total = this.items().as_ref().unwrap().total();
         if let Some(c) = me.outer.find_consumer(|c| c.as_any().is::<ConsumeItems>()) {
             let ci = c.as_any().downcast_ref::<ConsumeItems>().unwrap();
-            for stack in ci.items.iter() {
+            for stack in ci.items.borrow().iter() {
                 total -= this.items().as_ref().unwrap().get(stack.item);
             }
         }

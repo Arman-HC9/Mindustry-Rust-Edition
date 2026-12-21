@@ -1579,10 +1579,10 @@ impl Block {
             for consl in b.consumers.borrow().iter() {
                 if let Some(liq) = consl.as_any().downcast_ref::<crate::world::consumers::consume_liquid::ConsumeLiquid>() {
                     added = true;
-                    b.add_liquid_bar(liq.liquid);
+                    b.add_liquid_bar(liq.liquid.get());
                 } else if let Some(multi) = consl.as_any().downcast_ref::<crate::world::consumers::consume_liquids::ConsumeLiquids>() {
                     added = true;
-                    for stack in &multi.liquids {
+                    for stack in multi.liquids.borrow().iter() {
                         b.add_liquid_bar(stack.liquid);
                     }
                 }
@@ -1754,7 +1754,7 @@ impl Block {
             }
 
             if let Some(i) = (*c as &dyn std::any::Any).downcast_ref::<ConsumeItems>() {
-                for stack in i.items.iter() {
+                for stack in i.items.borrow().iter() {
                     cons(stack.item);
                 }
             }
@@ -2408,7 +2408,7 @@ impl Block {
                 } else if let Some(liq) =
                     any.downcast_ref::<crate::world::consumers::consume_liquids::ConsumeLiquids>()
                 {
-                    for stack in &liq.liquids {
+                    for stack in liq.liquids.borrow().iter() {
                         consume_amount =
                             arc_core::math::mathf::java_fmax(consume_amount, stack.amount * 60.0);
                     }

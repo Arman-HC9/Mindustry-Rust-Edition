@@ -495,7 +495,7 @@ impl ForceProjector {
         if let Some(coni) = a.item_consumer.get().and_then(|c| c.as_any().downcast_ref::<crate::world::consumers::consume_items::ConsumeItems>()) {
             stats.remove(Stat::booster());
             let period = stats.time_period;
-            stats.add(Stat::booster(), StatValues::item_boosters(&format!("+{{0}} {}", StatUnit::shieldHealth().localized()), period, a.phase_shield_boost.get(), a.phase_radius_boost.get(), coni.items.clone()));
+            stats.add(Stat::booster(), StatValues::item_boosters(&format!("+{{0}} {}", StatUnit::shieldHealth().localized()), period, a.phase_shield_boost.get(), a.phase_radius_boost.get(), coni.items.borrow().clone()));
 
             let (cool, cn, cb, cl, sh) = (a.coolant_consumption.get(), a.cooldown_normal.get(), a.cooldown_broken_base.get(), a.cooldown_liquid.get(), a.shield_health.get());
             let me: &'static ForceProjector = crate::world::consumers::consume::static_ref(a);

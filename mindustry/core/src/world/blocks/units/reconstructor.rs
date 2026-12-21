@@ -128,7 +128,7 @@ impl Reconstructor {
 
         if let Some(c) = self.find_consumer(|c| c.as_any().is::<ConsumeItems>()) {
             let cons = c.as_any().downcast_ref::<ConsumeItems>().unwrap();
-            for stack in cons.items.iter() {
+            for stack in cons.items.borrow().iter() {
                 let id = stack.item.id.get() as usize;
                 caps[id] = std::cmp::max(caps[id], stack.amount * 2);
                 self.item_capacity.set(std::cmp::max(self.item_capacity.get(), stack.amount * 2));

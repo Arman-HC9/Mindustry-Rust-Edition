@@ -41,6 +41,11 @@ impl NetProvider for NoNet {
 
 /// `setup()`
 pub fn setup() {
+    setup_in(None);
+}
+
+/// `setup()` with the data folder of the game (mods, settings, saves).
+pub fn setup_in(data: Option<&str>) {
     arc_core::rt::jfile::register_default_roots(Some((concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources"))));
     Core::set_files(Arc::new(arc_core::mock::mock_files::MockFiles::new()));
     Core::set_settings(Settings::new());
@@ -48,7 +53,7 @@ pub fn setup() {
     Core::set_audio(arc_core::mock::mock_audio::MockAudio::new());
 
     // `ApplicationCore.setup()`
-    Core::settings().set_data_directory(Fi::new("../../tools/build/test_data"));
+    Core::settings().set_data_directory(Fi::new(data.unwrap_or("../../tools/build/test_data")));
     Core::set_bundle(arc_core::util::i18_n_bundle::I18NBundle::create_bundle_locale(&Core::files().internal("bundles/bundle"), &arc_core::rt::locale::Locale::new("en")));
     Vars::set_headless(true);
     Vars::set_net(Net::new(Box::new(NoNet)));

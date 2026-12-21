@@ -13,6 +13,7 @@ use arc_core::util::serialization::json::{JResult, Json, JsonHooks, Serializer};
 use arc_core::util::serialization::json_reader::JsonReader;
 use arc_core::util::serialization::json_value::JsonValue;
 
+use crate::audio::music_container::MusicContainer;
 use crate::content::items::Items;
 use crate::ctype::content::{ContentRef, MAPPABLE_CONTENT_CLASS};
 use crate::ctype::content_type::ContentType;
@@ -85,6 +86,17 @@ fn build_json() -> Json {
 
     json.set_element_type(Rules::class(), "loadout", Some(ItemStack::class())).expect("Rules.loadout");
     json.set_element_type(Rules::class(), "spawns", Some(<crate::game::spawn_group::SpawnGroup as ClassOf>::CLASS)).expect("Rules.spawns");
+
+    json.set_serializer(
+        MusicContainer::class(),
+        Rc::new(FnSerializer {
+            write: |json, object| json.write_value(&Value::str(&MusicContainer::from_value(object).name)),
+            read: |_json, json_data| {
+                let name = if json_data.is_string() { json_data.as_string().unwrap_or_default() } else { String::new() };
+                Ok(MusicContainer::new(&name).to_value())
+            },
+        }),
+    );
 
     json.set_serializer(
         <Color as ClassOf>::CLASS,
@@ -180,7 +192,8 @@ fn build_json() -> Json {
         Rc::new(FnSerializer {
             write: |json, object| json.write_value(&Value::str(&name_of(object))),
             read: |_json, json_data| {
-                let p = json_data.as_string().and_then(|n| Vars::content().get_by_name(ContentType::planet, Some(&n))).unwrap_or(crate::content::planets::Planets::serpulo());
+                let Some(name) = json_data.as_string() else { return Ok(Value::Null) };
+                let p = Vars::content().get_by_name(ContentType::planet, Some(&name)).unwrap_or(crate::content::planets::Planets::serpulo());
                 Ok(Value::obj(ContentRef { class: <&'static crate::type_::planet::Planet as ClassOf>::CLASS, content: p }))
             },
         }),

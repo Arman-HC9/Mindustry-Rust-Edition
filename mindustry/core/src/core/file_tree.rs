@@ -1,12 +1,17 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/FileTree.java
 
-// PORT-INCOMPLETE: loadSound/loadMusic (they build `Sound`/`Music` objects loaded by the asset manager, with the audio
-// backend); getAudioPath is ported.
-
 //! Handles files in a modded context.
 
 use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
 
+use arc_core::assets::asset_descriptor::{AssetDescriptorRef, AssetType};
+use arc_core::assets::asset_loader_parameters::ParamsRef;
+use arc_core::assets::loaders::music_loader::MusicParameter;
+use arc_core::assets::loaders::sound_loader::SoundParameter;
+use arc_core::audio::music::Music;
+use arc_core::audio::sound::Sound;
 use arc_core::core::Core;
 use arc_core::files::fi::Fi;
 use arc_core::struct_::object_map::ObjectMap;
@@ -16,6 +21,13 @@ use crate::vars::Vars;
 
 pub struct FileTree {
     files: RefCell<ObjectMap<String, Fi>>,
+    loaded_sounds: RefCell<ObjectMap<String, Arc<Sound>>>,
+    loaded_music: RefCell<ObjectMap<String, Arc<Music>>>,
+}
+
+/// `desc.errored = Throwable::printStackTrace`
+fn print_errors(desc: AssetDescriptorRef) {
+    desc.borrow_mut().errored = Some(Rc::new(|e| Log::err("@", &[&e.to_string()])));
 }
 
 impl Default for FileTree {
@@ -26,7 +38,7 @@ impl Default for FileTree {
 
 impl FileTree {
     pub fn new() -> Self {
-        Self { files: RefCell::new(ObjectMap::new()) }
+        Self { files: RefCell::new(ObjectMap::new()), loaded_sounds: RefCell::new(ObjectMap::new()), loaded_music: RefCell::new(ObjectMap::new()) }
     }
 
     /// `addFile(String path, Fi f)`
@@ -62,6 +74,46 @@ impl FileTree {
     /// `resolve(String fileName)`
     pub fn resolve(&self, file_name: &str) -> Fi {
         self.get(file_name)
+    }
+
+    /// Loads a sound file by name from the sounds/ folder. OGG and MP3 are supported; the extension is automatically added to the end of the
+    /// file name. Results are cached; consecutive calls to this method with the same name will return the same sound instance.
+    /// `loadSound(String soundName)`
+    pub fn load_sound(&self, sound_name: &str) -> Arc<Sound> {
+        if Vars::headless() {
+            return crate::gen_::Sounds::none();
+        }
+        if let Some(s) = self.loaded_sounds.borrow().get(&sound_name.to_string()) {
+            return s.clone();
+        }
+
+        let sound = Arc::new(Sound::new());
+        self.loaded_sounds.borrow_mut().put(sound_name.to_string(), sound.clone());
+        if let Some(path) = Self::get_audio_path(&format!("sounds/{sound_name}")) {
+            let params: ParamsRef = Rc::new(SoundParameter::new_sound(Some(sound.clone())));
+            print_errors(Core::assets().load_params(&path, AssetType::of::<Arc<Sound>>(), Some(params)));
+        }
+        sound
+    }
+
+    /// Loads a music file by name from the music/ folder. OGG and MP3 are supported; the extension is automatically added to the end of the
+    /// file name. Results are cached; consecutive calls to this method with the same name will return the same music instance.
+    /// `loadMusic(String musicName)`
+    pub fn load_music(&self, music_name: &str) -> Arc<Music> {
+        if Vars::headless() {
+            return Arc::new(Music::new());
+        }
+        if let Some(m) = self.loaded_music.borrow().get(&music_name.to_string()) {
+            return m.clone();
+        }
+
+        let music = Arc::new(Music::new());
+        self.loaded_music.borrow_mut().put(music_name.to_string(), music.clone());
+        if let Some(path) = Self::get_audio_path(&format!("music/{music_name}")) {
+            let params: ParamsRef = Rc::new(MusicParameter::new_music(Some(music.clone())));
+            print_errors(Core::assets().load_params(&path, AssetType::of::<Arc<Music>>(), Some(params)));
+        }
+        music
     }
 
     /// `getAudioPath(String name)`

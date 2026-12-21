@@ -1,11 +1,10 @@
 // port of: Mindustry-160.8/core/src/mindustry/maps/planet/AsteroidGenerator.java
 
-// PORT-INCOMPLETE: `state.rules.planetBackground = new PlanetParams(){...}` (a rendering parameter, Rules.planetBackground).
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use arc_core::math::geom::geometry::Geometry;
+use arc_core::math::geom::vec3::Vec3;
 use arc_core::math::mathf::Mathf;
 use arc_core::math::rand::Rand;
 use arc_core::util::noise::ridged::Ridged;
@@ -16,6 +15,7 @@ use crate::content::loadouts::Loadouts;
 use crate::ctype::content::same;
 use crate::game::schematics::Schematics;
 use crate::game::waves::Waves;
+use crate::graphics::g3d::planet_params::PlanetParams;
 use crate::maps::generators::basic_generator::{BasicGenerator, BasicGeneratorT};
 use crate::maps::generators::blank_planet_generator::BlankPlanetGenerator;
 use crate::maps::generators::planet_generator::{noise6_base, PlanetGenerator, PlanetGeneratorT};
@@ -268,7 +268,9 @@ impl BasicGeneratorT for AsteroidGenerator {
 
         Schematics::place_launch_loadout(sx, sy);
 
-        // PORT-INCOMPLETE: state.rules.planetBackground = new PlanetParams(){{ planet = sector.planet; zoom = 1f; camPos = ... }}
+        let planet = self.blank.pg.sector.borrow().as_ref().expect("NullPointerException: sector").planet;
+        state.rules.planet_background =
+            Some(PlanetParams { planet, zoom: 1.0, cam_pos: Vec3::new(1.2388899, 1.6047299, 2.4758825), ..PlanetParams::new() });
 
         state.rules.drag_multiplier = 0.7; // yes, space actually has 0 drag but true 0% drag is very annoying
         state.rules.border_darkness = false;

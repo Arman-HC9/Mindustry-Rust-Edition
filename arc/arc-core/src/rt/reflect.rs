@@ -1260,11 +1260,11 @@ macro_rules! xy_array {
     };
 }
 
-macro_rules! xy_class {
-    ($ty:ty, $class:ident, $fields:ident, $name:expr, $prim:expr, $conv:ty, $val:ident) => {
-        static $fields: [Field; 2] = [
-            Field { name: "x", type_: $prim, generic_args: &[], modifiers: modifier::PUBLIC, deprecated: false, declaring_class: &$class, static_access: None },
-            Field { name: "y", type_: $prim, generic_args: &[], modifiers: modifier::PUBLIC, deprecated: false, declaring_class: &$class, static_access: None },
+/// The reflection view of the vector classes: public fields of type `$prim`, value equality.
+macro_rules! vector_class {
+    ($ty:ty, $class:ident, $fields:ident, $n:expr, $name:expr, $prim:expr, $conv:ty, $val:ident, $sep:expr, $show:expr, [$($f:ident),*]) => {
+        static $fields: [Field; $n] = [
+            $(Field { name: stringify!($f), type_: $prim, generic_args: &[], modifiers: modifier::PUBLIC, deprecated: false, declaring_class: &$class, static_access: None },)*
         ];
 
         #[doc = concat!("`", $name, "`")]
@@ -1282,8 +1282,7 @@ macro_rules! xy_class {
 
             fn get_field(&self, name: &str) -> Value {
                 match name {
-                    "x" => Value::$val(self.x),
-                    "y" => Value::$val(self.y),
+                    $(stringify!($f) => Value::$val(self.$f),)*
                     _ => panic!("IllegalArgumentException: no field {name} in {}", $name),
                 }
             }
@@ -1291,14 +1290,21 @@ macro_rules! xy_class {
             fn set_field(&mut self, name: &str, value: Value) {
                 let v = <$conv>::from_value(&value);
                 match name {
-                    "x" => self.x = v,
-                    "y" => self.y = v,
+                    $(stringify!($f) => self.$f = v,)*
                     _ => panic!("IllegalArgumentException: no field {name} in {}", $name),
                 }
             }
 
+            fn java_hash_code(&self) -> i32 {
+                JavaHash::java_hash(self)
+            }
+
+            fn java_equals(&self, other: &dyn Reflect) -> bool {
+                other.downcast_ref::<$ty>().is_some_and(|o| self == o)
+            }
+
             fn java_to_string(&self) -> String {
-                format!("({}, {})", self.x, self.y)
+                format!("({})", [$($show(self.$f)),*].join($sep))
             }
         }
 
@@ -1329,8 +1335,9 @@ macro_rules! xy_class {
     };
 }
 
-xy_class!(crate::math::geom::vec2::Vec2, VEC2, VEC2_FIELDS, "arc.math.geom.Vec2", &FLOAT_P, f32, Float);
-xy_class!(crate::math::geom::point2::Point2, POINT2, POINT2_FIELDS, "arc.math.geom.Point2", &INT_P, i32, Int);
+vector_class!(crate::math::geom::vec2::Vec2, VEC2, VEC2_FIELDS, 2, "arc.math.geom.Vec2", &FLOAT_P, f32, Float, ",", float_to_string, [x, y]);
+vector_class!(crate::math::geom::vec3::Vec3, VEC3, VEC3_FIELDS, 3, "arc.math.geom.Vec3", &FLOAT_P, f32, Float, ",", float_to_string, [x, y, z]);
+vector_class!(crate::math::geom::point2::Point2, POINT2, POINT2_FIELDS, 2, "arc.math.geom.Point2", &INT_P, i32, Int, ", ", |v: i32| v.to_string(), [x, y]);
 pub static POINT2_ARRAY: Class = Class::array("[Larc.math.geom.Point2;", &POINT2);
 
 /// A shared static Java object (a team, a content) seen as a reflection value: equality and hash are identity, like
