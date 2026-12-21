@@ -241,3 +241,8 @@ Update this section at the end of every session.
   `MINDUSTRY_TEST_SHOW=assets` (+ `MINDUSTRY_TEST_ASSETS=content`). Test `data_patcher.rs`.
 - **Coverage**: 1259/1415 files (89.0 %); Arc 100 % (outside deferred targets). Still missing: `MapObjectivesDialog` is done; remaining: `MobileInput`, crate `tools` (0/8), the remaining JUnit tests, Steam, and ~150 files whose `PORT-INCOMPLETE` header is stale or waits for
   those subsystems (`python3 tools/method-audit.py <java dir>` gives the real missing methods).
+- **Gameplay audit with scripted input (done, ongoing)**: real bugs found and fixed by driving the game with `ARC_INPUT_SCRIPT`: `Events::fire_enum` for `Trigger`s (core landing animation, every Trigger listener),
+  `BulletComp.draw` written outside its `impl` (bullets were invisible), research/planet-map buttons and key bindings of `DesktopInput`, objective markers drawn (world/minimap/lights, texture lookups),
+  content icons in text (`:ore-copper:`: the UI atlas page is added as an extra font page instead of `mergeFontAtlas`), `PlacementFragment` hover info accumulating in the outer table,
+  key names via `KeyCode.getName`, weapon `activeSound` and weather sound loops. Verified end to end in the campaign: research a block, build it, tutorial objectives advance.
+  New test hooks (see "Scripted gameplay tests"): `MINDUSTRY_TEST_DEMO/LAUNCH/KILL/GIVE/MARKERS/WAVE/ORE`.
