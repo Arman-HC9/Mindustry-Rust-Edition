@@ -415,7 +415,10 @@ impl Weather {
                 }
             }
         }
-        // PORT-INCOMPLETE: `if(!headless && sound != Sounds.none) control.sound.loop(...)` (client)
+        if !Vars::headless() && !std::sync::Arc::ptr_eq(&self.sound.borrow(), &crate::gen_::Sounds::none()) {
+            let noise = if self.sound_vol_osc_mag.get() > 0.0 { (arc_core::util::noise::noise::Noise::raw_noise((Time::get().time / self.sound_vol_osc_scl.get()) as f64).abs() as f32) * self.sound_vol_osc_mag.get() } else { 0.0 };
+            Vars::control().sound.loop_(&self.sound.borrow(), ((self.sound_vol.get() + noise) * state.opacity()).max(self.sound_vol_min.get()));
+        }
     }
 
     /// `createWeather(Weather weather, float intensity, float duration, float windX, float windY)`

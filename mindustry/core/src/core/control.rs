@@ -1,7 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/Control.java
 
-// PORT-INCOMPLETE: the landing music (Musics.land), `DesktopInput`/`MobileInput` (the input handler is the base class until they are
-// ported), the UI-scale-changed dialog of `init`, `platform.updateRPC`, the autohost of pvp maps, `renderer.takeMapScreenshot`.
+// PORT-INCOMPLETE: `MobileInput` (the desktop input is used on every platform), the UI-scale-changed dialog of `init`,
+// `platform.updateRPC`, the autohost of pvp maps, `renderer.takeMapScreenshot`.
 
 //! Port notes: `Control implements ApplicationListener, Loadable`; its state is interior-mutable and it is reached by
 //! `Vars::control()`; the launcher drives it through closures (as `ServerLauncher` does for the server modules).

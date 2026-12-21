@@ -828,8 +828,15 @@ impl Weapon {
             }
         }
 
-        if !Vars::headless() {
-            // PORT-INCOMPLETE: `Vars.control.sound.loop(activeSound, unit, activeSoundVolume)`
+        if !Vars::headless() && !std::sync::Arc::ptr_eq(&this.active_sound.borrow(), &crate::gen_::Sounds::none()) {
+            let (shoot, warmup) = {
+                let m = mount.borrow();
+                (m.shoot, m.warmup)
+            };
+            if shoot && can && warmup >= this.min_warmup.get() {
+                let u: Rc<dyn crate::gen_::Unitc> = unit.clone();
+                Vars::control().sound.loop_pos(&this.active_sound.borrow(), &*u, this.active_sound_volume.get());
+            }
         }
 
         let vel_len = if unit.is_remote() { unit.vel().len() } else { unit.delta_len() / delta };
