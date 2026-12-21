@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/LiquidStack.java
 
-// PORT-INCOMPLETE: `LiquidStack()` (serialization only) defaults to `Liquids.water` (Liquids not ported yet).
-
 //! Port notes: a value type like `ItemStack`; `with(Object...)` takes `(liquid, amount)` pairs.
 
 use std::fmt;

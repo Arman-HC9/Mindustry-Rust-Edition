@@ -154,8 +154,7 @@ impl Achievement {
     pub fn complete(self) {
         if !self.is_achieved() {
             // can't complete achievements with the dev console shown.
-            // PORT-INCOMPLETE: `ui.consolefrag.shown()` (ConsoleFragment is not ported yet)
-            let console_shown = false;
+            let console_shown = crate::vars::Vars::ui_opt().is_some_and(|ui| ui.console_shown());
             if console_shown && OS::get().username.as_deref() != Some("anuke") && self != Achievement::openConsole {
                 return;
             }

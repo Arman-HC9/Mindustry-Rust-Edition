@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/graphics/MinimapRenderer.java
 
-// PORT-INCOMPLETE: the markers' drawing (`marker.draw(1)` of the objectives and `state.markers`: the marker renderers are not ported).
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

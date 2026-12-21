@@ -1,9 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ai/types/CommandAI.java
 
-// PORT-INCOMPLETE: Payloadc/UnitPayload (pickup/drop/enter
-// payload), TargetDummyUnit (targetDummy), Call.* (payloadDropped/pickedUnitPayload/pickedBuildPayload/
-// unitEnteredPayload), Tile::solid check in defaultBehavior.
-
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -377,12 +373,70 @@ impl CommandAI {
         AIController::find_main_target(this, x, y, range, air, ground)
     }
 
+    /// `tryPickupUnit(Payloadc pay)`
+    fn try_pickup_unit(&self, pay: &dyn crate::gen_::Payloadc) {
+        let unit = self.base.unit();
+        let ty = unit.type_();
+        let target = crate::entities::units_class::Units::closest(unit.team(), unit.x(), unit.y(), ty.hit_size.get() * 2.0, |u| {
+            u.is_ai() && !Rc::ptr_eq(u, &unit) && u.is_grounded() && pay.can_pickup_unit(u) && u.within_pos(&*unit, u.hit_size() + unit.hit_size())
+        });
+        if let Some(target) = target {
+            crate::input::input_handler::InputHandler::picked_unit_payload(Some(unit.clone()), Some(target));
+        }
+    }
+
     /// `defaultBehavior()`
     pub fn default_behavior(&self) {
         let unit = self.base.unit();
         let ty = unit.type_();
 
-        // PORT-INCOMPLETE: Payloadc / UnitPayload / Call payload commands (unloadPayload, loadUnits, loadBlocks, enterPayload)
+        let cmd_is = |c: &'static UnitCommand| self.command.get().is_some_and(|x| std::ptr::eq(x, c));
+
+        if !Vars::net().client() {
+            if let Some(pay) = unit.as_payloadc() {
+                self.payload_pickup_cooldown.set(self.payload_pickup_cooldown.get() - Time::get().delta);
+
+                // auto-drop everything
+                if cmd_is(UnitCommand::unload_payload_command()) && pay.has_payload() {
+                    crate::input::input_handler::InputHandler::payload_dropped(Some(unit.clone()), unit.x(), unit.y());
+                }
+
+                // try to pick up what's under it
+                if cmd_is(UnitCommand::load_units_command()) {
+                    self.try_pickup_unit(&*pay);
+                }
+
+                // try to pick up a block
+                let at_target = self.target_pos.borrow().is_none_or(|tp| unit.within_xy(tp.x, tp.y, 1.0));
+                if cmd_is(UnitCommand::load_blocks_command()) && at_target {
+                    if let Some(build) = Vars::world().build_world(unit.x(), unit.y()) {
+                        if Vars::state().teams.can_interact(unit.team(), build.team()) {
+                            // pick up block's payload
+                            let current = build.get_payload();
+                            if current.as_ref().is_some_and(|c| pay.can_pickup_payload(c)) {
+                                crate::input::input_handler::InputHandler::picked_build_payload(Some(unit.clone()), Some(build.clone()), false);
+                                // pick up whole building directly
+                            } else if !std::ptr::eq(build.block().build_visibility.get(), crate::world::meta::build_visibility::BuildVisibility::hidden()) && build.can_pickup() && pay.can_pickup_build(&build) {
+                                crate::input::input_handler::InputHandler::picked_build_payload(Some(unit.clone()), Some(build.clone()), true);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if cmd_is(UnitCommand::enter_payload_command()) && ty.allowed_in_payloads.get() {
+                let build = if self.target_pos.borrow().is_none() { unit.build_on() } else { self.target_build.borrow().clone() };
+                if let Some(build) = build {
+                    if build.can_control_select(&unit) {
+                        let tmp: Rc<dyn crate::world::blocks::payloads::payload::Payload> = Rc::new(crate::world::blocks::payloads::unit_payload::UnitPayload::new(unit.clone()));
+                        if std::ptr::eq(build.team(), unit.team()) && build.accept_payload(&build, &tmp) {
+                            crate::input::input_handler::InputHandler::unit_entered_payload(Some(unit.clone()), Some(build));
+                            return; // no use updating after this, the unit is gone!
+                        }
+                    }
+                }
+            }
+        }
 
         AIController::update_visuals(self);
         AIController::update_targeting(self);
@@ -404,11 +458,15 @@ impl CommandAI {
 
         let __tmp = self.attack_target.borrow().clone();
         if let Some(at) = __tmp {
-            let new_pos = Vec2::new(at.get_x(), at.get_y());
+            // don't target where target dummies are right now, target their block
+            let dummy_building = at.as_target_dummyc().and_then(|t| t.building());
+            let new_pos = match &dummy_building {
+                Some(b) => Vec2::new(b.get_x(), b.get_y()),
+                None => Vec2::new(at.get_x(), at.get_y()),
+            };
             *self.target_pos.borrow_mut() = Some(new_pos);
             *self.last_target_pos.borrow_mut() = Some(new_pos);
 
-            // PORT-INCOMPLETE: TargetDummyUnit redirect
             if unit.is_grounded() && ty.path_cost_id.get() != costIdLegs && !ramming {
                 if let Some(build) = at.as_buildingc() {
                     if build.tile().solid() {
@@ -647,7 +705,51 @@ impl CommandAI {
             }
         }
 
-        // PORT-INCOMPLETE: loopPayloadCommand Payloadc unloading/loading
+        if !Vars::net().client() && cmd.is_some_and(|c| std::ptr::eq(c, UnitCommand::loop_payload_command())) {
+            if let Some(pay) = self.base.unit().as_payloadc() {
+                if self.transfer_state.get() == Self::transferStateNone {
+                    self.transfer_state.set(if pay.has_payload() { Self::transferStateUnload } else { Self::transferStateLoad });
+                }
+
+                if self.payload_pickup_cooldown.get() > 0.0 {
+                    return;
+                }
+
+                let unit = self.base.unit();
+                if self.transfer_state.get() == Self::transferStateUnload {
+                    // drop until there's a failure
+                    let mut prev = -1;
+                    while pay.has_payload() && prev != pay.payloads().len() as i32 {
+                        prev = pay.payloads().len() as i32;
+                        crate::input::input_handler::InputHandler::payload_dropped(Some(unit.clone()), unit.x(), unit.y());
+                    }
+
+                    // wait for everything to unload before running code below
+                    if pay.has_payload() {
+                        return;
+                    }
+                    self.payload_pickup_cooldown.set(60.0);
+                } else if self.transfer_state.get() == Self::transferStateLoad {
+                    // pick up units until there's a failure
+                    let mut prev = -1;
+                    while prev != pay.payloads().len() as i32 {
+                        prev = pay.payloads().len() as i32;
+                        self.try_pickup_unit(&*pay);
+                    }
+
+                    // wait to load things before running code below
+                    if !pay.has_payload() {
+                        return;
+                    }
+                    self.payload_pickup_cooldown.set(60.0);
+                }
+
+                // it will never finish
+                if self.command_queue.borrow().is_empty() {
+                    return;
+                }
+            }
+        }
 
         self.transfer_state.set(Self::transferStateNone);
         let prev = self.target_pos.borrow_mut().take();

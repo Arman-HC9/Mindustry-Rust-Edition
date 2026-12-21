@@ -1,8 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ai/WaveSpawner.java
 
-// PORT-INCOMPLETE: the core command
-// position of eachGroundSpawn (`CoreBuild.commandPos`: CoreBlock) and the network broadcast of `Call.spawnEffect`
-// (the effect is run locally).
+// PORT-INCOMPLETE: the network broadcast of `Call.spawnEffect` (the effect is run locally).
 
 //! Port notes: `spawnEffect` (a `@Remote` static) is `WaveSpawner::spawn_effect_remote`; `Tmp.v1` is a local vector.
 
@@ -236,44 +234,47 @@ impl WaveSpawner {
                     continue;
                 }
 
-                // PORT-INCOMPLETE: `if(core.commandPos != null) cons.accept(core.commandPos.x, core.commandPos.y, false)`
-                // (CoreBuild.commandPos): none is ever set until CoreBlock is ported
-                let mut valid = false;
+                let command_pos = crate::world::blocks::storage::core_block::CoreBuild::of(&*core).command_pos.get();
+                if let Some(cp) = command_pos {
+                    cons(cp.x, cp.y, false);
+                } else {
+                    let mut valid = false;
 
-                let mut v1 = Vec2::new(first_core.x() - core.x(), first_core.y() - core.y());
-                let ts = Vars::tilesize as f32;
-                v1.limit(CORE_MARGIN + core.block().size.get() as f32 * ts / 2.0 * mathf::sqrt2);
+                    let mut v1 = Vec2::new(first_core.x() - core.x(), first_core.y() - core.y());
+                    let ts = Vars::tilesize as f32;
+                    v1.limit(CORE_MARGIN + core.block().size.get() as f32 * ts / 2.0 * mathf::sqrt2);
 
-                let mut steps = 0;
+                    let mut steps = 0;
 
-                // keep moving forward until the max step amount is reached
-                while {
-                    let cont = steps < MAX_STEPS;
-                    steps += 1;
-                    cont
-                } {
-                    let tx = World::to_tile(core.x() + v1.x);
-                    let ty = World::to_tile(core.y() + v1.y);
-                    self.any.set(false);
-                    Geometry::circle_bounded(tx, ty, Vars::world().width(), Vars::world().height(), 3, |x, y| {
-                        if Vars::world().solid(x, y) {
-                            self.any.set(true);
+                    // keep moving forward until the max step amount is reached
+                    while {
+                        let cont = steps < MAX_STEPS;
+                        steps += 1;
+                        cont
+                    } {
+                        let tx = World::to_tile(core.x() + v1.x);
+                        let ty = World::to_tile(core.y() + v1.y);
+                        self.any.set(false);
+                        Geometry::circle_bounded(tx, ty, Vars::world().width(), Vars::world().height(), 3, |x, y| {
+                            if Vars::world().solid(x, y) {
+                                self.any.set(true);
+                            }
+                        });
+
+                        // nothing is in the way, spawn it
+                        if !self.any.get() {
+                            valid = true;
+                            break;
+                        } else {
+                            // make the vector longer
+                            let len = v1.len();
+                            v1.set_length(len + ts * 1.1);
                         }
-                    });
-
-                    // nothing is in the way, spawn it
-                    if !self.any.get() {
-                        valid = true;
-                        break;
-                    } else {
-                        // make the vector longer
-                        let len = v1.len();
-                        v1.set_length(len + ts * 1.1);
                     }
-                }
 
-                if valid {
-                    cons(core.x() + v1.x, core.y() + v1.y, false);
+                    if valid {
+                        cons(core.x() + v1.x, core.y() + v1.y, false);
+                    }
                 }
             }
         }

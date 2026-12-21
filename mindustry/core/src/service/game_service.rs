@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/service/GameService.java
 
-// PORT-INCOMPLETE: `Achievement.openConsole` / `Trigger.openConsole` need the console fragment (not ported), the `installMod` checks need `Mods`.
-
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;

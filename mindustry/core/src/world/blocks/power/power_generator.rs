@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/power/PowerGenerator.java
 
-// PORT-INCOMPLETE: onExplosion's explosionBreaksProps (ConstructBlock.deconstructFinish).
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -269,8 +267,15 @@ impl GeneratorBuild {
                 }
 
                 // Break boulders
-                // PORT-INCOMPLETE: `ConstructBlock.deconstructFinish(t, t.block(), null)` (world/Build not ported yet).
-                let _ = (&t, o.explosion_breaks_props.get());
+                if o.explosion_breaks_props.get() {
+                    if let Some(t) = t.clone() {
+                        if t.block().unit_move_breakable.get() {
+                            // Probably a good enough indicator
+                            let block = t.block();
+                            crate::world::blocks::construct_block::ConstructBlock::deconstruct_finish(Some(t), Some(block), None);
+                        }
+                    }
+                }
             });
         }
 

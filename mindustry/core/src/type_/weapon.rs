@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/Weapon.java
 
-// PORT-INCOMPLETE: addStats, hasStats (stats table); the active-sound loop
+// PORT-INCOMPLETE: addStats, hasStats (stats table)
 // (`control.sound`) and the sound loop of continuous weapons (`!headless`).
 
 //! Port notes: weapons are configuration objects of unit types (leaked, `&'static dyn WeaponT`); `copy()` is

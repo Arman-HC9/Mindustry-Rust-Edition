@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/entities/units/AIController.java
 
-// PORT-INCOMPLETE: unloadPayloads (Payloadc, UnitPayload), the unit-avoidance of pathfind (AvoidanceProcess).
+// PORT-INCOMPLETE: the unit-avoidance of pathfind (AvoidanceProcess).
 
 //! Port notes: AI controllers are shared `Rc<dyn AIControllerT>` (upcast to `Rc<dyn UnitController>`), with
 //! embedded base fields and a static [`AIControllerVt`] virtual table for Java subclass overrides.
@@ -712,8 +712,18 @@ impl AIController {
     }
 
     /// `unloadPayloads()`
-    pub fn unload_payloads(_this: &dyn AIControllerT) {
-        // PORT-INCOMPLETE: Payloadc / UnitPayload
+    pub fn unload_payloads(this: &dyn AIControllerT) {
+        let ai = this.ai();
+        let unit = ai.unit();
+        let Some(pay) = unit.as_payloadc() else { return };
+        let target = ai.target.borrow().clone();
+        let last_is_unit = pay.payloads().last().is_some_and(|p| p.as_any().downcast_ref::<crate::world::blocks::payloads::unit_payload::UnitPayload>().is_some());
+        if pay.has_payload() && last_is_unit && target.as_ref().is_some_and(|t| t.as_buildingc().is_some()) {
+            let range = unit.type_().range.get();
+            if target.as_ref().is_some_and(|t| t.within_pos(&*unit, (range + 1.0).max(75.0))) {
+                pay.drop_last_payload();
+            }
+        }
     }
 
     /// `circleAttack(float circleLength)`

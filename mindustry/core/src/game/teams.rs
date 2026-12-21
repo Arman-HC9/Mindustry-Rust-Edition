@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/Teams.java
 
-// PORT-INCOMPLETE: the payload units counted by updateTeamStats (Payloadc).
 
 //! Port notes: the team data are shared objects (`Rc<TeamData>`, fields `Cell`/`RefCell`) reached through
 //! `team.data()` (`state.teams.get(team)`). Cores are the buildings of `CoreBlock` (`Rc<dyn Buildingc>`; the Java type
@@ -233,7 +232,17 @@ impl Teams {
     /// `count(Unit unit)` (private)
     fn count(&self, unit: &Rc<dyn Unitc>) {
         unit.team().data().update_count(Some(unit.type_()), 1);
-        // PORT-INCOMPLETE: the units in the payloads of a Payloadc unit
+
+        if let Some(pay) = unit.as_payloadc() {
+            let units: Vec<Rc<dyn Unitc>> = pay
+                .payloads()
+                .iter()
+                .filter_map(|p| p.as_any().downcast_ref::<crate::world::blocks::payloads::unit_payload::UnitPayload>().map(|u| u.unit.clone()))
+                .collect();
+            for u in units {
+                self.count(&u);
+            }
+        }
     }
 
     /// `updateTeamStats()`
