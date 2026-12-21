@@ -46,7 +46,7 @@ fn desc(o: Option<&JObj>) -> String {
         JObj::Str(s) => format!("String:{s}"),
         JObj::Bool(b) => format!("Boolean:{b}"),
         JObj::LAccess(l) => format!("LAccess:{l}"),
-        JObj::Building(_) | JObj::WrittenAsNull => unreachable!(),
+        JObj::Building(_) | JObj::Unit(_) | JObj::TechNode(_) | JObj::WrittenAsNull => unreachable!(),
     }
 }
 

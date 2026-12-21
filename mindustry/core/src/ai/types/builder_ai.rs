@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ai/types/BuilderAI.java
 
-// PORT-INCOMPLETE: PrebuildAI fallback (prebuildAi rule).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -335,6 +334,9 @@ impl BuilderAI {
     /// `fallback()`
     pub fn fallback(this: &dyn AIControllerT) -> Option<Rc<dyn AIControllerT>> {
         let unit = this.ai().unit();
+        if unit.team().is_ai() && unit.team().rules().prebuild_ai {
+            return Some(crate::ai::types::prebuild_ai::PrebuildAI::new());
+        }
         Some(if unit.type_().flying.get() {
             FlyingAI::new()
         } else {
@@ -347,7 +349,7 @@ impl BuilderAI {
         let s = this.find_class::<Self>().unwrap();
         let unit = s.base.unit();
         if unit.team().is_ai() && unit.team().rules().prebuild_ai {
-            return false; // PORT-INCOMPLETE: PrebuildAI
+            return true;
         }
         unit.team().is_ai() && (unit.team().data().plans.borrow().is_empty() || s.only_assist.get())
     }

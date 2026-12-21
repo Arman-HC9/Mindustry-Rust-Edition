@@ -134,7 +134,7 @@ impl JObj {
             JObj::Ints(_) => "int[]".into(),
             JObj::Objects(_) => "Object[]".into(),
             JObj::Unit(u) => format!("Unit#{}", u.id()),
-            JObj::TechNode(n) => format!("TechNode({})", (n.content as &dyn ContentT).to_string()),
+            JObj::TechNode(n) => format!("TechNode({})", n.content as &dyn ContentT),
             JObj::WrittenAsNull => "null".into(),
         }
     }
