@@ -259,3 +259,6 @@ Update this section at the end of every session.
   serialized (sector saves were not recognized as sectors by the load dialog / planet map; now Java reads the Rust-written ones). A user data export can be used as a test corpus (`XDG_DATA_HOME=<dir>` moves the data folder;
   test hooks `MINDUSTRY_TEST_SHOW=slot:<name>|sector:<planet>-<id>|loaddialog`). Other fixes: a Discord RPC error crashed the game (Java ignores it), crash reports now contain the panic location and backtrace.
 - First binary release: https://github.com/Arman-HC9/Mindustry-Rust-Edition/releases (single executable, `--features embed-assets`).
+- **In-game simulation of saves**: `mindustry-tools run-save <file.msav> [ticks]` loads a save headless and runs `Logic.update` (set `XDG_DATA_HOME` to a scratch folder; a copy of the
+  player's `settings.bin` in `<dir>/Mindustry/` gives the campaign progression). Run it over a folder of real saves after simulation changes: it found crashes that no test saw
+  (double borrows of component accessors: the generated `RefMut` accessors such as `unit.stack()` or `state.wind_vector()` must not stay borrowed inside an argument list or a tuple).
