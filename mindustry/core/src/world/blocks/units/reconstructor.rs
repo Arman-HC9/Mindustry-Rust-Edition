@@ -361,7 +361,8 @@ impl ReconstructorBuild {
         let upgrade = Self::of(this).outer.upgrade(pay.unit.type_());
         use crate::ctype::unlockable_content::UnlockableExt;
         if let Some(u) = upgrade {
-            if !u.unlocked_now_host() && !this.team().is_ai() {
+            // (`UnitPayload.showOverlay(TextureRegionDrawable)` ignores the headless game, where the icons are not loaded)
+            if !u.unlocked_now_host() && !this.team().is_ai() && !Vars::headless() {
                 // flash "not researched"
                 if let Some(r) = crate::gen_::Icon::tree().as_texture_region_drawable().and_then(|d| d.get_region()) {
                     pay.show_overlay(r);
@@ -369,7 +370,7 @@ impl ReconstructorBuild {
                 arc_core::events::Events::fire_enum(crate::game::event_type::Trigger::cannotUpgrade);
             }
 
-            if u.is_banned() {
+            if u.is_banned() && !Vars::headless() {
                 // flash an X, meaning 'banned'
                 if let Some(r) = crate::gen_::Icon::cancel().as_texture_region_drawable().and_then(|d| d.get_region()) {
                     pay.show_overlay(r);

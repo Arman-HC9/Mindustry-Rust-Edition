@@ -106,7 +106,8 @@ impl ParticleWeather {
         let me = (this as &dyn crate::ctype::content::ContentT).find_class::<ParticleWeather>().expect("ParticleWeather");
         let speed = me.force.get() * state.intensity() * Time::get().delta;
         if speed > 0.001 {
-            let (windx, windy) = (state.wind_vector().x * speed, state.wind_vector().y * speed);
+            let wind = *state.wind_vector();
+            let (windx, windy) = (wind.x * speed, wind.y * speed);
 
             for unit in Groups::unit().iter() {
                 unit.impulse(windx, windy);

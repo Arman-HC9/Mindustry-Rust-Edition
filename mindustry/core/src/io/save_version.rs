@@ -192,7 +192,7 @@ pub trait SaveVersionT: SaveFileReaderT {
         let map_name = state.map.as_ref().map_or_else(|| "unknown".to_string(), |m| m.name());
         let nocores = state.rules.default_team.cores().is_empty();
         // `JsonIO.write(mods.getModStrings().toArray(String.class))`
-        let mods_json = format!("[{}]", Vars::mods().get_mod_strings().iter().map(|m| format!("\"{}\"", m.replace('\\', "\\\\").replace('"', "\\\""))).collect::<Vec<_>>().join(","));
+        let mods_json = format!("[{}]", Vars::mods_opt().map(|m| m.get_mod_strings()).unwrap_or_default().iter().map(|m| format!("\"{}\"", m.replace('\\', "\\\\").replace('"', "\\\""))).collect::<Vec<_>>().join(","));
 
         let meta = StringMap::of(&[
             ("saved", &Time::millis()),
