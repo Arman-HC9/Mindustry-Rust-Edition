@@ -101,8 +101,8 @@ impl Tile {
             x: Cell::new(x as i16),
             y: Cell::new(y as i16),
             block: Cell::new(air),
-            floor: Cell::new(Floor::of_block(air)),
-            overlay: Cell::new(Floor::of_block(air)),
+            floor: Cell::new(air),
+            overlay: Cell::new(air),
             changing: Cell::new(false),
             cached: false,
             editor: false,
@@ -130,9 +130,10 @@ impl Tile {
             build: RefCell::new(None),
             x: Cell::new(x as i16),
             y: Cell::new(y as i16),
-            block: Cell::new(wall),
-            floor: Cell::new(Floor::of_block(floor)),
-            overlay: Cell::new(Floor::of_block(overlay)),
+            block: Cell::new(wall.this()),
+            // (the whole blocks, not their `Floor` part: an ore stays an `OreBlock`)
+            floor: Cell::new(Floor::of_block(floor).this()),
+            overlay: Cell::new(Floor::of_block(overlay).this()),
             changing: Cell::new(false),
             cached: false,
             editor,
@@ -548,7 +549,7 @@ impl Tile {
         }
 
         let prev = self.floor.get();
-        self.floor.set(type_);
+        self.floor.set(type_.this());
 
         if !Vars::headless() && !Vars::world().is_generating() && !self.is_editor_tile() {
             Vars::renderer().blocks.remove_floor_index(self);
@@ -663,7 +664,7 @@ impl Tile {
         let prev = self.overlay.get();
 
         Floor::of_block(block);
-        self.overlay.set(block);
+        self.overlay.set(block.this());
 
         self.recache();
 
@@ -681,7 +682,7 @@ impl Tile {
     /// Sets the overlay without a recache.
     pub fn set_overlay_quiet(&self, block: &'static dyn BlockT) {
         Floor::of_block(block);
-        self.overlay.set(block);
+        self.overlay.set(block.this());
     }
 
     /// `clearOverlay()`

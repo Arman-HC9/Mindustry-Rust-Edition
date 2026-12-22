@@ -3,11 +3,15 @@
 //! the tours (`ui_tour`) are used to compare the simulations (`tools/ui-compare.sh`).
 
 use arc_core::math::geom::point2::Point2;
+use arc_core::math::geom::vec2::Vec2;
+use arc_core::rt::reflect::ToValue;
 
 use crate::content::blocks::Blocks;
 use crate::content::unit_types::UnitTypes;
 use crate::ctype::content::ContentT;
 use crate::ctype::content_type::ContentType;
+use crate::ctype::unlockable_content::UnlockableExt;
+use crate::entities::units::build_plan::BuildPlan;
 use crate::game::team::Team;
 use crate::io::type_io::JObj;
 use crate::type_::item::Item;
@@ -54,6 +58,7 @@ pub fn empty(width: i32, height: i32) {
     Vars::state().map = Some(crate::maps::map::Map::new_tags(arc_core::struct_::string_map::StringMap::of(&[("name", &"bench")])));
     Vars::logic().play();
     arc_core::math::mathf::Mathf::rand().set_seed(7);
+    crate::logic::global_vars::GlobalVars::with_rand(|r| r.set_seed(7));
     arc_core::util::time::Time::set_internal_time(1000.0);
 }
 
@@ -114,50 +119,170 @@ pub fn fights(from: i32, count: i32) {
 /// `scene:<name>`: the blocks of `scenes/<name>.txt`, next to the steps. One line for each: `<block> <x> <y> [<rotation> [<config>]]`, or
 /// `team <name>` (for the next lines), `fill <block> <x1> <y1> <x2> <y2> [<rotation> [<config>]]`, `floor|overlay <block> <x1> <y1> <x2> <y2>`,
 /// `unit <type> <x> <y>`, `items <x> <y> <item> <amount>`, `liquid <x> <y> <liquid> <amount>`, `config <x> <y> <config>` (once everything is placed).
+/// What the player does: `be <unit> <x> <y>` (controls a new unit), `move <x> <y>`, `plan <block> <x> <y> [<rotation> [<config>]]`, `break <x> <y>`,
+/// `mine <x> <y>`, `request <x> <y> <item> <amount>`, `deposit <x> <y>`, `drop <angle>`, `pickup <x> <y>`, `pickunit`, `unload`, `tap <x> <y>`,
+/// `rotate <x> <y> <true|false>`, `control <x> <y>`, `leave`; for all the units of the team: `command <x> <y> [queue]`, `attack <x> <y>`, `order <command>`,
+/// `stance <stance> <true|false>`; `rally <x> <y> <to x> <to y>` for a factory.
+/// The world: `weather <name> <intensity %> <duration>`, `status <effect> <duration>` (for all the units), `rule <name> <value>`. One line alone: the action `do:<line>`.
 pub fn scene(file: &std::path::Path) {
+    TEAM.set(None);
+    for l in std::fs::read_to_string(file).expect("scene").lines().map(|l| l.trim()).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        line(l, file);
+    }
+}
+
+thread_local! {
+    /// the team of the next blocks (that of the player if there is none)
+    static TEAM: std::cell::Cell<Option<&'static Team>> = const { std::cell::Cell::new(None) };
+}
+
+/// A line of a scene.
+pub fn line(line: &str, file: &std::path::Path) {
+    use crate::gen_::Call;
     let num = |s: &str| s.parse::<i32>().unwrap();
     let world = Vars::world();
+    let ts = Vars::tilesize;
     let item = |s: &str| Vars::content().get_by_name(ContentType::item, Some(s)).and_then(|c| c.find_class::<Item>()).unwrap_or_else(|| panic!("NullPointerException: item {s}"));
-    let mut team = Team::sharded();
-    let put = |block: &'static dyn BlockT, x: i32, y: i32, team: &'static Team, w: &[&str], i: usize| {
+    let unit_type = |s: &str| Vars::content().get_by_name(ContentType::unit, Some(s)).and_then(|c| c.find_class::<UnitType>()).unwrap_or_else(|| panic!("NullPointerException: unit {s}"));
+    let team = TEAM.get().unwrap_or(Team::sharded());
+    let put = |block: &'static dyn BlockT, x: i32, y: i32, w: &[&str], i: usize| {
         world.tile(x, y).unwrap().set_block_rot(block, team, w.get(i).map_or(0, |r| num(r)));
         if let Some(c) = w.get(i + 1) {
             world.build(x, y).unwrap().configure_any(Some(config(c, file)));
         }
     };
-    for line in std::fs::read_to_string(file).expect("scene").lines() {
-        let w: Vec<&str> = line.split_whitespace().collect();
-        if w.is_empty() || w[0].starts_with('#') {
-            continue;
+    let w: Vec<&str> = line.split_whitespace().collect();
+    let place = match (w.get(1).and_then(|s| s.parse::<i32>().ok()), w.get(2).and_then(|s| s.parse::<i32>().ok())) {
+        (Some(x), Some(y)) => Some((x, y)),
+        _ => None,
+    };
+    let (x1, y1) = place.unwrap_or((0, 0));
+    let at = place.and_then(|(x, y)| world.build(x, y));
+    let player = Some(Vars::player());
+    let units = || -> Vec<i32> { team.data().units.borrow().iter().filter(|u| u.is_commandable()).map(|u| u.id()).collect() };
+    let my_unit = || Vars::player().unit().expect("NullPointerException: player.unit");
+    match w[0] {
+        "be" => {
+            let unit = unit_type(w[1]).spawn(Vars::player().team(), (num(w[2]) * ts) as f32, (num(w[3]) * ts) as f32);
+            Call::unit_control(player, Some(unit));
         }
-        match w[0] {
-            "team" => team = Team::all().iter().copied().flatten().find(|t| *t.name.borrow() == w[1]).unwrap(),
-            "fill" => {
-                let block = named(w[1]);
-                for x in (num(w[2])..=num(w[4])).step_by(block.size.get() as usize) {
-                    for y in (num(w[3])..=num(w[5])).step_by(block.size.get() as usize) {
-                        put(block, x, y, team, &w, 6);
-                    }
+        "move" => crate::gen_::Posc::set(&*my_unit(), (x1 * ts) as f32, (y1 * ts) as f32),
+        "plan" => {
+            let plan = BuildPlan::new_config(num(w[2]), num(w[3]), w.get(4).map_or(0, |r| num(r)), Some(named(w[1])), w.get(5).map(|c| config(c, file)));
+            my_unit().add_build(std::rc::Rc::new(plan));
+        }
+        "break" => my_unit().add_build(std::rc::Rc::new(BuildPlan::new_remove(x1, y1))),
+        "mine" => my_unit().set_mine_tile(world.tile(x1, y1)),
+        "request" => Call::request_item(player, at, Some(item(w[3])), num(w[4])),
+        "deposit" => Call::transfer_inventory(player, at),
+        "drop" => Call::drop_item(num(w[1]) as f32),
+        "pickup" => Call::request_build_payload(player, at),
+        "pickunit" => Vars::control().input().try_pickup_payload(),
+        "unload" => {
+            if Vars::player().unit().is_some_and(|u| u.as_payloadc().is_some()) {
+                Call::request_drop_payload(player.clone(), player.as_ref().unwrap().x(), player.as_ref().unwrap().y());
+            }
+        }
+        "tap" => Call::tile_tap(player, world.tile(x1, y1)),
+        "rotate" => Call::rotate_block(player, at, w[3] == "true"),
+        "control" => Call::building_control_select(player, at),
+        "leave" => Call::unit_clear(player),
+        "command" => Call::command_units(player, units(), None, None, Some(Vec2::new((x1 * ts) as f32, (y1 * ts) as f32)), w.len() > 3, true),
+        "attack" => Call::command_units(player, units(), at, None, None, false, true),
+        "order" => Call::set_unit_command(player, units(), Vars::content().unit_commands().into_iter().find(|c| c.mappable.name == w[1])),
+        "stance" => Call::set_unit_stance(player, units(), Vars::content().unit_stances().into_iter().find(|c| c.mappable.name == w[1]), w[2] == "true"),
+        "weather" => {
+            Vars::content().get_by_name(ContentType::weather, Some(w[1])).and_then(|c| c.as_dyn().find_class::<crate::type_::weather_class::Weather>()).expect("NullPointerException: weather").create_full(num(w[2]) as f32 / 100.0, num(w[3]) as f32);
+        }
+        "status" => {
+            let effect = Vars::content().get_by_name(ContentType::status, Some(w[1])).and_then(|c| c.find_class::<crate::type_::status_effect::StatusEffect>()).expect("NullPointerException: status");
+            for u in crate::gen_::Groups::unit().iter() {
+                u.apply_duration(effect, num(w[2]) as f32);
+            }
+        }
+        "rule" => {
+            use arc_core::rt::reflect::{Reflect, Value};
+            let rules = &mut Vars::state().rules;
+            let value = match rules.get_field(w[1]) {
+                Value::Bool(_) => Value::Bool(w[2] == "true"),
+                Value::Int(_) => Value::Int(num(w[2])),
+                _ => Value::Float(w[2].parse().unwrap()),
+            };
+            rules.set_field(w[1], value);
+        }
+        "rally" => Call::command_building(player, vec![at.expect("NullPointerException: rally").pos()], Some(Vec2::new((num(w[3]) * ts) as f32, (num(w[4]) * ts) as f32))),
+        "team" => TEAM.set(Team::all().iter().copied().flatten().find(|t| *t.name.borrow() == w[1])),
+        "fill" => {
+            let block = named(w[1]);
+            for x in (num(w[2])..=num(w[4])).step_by(block.size.get() as usize) {
+                for y in (num(w[3])..=num(w[5])).step_by(block.size.get() as usize) {
+                    put(block, x, y, &w, 6);
                 }
             }
-            "floor" | "overlay" => {
-                for x in num(w[2])..=num(w[4]) {
-                    for y in num(w[3])..=num(w[5]) {
-                        let tile = world.tile(x, y).unwrap();
-                        if w[0] == "floor" { tile.set_floor(named(w[1])) } else { tile.set_overlay(named(w[1])) }
-                    }
+        }
+        "floor" | "overlay" => {
+            for x in num(w[2])..=num(w[4]) {
+                for y in num(w[3])..=num(w[5]) {
+                    let tile = world.tile(x, y).unwrap();
+                    if w[0] == "floor" { tile.set_floor(named(w[1])) } else { tile.set_overlay(named(w[1])) }
                 }
             }
-            "unit" => {
-                let ty = Vars::content().get_by_name(ContentType::unit, Some(w[1])).and_then(|c| c.find_class::<UnitType>()).unwrap();
-                ty.spawn(team, (num(w[2]) * Vars::tilesize) as f32, (num(w[3]) * Vars::tilesize) as f32);
+        }
+        "unit" => {
+            unit_type(w[1]).spawn(team, (num(w[2]) * ts) as f32, (num(w[3]) * ts) as f32);
+        }
+        "items" => at.unwrap().items().unwrap().add(item(w[3]), num(w[4])),
+        "liquid" => at.unwrap().liquids().unwrap().add(liquid(w[3]), num(w[4]) as f32),
+        "config" => at.unwrap().configure_any(Some(config(w[3], file))),
+        _ => put(named(w[0]), num(w[1]), num(w[2]), &w, 3),
+    }
+}
+
+/// `gen:<planet>,<from>,<step>[,rules|tiles]`: generates the sectors `from`, `from + step`… and writes a line for each, with the hashes of the tiles and of the rules.
+pub fn generate(sector: &std::rc::Rc<crate::type_::sector::Sector>, details: &str) -> String {
+    Vars::logic().reset();
+    arc_core::math::mathf::Mathf::rand().set_seed(7);
+    let name = format!("sector {}-{}", sector.planet.name, sector.id);
+    let mut params = crate::world::world_params::WorldParams::new();
+    params.save_info = false;
+    let world = Vars::world();
+    if arc_core::rt::throwable::try_catch(|| world.load_sector_params(sector, &params)).is_err() {
+        return format!("{name} failed");
+    }
+    const SEED: i64 = 0xcbf29ce484222325u64 as i64;
+    let mix = |hash: i64, value: i32| (hash ^ value as i64).wrapping_mul(0x100000001b3);
+    let (mut floor, mut overlay, mut block, mut build, mut builds) = (SEED, SEED, SEED, SEED, 0);
+    for t in world.tiles().iter() {
+        floor = mix(floor, t.floor_id() as i32);
+        overlay = mix(overlay, t.overlay_id() as i32);
+        block = mix(block, t.block_id() as i32);
+        if let Some(b) = t.build().filter(|_| t.is_center()) {
+            builds += 1;
+            build = mix(mix(mix(build, t.pos()), b.team().id), b.rotation());
+            if let Some(items) = b.items() {
+                for item in Vars::content().items() {
+                    build = mix(build, items.get(item));
+                }
             }
-            "items" => world.build(num(w[1]), num(w[2])).unwrap().items().unwrap().add(item(w[3]), num(w[4])),
-            "liquid" => world.build(num(w[1]), num(w[2])).unwrap().liquids().unwrap().add(liquid(w[3]), num(w[4]) as f32),
-            "config" => world.build(num(w[1]), num(w[2])).unwrap().configure_any(Some(config(w[3], file))),
-            _ => put(named(w[0]), num(w[1]), num(w[2]), team, &w, 3),
         }
     }
+    let rules = crate::io::json_io::JsonIO::write(&Vars::state().rules.to_value());
+    let hash = rules.encode_utf16().fold(SEED, |h, c| mix(h, c as i32));
+    let info = sector.info.borrow();
+    let resources: Vec<String> = info.resources.iter().map(|c| c.unlockable_part().mappable.name.clone()).collect();
+    format!(
+        "{name} {}x{} floor={floor:016x} overlay={overlay:016x} block={block:016x} builds={builds}:{build:016x} rules={hash:016x} rand={:016x} resources={}{}",
+        world.width(),
+        world.height(),
+        arc_core::math::mathf::Mathf::rand().get_state(0),
+        resources.join(","),
+        match details {
+            "rules" => format!(" {rules}"),
+            // the floor, the overlay and the block of each tile
+            "tiles" => world.tiles().iter().map(|t| format!(" {},{},{}", t.floor_id(), t.overlay_id(), t.block_id())).collect(),
+            _ => String::new(),
+        }
+    )
 }
 
 fn liquid(name: &str) -> &'static dyn LiquidT {

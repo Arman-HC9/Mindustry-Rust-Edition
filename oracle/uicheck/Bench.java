@@ -35,6 +35,7 @@ public class Bench{
         state.map = new Map(StringMap.of("name", "bench"));
         logic.play();
         Mathf.rand.setSeed(7);
+        mindustry.logic.GlobalVars.rand.setSeed(7);
         Time.setInternalTime(1000);
     }
 
@@ -86,14 +87,62 @@ public class Bench{
      * `scene:<name>`: the blocks of `scenes/<name>.txt`, next to the steps. One line for each: `<block> <x> <y> [<rotation> [<config>]]`, or
      * `team <name>` (for the next lines), `fill <block> <x1> <y1> <x2> <y2> [<rotation> [<config>]]`, `floor|overlay <block> <x1> <y1> <x2> <y2>`,
      * `unit <type> <x> <y>`, `items <x> <y> <item> <amount>`, `liquid <x> <y> <liquid> <amount>`, `config <x> <y> <config>` (once everything is placed).
+     * What the player does: `be <unit> <x> <y>` (controls a new unit), `move <x> <y>`, `plan <block> <x> <y> [<rotation> [<config>]]`, `break <x> <y>`,
+     * `mine <x> <y>`, `request <x> <y> <item> <amount>`, `deposit <x> <y>`, `drop <angle>`, `pickup <x> <y>`, `pickunit`, `unload`, `tap <x> <y>`,
+     * `rotate <x> <y> <true|false>`, `control <x> <y>`, `leave`; for all the units of the team: `command <x> <y> [queue]`, `attack <x> <y>`, `order <command>`,
+     * `stance <stance> <true|false>`; `rally <x> <y> <to x> <to y>` for a factory.
+     * The world: `weather <name> <intensity %> <duration>`, `status <effect> <duration>` (for all the units), `rule <name> <value>`. One line alone: the action `do:<line>`.
      */
     static void scene(arc.files.Fi file){
-        Team team = Team.sharded;
+        team = Team.sharded;
         for(String line : file.readString().split("\n")){
             line = line.trim();
-            if(line.isEmpty() || line.startsWith("#")) continue;
+            if(!line.isEmpty() && !line.startsWith("#")) line(line, file);
+        }
+    }
+
+    static Team team = Team.sharded;
+
+    static void line(String line, arc.files.Fi file){
+            Player player = mindustry.Vars.player;
             String[] w = line.split(" +");
+            int x1 = w.length > 2 && w[1].matches("-?[0-9]+") && w[2].matches("-?[0-9]+") ? num(w[1]) : 0, y1 = x1 == 0 ? 0 : num(w[2]);
+            Building at = x1 == 0 ? null : world.build(x1, y1);
+            int[] units = team.data().units.select(Unit::isCommandable).mapInt(u -> u.id).toArray();
             switch(w[0]){
+                case "be" -> {
+                    Unit unit = content.unit(w[1]).spawn(player.team(), num(w[2]) * tilesize, num(w[3]) * tilesize);
+                    Call.unitControl(player, unit);
+                }
+                case "move" -> player.unit().set(x1 * tilesize, y1 * tilesize);
+                case "plan" -> player.unit().addBuild(new mindustry.entities.units.BuildPlan(num(w[2]), num(w[3]), w.length > 4 ? num(w[4]) : 0, named(w[1]), w.length > 5 ? config(w[5], file) : null));
+                case "break" -> player.unit().addBuild(new mindustry.entities.units.BuildPlan(x1, y1));
+                case "mine" -> player.unit().mineTile = world.tile(x1, y1);
+                case "request" -> Call.requestItem(player, at, content.item(w[3]), num(w[4]));
+                case "deposit" -> Call.transferInventory(player, at);
+                case "drop" -> Call.dropItem(num(w[1]));
+                case "pickup" -> Call.requestBuildPayload(player, at);
+                case "pickunit" -> control.input.tryPickupPayload();
+                case "unload" -> {
+                    if(player.unit() instanceof Payloadc) Call.requestDropPayload(player, player.x, player.y);
+                }
+                case "tap" -> Call.tileTap(player, world.tile(x1, y1));
+                case "rotate" -> Call.rotateBlock(player, at, w[3].equals("true"));
+                case "control" -> Call.buildingControlSelect(player, at);
+                case "leave" -> Call.unitClear(player);
+                case "command" -> Call.commandUnits(player, units, null, null, new Vec2(x1 * tilesize, y1 * tilesize), w.length > 3, true);
+                case "attack" -> Call.commandUnits(player, units, at, null, null, false, true);
+                case "order" -> Call.setUnitCommand(player, units, content.unitCommands().find(c -> c.name.equals(w[1])));
+                case "stance" -> Call.setUnitStance(player, units, content.unitStances().find(c -> c.name.equals(w[1])), w[2].equals("true"));
+                case "weather" -> ((Weather)content.getByName(mindustry.ctype.ContentType.weather, w[1])).create(num(w[2]) / 100f, num(w[3]));
+                case "status" -> {
+                    for(Unit u : Groups.unit) u.apply(content.getByName(mindustry.ctype.ContentType.status, w[1]), num(w[2]));
+                }
+                case "rule" -> {
+                    Object old = Reflect.get(state.rules, w[1]);
+                    Reflect.set(state.rules, w[1], old instanceof Boolean ? (Object)w[2].equals("true") : old instanceof Integer ? (Object)num(w[2]) : (Object)Float.parseFloat(w[2]));
+                }
+                case "rally" -> Call.commandBuilding(player, new int[]{at.pos()}, new Vec2(num(w[3]) * tilesize, num(w[4]) * tilesize));
                 case "team" -> team = Structs.find(Team.all, t -> t.name.equals(w[1]));
                 case "fill" -> {
                     Block block = named(w[1]);
@@ -111,11 +160,10 @@ public class Bench{
                 case "config" -> world.build(num(w[1]), num(w[2])).configureAny(config(w[3], file));
                 default -> put(named(w[0]), num(w[1]), num(w[2]), team, w, 3);
             }
-        }
     }
 
-    /** `gen:<planet>,<from>,<step>[,rules]`: generates the sectors `from`, `from + step`… and writes a line for each, with the hashes of the tiles and of the rules. */
-    static String generate(Sector sector, boolean details){
+    /** `gen:<planet>,<from>,<step>[,rules|tiles]`: generates the sectors `from`, `from + step`… and writes a line for each, with the hashes of the tiles and of the rules. */
+    static String generate(Sector sector, String details){
         logic.reset();
         Mathf.rand.setSeed(7);
         String name = "sector " + sector.planet.name + "-" + sector.id;
@@ -141,7 +189,14 @@ public class Bench{
         String rules = mindustry.io.JsonIO.write(state.rules);
         long hash = seed;
         for(int i = 0; i < rules.length(); i++) hash = mix(hash, rules.charAt(i));
-        return String.format("%s %dx%d floor=%016x overlay=%016x block=%016x builds=%d:%016x rules=%016x rand=%016x resources=%s", name, world.width(), world.height(), floor, overlay, block, builds, build, hash, Mathf.rand.getState(0), sector.info.resources.toString(",", c -> c.name)) + (details ? " " + rules : "");
+        return String.format("%s %dx%d floor=%016x overlay=%016x block=%016x builds=%d:%016x rules=%016x rand=%016x resources=%s", name, world.width(), world.height(), floor, overlay, block, builds, build, hash, Mathf.rand.getState(0), sector.info.resources.toString(",", c -> c.name)) + (details.equals("rules") ? " " + rules : details.equals("tiles") ? tiles() : "");
+    }
+
+    /** The floor, the overlay and the block of each tile. */
+    static String tiles(){
+        StringBuilder s = new StringBuilder();
+        for(Tile t : world.tiles) s.append(' ').append(t.floorID()).append(',').append(t.overlayID()).append(',').append(t.blockID());
+        return s.toString();
     }
 
     static final long seed = 0xcbf29ce484222325L;

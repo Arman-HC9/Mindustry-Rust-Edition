@@ -5,7 +5,6 @@ use arc_core::scene::element::ElementExt;
 
 use arc_core::events::Events;
 use arc_core::math::geom::vec2::Vec2;
-use arc_core::math::geom::vector::Vector;
 use arc_core::math::mathf::Mathf;
 use mindustry_attrs::*;
 
@@ -245,9 +244,12 @@ impl PayloadComp {
     pub fn drop_unit<E: Payloadc + ?Sized>(this: &E, payload: &UnitPayload) -> bool {
         let u = &payload.unit;
 
-        // can't drop ground units
+        // add random offset to prevent unit stacking
         let mut v = Vec2::new(0.0, 0.0);
-        v.set_xy(Mathf::random_range(-1.0, 1.0), Mathf::random_range(-1.0, 1.0)).set_length(Mathf::random_f(2.0));
+        v.rnd(Mathf::random_f(2.0));
+
+        // can't drop ground units
+        // allow stacking for small units for now - otherwise, unit transfer would get annoying
         if !u.can_pass(World::to_tile(this.x() + v.x), World::to_tile(this.y() + v.y)) || Units::count_square(this.x(), this.y(), u.physic_size(), |o| o.is_grounded() && o.hit_size() > 14.0) > 1 {
             return false;
         }

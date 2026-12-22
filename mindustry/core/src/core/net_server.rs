@@ -185,7 +185,7 @@ impl NetServer {
                         }
                         count as f32 + Mathf::random_range(-0.1, 0.1) // if several have the same playercount pick random
                     };
-                    if best.is_none_or(|(b, _)| score < b) {
+                    if best.is_none_or(|(b, _)| score <= b) {
                         best = Some((score, data.team));
                     }
                 }

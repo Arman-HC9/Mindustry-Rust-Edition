@@ -793,7 +793,7 @@ impl Planet {
             let mut v = t.tile.v;
             v.set_length(radius);
             let d = v.dst2(&vec);
-            if best.is_none_or(|(bd, _)| d < bd) {
+            if best.is_none_or(|(bd, _)| d <= bd) {
                 best = Some((d, t));
             }
         }

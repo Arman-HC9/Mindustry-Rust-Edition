@@ -167,7 +167,8 @@ public class UiTour{
         return true;
     }
 
-    static long frames;
+    static long frames, waitJoin;
+    static String waitSignal;
     /** `Time.fixedMillis` of the patched `Time` class: `Time.millis()` follows the frames instead of the real time, like in the port. */
     static Field clockField;
 
@@ -213,6 +214,16 @@ public class UiTour{
             for(int k = 0; k < 2000 && state.isPlaying() && !(idle(controlPath, "fields") && idle(pathfinder, "threadList")); k++) Threads.sleep(2);
         }
         if(finished || --wait >= 0) return;
+        if(waitJoin > 0){
+            boolean late = System.currentTimeMillis() > waitJoin;
+            if(!late && !(net.client() && state.isPlaying())) return;
+            if(late) event("join failed");
+            waitJoin = 0;
+        }
+        if(waitSignal != null){
+            if(!out.sibling("signal-" + waitSignal).exists()) return;
+            waitSignal = null;
+        }
         if(waitTick >= 0){
             if(!state.isGame() || state.tick < waitTick) return;
             waitTick = -1;
@@ -376,8 +387,48 @@ public class UiTour{
             case "gen" -> {
                 String[] p = arg.split(",");
                 Planet planet = content.planets().find(x -> x.name.equals(p[0]));
-                for(int k = Integer.parseInt(p[1]); k < planet.sectors.size; k += Integer.parseInt(p[2])) event(Bench.generate(planet.sectors.get(k), p.length > 3));
+                for(int k = Integer.parseInt(p[1]); k < planet.sectors.size; k += Integer.parseInt(p[2])) event(Bench.generate(planet.sectors.get(k), p.length > 3 ? p[3] : ""));
                 logic.reset();
+                wait = 0;
+            }
+            case "name" -> {
+                player.name = arg;
+                Core.settings.put("name", arg);
+                wait = 0;
+            }
+            case "host" -> {
+                // host:<port>: opens the game to the network
+                try{
+                    net.host(Integer.parseInt(arg));
+                }catch(IOException e){
+                    throw new RuntimeException(e);
+                }
+                player.admin = true;
+                wait = 0;
+            }
+            case "join" -> {
+                // join:<ip>:<port>: connects, and waits for the world
+                int port = arg.lastIndexOf(':');
+                ui.join.connect(arg.substring(0, port), Integer.parseInt(arg.substring(port + 1)));
+                waitJoin = System.currentTimeMillis() + 20000;
+            }
+            case "chat" -> {
+                Call.sendChatMessage(arg);
+                wait = 0;
+            }
+            // to keep two games together: a file next to the output folders
+            case "signal" -> {
+                out.sibling("signal-" + arg).writeString("1");
+                wait = 0;
+            }
+            case "await" -> {
+                waitSignal = arg;
+                wait = 0;
+            }
+            case "do" -> {
+                Bench.line(arg, null);
+                // (the formation of a group is computed in another thread: the port has it at once)
+                if(arg.startsWith("command") || arg.startsWith("attack")) Threads.sleep(30);
                 wait = 0;
             }
             case "scene" -> {
@@ -391,7 +442,7 @@ public class UiTour{
                     StringBuilder s = new StringBuilder(String.format(Locale.ROOT, "ai %d id=%d %s %d %.5f,%.5f rot=%.5f vel=%.5f,%.5f", k++, u.id, u.type.name, u.team.id, u.x, u.y, u.rotation, u.vel.x, u.vel.y));
                     if(u.controller() instanceof mindustry.ai.types.CommandAI c){
                         s.append(" command=").append(c.command == null ? "null" : c.command.name).append(" pos=").append(c.targetPos == null ? "null" : String.format(Locale.ROOT, "%.5f,%.5f", c.targetPos.x, c.targetPos.y))
-                        .append(" queue=").append(c.commandQueue.size).append(" attack=").append(target(c.attackTarget)).append(" target=").append(target(get(c, "target"))).append(" group=").append(c.group == null ? -1 : c.groupIndex);
+                        .append(" queue=").append(c.commandQueue.size).append(" attack=").append(target(c.attackTarget)).append(" target=").append(target(get(c, "target"))).append(" group=").append(c.group == null ? "-1" : c.groupIndex + String.format(Locale.ROOT, ":%.5f,%.5f:%s", c.group.positions[c.groupIndex * 2], c.group.positions[c.groupIndex * 2 + 1], c.group.valid));
                         Object sub = get(c, "commandController");
                         if(sub != null) s.append(" sub=").append(target(get(sub, "target")));
                         if(sub instanceof mindustry.ai.types.BuilderAI b) s.append(" assist=").append(target(b.assistFollowing)).append(" following=").append(target(b.following)).append(" enemy=").append(target(b.enemy));
@@ -640,6 +691,23 @@ public class UiTour{
         for(Unit u : Groups.unit) lines.add("U " + u.type.name + " " + u.team.id + " " + prec(u.x) + "," + prec(u.y) + " rot=" + prec(u.rotation) + " hp=" + num(u.health) + " shield=" + num(u.shield) + " item=" + u.stack.item.name + ":" + u.stack.amount + " vel=" + (digits > 3 ? prec(u.vel.x) + "," + prec(u.vel.y) : num3(u.vel.x) + "," + num3(u.vel.y)) + " plans=" + u.plans.size + " elev=" + num3(u.elevation) + " speed=" + num3(u.speed()) + " floor=" + num3(u.floorSpeedMultiplier()) + " drag=" + num3(u.drag));
         for(Building b : Groups.build){
             StringBuilder s = new StringBuilder("B " + b.block.name + " " + b.tile.x + "," + b.tile.y + " " + b.team.id + " rot=" + b.rotation + " hp=" + num(b.health) + " eff=" + num3(b.efficiency) + " warmup=" + num3(b.warmup()) + " progress=" + num3(b.progress()) + (b instanceof mindustry.world.blocks.defense.turrets.BaseTurret.BaseTurretBuild t ? " aim=" + prec(t.rotation) : ""));
+            if(b instanceof mindustry.world.blocks.logic.LogicBlock.LogicBuild l){
+                s.append(" vars=");
+                for(mindustry.logic.LVar v : l.executor.vars){
+                    if(!v.constant) s.append(v.name).append(':').append(v.isobj ? mindustry.logic.LExecutor.PrintI.toString(v.objval).replace(' ', '_') : Double.toString(v.numval)).append('|');
+                }
+                s.append(" text=").append(l.executor.textBuffer.toString().replace(' ', '_').replace('\n', '/')).append(" graphics=").append(l.executor.graphicsBuffer.size);
+            }
+            if(b instanceof mindustry.world.blocks.logic.MemoryBlock.MemoryBuild m){
+                s.append(" memory=");
+                Object[] objects = (Object[])get(m, "objectMemory");
+                double[] numbers = (double[])get(m, "numberMemory");
+                for(int k = 0; k < numbers.length; k++){
+                    boolean number = objects[k] == get(m, "sentinel");
+                    if(!number || numbers[k] != 0) s.append(k).append(':').append(number ? Double.toString(numbers[k]) : mindustry.logic.LExecutor.PrintI.toString(objects[k]).replace(' ', '_')).append('|');
+                }
+            }
+            if(b instanceof mindustry.world.blocks.logic.MessageBlock.MessageBuild m) s.append(" message=").append(m.message.toString().replace(' ', '_').replace('\n', '/'));
             if(b.items != null && b.items.any()){
                 s.append(" items=");
                 b.items.each((item, amount) -> s.append(item.name).append(':').append(amount).append(','));

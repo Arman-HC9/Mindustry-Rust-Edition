@@ -181,10 +181,10 @@ pub struct Rules {
     pub disable_music: bool,
     /// Multiplier for music volume (max value is 1).
     pub music_volume: f32,
-    /// Starting items put in cores.
-    pub loadout: Seq<ItemStack>,
     /// Spawn groups of enemy waves in this game.
     pub spawns: Seq<crate::game::spawn_group::SpawnGroup>,
+    /// Starting items put in cores.
+    pub loadout: Seq<ItemStack>,
     /// Weather events that occur here.
     pub weather: Seq<crate::type_::weather_class::WeatherEntry>,
     /// Blocks that can only be placed in a limited amount (`blockLimits`, 0 = none).

@@ -151,7 +151,8 @@ impl BlockInventoryFragment {
 
         // take everything
         let player = Vars::player();
-        let amount = requested.min(player.unit().expect("unit").max_accepted(last));
+        let Some(unit) = player.unit() else { return };
+        let amount = requested.min(unit.max_accepted(last));
 
         if amount > 0 {
             Call::request_item(Some(player.clone()), Some(build.clone()), Some(last), amount);

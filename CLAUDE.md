@@ -276,6 +276,13 @@ Update this section at the end of every session.
   30 real saves (Serpulo and Erekir bases, battles) and the scenarios of `oracle/uicheck/sim-*.txt` are identical to 5 decimals for several hundred ticks. Bugs found that way: `moveTo`
   limited the wrong vector, power graphs were merged from a stale graph (machines counted twice), `Units.closest` without range used the empty unit tree after a load (the player lost
   its unit), builder AI fallback, plans removed by the player still rebuilt. Useful actions to find a cause: `ai`, `order`, `graph:x,y`, `physics`, `random:true`.
+- **Random scenes compared with the original**: `tools/ui-fuzz.py <Mindustry.jar> <out> [-k kinds] [-s seed] [-n scenes]` writes random scenes (`mindustry/core/src/test_bench.rs`, the same as
+  `oracle/uicheck/Bench.java`), plays them in both games and compares every unit, building, bullet and processor variable: transport, liquids, power, payloads, unit factories, crafting, battles,
+  random actions of the player, weather/rules/status changes, random logic programs. All identical at the time of writing (hundreds of scenes), like the bench of every block, turret, ammo and unit
+  (`oracle/uicheck/bench-*.txt`) and the generation of more than 370 campaign sectors (action `gen:<planet>,<from>,<step>`). Bugs found: `uradar` never found a unit, an ore loaded from a map
+  was no longer an `OreBlock` (only its `Floor` part was kept: `find_class` now starts from the whole object), turrets ignored the size of buildings, liquid splashes, several AI details.
+  Pitfalls seen: integer overloads (`Mathf.range(int)`, see `oracle/audit/IntAudit.java`), `Seq.min(Floatf)` keeps the last of equal elements, `Sized` is also a building, fields read by a Java lambda
+  are read when it runs.
 - **Audits against the Java classes**: `tools/super-audit.py` (a `super.method()` call that skips a class, a method missing from its class table) and `tools/override-audit.py` (a Java
   `@Override` that the port does not have), `tools/remote-audit.py` (a remote function called without `Call`: the other players would not see it). They found real bugs: the variable reactor did not save its generator fields, heat producers had no bars, hidden units were listed.
 - **Double borrows**: the accessors of the generated entities hand out guards that only borrow when needed (`arc_core::rt::field_ref`), and the item/liquid/power modules are shared

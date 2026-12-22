@@ -95,7 +95,11 @@ pub trait ContentT: Any {
 impl dyn ContentT {
     /// The `T` part of this object (Java cast to a superclass), walking the embedded superclass parts.
     pub fn find_class<T: Any>(&self) -> Option<&T> {
-        let mut cur: &dyn ContentT = self;
+        // (from the whole object, even if this is only the superclass part of it: they are the same object in Java)
+        let mut cur: &dyn ContentT = match self.content().self_ref.get() {
+            Some(whole) => whole,
+            None => self,
+        };
         loop {
             if let Some(t) = cur.as_any().downcast_ref::<T>() {
                 return Some(t);

@@ -158,7 +158,7 @@ pub fn find_launch_candidate_base(destination: &Rc<Sector>, selected: Option<&Rc
         for s in destination.planet.sectors.borrow().iter() {
             if s.has_base() && !s.is_attacked() && s.items().has_seq(&tmp_items) {
                 let d = s.tile.v.dst(&destination.tile.v);
-                if best.as_ref().is_none_or(|(bd, _)| d < *bd) {
+                if best.as_ref().is_none_or(|(bd, _)| d <= *bd) {
                     best = Some((d, s.clone()));
                 }
             }
@@ -188,7 +188,7 @@ pub fn find_launch_candidate_base(destination: &Rc<Sector>, selected: Option<&Rc
                 for s in destination.planet.sectors.borrow().iter() {
                     if s.has_base() && !s.is_attacked() {
                         let d = s.tile.v.dst2(&destination.tile.v);
-                        if best.as_ref().is_none_or(|(bd, _)| d < *bd) {
+                        if best.as_ref().is_none_or(|(bd, _)| d <= *bd) {
                             best = Some((d, s.clone()));
                         }
                     }

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Compares the states of the game written by the two tours (see tools/ui-compare.sh):
 
-    tools/sim-diff.py <java dump> <rust dump> [-n <lines>] [-s <step regex>] [-t <tolerance>] [-a]
+    tools/sim-diff.py <java dump> <rust dump> [-n <lines>] [-s <step regex>] [-t <tolerance>] [-a] [-1]
 
-For each step whose state differs (`-a`: for every step): the number of objects that differ, then the first ones. Units, buildings and bullets are
+For each step whose state differs (`-a`: for every step, `-1`: only for the first one of a game, before the steps `+…` that follow it): the number of objects that differ, then the first ones. Units, buildings and bullets are
 paired by place. The comparison is exact (to the decimals asked by `world:<decimals>`) unless a tolerance is given.
 With `random:true` in the steps: the first random number that is drawn at a different place. The exit code is 1 if a step differs.
 """
@@ -16,6 +16,7 @@ parser.add_argument("-n", type=int, default=3)
 parser.add_argument("-s", default="")
 parser.add_argument("-t", type=float, default=0)
 parser.add_argument("-a", action="store_true")
+parser.add_argument("-1", dest="first", action="store_true")
 args = parser.parse_args()
 
 
@@ -83,6 +84,7 @@ def pairs(a, b):
 
 java, rust = read(args.java), read(args.rust)
 identical = different = 0
+game_differs = False
 for name, (state, random) in java.items():
     if not re.search(args.s, name) or not (state or random): continue
     if name not in rust:
@@ -105,6 +107,9 @@ for name, (state, random) in java.items():
             break
     if lines: different += 1
     else: identical += 1
+    if not name.startswith("+"): game_differs = False
+    if args.first and game_differs: continue
+    game_differs |= bool(lines)
     if lines or args.a:
         print(f"{name}: " + (f"{len(lines)} of {len(state)} objects differ" if lines else f"identical, {len(state)} objects"))
         for l in lines[:args.n]: print("   " + l)

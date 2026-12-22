@@ -1274,7 +1274,8 @@ impl LInstruction for RadarI {
 
         let r: Option<&dyn crate::logic::ranged::Ranged> = match (&ranged, &unit_ranged) {
             (Some((b, _)), _) => b.as_ranged(),
-            (None, Some(u)) => u.as_ranged(),
+            // (every unit is `Ranged`)
+            (None, Some(u)) => Some(&**u as &dyn crate::logic::ranged::Ranged),
             _ => None,
         };
 

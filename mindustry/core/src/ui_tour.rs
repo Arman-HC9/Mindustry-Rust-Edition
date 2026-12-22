@@ -9,7 +9,7 @@
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
 //! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
-//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
+//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
 //! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
 //! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
 //! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock),
@@ -310,6 +310,20 @@ impl Tour {
                 f(a.parse().unwrap(), b.parse().unwrap());
                 self.wait = 0;
             }
+            "gen" => {
+                let p: Vec<&str> = arg.split(',').collect();
+                let planet = Vars::content().planets().into_iter().find(|x| x.name == p[0]).unwrap();
+                let sectors = planet.sectors.borrow().clone();
+                for sector in sectors.iter().skip(p[1].parse().unwrap()).step_by(p[2].parse().unwrap()) {
+                    event(crate::test_bench::generate(sector, p.get(3).copied().unwrap_or("")));
+                }
+                Vars::logic().reset();
+                self.wait = 0;
+            }
+            "do" => {
+                crate::test_bench::line(arg, std::path::Path::new(""));
+                self.wait = 0;
+            }
             "scene" => {
                 let steps = std::env::var("MINDUSTRY_UI_TOUR").unwrap();
                 crate::test_bench::scene(&std::path::Path::new(&steps).with_file_name("scenes").join(format!("{arg}.txt")));
@@ -515,7 +529,10 @@ impl Tour {
                     c.command_queue.borrow().len(),
                     target(&c.attack_target.borrow()),
                     target(&c.base.target.borrow()),
-                    if c.group.borrow().is_none() { -1 } else { c.group_index.get() }
+                    c.group.borrow().as_ref().map_or("-1".to_string(), |g| {
+                        let (i, p) = (c.group_index.get() as usize, g.positions.borrow());
+                        format!("{i}:{:.5},{:.5}:{}", p.as_ref().unwrap()[i * 2], p.as_ref().unwrap()[i * 2 + 1], g.valid.get())
+                    })
                 );
                 if let Some(sub) = c.command_controller.borrow().as_ref() {
                     let _ = write!(s, " sub={}", target(&sub.ai().target.borrow()));
@@ -689,6 +706,24 @@ fn world_state(digits: usize) -> String {
         );
         if let Some(t) = b.find_class::<crate::world::blocks::defense::turrets::base_turret::BaseTurretBuild>() {
             let _ = write!(s, " aim={}", prec(t.turret_rotation.get()));
+        }
+        if let Some(l) = b.find_class::<crate::world::blocks::logic::logic_block::LogicBuild>() {
+            let e = l.executor.borrow();
+            s += " vars=";
+            for v in e.vars.iter().map(|v| v.borrow()).filter(|v| !v.constant) {
+                let value = if v.isobj { crate::logic::l_executor::PrintI::to_string(v.objval.as_ref()).replace(' ', "_") } else { arc_core::rt::java::double_to_string(v.numval) };
+                let _ = write!(s, "{}:{value}|", v.name);
+            }
+            let _ = write!(s, " text={} graphics={}", String::from_utf16_lossy(&e.text_buffer).replace(' ', "_").replace('\n', "/"), e.graphics_buffer.len());
+        }
+        if let Some(m) = b.find_class::<crate::world::blocks::logic::memory_block::MemoryBuild>() {
+            s += " memory=";
+            for (k, v) in m.describe() {
+                let _ = write!(s, "{k}:{}|", v.replace(' ', "_"));
+            }
+        }
+        if let Some(m) = b.find_class::<crate::world::blocks::logic::message_block::MessageBuild>() {
+            s += &format!(" message={}", String::from_utf16_lossy(&m.message.borrow()).replace(' ', "_").replace('\n', "/"));
         }
         if let Some(i) = b.items().filter(|i| i.any()) {
             s += " items=";

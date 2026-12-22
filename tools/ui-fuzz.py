@@ -4,7 +4,7 @@
     tools/ui-fuzz.py <Mindustry.jar> <output folder> [-k <kind>...] [-s <first seed>] [-n <scenes of each kind>] [-p <processes>] [-t <ticks>...]
 
 Fills an area with random blocks of a kind (items, ducts, liquids, power, payloads, units, crafting, defense), random rotations and random configurations,
-with sources and voids in between, then runs `tools/ui-compare.sh` on the scenes: every unit, building and bullet is compared after each number of ticks.
+with sources and voids in between; the kind `player` plays random actions of the player in a base (builds, mines, carries, commands units…), `world` changes the weather, the rules and the status of the units, and `logic` runs random programs in processors. Then runs `tools/ui-compare.sh` on the scenes: every unit, building and bullet is compared after each number of ticks.
 A scene that differs can be run again with its kind and its seed. `--write-only` only writes the files.
 """
 import argparse, pathlib, random, re, subprocess, sys
@@ -98,11 +98,174 @@ def scene(kind, seed, w=44, h=30):
     return f"# {kind}, seed {seed}\n" + "\n".join(lines + late) + "\n"
 
 
+BUILD = "conveyor junction router duo copper-wall copper-wall-large mender battery solar-panel power-node combustion-generator graphite-press mechanical-drill container hail scatter bridge-conveyor sorter unloader conduit door".split()
+ORDERS = "move repair rebuild assist mine enterPayload loadUnits loadBlocks unloadPayload loopPayload".split()
+STANCES = "holdfire pursuetarget patrol ram boost holdposition mineauto".split()
+
+
+def player(seed):
+    """a base with units, and the steps of what the player does: (the scene, the actions of each step)"""
+    rnd = random.Random(f"player-{seed}")
+    lines = [f"items 8 8 {i} {n}" for i, n in (("copper", 3000), ("lead", 3000), ("graphite", 1500), ("silicon", 1500), ("titanium", 1500), ("metaglass", 500), ("thorium", 800), ("coal", 300))]
+    lines += ["overlay ore-copper 18 14 23 18", "overlay ore-lead 26 14 30 18", "overlay ore-titanium 34 14 38 18", "floor shallow-water 42 14 46 18", "container 20 24", "items 20 24 copper 100", "vault 26 25", "duo 30 24", "hail 32 24", "ripple 36 26",
+              "items 20 24 graphite 60", "ground-factory 42 26 0 unit:dagger", "power-source 40 26", "item-source 42 24 0 item:silicon", "item-source 43 24 0 item:lead", "fill conveyor 20 30 32 30 0", "item-source 19 30 0 item:copper", "router 33 30",
+              "graphite-press 36 32", "fill copper-wall 50 20 50 26", "battery 30 34", "combustion-generator 32 34", "payload-conveyor 24 36 0", "command-center 0 0"][:-1]
+    units = [("dagger", 30, 20), ("mace", 33, 20), ("mono", 14, 20), ("poly", 16, 22), ("mega", 18, 26), ("flare", 24, 22), ("horizon", 28, 28), ("nova", 36, 21), ("quad", 40, 32)]
+    lines += [f"unit {u} {x} {y}" for u, x, y in rnd.sample(units, rnd.randint(4, 8))]
+    lines += ["team crux", "duo 70 24", "copper-wall-large 66 30", "container 74 30", "unit dagger 72 20", "team sharded"]
+    places = [(20, 24), (26, 25), (30, 24), (32, 24), (36, 26), (42, 26), (36, 32), (33, 30), (30, 34), (32, 34), (24, 30), (24, 36), (8, 8)]
+    steps = []
+    for _ in range(9):
+        do = []
+        for _ in range(rnd.randint(1, 4)):
+            k = rnd.choice("plan plan plan plan break break mine mine request request deposit drop move move be pickup pickunit unload tap rotate control leave command command attack order order stance rally aim".split())
+            x, y = rnd.choice(places)
+            if k == "plan":
+                b, x, y = rnd.choice(BUILD), rnd.randint(12, 40), rnd.randint(12, 40)
+                c = {"sorter": " item:copper", "unloader": " item:lead", "bridge-conveyor": " point:2,0", "door": " bool:true"}.get(b, "")
+                do.append(f"plan {b} {x} {y} {rnd.randrange(4)}{c}")
+            elif k == "break": do.append(f"break {x} {y}" if (x, y) != (8, 8) else "break 28 30")
+            elif k == "mine": do.append(f"mine {rnd.choice([rnd.randint(18, 23), rnd.randint(26, 30), rnd.randint(34, 38)])} {rnd.randint(14, 18)}")
+            elif k == "request": do.append(f"request {x} {y} {rnd.choice(['copper', 'lead', 'graphite', 'silicon'])} {rnd.randint(1, 60)}")
+            elif k in ("deposit", "pickup", "tap", "control"): do.append(f"{k} {x} {y}")
+            elif k == "drop": do.append(f"drop {rnd.randrange(360)}")
+            elif k == "move": do.append(f"move {rnd.randint(12, 46)} {rnd.randint(12, 36)}")
+            elif k == "be": do.append(f"be {rnd.choice(['mega', 'quad', 'poly', 'dagger', 'nova', 'horizon', 'gamma', 'mace', 'zenith'])} {rnd.randint(14, 44)} {rnd.randint(14, 34)}")
+            elif k == "rotate": do.append(f"rotate {rnd.choice(['24 30', '27 30', '30 30'])} {rnd.choice(['true', 'false'])}")
+            elif k == "command": do.append(f"command {rnd.randint(12, 60)} {rnd.randint(12, 40)}{rnd.choice(['', ' queue'])}")
+            elif k == "attack": do.append("attack " + rnd.choice(["70 24", "66 30", "74 30"]))
+            elif k == "order": do.append("order " + rnd.choice(ORDERS))
+            elif k == "stance": do.append(f"stance {rnd.choice(STANCES)} {rnd.choice(['true', 'true', 'false'])}")
+            elif k == "rally": do.append(f"rally 42 26 {rnd.randint(12, 50)} {rnd.randint(12, 40)}")
+            elif k in ("pickunit", "unload", "leave"): do.append(k)
+        steps.append(do)
+    return f"# player, seed {seed}\n" + "\n".join(lines) + "\n", steps
+
+
+STATUS = "burning freezing unmoving slow fast wet muddy melting sapped electrified spore-slowed tarred overdrive overclock shielded boss shocked blasted corroded disarmed invincible".split()
+WEATHER = "snowing rain sandstorm sporestorm fog suspend-particles".split()
+RULES = {"fog": bool, "staticFog": bool, "lighting": bool, "fire": bool, "reactorExplosions": bool, "damageExplosions": bool, "onlyDepositCore": bool, "disableUnitCap": bool, "placeRangeCheck": bool, "unitCapVariable": bool, "coreIncinerates": bool, "ghostBlocks": bool, "logicUnitControl": bool, "logicUnitBuild": bool,
+         "unitPayloadUpdate": bool, "unitPayloadsExplode": bool, "cleanupDeadTeams": bool, "derelictRepair": bool, "hideSpawns": bool, "solarMultiplier": (0, 3), "unitBuildSpeedMultiplier": (0.5, 4), "unitDamageMultiplier": (0.5, 4), "unitHealthMultiplier": (0.5, 3),
+         "unitCostMultiplier": (0.5, 2), "unitCrashDamageMultiplier": (0, 3), "unitMineSpeedMultiplier": (0.5, 3), "blockHealthMultiplier": (0.5, 3), "blockDamageMultiplier": (0.5, 3), "buildCostMultiplier": (0.5, 2), "buildSpeedMultiplier": (0.5, 3),
+         "deconstructRefundMultiplier": (0, 1), "objectiveTimerMultiplier": (0.5, 2), "dragMultiplier": (0.3, 1.5)}
+
+
+def world(seed):
+    """the base of `player`, where the weather, the rules and the status of the units change"""
+    rnd = random.Random(f"world-{seed}")
+    text, _ = player(seed)
+    more = ["team sharded", "solar-panel 48 30", "solar-panel-large 52 32", "mender 46 24", "illuminator 44 30", "lancer 46 34", "battery 48 34", "cultivator 52 36", "liquid-source 52 38 0 liquid:water", "power-source 50 36"]
+    more += [f"unit {rnd.choice(UNITS)} {50 + i % 14} {12 + i // 14 * 2}" for i in rnd.sample(range(14 * 8), 8)] + ["team crux"] + [f"unit {rnd.choice(UNITS)} {74 + i % 14} {12 + i // 14 * 2}" for i in rnd.sample(range(14 * 12), 8)] + ["team sharded"]
+    steps = []
+    for _ in range(6):
+        do = []
+        for _ in range(rnd.randint(1, 4)):
+            k = rnd.choice(["weather", "status", "status", "rule", "rule", "rule", "command"])
+            if k == "weather": do.append(f"weather {rnd.choice(WEATHER)} {rnd.randint(10, 100)} {rnd.randint(30, 300)}")
+            elif k == "status": do.append(f"status {rnd.choice(STATUS)} {rnd.randint(10, 300)}")
+            elif k == "command": do.append(f"command {rnd.randint(50, 80)} {rnd.randint(12, 40)}")
+            else:
+                r = rnd.choice(list(RULES))
+                do.append(f"rule {r} " + (rnd.choice(["true", "false"]) if RULES[r] is bool else str(round(rnd.uniform(*RULES[r]), 2))))
+        steps.append(do)
+    return text + "\n".join(more) + "\n", steps
+
+
+OPS2 = "add sub mul div idiv mod emod pow equal notEqual land lessThan lessThanEq greaterThan greaterThanEq strictEqual shl shr ushr or and xor max min angle angleDiff len noise logn".split()
+OPS1 = "not abs sign log log10 floor ceil round sqrt rand sin cos tan asin acos atan".split()
+PROPS = ("totalItems firstItem totalLiquids totalPower itemCapacity liquidCapacity powerCapacity powerNetStored powerNetCapacity powerNetIn powerNetOut ammo ammoCapacity currentAmmoType memoryCapacity health maxHealth heat shield armor "
+         "efficiency progress timescale rotation x y velocityX velocityY shootX shootY cameraX cameraY cameraWidth cameraHeight displayWidth displayHeight bufferSize operations size solid dead range shooting boosting mineX mineY mining buildX buildY "
+         "building breaking speed team type flag controlled controller name payloadCount payloadType totalPayload payloadCapacity maxUnits id enabled config color copper graphite silicon lead titanium water dagger").split()
+CONDS = "equal notEqual lessThan lessThanEq greaterThan greaterThanEq strictEqual always".split()
+
+
+def program(rnd, world):
+    """a random processor program; `world`: with the instructions of a world processor"""
+    v = [f"v{i}" for i in range(10)]
+    links = ["cell1", "cell2", "duo1", "container1", "switch1", "sorter1", "message1", "conveyor1", "unloader1", "battery1", "ripple1", "door1", "display1"]
+    objs = links + ["@this", "u", "u2", "b", "core"] + v[:3]
+    num = lambda: rnd.choice([rnd.choice(v), rnd.choice(v), str(rnd.randint(-5, 60)), str(round(rnd.uniform(-100, 100), 3)), rnd.choice(["0", "1", "-1", "0.5", "1e6", "1000000", "255", "3.14159", "0xff", "0b101", "@tick", "@links", "@ipt", "@thisx", "@thisy", "@pi", "true", "false", "null", '"text"', "@copper", "@duo", "@dagger"])])
+    any_ = lambda: rnd.choice([num, num, lambda: rnd.choice(objs)])()
+    out = rnd.choice
+    lines = ["set v0 1", "set v1 2.5", "set v2 -7", "getlink b 3", "ulocate building core false @copper v8 v9 v7 core", "ubind @mono", "set u @unit", "ubind @dagger", "set u2 @unit"]
+    for _ in range(rnd.randint(25, 60)):
+        k = rnd.choice("set op op op op op op op1 op1 sensor sensor sensor sensor read write write control control getlink radar lookup pack unpack select jump jump ubind ucontrol ucontrol ucontrol uradar ulocate print print printflush format draw drawflush printchar wait noop".split()
+                       + ("getblock setblock setblock spawn status weathersense weatherset setrule setflag getflag setprop explosion fetch fetch sync effect setrate message bullet".split() if world else []))
+        if k == "set": l = f"set {out(v)} {any_()}"
+        elif k == "op": l = f"op {rnd.choice(OPS2)} {out(v)} {any_()} {any_()}"
+        elif k == "op1": l = f"op {rnd.choice(OPS1)} {out(v)} {any_()} 0"
+        elif k == "sensor": l = f"sensor {out(v)} {rnd.choice(objs)} @{rnd.choice(PROPS)}"
+        elif k == "read": l = f"read {out(v)} {rnd.choice(['cell1', 'cell2', 'message1', '@this'])} {rnd.choice([num(), str(rnd.randint(0, 63))])}"
+        elif k == "write": l = f"write {any_()} {rnd.choice(['cell1', 'cell2'])} {rnd.randint(0, 63)}"
+        elif k == "control": l = rnd.choice([f"control enabled {rnd.choice(links)} {num()} 0 0 0", f"control shoot duo1 {num()} {num()} {num()} 0", "control shootp ripple1 u 1 0 0", f"control config sorter1 {rnd.choice(['@copper', '@lead', 'null', num()])} 0 0 0",
+                                             f"control config door1 {num()} 0 0 0", f"control color switch1 {num()} 0 0 0"])
+        elif k == "getlink": l = f"getlink {rnd.choice(['b', out(v)])} {num()}"
+        elif k == "radar": l = f"radar {rnd.choice(['enemy', 'any', 'ally', 'player', 'flying', 'ground', 'boss'])} any {rnd.choice(['any', 'ground', 'flying'])} {rnd.choice(['distance', 'health', 'shield', 'armor', 'maxHealth'])} {rnd.choice(['duo1', 'ripple1'])} {num()} {out(v)}"
+        elif k == "lookup": l = f"lookup {rnd.choice(['block', 'unit', 'item', 'liquid', 'team'])} {out(v)} {rnd.choice([num(), str(rnd.randint(0, 20))])}"
+        elif k == "pack": l = f"packcolor {out(v)} {num()} {num()} {num()} {num()}"
+        elif k == "unpack": l = f"unpackcolor {out(v)} {out(v)} {out(v)} {out(v)} {num()}"
+        elif k == "select": l = f"select {out(v)} {rnd.choice(CONDS)} {any_()} {any_()} {any_()} {any_()}"
+        elif k == "jump": l = f"jump {rnd.randint(0, 60)} {rnd.choice(CONDS[:-1])} {num()} {num()}"
+        elif k == "ubind": l = f"ubind {rnd.choice(['@mono', '@dagger', '@poly', '@flare', '@mega', 'u', 'null'])}"
+        elif k == "ucontrol":
+            x, y = rnd.randint(14, 50), rnd.randint(14, 36)
+            l = "ucontrol " + rnd.choice(["idle 0 0 0 0 0", "stop 0 0 0 0 0", f"move {x} {y} 0 0 0", f"approach {x} {y} 5 0 0", f"pathfind {x} {y} 0 0 0", "autoPathfind 0 0 0 0 0", f"boost {num()} 0 0 0 0", f"target {x} {y} 1 0 0", "targetp u2 1 0 0 0", "itemDrop core 5 0 0 0",
+                                          "itemTake container1 @copper 8 0 0", "payDrop 0 0 0 0 0", "payTake 1 0 0 0 0", "payEnter 0 0 0 0 0", f"mine {rnd.randint(18, 23)} {rnd.randint(14, 18)} 0 0 0", f"flag {num()} 0 0 0 0", f"build {x} {y} @router 0 0", f"getBlock {x} {y} {out(v)} {out(v)} {out(v)}",
+                                          f"within {x} {y} 8 {out(v)} 0", "unbind 0 0 0 0 0"])
+        elif k == "uradar": l = f"uradar {rnd.choice(['enemy', 'ally', 'any'])} any any distance 0 {num()} {out(v)}"
+        elif k == "ulocate": l = f"ulocate {rnd.choice(['ore', 'building', 'spawn', 'damaged'])} {rnd.choice(['core', 'storage', 'turret', 'generator', 'factory', 'repair', 'battery'])} {rnd.choice(['true', 'false'])} {rnd.choice(['@copper', '@lead', '@titanium'])} {out(v)} {out(v)} {out(v)} b"
+        elif k == "print": l = f"print {rnd.choice([any_(), chr(34) + rnd.choice(['frog', 'a{0}b', '{1} x', 'line']) + chr(34)])}"
+        elif k == "printflush": l = "printflush message1"
+        elif k == "format": l = f"format {any_()}"
+        elif k == "draw": l = rnd.choice([f"draw clear {num()} {num()} {num()} 0 0 0", f"draw color {num()} {num()} {num()} 255 0 0", f"draw line {num()} {num()} {num()} {num()} 0 0", f"draw rect {num()} {num()} {num()} {num()} 0 0", f"draw poly {num()} {num()} 5 {num()} 0 0", f"draw stroke {num()} 0 0 0 0 0"])
+        elif k == "drawflush": l = "drawflush display1"
+        elif k == "printchar": l = f"printchar {rnd.randint(33, 120)}"
+        elif k == "wait": l = f"wait {rnd.choice(['0.05', '0.2', num()])}"
+        elif k == "getblock": l = f"getblock {rnd.choice(['floor', 'ore', 'block', 'building'])} {out(v)} {rnd.randint(14, 60)} {rnd.randint(10, 40)}"
+        elif k == "setblock": l = rnd.choice([f"setblock block {rnd.choice(['@router', '@copper-wall', '@air', '@conveyor'])} {rnd.randint(50, 60)} {rnd.randint(30, 40)} @sharded {rnd.randint(0, 3)}", f"setblock floor @stone {rnd.randint(50, 60)} {rnd.randint(30, 40)} @derelict 0", f"setblock ore @ore-lead {rnd.randint(50, 60)} {rnd.randint(30, 40)} @derelict 0"])
+        elif k == "spawn": l = f"spawn {rnd.choice(['@dagger', '@flare', '@mono'])} {rnd.randint(20, 60)} {rnd.randint(14, 40)} {rnd.choice(['0', '90', num()])} {rnd.choice(['@sharded', '@crux'])} {out(v)}"
+        elif k == "status": l = f"status {rnd.choice(['false', 'true'])} {rnd.choice(['wet', 'burning', 'freezing', 'overdrive', 'boss', 'shocked'])} {rnd.choice(['u', 'u2'])} {rnd.randint(1, 10)}"
+        elif k == "weathersense": l = f"weathersense {out(v)} @{rnd.choice(['rain', 'snowing', 'sandstorm'])}"
+        elif k == "weatherset": l = f"weatherset @{rnd.choice(['rain', 'snowing', 'sandstorm', 'sporestorm', 'fog'])} {num()}"
+        elif k == "setrule": l = rnd.choice(["setrule waveSpacing 30 0 0 0 0", "setrule unitDamage 2 @sharded 0 0 0", f"setrule buildSpeed {rnd.randint(1, 4)} @sharded 0 0 0", f"setrule blockHealth {rnd.randint(1, 3)} @crux 0 0 0", "setrule unitCap 5 0 0 0 0", f"setrule lighting {num()} 0 0 0 0", "setrule currentWaveTime 20 0 0 0 0"])
+        elif k == "setflag": l = f"setflag {chr(34)}flag{rnd.randint(0, 2)}{chr(34)} {num()}"
+        elif k == "getflag": l = f"getflag {out(v)} {chr(34)}flag{rnd.randint(0, 2)}{chr(34)}"
+        elif k == "setprop": l = rnd.choice([f"setprop @copper container1 {rnd.randint(0, 200)}", f"setprop @health u {rnd.randint(1, 300)}", f"setprop @x u2 {rnd.randint(20, 40)}", "setprop @team duo1 @crux", f"setprop @rotation u2 {num()}", f"setprop @flag u {num()}"])
+        elif k == "explosion": l = f"explosion @crux {rnd.randint(50, 60)} {rnd.randint(30, 40)} 3 {rnd.randint(1, 60)} true true false true"
+        elif k == "fetch": l = f"fetch {rnd.choice(['unit', 'unitCount', 'player', 'playerCount', 'core', 'coreCount', 'build', 'buildCount'])} {out(v)} @sharded {rnd.randint(0, 3)} {rnd.choice(['@conveyor', '@duo', '@dagger'])}"
+        elif k == "sync": l = f"sync {out(v)}"
+        elif k == "effect": l = f"effect {rnd.choice(['warn', 'cross', 'blockFall', 'placeBlock', 'explosion'])} {rnd.randint(20, 60)} {rnd.randint(14, 40)} 2 %ffaaff @copper"
+        elif k == "setrate": l = f"setrate {rnd.choice(['5', '50', num()])}"
+        elif k == "message": l = "message announce 1 @wait"
+        elif k == "bullet": l = "noop"
+        else: l = "noop"
+        lines.append(l)
+    return "\n".join(lines) + "\n"
+
+
+def logic(seed, folder, name):
+    rnd = random.Random(f"logic-{seed}")
+    lines = [f"items 8 8 {i} 900" for i in ("copper", "lead", "graphite", "silicon")]
+    lines += ["overlay ore-copper 18 14 23 18", "memory-cell 26 20", "memory-bank 28 20", "duo 31 20", "items 31 20 graphite 5"][:4] + ["container 34 20", "items 34 20 copper 120", "items 34 20 lead 30", "switch 37 20 0 bool:true", "sorter 39 20 0 item:lead", "message 41 20",
+              "fill conveyor 26 24 34 24 0", "item-source 25 24 0 item:copper", "unloader 36 24 0 item:copper", "battery 38 24", "ripple 41 26", "item-source 43 26 0 item:graphite", "door 45 20 0 bool:false", "logic-display 48 22"]
+    lines += [f"unit {u} {x} {y}" for u, x, y in (("mono", 20, 24), ("dagger", 30, 28), ("poly", 24, 28), ("flare", 36, 30), ("mega", 42, 32), ("dagger", 33, 31))]
+    lines += ["team crux", "unit dagger 70 30", "unit flare 74 34", "duo 66 30", "team sharded"]
+    links = ";".join(f"{n},{x},{y}" for n, x, y in (("cell1", 26, 20), ("cell2", 28, 20), ("duo1", 31, 20), ("container1", 34, 20), ("switch1", 37, 20), ("sorter1", 39, 20), ("message1", 41, 20), ("conveyor1", 28, 24), ("unloader1", 36, 24), ("battery1", 38, 24), ("ripple1", 41, 26), ("door1", 45, 20), ("display1", 48, 22)))
+    for i in range(3):
+        world = i == 2
+        (folder / f"{name}-{i}.mlog").write_text(program(rnd, world))
+        x, y = 30 + i * 4, 16
+        rel = ";".join(f"{n},{int(a) - x},{int(b) - y}" for n, a, b in (l.split(",") for l in links.split(";")))
+        lines.append(f"{'world-processor' if world else 'logic-processor'} {x} {y} 0")
+        lines.append(f"config {x} {y} code:{name}-{i}.mlog;{rel}")
+    return f"# logic, seed {seed}\n" + "\n".join(lines) + "\n"
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("jar")
     p.add_argument("out", type=pathlib.Path)
-    p.add_argument("-k", nargs="+", default=list(KINDS))
+    p.add_argument("-k", nargs="+", default=[*KINDS, "player", "world", "logic"])
     p.add_argument("-s", type=int, default=1)
     p.add_argument("-n", type=int, default=2)
     p.add_argument("-p", type=int, default=6)
@@ -111,15 +274,20 @@ if __name__ == "__main__":
     a = p.parse_args()
     steps = a.out / "fuzz"
     (steps / "scenes").mkdir(parents=True, exist_ok=True)
-    names = []
+    names, actions = [], {}
     for seed in range(a.s, a.s + a.n):
         for kind in a.k:
             name = f"{kind}-{seed}"
-            (steps / "scenes" / f"{name}.txt").write_text(scene(kind, seed))
+            if kind in ("player", "world"):
+                text, actions[name] = (player if kind == "player" else world)(seed)
+            elif kind == "logic": text = logic(seed, steps / "scenes", name)
+            else: text = scene(kind, seed)
+            (steps / "scenes" / f"{name}.txt").write_text(text)
             names.append(name)
     files = []
     for i in range(min(a.p, len(names))):
         f = steps / f"sim-fuzz{i}.txt"
-        f.write_text("".join(f"{n} = slow:40; empty:110,60; scene:{n}; world:5\n" + "".join(f"+{n}.{t} = tick:+{t}; world:5\n" for t in a.t) for n in names[i :: a.p]))
+        f.write_text("".join(f"{n} = slow:40; empty:110,60; scene:{n}; world:5\n" + ("".join(f"+{n}.{k} = " + "".join(f"do:{x}; " for x in do) + "tick:+45; world:5\n" for k, do in enumerate(actions[n])) if n in actions else "".join(f"+{n}.{t} = tick:+{t}; world:5\n" for t in a.t))
+                             for n in names[i :: a.p]))
         files.append(str(f))
     if not a.write_only: sys.exit(subprocess.call([str(root / "tools/ui-compare.sh"), a.jar, str(a.out), *files]))

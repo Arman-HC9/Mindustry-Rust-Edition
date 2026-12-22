@@ -6,7 +6,8 @@
 #
 # The jar is a real Mindustry 160.8 build (desktop). The steps are described in mindustry/core/src/ui_tour.rs, examples in oracle/uicheck/*.txt;
 # `--saves` loads every save of the folder and compares each unit, building and bullet after each number of ticks. Everything runs at the same time.
-# The results stay in the output folder: `<name>/{java,rust}/dump.txt`, and screenshots with SHOTS=1. Other settings: WIDTH, HEIGHT, LIMIT (seconds).
+# The results stay in the output folder: `<name>/{java,rust}/dump.txt`, and screenshots with SHOTS=1. Other settings: WIDTH, HEIGHT, LIMIT (seconds),
+# SIMDIFF (the options of tools/sim-diff.py).
 #
 # Both games get the same clock and the same random numbers, no network, no sound, and an empty data folder. Two classes of the original are patched for
 # that (the reference sources stay untouched). `slow:40` in the steps lets the pathfinding thread of the original keep up.
@@ -74,5 +75,5 @@ for name in "${names[@]}"; do
   echo "== $name"
   # (the scenarios sim-* and bench-* are only about the simulation)
   case "$name" in saves-*|sim-*|bench-*) ;; *) python3 "$RS/tools/ui-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" || true;; esac
-  grep -q "^# " "$OUT/$name/java/dump.txt" && { python3 "$RS/tools/sim-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" || true; }
+  grep -q "^# " "$OUT/$name/java/dump.txt" && { python3 "$RS/tools/sim-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" ${SIMDIFF:--1} || true; }
 done

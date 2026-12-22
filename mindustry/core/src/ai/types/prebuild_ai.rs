@@ -123,7 +123,8 @@ impl PrebuildAI {
                 continue;
             }
             let value = Mathf::dst(unit.x(), unit.y(), plan.x as f32 * ts, plan.y as f32 * ts) - priority(block.category.get()) * 200.0;
-            if min.is_none() || value < min_value {
+            // (`Seq.min(Boolf, Floatf)`: the last of the smallest ones)
+            if value <= min_value {
                 min = Some(plan);
                 min_value = value;
             }

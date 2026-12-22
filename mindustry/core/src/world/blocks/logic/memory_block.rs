@@ -98,6 +98,20 @@ impl std::ops::Deref for MemoryBuild {
 crate::gen_::building::impl_building!(MemoryBuild, building, MemoryBuild::VT);
 
 impl MemoryBuild {
+    /// The slots in use (for the comparison with the original game, see `ui_tour`).
+    pub(crate) fn describe(&self) -> Vec<(usize, String)> {
+        let nums = self.number_memory.borrow();
+        self.object_memory
+            .borrow()
+            .iter()
+            .enumerate()
+            .filter_map(|(i, o)| match o {
+                Slot::Number => (nums[i] != 0.0).then(|| (i, arc_core::rt::java::double_to_string(nums[i]))),
+                Slot::Obj(o) => Some((i, crate::logic::l_executor::PrintI::to_string(o.as_ref()))),
+            })
+            .collect()
+    }
+
     pub const VT: BuildingVt = BuildingVt {
         as_readable: |this| Some(Self::of(this)),
         as_writable: |this| Some(Self::of(this)),

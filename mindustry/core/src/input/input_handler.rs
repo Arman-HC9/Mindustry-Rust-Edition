@@ -1007,8 +1007,9 @@ impl InputHandler {
                     }
                 }
 
-                let (ux, uy, uc) = (u.x(), u.y(), u.clone());
-                Time::run(Fx::unit_spirit().lifetime.get(), move || Fx::unit_control().at_full(ux, uy, 0.0, arc_core::graphics::color::Color::white, Some(entity_data(uc.rc_entityc().expect("Entityc")))));
+                // (where the unit is when the effect starts)
+                let uc = u.clone();
+                Time::run(Fx::unit_spirit().lifetime.get(), move || Fx::unit_control().at_full(uc.x(), uc.y(), 0.0, arc_core::graphics::color::Color::white, Some(entity_data(uc.rc_entityc().expect("Entityc")))));
                 if !player.dead() {
                     Fx::unit_spirit().at_full(player.x(), player.y(), 0.0, arc_core::graphics::color::Color::white, Some(entity_data(u.rc_entityc().expect("Entityc"))));
                 }
@@ -1886,7 +1887,7 @@ impl InputHandler {
         let ts = Vars::tilesize as f32;
         let r1 = arc_core::math::geom::rect::Rect::new(result.x as f32 * ts, result.y as f32 * ts, (result.x2 - result.x) as f32 * ts, (result.y2 - result.y) as f32 * ts);
 
-        let unit = player.unit().expect("unit");
+        let Some(unit) = player.unit() else { return };
         for plan in player.team().data().plans.borrow().iter() {
             let mut r2 = arc_core::math::geom::rect::Rect::new(0.0, 0.0, 0.0, 0.0);
             plan.block.block().bounds(plan.x as i32, plan.y as i32, &mut r2);
@@ -1953,7 +1954,7 @@ impl InputHandler {
                 continue;
             }
             let score = u.dst_xy(x, y) - u.hit_size() / 2.0;
-            if best.as_ref().is_none_or(|(s, _)| score < *s) {
+            if best.as_ref().is_none_or(|(s, _)| score <= *s) {
                 best = Some((score, u.clone()));
             }
         }
@@ -1978,7 +1979,7 @@ impl InputHandler {
                 continue;
             }
             let score = u.dst_xy(x, y) - u.hit_size() / 2.0;
-            if best.as_ref().is_none_or(|(s, _)| score < *s) {
+            if best.as_ref().is_none_or(|(s, _)| score <= *s) {
                 best = Some((score, u.clone()));
             }
         }
@@ -2148,7 +2149,8 @@ impl InputHandler {
     pub fn try_pickup_payload(&self) {
 
         let player = Vars::player();
-        let unit = player.unit().expect("unit");
+        // (the player can be dead: `null instanceof Payloadc` is false)
+        let Some(unit) = player.unit() else { return };
         let Some(pay) = unit.as_payloadc() else { return };
 
         let (px, py) = (pay.x(), pay.y());
@@ -2173,7 +2175,8 @@ impl InputHandler {
     /// `tryDropPayload()`
     pub fn try_drop_payload(&self) {
         let player = Vars::player();
-        let unit = player.unit().expect("unit");
+        // (the player can be dead: `null instanceof Payloadc` is false)
+        let Some(unit) = player.unit() else { return };
         let Some(pay) = unit.as_payloadc() else { return };
         if !pay.can_drop_payload() {
             return;
@@ -2466,7 +2469,8 @@ impl InputHandler {
             if self.valid_place_units(plan.x.get(), plan.y.get(), block, plan.rotation.get(), None, true) {
                 let copy = Rc::new(plan.copy());
                 block.block().on_new_plan(&copy);
-                player.unit().expect("unit").add_build_tail(copy.clone(), false);
+                let Some(unit) = player.unit() else { return };
+                unit.add_build_tail(copy.clone(), false);
                 self.player_plan_tree.borrow_mut().insert(copy);
             }
         }
@@ -2480,7 +2484,8 @@ impl InputHandler {
             if self.valid_place_units(plan.x.get(), plan.y.get(), block, plan.rotation.get(), None, true) {
                 let copy = Rc::new(plan.copy());
                 block.block().on_new_plan(&copy);
-                player.unit().expect("unit").add_build(copy.clone());
+                let Some(unit) = player.unit() else { return };
+                unit.add_build(copy.clone());
                 self.player_plan_tree.borrow_mut().insert(copy);
             }
         }

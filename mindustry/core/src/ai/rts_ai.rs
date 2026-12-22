@@ -244,10 +244,11 @@ impl RtsAI {
                 b.dst_xy(aax, aay)
             };
             let mut best: Option<&Rc<dyn Buildingc>> = None;
-            let mut best_v = f32::INFINITY;
+            // (`Seq.min(Floatf)`: the last of the smallest ones)
+            let mut best_v = f32::MAX;
             for b in damaged.iter() {
                 let v = dist(b);
-                if v < best_v {
+                if v <= best_v {
                     best_v = v;
                     best = Some(b);
                 }
