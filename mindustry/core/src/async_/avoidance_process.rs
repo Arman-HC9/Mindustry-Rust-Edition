@@ -131,7 +131,7 @@ impl AsyncProcess for AvoidanceProcess {
             let rad = f32::from_bits(requests.items[i as usize + 1] as u32);
             let rad2 = rad * rad;
 
-            let r = Mathf::clamp_int(Mathf::ceil(rad), 1, 20);
+            let r = Mathf::clamp_int(1, Mathf::ceil(rad), 20);
 
             for dx in -r..=r {
                 for dy in -r..=r {

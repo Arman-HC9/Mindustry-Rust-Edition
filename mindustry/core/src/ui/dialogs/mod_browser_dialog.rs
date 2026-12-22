@@ -98,10 +98,10 @@ impl ModBrowserDialog {
                 let (s3, bw) = (s.clone(), Rc::downgrade(&b));
                 b.update(Rc::new(move || {
                     if let Some(b) = bw.upgrade() {
-                        let mut style = (*b.get_style()).clone();
-                        let want = if s3.order_date.get() { Icon::list() } else { Icon::star() };
-                        style.image_up = Some(want);
-                        b.set_style(Rc::new(style));
+                        b.change_style(|style| {
+                            let want = if s3.order_date.get() { Icon::list() } else { Icon::star() };
+                            style.image_up = Some(want);
+                        });
                     }
                 }));
                 let s4 = s.clone();

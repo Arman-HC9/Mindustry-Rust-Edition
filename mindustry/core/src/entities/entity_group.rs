@@ -49,6 +49,11 @@ fn same<T: ?Sized>(a: &Rc<T>, b: &Rc<T>) -> bool {
     std::ptr::addr_eq(Rc::as_ptr(a), Rc::as_ptr(b))
 }
 
+/// The ids start again at 0 (for the comparison with the original game, see `ui_tour`).
+pub(crate) fn reset_last_id() {
+    *LAST_ID.get() = 0;
+}
+
 impl EntityGroup<dyn Entityc> {
     /// `nextId()`
     pub fn next_id() -> i32 {

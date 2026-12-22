@@ -16,7 +16,6 @@ use arc_core::math::mathf::Mathf;
 use arc_core::math::geom::vec2::Vec2;
 use std::cell::RefCell;
 use crate::entities::bullet::continuous_bullet_type::ContinuousBulletType;
-use crate::world::consumers::consume_liquid::ConsumeLiquid;
 use std::cell::Cell;
 
 use crate::ctype::content::{leak, ContentVt};
@@ -155,7 +154,7 @@ impl ContinuousTurretBuild {
     pub fn get_ammo_fraction(this: &dyn Buildingc) -> f32 {
         let mut ammo_fract = this.efficiency();
         if let Some(c) = Self::of(this).outer.find_consumer(|f| f.as_liquid_base().is_some()) {
-            if let Some(cons) = c.as_any().downcast_ref::<ConsumeLiquid>() {
+            if let Some(cons) = c.as_liquid() {
                 ammo_fract = ammo_fract.min(this.liquids().as_ref().unwrap().get(cons.liquid()) / this.block().liquid_capacity.get());
             }
         }

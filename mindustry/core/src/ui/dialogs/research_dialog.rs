@@ -856,13 +856,13 @@ impl View {
                     };
                     if up != last_up.get() {
                         last_up.set(up);
-                        let mut style = (*button.get_style()).clone();
-                        style.button.up = Some(match up {
-                            0 => Tex::buttonOver(),
-                            2 => Tex::buttonRed(),
-                            _ => Tex::button(),
+                        button.change_style(|style| {
+                            style.button.up = Some(match up {
+                                0 => Tex::buttonOver(),
+                                2 => Tex::buttonRed(),
+                                _ => Tex::button(),
+                            });
                         });
-                        button.set_style(Rc::new(style));
                     }
 
                     if node.selectable.get() {

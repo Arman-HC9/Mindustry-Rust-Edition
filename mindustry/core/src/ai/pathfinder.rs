@@ -666,7 +666,8 @@ impl Pathfinder {
                     data.dirty.set(false);
                 }
 
-                self.update_frontier(data, MAX_UPDATE);
+                // (a scripted run with a fixed clock finishes the work at each frame, whatever the speed of the computer)
+                self.update_frontier(data, if Time::fixed_millis().is_some() { -1 } else { MAX_UPDATE });
             }
         }
     }

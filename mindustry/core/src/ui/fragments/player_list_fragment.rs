@@ -329,9 +329,7 @@ impl PlayerListFragment {
                         let b = arc_core::scene::ui::image_button::ImageButton::new_icon_style(Some(Tex::whiteui()), Styles::clear_none_togglei());
                         b.margin(4.0);
                         b.get_image_cell().grow();
-                        let mut st = (*b.get_style()).clone();
-                        st.image_up_color = Some(team.color.get());
-                        b.set_style(Rc::new(st));
+                        b.change_style(|st| st.image_up_color = Some(team.color.get()));
                         let (u2, ts) = (u.clone(), team_select.clone());
                         b.clicked(Rc::new(move || {
                             Call::admin_request(Some(u2.clone()), AdminAction::switchTeam, Some(crate::io::type_io::JObj::Team(team)));

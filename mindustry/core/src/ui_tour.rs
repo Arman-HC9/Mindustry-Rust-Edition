@@ -8,10 +8,11 @@
 //! `+` (only the dialogs are closed); a name that starts with `*` is replaced by one step for each clickable element of the screen (`name/0`, `name/1`…). Actions:
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
-//! content), `play:<map>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
-//! `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
-//! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
-//! `wait:<frames>`.
+//! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
+//! `clock` (the next steps write the clock), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
+//! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
+//! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock),
+//! `slow:<ms>` (pause between two frames of the game, so that the pathfinding of the original, which runs in a thread, keeps up).
 
 use std::cell::RefCell;
 use std::io::Write;
@@ -38,7 +39,7 @@ use arc_core::util::strings::Strings;
 use crate::core::game_state::State;
 use crate::ctype::content_type::ContentType;
 use crate::ctype::unlockable_content::UnlockableExt;
-use crate::gen_::Icon;
+use crate::gen_::{Groups, Icon};
 use crate::input::input_handler::InputHandler;
 use crate::type_::sector_preset::SectorPreset;
 use crate::ui::fonts::Fonts;
@@ -57,6 +58,15 @@ struct Tour {
     /// the permanent children of the scene root
     base: Vec<ElementRef>,
     finished: bool,
+    /// the step writes the units and buildings, with that many decimals
+    world: Option<usize>,
+    /// the next steps write the clock of the game
+    clock: bool,
+    /// the step goes on when the game reaches this tick
+    wait_tick: Option<i32>,
+    /// milliseconds between two frames of the game: the pathfinding runs 30 times per second (in a thread in the original)
+    slow: u64,
+    frames: i64,
 }
 
 thread_local! {
@@ -86,7 +96,7 @@ fn start() -> Option<Tour> {
             scene_dump::record(|| format!("log {level} {}", text.split('\n').next().unwrap_or("")));
         }
     });
-    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false })
+    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0 })
 }
 
 fn event(text: String) {
@@ -95,9 +105,25 @@ fn event(text: String) {
 
 impl Tour {
     fn frame(&mut self) {
+        // `Time.millis()` follows the frames instead of the real time
+        self.frames += 1;
+        arc_core::util::time::Time::set_fixed_millis(1_700_000_000_000 + self.frames * 1000 / 60);
+        if self.slow > 0 && Vars::state().is_game() {
+            std::thread::sleep(std::time::Duration::from_millis(self.slow));
+        }
+        self.advance();
+    }
+
+    fn advance(&mut self) {
         self.wait -= 1;
         if self.wait >= 0 {
             return;
+        }
+        if let Some(tick) = self.wait_tick {
+            if !Vars::state().is_game() || Vars::state().tick < tick as f64 {
+                return;
+            }
+            self.wait_tick = None;
         }
         let Some(actions) = self.actions.clone() else {
             let Some(line) = self.steps.get(self.index).cloned() else {
@@ -120,7 +146,7 @@ impl Tour {
             scene_dump::take_events();
             if self.wait <= 0 {
                 self.wait = 0;
-                self.frame();
+                self.advance();
             }
             return;
         };
@@ -158,9 +184,12 @@ impl Tour {
         Core::scene().unfocus_all();
         scene_dump::set_clipboard(None);
         Mathf::rand().set_seed(7);
+        crate::entities::entity_group::reset_last_id();
     }
 
     fn close_popups(&self) {
+        // (no tooltip: the mouse is outside of the window)
+        Core::scene().mouse_moved(-100, -100);
         for _ in 0..30 {
             let Some(e) = Core::scene().root().get_children().into_iter().rfind(|e| e.find_class::<Dialog>().is_some()) else { break };
             e.find_class::<Dialog>().unwrap().hide_action(None);
@@ -246,6 +275,67 @@ impl Tour {
                 f.paste(Some(text), true);
             }
             "choose" => scene_dump::set_chosen_file(Some(arg.to_string())),
+            "tick" => {
+                self.wait_tick = Some(match arg.strip_prefix('+') {
+                    Some(n) => Vars::state().tick as i32 + n.parse::<i32>().unwrap(),
+                    None => arg.parse().unwrap(),
+                });
+                self.wait = 0;
+            }
+            "seed" => {
+                // (and the clock, which moves the flying units)
+                Mathf::rand().set_seed(arg.parse().unwrap());
+                arc_core::util::time::Time::set_internal_time(1000.0);
+                self.wait = 0;
+            }
+            "random" => {
+                scene_dump::set_trace_random(arg == "true");
+                self.wait = 0;
+            }
+            "slow" => {
+                self.slow = arg.parse().unwrap();
+                self.wait = 0;
+            }
+            "ai" => {
+                self.ai();
+                self.wait = 0;
+            }
+            "order" => {
+                // the buildings in the order of their updates, with their neighbours
+                for (k, b) in Groups::build().iter().enumerate() {
+                    let near: String = b.proximity().iter().map(|o| format!("{},{} ", o.tile().x.get(), o.tile().y.get())).collect();
+                    event(format!("order {k} {}@{},{} cdump={} near={near}", b.block().mappable.name, b.tile().x.get(), b.tile().y.get(), b.cdump()));
+                }
+                self.wait = 0;
+            }
+            "graph" => {
+                // the power graph of the building at x,y
+                let (x, y) = arg.split_once(',').unwrap();
+                let name = |b: &Rc<dyn crate::gen_::Buildingc>| target(&Some(b.clone() as Rc<dyn crate::gen_::Teamc>));
+                let g = Vars::world().build(x.parse().unwrap(), y.parse().unwrap()).unwrap().power().unwrap().graph();
+                event(format!("graph all={} needed={:.5} produced={:.5} stored={:.5}", g.all.borrow().size(), g.get_power_needed(), g.get_power_produced(), g.get_battery_stored()));
+                for b in g.producers.borrow().iter() {
+                    event(format!("graph + {} {:.5} enabled={} eff={:.5}", name(b), b.get_power_production() * b.delta(), b.enabled(), b.efficiency()));
+                }
+                for b in g.consumers.borrow().iter() {
+                    event(format!("graph - {} {:.5} consumes={} delta={:.5}", name(b), b.block().cons_power.get().unwrap().requested_power(&**b), b.should_consume_power(), b.delta()));
+                }
+                for b in g.batteries.borrow().iter() {
+                    event(format!("graph = {} {:.5}", name(b), b.power().unwrap().status.get()));
+                }
+                self.wait = 0;
+            }
+            "physics" => {
+                for l in Vars::unit_physics().describe() {
+                    event(l);
+                }
+                self.wait = 0;
+            }
+            "clock" => self.clock = true,
+            "world" => {
+                self.world = Some(if arg.is_empty() { 1 } else { arg.parse().unwrap() });
+                self.wait = 0;
+            }
             "clip" => scene_dump::set_clipboard(Some(arg.to_string())),
             "set" => {
                 let (k, v) = arg.split_once('=').unwrap();
@@ -280,6 +370,20 @@ impl Tour {
             "play" => {
                 let map = Vars::maps().by_name(arg).expect("NullPointerException: map");
                 Vars::control().play_map_playtest(map.clone(), map.rules(), true);
+            }
+            "save" => {
+                // a save file, like the load dialog does
+                crate::io::save_io::SaveIO::load(&Fi::new(arg)).unwrap();
+                Mathf::rand().set_seed(7);
+                arc_core::util::time::Time::set_internal_time(1000.0);
+                Vars::state().set(State::playing);
+                self.wait = 0;
+            }
+            "wave" => {
+                for _ in 0..arg.parse().unwrap() {
+                    Vars::logic().run_wave();
+                }
+                self.wait = 0;
             }
             "sector" => {
                 let (planet, id) = arg.split_once('-').unwrap();
@@ -347,6 +451,14 @@ impl Tour {
                 unit.display(&table);
                 Core::scene().add(table);
             }
+            "spawn" => {
+                let p: Vec<&str> = arg.split(',').collect();
+                let ty = Vars::content().get_by_name(ContentType::unit, Some(p[0])).expect("NullPointerException: unit");
+                let core = Vars::player().core().unwrap();
+                let team = p.get(3).map_or(Vars::player().team(), |t| crate::game::team::Team::get(t.parse().unwrap()));
+                ty.find_class::<crate::type_::unit_type::UnitType>().unwrap().spawn(team, core.x() + p[1].parse::<f32>().unwrap(), core.y() + p[2].parse::<f32>().unwrap());
+                self.wait = 0;
+            }
             "units" => {
                 let list: Vec<String> = Vars::content().units().into_iter().filter(|u| !u.internal.get()).map(|u| format!("+unit/{0} = unit:{0}", u.mappable.name)).collect();
                 self.steps.splice(self.index..self.index, list);
@@ -364,6 +476,42 @@ impl Tour {
     }
 
     /// The last visible thing added to the scene, or its root.
+    /// The units in the order of their updates, with what their AI does.
+    fn ai(&self) {
+        use crate::ai::types::{builder_ai::BuilderAI, command_ai::CommandAI, repair_ai::RepairAI};
+        use crate::gen_::{Buildingc, Teamc, Unitc};
+        use std::fmt::Write;
+        let unit = |u: &std::cell::RefCell<Option<Rc<dyn Unitc>>>| target(&u.borrow().clone().map(|u| u as Rc<dyn Teamc>));
+        let build = |b: &std::cell::RefCell<Option<Rc<dyn Buildingc>>>| target(&b.borrow().clone().map(|b| b as Rc<dyn Teamc>));
+        for (k, u) in Groups::unit().iter().enumerate() {
+            let vel = *u.vel();
+            let mut s = format!("ai {k} id={} {} {} {:.5},{:.5} rot={:.5} vel={:.5},{:.5}", u.id(), u.type_().mappable.name, u.team().id, u.x(), u.y(), u.rotation(), vel.x, vel.y);
+            let ctrl = u.controller_opt();
+            if let Some(c) = ctrl.as_ref().and_then(|c| (**c).controller_any().downcast_ref::<CommandAI>()) {
+                let pos = c.target_pos.borrow().map_or("null".into(), |p| format!("{:.5},{:.5}", p.x, p.y));
+                let _ = write!(
+                    s,
+                    " command={} pos={pos} queue={} attack={} target={} group={}",
+                    c.command.get().map_or("null".to_string(), |c| c.mappable.name.clone()),
+                    c.command_queue.borrow().len(),
+                    target(&c.attack_target.borrow()),
+                    target(&c.base.target.borrow()),
+                    if c.group.borrow().is_none() { -1 } else { c.group_index.get() }
+                );
+                if let Some(sub) = c.command_controller.borrow().as_ref() {
+                    let _ = write!(s, " sub={}", target(&sub.ai().target.borrow()));
+                    if let Some(b) = sub.find_class::<BuilderAI>() {
+                        let _ = write!(s, " assist={} following={} enemy={}", unit(&b.assist_following), unit(&b.following), target(&b.enemy.borrow()));
+                    }
+                    if let Some(b) = sub.find_class::<RepairAI>() {
+                        let _ = write!(s, " avoid={} damaged={}", target(&b.avoid.borrow()), build(&b.damaged_target));
+                    }
+                }
+            }
+            event(s);
+        }
+    }
+
     fn top(&self) -> ElementRef {
         Core::scene().root().get_children().into_iter().rfind(|e| e.visible() && !self.is_base(e)).unwrap_or_else(|| Core::scene().root())
     }
@@ -409,7 +557,18 @@ impl Tour {
             }
             std::mem::take(&mut s.out)
         });
-        let events: String = scene_dump::take_events().iter().map(|e| format!("! {}\n", e.replace('\n', "\\n"))).collect();
+        let mut events: String = scene_dump::take_events().iter().map(|e| format!("! {}\n", e.replace('\n', "\\n"))).collect();
+        if self.clock {
+            use arc_core::rt::scene_dump::num3;
+            let t = arc_core::util::time::Time::get();
+            events += &format!("! clock frame={} time={} global={} delta={}\n", Core::graphics().get_frame_id(), num3(t.time), num3(t.global_time), num3(t.delta));
+        }
+        if Vars::state().is_game() {
+            events += &format!("! game {}\n", game());
+        }
+        if let Some(digits) = self.world.take() {
+            events += &world_state(digits);
+        }
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/dump.txt", self.out)).expect("dump.txt");
         write!(f, "=== {}\n{events}{tree}", self.name).expect("dump.txt");
         let shots = format!("{}/shots", self.out);
@@ -421,6 +580,110 @@ impl Tour {
             arc_core::graphics::pixmap_io::PixmapIO::write_png(&Fi::new(&format!("{shots}/{}.png", self.name.replace('/', "_"))), &pm);
         }
     }
+}
+
+/// The state of the game in one line.
+fn game() -> String {
+    use arc_core::rt::scene_dump::num;
+    let (state, player, camera) = (Vars::state(), Vars::player(), Core::camera());
+    let unit = player.unit().filter(|_| !player.dead()).map_or("dead".to_string(), |u| format!("{},{},{},{},{}", u.type_().mappable.name, num(u.x()), num(u.y()), num(u.rotation()), num(u.health())));
+    let mut items = String::new();
+    if let Some(i) = player.core().and_then(|c| c.items()) {
+        i.each(|item, amount| items += &format!("{}:{amount},", item.mappable.name));
+    }
+    format!(
+        "tick={} wave={} countdown={} enemies={} units={} builds={} bullets={} camera={},{},{},{} player={unit} items={items} rand={:x}",
+        num(state.tick as f32),
+        state.wave,
+        num(state.wavetime),
+        state.enemies,
+        Groups::unit().size(),
+        Groups::build().size(),
+        Groups::bullet().size(),
+        num(camera.position.x),
+        num(camera.position.y),
+        num(camera.width),
+        num(camera.height),
+        Mathf::rand().get_state(0)
+    )
+}
+
+/// A target of an AI, for the events of `ai`.
+fn target(t: &Option<Rc<dyn crate::gen_::Teamc>>) -> String {
+    let Some(t) = t else { return "null".into() };
+    if let Some(u) = t.as_unitc() {
+        format!("unit#{}", u.id())
+    } else if let Some(b) = t.as_buildingc() {
+        format!("{}@{},{}", b.block().mappable.name, b.tile().x.get(), b.tile().y.get())
+    } else {
+        "other".into()
+    }
+}
+
+/// Every unit and building, sorted by place.
+fn world_state(digits: usize) -> String {
+    use arc_core::rt::scene_dump::{num, num3};
+    use std::fmt::Write;
+    // (rounded half up, like `String.format`)
+    let prec = |f: f32| {
+        let scale = 10f64.powi(digits as i32);
+        let r = ((f as f64).abs() * scale + 0.5).floor() / scale;
+        format!("{}{r:.digits$}", if f < 0.0 && r > 0.0 { "-" } else { "" })
+    };
+    let mut lines: Vec<String> = Vec::new();
+    for u in Groups::unit().iter() {
+        let (stack, vel) = (u.stack().clone(), *u.vel());
+        lines.push(format!(
+            "U {} {} {},{} rot={} hp={} shield={} item={}:{} vel={},{} plans={} elev={} speed={} floor={} drag={}",
+            u.type_().mappable.name,
+            u.team().id,
+            prec(u.x()),
+            prec(u.y()),
+            prec(u.rotation()),
+            num(u.health()),
+            num(u.shield()),
+            stack.item.mappable.name,
+            stack.amount,
+            if digits > 3 { prec(vel.x) } else { num3(vel.x) },
+            if digits > 3 { prec(vel.y) } else { num3(vel.y) },
+            u.plans().len(),
+            num3(u.elevation()),
+            num3(u.speed()),
+            num3(u.floor_speed_multiplier()),
+            num3(u.drag())
+        ));
+    }
+    for b in Groups::build().iter() {
+        let t = b.tile();
+        let mut s = format!(
+            "B {} {},{} {} rot={} hp={} eff={} warmup={} progress={}",
+            b.block().mappable.name,
+            t.x.get(),
+            t.y.get(),
+            b.team().id,
+            b.rotation(),
+            num(b.health()),
+            num3(b.efficiency()),
+            num3(b.warmup()),
+            num3(b.progress())
+        );
+        if let Some(i) = b.items().filter(|i| i.any()) {
+            s += " items=";
+            i.each(|item, amount| s += &format!("{}:{amount},", item.mappable.name));
+        }
+        if let Some(l) = b.liquids().filter(|l| l.current_amount() > 0.0) {
+            let _ = write!(s, " liquid={}:{}", l.current().mappable.name, num3(l.current_amount()));
+        }
+        if let Some(p) = b.power() {
+            let _ = write!(s, " power={},links{}", num3(p.status.get()), p.links.size());
+        }
+        lines.push(s);
+    }
+    for b in Groups::bullet().iter() {
+        lines.push(format!("b {} {},{} damage={} time={}", b.team().id, prec(b.x()), prec(b.y()), num(b.damage()), num(b.time())));
+    }
+    lines.sort();
+    lines.iter().map(|l| format!("# {l}\n")).collect()
 }
 
 /// Calls `f` for the visible elements of a tree.

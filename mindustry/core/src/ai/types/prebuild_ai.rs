@@ -153,7 +153,7 @@ impl PrebuildAI {
             Self::do_mining(this);
         } else if let Some(req) = unit.build_plan() {
             // approach plan if building
-            let removed = s.last_plan.borrow().as_ref().is_some_and(|p| p.removed);
+            let removed = s.last_plan.borrow().as_ref().is_some_and(|p| p.removed.get());
             let valid = !removed
                 && (req.tile().and_then(|t| t.build()).is_some_and(|b| {
                     b.find_class::<ConstructBuild>().is_some_and(|cons| {

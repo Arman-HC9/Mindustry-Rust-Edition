@@ -267,9 +267,7 @@ impl CanvasEditDialog {
                         .size(44.0)
                         .checked_by(move |_| s3.cur_color.get() == color)
                         .get();
-                    let mut style = (*button.get_style()).clone();
-                    style.image_up_color = Some(Color::from_rgba8888(color));
-                    button.set_style(Rc::new(style));
+                    button.change_style(|style| style.image_up_color = Some(Color::from_rgba8888(color)));
                 }
             });
         }

@@ -252,7 +252,8 @@ pub trait SaveVersionT: SaveFileReaderT {
                     Vars::content()
                         .get_by_name(crate::ctype::content_type::ContentType::unit, Some(map.get(&"controlledType".to_string()).map_or("<none>", |s| s.as_str())))
                         .and_then(|c| c.find_class::<crate::type_::unit_type::UnitType>())
-                        .map(|u| u as &'static dyn crate::type_::unit_type::UnitTypeT),
+                        // (the outer object: the types of Erekir are subclasses)
+                        .and_then(|u| u.self_unit_type.get()),
                 );
             }
             let team = crate::game::team::Team::get(map.get_int_or("playerteam", state.rules.default_team.id));

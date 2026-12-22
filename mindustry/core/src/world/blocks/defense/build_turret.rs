@@ -342,7 +342,7 @@ impl BuildTurretBuild {
                     }
                 }
 
-                let valid = !me.last_plan.borrow().as_ref().is_some_and(|lp| lp.removed)
+                let valid = !me.last_plan.borrow().as_ref().is_some_and(|lp| lp.removed.get())
                     && (req.tile().is_some_and(|t| t.build().is_some_and(|b| b.find_class::<crate::world::blocks::construct_block::ConstructBuild>().is_some_and(|cons| std::ptr::addr_eq(cons.current.get() as *const dyn BlockT, req.block.get().expect("block") as *const dyn BlockT))))
                         || if req.breaking.get() {
                             crate::world::build_::Build::valid_break(unit.team(), req.x.get(), req.y.get())

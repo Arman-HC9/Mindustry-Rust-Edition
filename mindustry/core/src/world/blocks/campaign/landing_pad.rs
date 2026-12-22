@@ -71,6 +71,10 @@ impl ConsumeT for LandingPadConsume {
         Some(self)
     }
 
+    fn as_liquid(&self) -> Option<&ConsumeLiquid> {
+        Some(&self.inner)
+    }
+
     fn apply(&'static self, block: &'static dyn BlockT) {
         // `ConsumeLiquid.apply`
         self.inner.consume_liquid_base.apply_base(block);

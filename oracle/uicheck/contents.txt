@@ -1,0 +1,11 @@
+database-all = unlock:all; show:database
+planet-all = show:planet
+research-all = show:research
+contents-item = contents:item
+contents-liquid = contents:liquid
+contents-status = contents:status
+contents-unit = contents:unit
+contents-planet = contents:planet
+contents-sector = contents:sector
+contents-weather = contents:weather
+contents-block = contents:block

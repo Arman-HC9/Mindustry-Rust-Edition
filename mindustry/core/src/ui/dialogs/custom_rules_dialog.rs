@@ -750,9 +750,7 @@ impl CustomRulesDialog {
                         .size(60.0)
                         .tooltip(&team.colored_name())
                         .get();
-                    let mut st = (*button.get_style()).clone();
-                    st.image_up_color = Some(team.color.get());
-                    button.set_style(Rc::new(st));
+                    button.change_style(|st| st.image_up_color = Some(team.color.get()));
                 }
             })
             .pad_top(0.0)

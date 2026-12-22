@@ -332,6 +332,11 @@ impl Button {
         self.table.set_background(background);
     }
 
+    /// Changes the style object without refreshing anything: `getStyle().field = value` in Java.
+    pub(crate) fn replace_style_object(&self, style: Rc<ButtonStyle>) {
+        *self.style.borrow_mut() = Some(style);
+    }
+
     /// @return May be null.
     pub fn get_button_group(&self) -> Option<Rc<dyn ButtonGroupT>> {
         self.button_group.borrow().as_ref().and_then(Weak::upgrade)

@@ -66,6 +66,8 @@ impl Rand {
 
     /// Returns the next pseudo-random, uniformly distributed `long` value.
     pub fn next_long(&mut self) -> i64 {
+        #[cfg(debug_assertions)]
+        crate::rt::scene_dump::trace_random(self);
         let mut s1 = self.seed0;
         let s0 = self.seed1;
         self.seed0 = s0;

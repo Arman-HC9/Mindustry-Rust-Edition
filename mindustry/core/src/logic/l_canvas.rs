@@ -1063,9 +1063,7 @@ impl JumpButton {
             }
 
             b.set_color(&if b.listener.is_over() { b.hover_color } else { Color::white });
-            let mut st = arc_core::scene::ui::image_button::ImageButtonStyle::copy(&b.button.get_style());
-            st.image_up_color = Some(b.color());
-            b.button.set_style(Rc::new(st));
+            b.button.change_style(|st| st.image_up_color = Some(b.color()));
         }));
 
         *button.curve.borrow_mut() = Some(JumpCurve::new(&button));

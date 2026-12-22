@@ -1,0 +1,5 @@
+# waves on a map of the game
+fortress = slow:40; play:Fortress; tick:2; seed:7; tick:10; world:5
++fortress-start = skipland; tick:+300; world:5
++fortress-wave = wave:3; tick:+60; world:5
++fortress-wave2 = tick:+600; world:5

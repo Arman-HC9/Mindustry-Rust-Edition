@@ -323,7 +323,7 @@ impl InputHandler {
         'outer: while i < plans.len() {
             for &pos in &positions {
                 if plans[i].x as i32 == Point2::x_of(pos) as i32 && plans[i].y as i32 == Point2::y_of(pos) as i32 {
-                    plans[i].removed = true;
+                    plans[i].removed.set(true);
                     plans.remove(i);
                     continue 'outer;
                 }
@@ -1519,7 +1519,7 @@ impl InputHandler {
         if let Some(ct) = this.controlled_type.get() {
             if player.dead() && ct.unit_type().player_controllable.get() {
                 let (px, py) = (player.x(), player.y());
-                let unit = Units::closest(player.team(), px, py, f32::MAX, |u| {
+                let unit = Units::closest_no_range(player.team(), px, py, |u| {
                     !u.is_player() && std::ptr::addr_eq(u.type_() as *const dyn crate::type_::unit_type::UnitTypeT, ct as *const dyn crate::type_::unit_type::UnitTypeT) && u.player_controllable() && !u.dead()
                 });
 
@@ -1542,7 +1542,7 @@ impl InputHandler {
             return;
         }
         let (px, py) = (player.x(), player.y());
-        let mut unit = Units::closest(player.team(), px, py, f32::MAX, |u| {
+        let mut unit = Units::closest_no_range(player.team(), px, py, |u| {
             !u.is_player() && std::ptr::addr_eq(u.type_() as *const dyn crate::type_::unit_type::UnitTypeT, ct as *const dyn crate::type_::unit_type::UnitTypeT) && !u.dead()
         });
         if unit.is_none() && std::ptr::addr_eq(ct as *const dyn crate::type_::unit_type::UnitTypeT, crate::content::unit_types::UnitTypes::block() as *const _) {
@@ -2547,6 +2547,7 @@ impl InputHandler {
             plans.retain(|plan| {
                 if plan.block.block().bounds(plan.x as i32, plan.y as i32, &mut r2).overlaps(&r1) {
                     removed.push(Point2::pack(plan.x as i32, plan.y as i32));
+                    plan.removed.set(true);
                     false
                 } else {
                     true

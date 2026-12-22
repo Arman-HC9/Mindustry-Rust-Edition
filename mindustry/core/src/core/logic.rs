@@ -327,7 +327,7 @@ impl Logic {
         data.plans.borrow_mut().retain_mut(|b| {
             let mut r2 = Rect::default();
             if bounds.overlaps(b.block.bounds(b.x as i32, b.y as i32, &mut r2)) {
-                b.removed = true;
+                b.removed.set(true);
                 false
             } else {
                 true

@@ -216,7 +216,7 @@ impl MessageBuild {
         use arc_core::scene::element::ElementExt;
         let Some(b) = this.rc_buildingc() else { return };
         table
-            .button_icon_style_size(Some(crate::gen_::Icon::pencil()), crate::ui::styles::Styles::cleari(), 40.0, Rc::new(move || {
+            .button_icon_style(crate::gen_::Icon::pencil(), crate::ui::styles::Styles::cleari(), Rc::new(move || {
                 // (`if(mobile)`: the text dialog of Android/iOS, deferred)
                 let me = Self::of(&*b);
                 let (max_text_length, max_newlines) = (me.outer.max_text_length.get(), me.outer.max_newlines.get());

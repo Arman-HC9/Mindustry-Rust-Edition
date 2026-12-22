@@ -20,7 +20,8 @@ while args:
 IGNORED_EVENTS = [r"log err Failed to fetch community servers", r"^log warn .*(Discord|restricted)"]
 
 
-WRAPPED = {("SettingsTable", "Table"), ("SideBar", "Element"), ("Minimap", "Table"), ("CoreItemsDisplay", "Table")}
+WRAPPED = {("SettingsTable", "Table"), ("SideBar", "Element"), ("Minimap", "Table"), ("CoreItemsDisplay", "Table"), ("ItemsDisplay", "Table"),
+           ("ChatFragment", "WidgetGroup"), ("ConsoleFragment", "WidgetGroup")}
 
 
 class Node:

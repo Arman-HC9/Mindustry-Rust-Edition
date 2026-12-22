@@ -399,9 +399,7 @@ impl CoreBuild {
                     }
                 }));
             }
-            let mut style = (*button.get_style()).clone();
-            style.image_up_color = Some(team.color.get());
-            button.set_style(Rc::new(style));
+            button.change_style(|style| style.image_up_color = Some(team.color.get()));
             {
                 let (b, weak) = (Rc::downgrade(&button), weak.clone());
                 button.update(Rc::new(move || {
@@ -1145,6 +1143,9 @@ impl CoreLaunch {
         let region = this.block().region.borrow().clone();
         let s = region.width as f32 * region.scale * scl * 3.6 * arc_core::math::interp::pow2Out.apply(fout);
         let rotation = arc_core::math::interp::pow2In.apply(fout) * 135.0;
+        // (no shake in this version, but the numbers are drawn)
+        let shake = 0.0;
+        let (x, y) = (x + Mathf::range(shake), y + Mathf::range(shake));
         let thrust_open = 0.25;
         let mut thruster_frame = if fin >= thrust_open { 1.0 } else { fin / thrust_open };
         let mut thruster_size = Mathf::sample(&THRUSTER_SIZES, fin);

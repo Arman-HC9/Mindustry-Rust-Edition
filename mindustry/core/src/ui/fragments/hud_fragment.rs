@@ -374,14 +374,14 @@ impl HudFragment {
                             .update({
                                 let s4 = s3.clone();
                                 move |i| {
-                                    let mut st = (*i.get_style()).clone();
-                                    if Core::settings().get_bool("console") {
-                                        st.image_up = Some(Icon::terminal());
-                                        s4.shown.set(true); // force shown when console is enabled, because there is no other way to show/hide
-                                    } else {
-                                        st.image_up = Some(if s4.shown.get() { Icon::downOpen() } else { Icon::upOpen() });
-                                    }
-                                    i.set_style(Rc::new(st));
+                                    i.change_style(|st| {
+                                        if Core::settings().get_bool("console") {
+                                            st.image_up = Some(Icon::terminal());
+                                            s4.shown.set(true); // force shown when console is enabled, because there is no other way to show/hide
+                                        } else {
+                                            st.image_up = Some(if s4.shown.get() { Icon::downOpen() } else { Icon::upOpen() });
+                                        }
+                                    });
                                 }
                             })
                             .get();
@@ -411,15 +411,15 @@ impl HudFragment {
                             .name("pause")
                             .update(|i| {
                                 let st = Vars::state();
-                                let mut style = (*i.get_style()).clone();
-                                if Vars::net().active() {
-                                    i.set_disabled(false);
-                                    style.image_up = Some(Icon::players());
-                                } else {
-                                    i.set_disabled(st.rules.pause_disabled || (st.is_campaign() && st.after_game_over));
-                                    style.image_up = Some(if st.is_paused() { Icon::play() } else { Icon::pause() });
-                                }
-                                i.set_style(Rc::new(style));
+                                i.change_style(|style| {
+                                    if Vars::net().active() {
+                                        i.set_disabled(false);
+                                        style.image_up = Some(Icon::players());
+                                    } else {
+                                        i.set_disabled(st.rules.pause_disabled || (st.is_campaign() && st.after_game_over));
+                                        style.image_up = Some(if st.is_paused() { Icon::play() } else { Icon::pause() });
+                                    }
+                                });
                             });
 
                         select
@@ -446,15 +446,15 @@ impl HudFragment {
                             )
                             .name("chat")
                             .update(|i| {
-                                let mut style = (*i.get_style()).clone();
-                                style.image_up = Some(if Vars::net().active() && Vars::mobile() {
-                                    Icon::chat()
-                                } else if Vars::state().is_campaign() {
-                                    Icon::tree()
-                                } else {
-                                    Icon::book()
+                                i.change_style(|style| {
+                                    style.image_up = Some(if Vars::net().active() && Vars::mobile() {
+                                        Icon::chat()
+                                    } else if Vars::state().is_campaign() {
+                                        Icon::tree()
+                                    } else {
+                                        Icon::book()
+                                    });
                                 });
-                                i.set_style(Rc::new(style));
                             });
 
                         select.image_empty().color(&Pal::gray).width(4.0).fill_y();
@@ -547,9 +547,7 @@ impl HudFragment {
                                         .margin(6.0)
                                         .get();
                                     button.get_image_cell().grow();
-                                    let mut style = ImageButtonStyle::copy(&button.get_style());
-                                    style.image_up_color = Some(team.color.get());
-                                    button.set_style(Rc::new(style));
+                                    button.change_style(|style| style.image_up_color = Some(team.color.get()));
                                     let bw = Rc::downgrade(&button);
                                     button.update(Rc::new(move || {
                                         if let Some(b) = bw.upgrade() {
@@ -569,9 +567,7 @@ impl HudFragment {
                                     )
                                     .size(45.0)
                                     .update(|m| {
-                                        let mut style = (*m.get_style()).clone();
-                                        style.image_up = Some(if Core::settings().get_bool("editor-blocks-shown") { Icon::upOpen() } else { Icon::downOpen() });
-                                        m.set_style(Rc::new(style));
+                                        m.change_style(|style| style.image_up = Some(if Core::settings().get_bool("editor-blocks-shown") { Icon::upOpen() } else { Icon::downOpen() }));
                                     });
                             })
                             .top()
@@ -1466,9 +1462,7 @@ impl HudFragment {
             }
 
             let button = ImageButton::new_icon_style(Some(Tex::whiteui()), Styles::clear_none_togglei());
-            let mut style = ImageButtonStyle::copy(&button.get_style());
-            style.image_up = Some(Rc::new(TextureRegionDrawable::new_region(&region)));
-            button.set_style(Rc::new(style));
+            button.change_style(|style| style.image_up = Some(Rc::new(TextureRegionDrawable::new_region(&region))));
             button.clicked(Rc::new(move || InputHandler::set_block(Some(block))));
             // Pc input for favorites
             {

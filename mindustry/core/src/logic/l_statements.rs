@@ -3943,9 +3943,7 @@ impl PlaySoundStatement {
                                             let Some(b) = bw.upgrade() else { return };
                                             let is_last = LAST_PREVIEW.with(|l| l.borrow().as_ref().is_some_and(|l| std::sync::Arc::ptr_eq(l, &snd)));
                                             let playing = is_last && Core::audio().count_playing(&*snd) > 0;
-                                            let mut st = arc_core::scene::ui::image_button::ImageButtonStyle::copy(&b.get_style());
-                                            st.image_up = Some(if playing { Icon::pause() } else { Icon::play() });
-                                            b.set_style(Rc::new(st));
+                                            b.change_style(|st| st.image_up = Some(if playing { Icon::pause() } else { Icon::play() }));
                                         }));
                                     }
                                     let label = if sel == "all" { format!("{}/{}", bundle(&choice.category), choice.name) } else { choice.name.clone() };

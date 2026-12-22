@@ -18,6 +18,7 @@ import mindustry.*;
 import mindustry.core.*;
 import mindustry.ctype.*;
 import mindustry.desktop.*;
+import mindustry.entities.*;
 import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.input.*;
@@ -27,6 +28,7 @@ import mindustry.ui.*;
 import mindustry.ui.FileChooser.*;
 import mindustry.ui.dialogs.*;
 import mindustry.world.*;
+import mindustry.world.blocks.storage.CoreBlock.*;
 
 import java.io.*;
 import java.lang.reflect.*;
@@ -152,9 +154,67 @@ public class UiTour{
 
     // ---- the steps
 
+    static boolean idle(Object pathfinder, String fields){
+        Thread thread = (Thread)get(pathfinder, "thread");
+        if(thread == null) return true;
+        if(thread.getState() != Thread.State.TIMED_WAITING || ((Seq<?>)get(get(pathfinder, "queue"), "runnables")).size > 0) return false;
+        Object all = get(pathfinder, fields);
+        for(Object field : all instanceof LongMap<?> m ? m.values() : (Seq<?>)all){
+            if(((IntQueue)get(field, "frontier")).size > 0) return false;
+        }
+        return true;
+    }
+
+    static long frames;
+    /** `Time.fixedMillis` of the patched `Time` class: `Time.millis()` follows the frames instead of the real time, like in the port. */
+    static Field clockField;
+
+    static{
+        try{
+            clockField = Time.class.getField("fixedMillis");
+        }catch(NoSuchFieldException e){
+            System.err.println("UiTour: the real clock is used (Time is not patched)");
+        }
+    }
+
+    /** The hash sets of buildings depend on `System.identityHashCode`: their order changes from one computer to another. The comparison needs a stable one. */
+    static void order(Class<?> type, String field){
+        try{
+            Field unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+            unsafe.setAccessible(true);
+            sun.misc.Unsafe u = (sun.misc.Unsafe)unsafe.get(null);
+            Field f = type.getDeclaredField(field);
+            u.putObject(u.staticFieldBase(f), u.staticFieldOffset(f), new OrderedSet<>());
+        }catch(Exception e){
+            throw new RuntimeException(e);
+        }
+    }
+
     static void frame(){
-        if(base == null) base = Core.scene.root.getChildren().copy();
+        if(base == null){
+            base = Core.scene.root.getChildren().copy();
+            order(Building.class, "tmpTiles");
+            order(Tile.class, "tileSet");
+            order(mindustry.world.blocks.power.PowerNode.class, "graphs");
+        }
+        frames++;
+        if(clockField != null){
+            try{
+                clockField.setLong(null, 1700000000000L + frames * 1000 / 60);
+            }catch(IllegalAccessException e){
+                throw new RuntimeException(e);
+            }
+        }
+        if(slow > 0 && state.isGame()){
+            Threads.sleep(slow);
+            // the pathfinding threads finish their work, whatever the speed of the computer
+            for(int k = 0; k < 2000 && state.isPlaying() && !(idle(controlPath, "fields") && idle(pathfinder, "threadList")); k++) Threads.sleep(2);
+        }
         if(finished || --wait >= 0) return;
+        if(waitTick >= 0){
+            if(!state.isGame() || state.tick < waitTick) return;
+            waitTick = -1;
+        }
         try{
             if(actions == null){
                 if(++stepIndex >= steps.size){
@@ -220,9 +280,12 @@ public class UiTour{
         Core.scene.unfocusAll();
         clipboard = null;
         Mathf.rand.setSeed(7);
+        Reflect.set(EntityGroup.class, "lastId", 0);
     }
 
     static void closePopups(){
+        // (no tooltip: the mouse is outside of the window)
+        Core.scene.mouseMoved(-100, -100);
         for(int i = 0; i < 30; i++){
             Dialog d = null;
             for(Element e : Core.scene.root.getChildren()) if(e instanceof Dialog o) d = o;
@@ -266,6 +329,86 @@ public class UiTour{
             }
             case "choose" -> chosen = arg;
             case "clip" -> clipboard = arg;
+            case "tick" -> {
+                waitTick = arg.startsWith("+") ? (int)state.tick + Integer.parseInt(arg.substring(1)) : Integer.parseInt(arg);
+                wait = 0;
+            }
+            case "seed" -> {
+                // (and the clock, which moves the flying units)
+                Mathf.rand.setSeed(Integer.parseInt(arg));
+                Time.setInternalTime(1000);
+                wait = 0;
+            }
+            case "random" -> {
+                boolean on = arg.equals("true");
+                Rand r = on ? new Rand(){
+                    @Override
+                    public long nextLong(){
+                        if(recording) event("random " + StackWalker.getInstance().walk(s -> s.filter(f -> !f.getClassName().startsWith("arc.math.") && !f.getClassName().startsWith("UiTour$")).limit(3)
+                            .map(f -> f.getMethodName() + " " + f.getFileName() + ":" + f.getLineNumber()).collect(java.util.stream.Collectors.joining(" < "))));
+                        return super.nextLong();
+                    }
+                } : new Rand();
+                recording = false;
+                r.setState(Mathf.rand.getState(0), Mathf.rand.getState(1));
+                Mathf.rand = r;
+                recording = on;
+                wait = 0;
+            }
+            case "slow" -> {
+                slow = Integer.parseInt(arg);
+                wait = 0;
+            }
+            case "ai" -> {
+                // the units in the order of their updates, with what their AI does
+                int k = 0;
+                for(Unit u : Groups.unit){
+                    StringBuilder s = new StringBuilder(String.format(Locale.ROOT, "ai %d id=%d %s %d %.5f,%.5f rot=%.5f vel=%.5f,%.5f", k++, u.id, u.type.name, u.team.id, u.x, u.y, u.rotation, u.vel.x, u.vel.y));
+                    if(u.controller() instanceof mindustry.ai.types.CommandAI c){
+                        s.append(" command=").append(c.command == null ? "null" : c.command.name).append(" pos=").append(c.targetPos == null ? "null" : String.format(Locale.ROOT, "%.5f,%.5f", c.targetPos.x, c.targetPos.y))
+                        .append(" queue=").append(c.commandQueue.size).append(" attack=").append(target(c.attackTarget)).append(" target=").append(target(get(c, "target"))).append(" group=").append(c.group == null ? -1 : c.groupIndex);
+                        Object sub = get(c, "commandController");
+                        if(sub != null) s.append(" sub=").append(target(get(sub, "target")));
+                        if(sub instanceof mindustry.ai.types.BuilderAI b) s.append(" assist=").append(target(b.assistFollowing)).append(" following=").append(target(b.following)).append(" enemy=").append(target(b.enemy));
+                        if(sub instanceof mindustry.ai.types.RepairAI b) s.append(" avoid=").append(target(get(b, "avoid"))).append(" damaged=").append(target(get(b, "damagedTarget")));
+                    }
+                    event(s.toString());
+                }
+                wait = 0;
+            }
+            case "order" -> {
+                // the buildings in the order of their updates, with their neighbours
+                int k = 0;
+                for(Building b : Groups.build){
+                    StringBuilder s = new StringBuilder("order " + (k++) + " " + target(b) + " cdump=" + b.cdump + " near=");
+                    for(Building o : b.proximity) s.append(o.tile.x).append(',').append(o.tile.y).append(' ');
+                    event(s.toString());
+                }
+                wait = 0;
+            }
+            case "graph" -> {
+                // the power graph of the building at x,y
+                String[] p = arg.split(",");
+                mindustry.world.blocks.power.PowerGraph g = world.build(Integer.parseInt(p[0]), Integer.parseInt(p[1])).power.graph;
+                event(String.format(Locale.ROOT, "graph all=%d needed=%.5f produced=%.5f stored=%.5f", g.all.size, g.getPowerNeeded(), g.getPowerProduced(), g.getBatteryStored()));
+                for(Building b : g.producers) event(String.format(Locale.ROOT, "graph + %s %.5f enabled=%s eff=%.5f", target(b), b.getPowerProduction() * b.delta(), b.enabled, b.efficiency));
+                for(Building b : g.consumers) event(String.format(Locale.ROOT, "graph - %s %.5f consumes=%s delta=%.5f", target(b), b.block.consPower.requestedPower(b), b.shouldConsumePower, b.delta()));
+                for(Building b : g.batteries) event(String.format(Locale.ROOT, "graph = %s %.5f", target(b), b.power.status));
+                wait = 0;
+            }
+            case "physics" -> {
+                Object[] worlds = (Object[])get(Vars.unitPhysics, "physics");
+                for(int k = 0; k < worlds.length; k++){
+                    for(Object b : (Seq<?>)get(worlds[k], "bodies")) event("layer " + k + " " + String.format(Locale.ROOT, "%.5f,%.5f radius=%.5f mass=%.5f local=%s", get(b, "x"), get(b, "y"), get(b, "radius"), get(b, "mass"), get(b, "local")));
+                }
+                wait = 0;
+            }
+            case "clock" -> clock = true;
+            case "world" -> {
+                writeWorld = true;
+                digits = arg.isEmpty() ? 1 : Integer.parseInt(arg);
+                wait = 0;
+            }
             case "set" -> {
                 String[] p = arg.split("=", 2);
                 Core.settings.put(p[0], p[1].equals("true") ? Boolean.TRUE : p[1].equals("false") ? Boolean.FALSE : Strings.canParseInt(p[1]) ? (Object)Integer.parseInt(p[1]) : p[1]);
@@ -286,6 +429,18 @@ public class UiTour{
             case "play" -> {
                 Map map = maps.all().find(m -> m.plainName().equals(arg));
                 control.playMap(map, map.rules(), true);
+            }
+            case "save" -> {
+                // a save file, like the load dialog does
+                mindustry.io.SaveIO.load(new Fi(arg));
+                Mathf.rand.setSeed(7);
+                Time.setInternalTime(1000);
+                state.set(GameState.State.playing);
+                wait = 0;
+            }
+            case "wave" -> {
+                for(int k = 0; k < Integer.parseInt(arg); k++) logic.runWave();
+                wait = 0;
             }
             case "sector" -> {
                 String[] p = arg.split("-");
@@ -340,6 +495,12 @@ public class UiTour{
                 table.setFillParent(true);
                 unit.display(table);
                 Core.scene.add(table);
+            }
+            case "spawn" -> {
+                // spawn:<unit>,<dx>,<dy>[,<team>]: a unit at that distance of the core (world units)
+                String[] p = arg.split(",");
+                content.unit(p[0]).spawn(p.length > 3 ? Team.get(Integer.parseInt(p[3])) : player.team(), player.core().x + Float.parseFloat(p[1]), player.core().y + Float.parseFloat(p[2]));
+                wait = 0;
             }
             case "units" -> {
                 Seq<String> more = new Seq<>();
@@ -412,10 +573,59 @@ public class UiTour{
             for(String e : events) dump.write("! " + e.replace("\n", "\\n") + "\n");
             events.clear();
         }
+        if(clock) dump.write("! clock frame=" + Core.graphics.getFrameId() + " time=" + num3(Time.time) + " global=" + num3(Time.globalTime) + " delta=" + num3(Time.delta) + "\n");
+        if(state.isGame()) dump.write("! game " + game() + "\n");
+        if(writeWorld){
+            writeWorld = false;
+            writeWorld();
+        }
         Seq<Element> popups = Core.scene.root.getChildren().copy().select(e -> e.visible && !base.contains(e, true));
         for(Element e : popups.isEmpty() ? Seq.with(Core.scene.root) : popups) element(e, 0, null, "");
         dump.flush();
         if(new Fi(out.path() + "/shots").exists()) ScreenUtils.saveScreenshot(out.child("shots").child(name.replace('/', '_') + ".png"));
+    }
+
+    // ---- the state of the game
+
+    static boolean writeWorld, clock, recording;
+    /** decimals of the positions, speeds and angles of `world` */
+    static int digits = 1;
+    /** the step goes on when the game reaches this tick */
+    static int waitTick = -1;
+    /** milliseconds between two frames of the game: the pathfinding of the original runs in a thread, 30 times per second */
+    static int slow;
+
+    static String game(){
+        Unit u = player.unit();
+        CoreBuild core = player.core();
+        StringBuilder items = new StringBuilder();
+        if(core != null) core.items.each((item, amount) -> items.append(item.name).append(':').append(amount).append(','));
+        return "tick=" + num((float)state.tick) + " wave=" + state.wave + " countdown=" + num(state.wavetime) + " enemies=" + state.enemies + " units=" + Groups.unit.size() + " builds=" + Groups.build.size() + " bullets=" + Groups.bullet.size()
+        + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + "," + num(Core.camera.height)
+        + " player=" + (u == null || player.dead() ? "dead" : u.type.name + "," + num(u.x) + "," + num(u.y) + "," + num(u.rotation) + "," + num(u.health)) + " items=" + items + " rand=" + Long.toHexString(Mathf.rand.getState(0));
+    }
+
+    /** Every unit and building, sorted by place. */
+    static String prec(float f){
+        return String.format(Locale.ROOT, "%." + digits + "f", f);
+    }
+
+    static void writeWorld() throws IOException{
+        Seq<String> lines = new Seq<>();
+        for(Unit u : Groups.unit) lines.add("U " + u.type.name + " " + u.team.id + " " + prec(u.x) + "," + prec(u.y) + " rot=" + prec(u.rotation) + " hp=" + num(u.health) + " shield=" + num(u.shield) + " item=" + u.stack.item.name + ":" + u.stack.amount + " vel=" + (digits > 3 ? prec(u.vel.x) + "," + prec(u.vel.y) : num3(u.vel.x) + "," + num3(u.vel.y)) + " plans=" + u.plans.size + " elev=" + num3(u.elevation) + " speed=" + num3(u.speed()) + " floor=" + num3(u.floorSpeedMultiplier()) + " drag=" + num3(u.drag));
+        for(Building b : Groups.build){
+            StringBuilder s = new StringBuilder("B " + b.block.name + " " + b.tile.x + "," + b.tile.y + " " + b.team.id + " rot=" + b.rotation + " hp=" + num(b.health) + " eff=" + num3(b.efficiency) + " warmup=" + num3(b.warmup()) + " progress=" + num3(b.progress()));
+            if(b.items != null && b.items.any()){
+                s.append(" items=");
+                b.items.each((item, amount) -> s.append(item.name).append(':').append(amount).append(','));
+            }
+            if(b.liquids != null && b.liquids.currentAmount() > 0) s.append(" liquid=").append(b.liquids.current().name).append(':').append(num3(b.liquids.currentAmount()));
+            if(b.power != null) s.append(" power=").append(num3(b.power.status)).append(",links").append(b.power.links.size);
+            lines.add(s.toString());
+        }
+        for(Bullet b : Groups.bullet) lines.add("b " + b.team.id + " " + prec(b.x) + "," + prec(b.y) + " damage=" + num(b.damage) + " time=" + num(b.time));
+        lines.sort();
+        for(String l : lines) dump.write("# " + l + "\n");
     }
 
     static StringBuilder line = new StringBuilder();
@@ -635,6 +845,10 @@ public class UiTour{
     }
 
     static HashMap<String, Field> fields = new HashMap<>();
+
+    static String target(Object o){
+        return o instanceof Unit u ? "unit#" + u.id : o instanceof Building b ? b.block.name + "@" + b.tile.x + "," + b.tile.y : o == null ? "null" : "other";
+    }
 
     static Object get(Object o, String name){
         Field f = fields.computeIfAbsent(o.getClass().getName() + "." + name, k -> {

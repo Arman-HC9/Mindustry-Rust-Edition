@@ -1072,10 +1072,7 @@ fn icon_toggle(coll: &Rc<arc_core::scene::ui::layout::collapser::Collapser>) -> 
     let coll = Rc::downgrade(coll);
     Rc::new(move |b: &arc_core::scene::ui::image_button::ImageButton| {
         if let Some(coll) = coll.upgrade() {
-            let style = b.get_style();
-            let mut st = (*style).clone();
-            st.image_up = Some(if !coll.is_collapsed() { Icon::upOpen() } else { Icon::downOpen() });
-            b.set_style(Rc::new(st));
+            b.change_style(|st| st.image_up = Some(if !coll.is_collapsed() { Icon::upOpen() } else { Icon::downOpen() }));
         }
     })
 }

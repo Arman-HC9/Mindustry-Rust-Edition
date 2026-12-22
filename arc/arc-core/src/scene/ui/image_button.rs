@@ -185,6 +185,15 @@ impl ImageButton {
         }
     }
 
+    /// `getStyle().field = value`: the style of a Java button is an object changed in place, so its image and its background only follow when the button
+    /// is drawn (`setStyle` refreshes them at once).
+    pub fn change_style(&self, change: impl FnOnce(&mut ImageButtonStyle)) {
+        let mut style = (*self.get_style()).clone();
+        change(&mut style);
+        self.button.replace_style_object(Rc::new(style.button.clone()));
+        *self.style.borrow_mut() = Some(Rc::new(style));
+    }
+
     pub fn replace_image(&self, element: ElementRef) {
         self.get_image_cell().data.set_element(Some(element.clone()));
         self.self_ref().add_child(element);

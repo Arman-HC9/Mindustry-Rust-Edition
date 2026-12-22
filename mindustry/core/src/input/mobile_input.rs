@@ -119,9 +119,7 @@ fn set_image_up(button: &arc_core::scene::ui::image_button::ImageButton, icon: a
     if style.image_up.as_ref().is_some_and(|d| Rc::ptr_eq(d, &icon)) {
         return;
     }
-    let mut copy = arc_core::scene::ui::image_button::ImageButtonStyle::copy(&style);
-    copy.image_up = Some(icon);
-    button.set_style(Rc::new(copy));
+    button.change_style(|s| s.image_up = Some(icon));
 }
 
 /// The `GestureListener` part of `MobileInput`.

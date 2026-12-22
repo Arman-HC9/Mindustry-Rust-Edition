@@ -306,12 +306,12 @@ impl WaveInfoDialog {
                 .tooltip("@waves.filter")
                 .update(move |b| {
                     let ft = *s4.filter_type.borrow();
-                    let mut st = arc_core::scene::ui::image_button::ImageButtonStyle::copy(&b.get_style());
-                    st.image_up = Some(match ft.and_then(|t| t.ui_icon.borrow().clone()) {
-                        Some(region) => Rc::new(TextureRegionDrawable::new_region(&region)) as _,
-                        None => Icon::filter(),
+                    b.change_style(|st| {
+                        st.image_up = Some(match ft.and_then(|t| t.ui_icon.borrow().clone()) {
+                            Some(region) => Rc::new(TextureRegionDrawable::new_region(&region)) as _,
+                            None => Icon::filter(),
+                        });
                     });
-                    b.set_style(Rc::new(st));
                 });
             })
             .grow_x()

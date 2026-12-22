@@ -33,6 +33,10 @@ impl ConsumeLiquid {
 impl ConsumeT for ConsumeLiquid {
     crate::consume_base!(consume_liquid_base.consume);
 
+    fn as_liquid(&self) -> Option<&ConsumeLiquid> {
+        Some(self)
+    }
+
     fn build(&self, build: &std::rc::Rc<dyn Buildingc>, table: &std::rc::Rc<arc_core::scene::ui::layout::table::Table>) {
         use crate::ui::req_image::ReqImage;
         let (b2, liquid) = (build.clone(), self.liquid());

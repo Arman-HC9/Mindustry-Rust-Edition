@@ -121,9 +121,7 @@ impl ItemSelection {
                             }
                         }));
                     }
-                    let mut style = (*button.get_style()).clone();
-                    style.image_up = Some(Rc::new(TextureRegionDrawable::new_region(&item.unlockable_part().ui_icon.borrow().clone().unwrap_or_default())));
-                    button.set_style(Rc::new(style));
+                    button.change_style(|style| style.image_up = Some(Rc::new(TextureRegionDrawable::new_region(&item.unlockable_part().ui_icon.borrow().clone().unwrap_or_default()))));
                     {
                         let (b, holder) = (Rc::downgrade(&button), holder.clone());
                         button.update(Rc::new(move || {

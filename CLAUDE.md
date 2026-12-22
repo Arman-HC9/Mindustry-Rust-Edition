@@ -270,7 +270,13 @@ Update this section at the end of every session.
 - **Screens compared with the original game**: `mindustry/core/src/ui_tour.rs` and `oracle/uicheck/UiTour.java` run the same list of steps (open a dialog, click, place a block,
   show its panel…) in both games, offscreen and with the same clock, and write every element of the scene (`arc_core::rt::scene_dump`); `tools/ui-diff.py <java> <rust>` prints
   the differences. The panels of the 681 contents and nearly all the menus are identical. The other hooks of the scripted tests moved to `mindustry/core/src/test_hooks.rs`.
+- **Simulation compared with the original game**: the same tours write every unit, building and bullet (`world:<decimals>` in the steps) and `tools/sim-diff.py` compares them exactly.
+  `tools/ui-compare.sh <Mindustry.jar> <out> oracle/uicheck/*.txt` runs both games (screens and simulation), `--saves <folder>` simulates every save of a folder. The two games get the
+  same clock and random numbers; what depends on the computer in the original is made stable in the tour only (time of the pathfinding threads, hash order of `ObjectSet<Building>`).
+  30 real saves (Serpulo and Erekir bases, battles) and the scenarios of `oracle/uicheck/sim-*.txt` are identical to 5 decimals for several hundred ticks. Bugs found that way: `moveTo`
+  limited the wrong vector, power graphs were merged from a stale graph (machines counted twice), `Units.closest` without range used the empty unit tree after a load (the player lost
+  its unit), builder AI fallback, plans removed by the player still rebuilt. Useful actions to find a cause: `ai`, `order`, `graph:x,y`, `physics`, `random:true`.
 - **Audits against the Java classes**: `tools/super-audit.py` (a `super.method()` call that skips a class, a method missing from its class table) and `tools/override-audit.py` (a Java
-  `@Override` that the port does not have). They found real bugs: the variable reactor did not save its generator fields, heat producers had no bars, hidden units were listed.
+  `@Override` that the port does not have), `tools/remote-audit.py` (a remote function called without `Call`: the other players would not see it). They found real bugs: the variable reactor did not save its generator fields, heat producers had no bars, hidden units were listed.
 - **Double borrows**: the accessors of the generated entities hand out guards that only borrow when needed (`arc_core::rt::field_ref`), and the item/liquid/power modules are shared
   handles: `unit.mounts()`, `build.power()`… can be read any number of times at once. Only a change made while a list of the same object is being read still fails.

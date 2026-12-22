@@ -1677,14 +1677,11 @@ impl BuildingComp {
     pub fn update_power_graph<E: Buildingc + ?Sized>(this: &E) {
         let mut temp_builds = Seq::new();
         this.get_power_connections(&mut temp_builds);
-        let graph = this
-            .power()
-            .as_ref()
-            .expect("NullPointerException: power")
-            .graph();
         for other in temp_builds.iter() {
             let og = other.power().as_ref().map(|p| p.graph());
             if let Some(og) = og {
+                // (read again for each neighbour: merging the graphs changes the graph of this building)
+                let graph = this.power().expect("NullPointerException: power").graph();
                 og.add_graph(&graph);
             }
         }
@@ -2388,7 +2385,16 @@ impl BuildingComp {
 
     /// `getDisplayName()`
     pub fn get_display_name<E: Buildingc + ?Sized>(this: &E) -> String {
-        this.block().localized_name.borrow().clone()
+        // derelict team icon currently doesn't display
+        let name = this.block().localized_name.borrow().clone();
+        let team = this.team();
+        if std::ptr::eq(team, Team::derelict()) {
+            format!("{name}\n{}", arc_core::core::Core::bundle().get("block.derelict"))
+        } else if Vars::player_opt().is_some_and(|p| std::ptr::eq(team, p.team())) || team.emoji.borrow().is_empty() {
+            name
+        } else {
+            format!("{name} {}", team.emoji.borrow())
+        }
     }
 
     /// @return the item module to use for flow rate calculations

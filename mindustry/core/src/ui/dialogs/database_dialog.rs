@@ -207,9 +207,7 @@ impl DatabaseDialog {
                         .checked_by(move |_| same(*s4.tab.borrow(), content))
                         .tooltip(&if is_sun { "@all".to_string() } else { content.localized_name.borrow().clone() })
                         .get();
-                    let mut st = (*button.get_style()).clone();
-                    st.image_up_color = Some(planet.map(|p| p.icon_color.get()).unwrap_or(Color::white));
-                    button.set_style(Rc::new(st));
+                    button.change_style(|st| st.image_up_color = Some(planet.map(|p| p.icon_color.get()).unwrap_or(Color::white)));
 
                     if (i + 1) % 10 == 0 {
                         t.row();

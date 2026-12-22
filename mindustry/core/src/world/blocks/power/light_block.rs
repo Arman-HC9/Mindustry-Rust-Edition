@@ -244,10 +244,9 @@ impl LightBuild {
     pub fn build_configuration(this: &dyn Buildingc, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
         let weak = this.rc_buildingc().map(|b| Rc::downgrade(&b));
         table
-            .button_icon_style_size(
-                Some(crate::gen_::Icon::pencil()),
+            .button_icon_style(
+                crate::gen_::Icon::pencil(),
                 crate::ui::styles::Styles::cleari(),
-                40.0,
                 Rc::new(move || {
                     let Some(b) = weak.as_ref().and_then(|w| w.upgrade()) else { return };
                     let me = Self::of(&*b);

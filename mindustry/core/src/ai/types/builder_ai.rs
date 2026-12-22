@@ -197,7 +197,7 @@ impl BuilderAI {
                 }
             }
 
-            let valid = !s.last_plan.borrow().as_ref().is_some_and(|lp| lp.removed)
+            let valid = !s.last_plan.borrow().as_ref().is_some_and(|lp| lp.removed.get())
                 && (req.tile().is_some_and(|t| {
                     t.build().is_some_and(|b| {
                         b.find_class::<crate::world::blocks::construct_block::ConstructBuild>().is_some_and(|cons| {
@@ -369,6 +369,7 @@ impl BuilderAI {
         if unit.team().is_ai() && unit.team().rules().prebuild_ai {
             return true;
         }
-        unit.team().is_ai() && (unit.team().data().plans.borrow().is_empty() || s.only_assist.get())
+        let rules = &Vars::state().rules;
+        rules.waves && std::ptr::eq(unit.team(), rules.wave_team) && !unit.team().rules().rts_ai
     }
 }

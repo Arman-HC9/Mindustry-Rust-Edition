@@ -102,7 +102,8 @@ impl PhysicsWorld {
     pub fn remove(&self, body: &BodyRef) {
         let mut bodies = self.bodies.borrow_mut();
         if let Some(i) = bodies.iter().position(|b| Rc::ptr_eq(&b.0, &body.0)) {
-            bodies.remove(i);
+            // (`bodies` is an unordered `Seq`: the last body takes the free place)
+            bodies.swap_remove(i);
         }
     }
 
@@ -241,6 +242,20 @@ impl PhysicsProcess {
     }
 }
 
+impl PhysicsProcess {
+    /// The bodies of each layer, in order (for the comparison with the original game, see `ui_tour`).
+    pub(crate) fn describe(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for (i, w) in self.physics.borrow().iter().flatten().enumerate() {
+            for b in w.bodies.borrow().iter() {
+                let b = b.0.borrow();
+                out.push(format!("layer {i} {:.5},{:.5} radius={:.5} mass={:.5} local={}", b.x, b.y, b.radius, b.mass, b.local));
+            }
+        }
+        out
+    }
+}
+
 impl AsyncProcess for PhysicsProcess {
     fn begin(&self) {
         if self.physics.borrow().is_none() {
@@ -283,7 +298,8 @@ impl AsyncProcess for PhysicsProcess {
             // stale entity, remove it
             if !refs[i].entity.is_added() {
                 refs[i].entity.set_has_physics_ref(false);
-                let r = refs.remove(i);
+                // (`refs` is an unordered `Seq` too)
+                let r = refs.swap_remove(i);
 
                 if r.last_layer >= 0 {
                     physics[r.last_layer as usize].remove(&r.body);

@@ -39,9 +39,7 @@ impl PaletteDialog {
                     .size(48.0)
                     .get();
                 button.set_checked(*Vars::player().color() == color);
-                let mut style = (*button.get_style()).clone();
-                style.image_up_color = Some(color);
-                button.set_style(Rc::new(style));
+                button.change_style(|style| style.image_up_color = Some(color));
 
                 if i % 4 == 3 {
                     table.row();

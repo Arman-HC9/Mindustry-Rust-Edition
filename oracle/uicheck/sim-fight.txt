@@ -1,0 +1,5 @@
+# a fight between groups of units of both teams
+fight = slow:40; play:Fortress; tick:2; seed:7; spawn:dagger,60,0; spawn:mace,64,2; spawn:fortress,60,8; spawn:atrax,66,-4; spawn:flare,50,0; spawn:horizon,50,6; spawn:zenith,54,-6; spawn:dagger,80,0,2; spawn:mace,84,2,2; spawn:fortress,80,8,2; spawn:crawler,78,-4,2; spawn:nova,86,-2,2; spawn:mono,60,-8; spawn:poly,62,-9; world:5
++fight2 = tick:+20; world:5
++fight3 = tick:+100; world:5
++fight4 = tick:+300; world:5

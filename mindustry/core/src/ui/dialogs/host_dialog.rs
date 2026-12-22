@@ -58,9 +58,7 @@ impl HostDialog {
                     let b = Rc::downgrade(&button);
                     move || {
                         if let Some(b) = b.upgrade() {
-                            let mut style = (*b.get_style()).clone();
-                            style.image_up_color = Some(*Vars::player().color());
-                            b.set_style(Rc::new(style));
+                            b.change_style(|style| style.image_up_color = Some(*Vars::player().color()));
                         }
                     }
                 }));

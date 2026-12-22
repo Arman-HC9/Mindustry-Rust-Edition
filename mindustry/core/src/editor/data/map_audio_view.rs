@@ -178,16 +178,13 @@ impl AssetView for MapAudioView {
                         }),
                     )
                     .update(move |b| {
-                        let style = b.get_style();
-                        let mut st = arc_core::scene::ui::image_button::ImageButtonStyle::copy(&style);
-                        st.image_up = Some(if !src3.is_lazy() && !src3.dynamic().valid() {
+                        b.change_style(|st| st.image_up = Some(if !src3.is_lazy() && !src3.dynamic().valid() {
                             Icon::warning()
                         } else if src3.count_playing() > 0 {
                             Icon::pause()
                         } else {
                             Icon::play()
-                        });
-                        b.set_style(Rc::new(st));
+                        }));
                     })
                     .size(h);
                 }

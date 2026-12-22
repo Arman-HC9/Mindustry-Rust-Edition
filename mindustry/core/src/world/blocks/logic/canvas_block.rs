@@ -283,7 +283,7 @@ impl CanvasBuild {
         },
         build_configuration: |this, table| {
             let Some(b) = this.rc_buildingc() else { return };
-            table.button_icon_style_size(Some(Icon::pencil()), crate::ui::styles::Styles::cleari(), 40.0, Rc::new(move || crate::ui::dialogs::canvas_edit_dialog::CanvasEditDialog::new(&b).show())).size(40.0);
+            table.button_icon_style(Icon::pencil(), crate::ui::styles::Styles::cleari(), Rc::new(move || crate::ui::dialogs::canvas_edit_dialog::CanvasEditDialog::new(&b).show())).size(40.0);
         },
         on_configure_build_tapped: |this, other| {
             if std::ptr::addr_eq(this as *const dyn Buildingc, Rc::as_ptr(other)) {

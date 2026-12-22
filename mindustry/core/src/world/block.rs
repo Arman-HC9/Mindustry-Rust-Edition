@@ -1582,7 +1582,7 @@ impl Block {
 
             // add bars for *specific* consumed liquids
             for consl in b.consumers.borrow().iter() {
-                if let Some(liq) = consl.as_any().downcast_ref::<crate::world::consumers::consume_liquid::ConsumeLiquid>() {
+                if let Some(liq) = consl.as_liquid() {
                     added = true;
                     b.add_liquid_bar(liq.liquid());
                 } else if let Some(multi) = consl.as_any().downcast_ref::<crate::world::consumers::consume_liquids::ConsumeLiquids>() {

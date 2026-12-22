@@ -117,6 +117,13 @@ fn cost_naval_fn(team: i32, tile: i32) -> i32 {
         + (if PathTile::near_ground(tile) || PathTile::near_solid(tile) { 6 } else { 0 })
 }
 
+/// `Seq.remove(Object)` of an unordered `Seq`: the last element takes the free place.
+fn remove_unordered<T>(list: &mut Vec<Rc<T>>, item: &Rc<T>) {
+    if let Some(i) = list.iter().position(|o| Rc::ptr_eq(o, item)) {
+        list.swap_remove(i);
+    }
+}
+
 thread_local! {
     /// `costTypes`: ground, hover, legs, naval
     static COST_TYPES: Vec<PathCost> = vec![Rc::new(cost_ground_fn), Rc::new(cost_hover_fn), Rc::new(cost_legs_fn), Rc::new(cost_naval_fn)];
@@ -401,7 +408,7 @@ impl ControlPathfinder {
             for (key, req) in stale {
                 // skipped N update -> drop it
                 req.invalidated.set(true);
-                cp.thread_path_requests.borrow_mut().retain(|r| !Rc::ptr_eq(r, &req));
+                remove_unordered(&mut cp.thread_path_requests.borrow_mut(), &req);
                 cp.unit_requests.borrow_mut().remove(key);
             }
 
@@ -409,7 +416,7 @@ impl ControlPathfinder {
             for field in stale_fields {
                 // skipped N update -> drop it
                 cp.fields.borrow_mut().remove(field.map_key);
-                cp.field_list.borrow_mut().retain(|f| !Rc::ptr_eq(f, &field));
+                remove_unordered(&mut cp.field_list.borrow_mut(), &field);
             }
         });
 
@@ -1522,7 +1529,7 @@ impl ControlPathfinder {
             request.invalidated.set(true);
 
             let old = request.clone();
-            self.thread_path_requests.borrow_mut().retain(|r| !Rc::ptr_eq(r, &old));
+            remove_unordered(&mut self.thread_path_requests.borrow_mut(), &old);
 
             let current = self.fields.borrow().get(field_index(request.destination, cost_id, team)).cloned();
 
@@ -1808,7 +1815,8 @@ impl ControlPathfinder {
         if self.last_invalid_check.get() == 0 {
             self.last_invalid_check.set(now + INVALIDATE_CHECK_INTERVAL);
         }
-        if now - self.last_run.get() < UPDATE_INTERVAL {
+        // (a scripted run with a fixed clock updates at each frame, like the original with a pause between the frames: see `ui_tour`)
+        if now - self.last_run.get() < UPDATE_INTERVAL && Time::fixed_millis().is_none() {
             return;
         }
         self.last_run.set(now);
@@ -1855,7 +1863,7 @@ impl ControlPathfinder {
                     if field.frontier.borrow().is_empty() {
                         // remove the field, to be recalculated next update once recalculatePath is processed
                         self.fields.borrow_mut().remove(field.map_key);
-                        self.field_list.borrow_mut().retain(|f| !Rc::ptr_eq(f, &field));
+                        remove_unordered(&mut self.field_list.borrow_mut(), &field);
 
                         // once the field is invalidated, make sure that all the requests that have it stored in their 'old' field, so units don't stutter during recalculations
                         let others: Vec<Rc<PathRequest>> = self.thread_path_requests.borrow().clone();
@@ -1886,9 +1894,14 @@ impl ControlPathfinder {
         }
 
         // each update time (not total!) no longer than maxUpdate
+        // (a scripted run with a fixed clock finishes the work at each frame, whatever the speed of the computer)
+        let budget = if Time::fixed_millis().is_some() { -1 } else { MAX_UPDATE };
         let caches: Vec<Rc<FieldCache>> = self.fields.borrow().values().cloned().collect();
         for cache in caches {
-            self.update_fields(&cache, MAX_UPDATE);
+            self.update_fields(&cache, budget);
+        }
+        if budget < 0 && !self.queue.borrow().is_empty() {
+            self.update();
         }
     }
 }

@@ -1,0 +1,4 @@
+game = play:Fortress; wait:60; skipland; wait:30
++displays = displays:12,0
++units = units:
++configs = configs:12,0

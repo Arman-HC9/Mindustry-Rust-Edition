@@ -660,12 +660,13 @@ pub struct BlockPlan {
     pub rotation: i16,
     pub block: &'static dyn BlockT,
     pub config: Option<JObj>,
-    pub removed: bool,
+    /// (shared by the copies: the builder that works on this plan sees that it was removed)
+    pub removed: Rc<Cell<bool>>,
 }
 
 impl BlockPlan {
     /// `BlockPlan(int x, int y, short rotation, Block block, Object config)`
     pub fn new(x: i32, y: i32, rotation: i16, block: &'static dyn BlockT, config: Option<JObj>) -> BlockPlan {
-        BlockPlan { x: x as i16, y: y as i16, rotation, block, config, removed: false }
+        BlockPlan { x: x as i16, y: y as i16, rotation, block, config, removed: Rc::new(Cell::new(false)) }
     }
 }

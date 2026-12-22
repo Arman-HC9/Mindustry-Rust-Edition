@@ -926,7 +926,7 @@ impl LogicBuild {
     /// `buildConfiguration(Table table)`
     pub fn build_configuration(this: &dyn Buildingc, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
         let Some(b) = this.rc_buildingc() else { return };
-        table.button_icon_style_size(Some(crate::gen_::Icon::pencil()), crate::ui::styles::Styles::cleari(), 40.0, Rc::new(move || Self::of(&*b).show_edit_dialog(false))).size(40.0);
+        table.button_icon_style(crate::gen_::Icon::pencil(), crate::ui::styles::Styles::cleari(), Rc::new(move || Self::of(&*b).show_edit_dialog(false))).size(40.0);
     }
 
     /// `showEditDialog(boolean forceEditor)`

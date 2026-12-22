@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Runs the same steps in the original game and in the port, offscreen, and compares their screens and their simulation:
+#
+#   tools/ui-compare.sh <Mindustry.jar> <output folder> <steps file>...
+#   tools/ui-compare.sh <Mindustry.jar> <output folder> --saves <folder of .msav> [<processes> [<ticks>...]]
+#
+# The jar is a real Mindustry 160.8 build (desktop). The steps are described in mindustry/core/src/ui_tour.rs, examples in oracle/uicheck/*.txt;
+# `--saves` loads every save of the folder and compares each unit, building and bullet after each number of ticks. Everything runs at the same time.
+# The results stay in the output folder: `<name>/{java,rust}/dump.txt`, and screenshots with SHOTS=1. Other settings: WIDTH, HEIGHT, LIMIT (seconds).
+#
+# Both games get the same clock and the same random numbers, no network, no sound, and an empty data folder. Two classes of the original are patched for
+# that (the reference sources stay untouched). `slow:40` in the steps lets the pathfinding thread of the original keep up.
+set -euo pipefail
+RS="$(cd "$(dirname "$0")/.." && pwd)"
+ARC="$(dirname "$RS")/Arc-160.8"
+JAR="$(realpath "$1")"; mkdir -p "$2"; OUT="$(realpath "$2")"; shift 2
+WIDTH="${WIDTH:-1280}" HEIGHT="${HEIGHT:-720}" LIMIT="${LIMIT:-280}"
+SAVES=""
+
+mkdir -p "$OUT/cls" "$OUT/src"
+# GLEW reports an unknown error without an X display, although OpenGL works
+sed 's/if(errorMessage != null)/if(errorMessage != null \&\& !errorMessage.equals("Unknown error"))/' \
+  "$ARC/backends/backend-sdl/src/arc/backend/sdl/SdlGraphics.java" > "$OUT/src/SdlGraphics.java"
+# `Time.millis()` follows the frames instead of the real time
+sed -e 's/return System.currentTimeMillis();/return fixedMillis > 0 ? fixedMillis : System.currentTimeMillis();/' \
+  -e 's/^    public static float time, globalTime;/&\n    public static volatile long fixedMillis;/' "$ARC/arc-core/src/arc/util/Time.java" > "$OUT/src/Time.java"
+javac -nowarn -XDignore.symbol.file -cp "$JAR" -d "$OUT/cls" "$OUT"/src/*.java "$RS/oracle/uicheck/UiTour.java" 2>&1 | grep -A3 "error:" && exit 1
+cargo build -q -p mindustry-desktop --manifest-path "$RS/Cargo.toml"
+
+sandbox(){
+  local box=()
+  if command -v bwrap > /dev/null; then
+    box=(bwrap --ro-bind / / --dev-bind /dev /dev --tmpfs /dev/snd --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs "$HOME" --ro-bind "$RS" "$RS" --ro-bind "$JAR" "$JAR")
+    [ -n "$SAVES" ] && box+=(--ro-bind "$SAVES" "$SAVES")
+    box+=(--bind "$OUT" "$OUT" --unshare-net --unshare-pid --die-with-parent)
+  fi
+  "${box[@]}" env -u XDG_RUNTIME_DIR -u WAYLAND_DISPLAY -u DISPLAY -u PULSE_SERVER HOME="$OUT" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 LANGUAGE=en \
+    SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=none timeout "$LIMIT" "$@"
+}
+
+# compare <name>: runs <output folder>/<name>/steps.txt in both games
+compare(){
+  local o="$OUT/$1" g
+  for g in java rust; do
+    rm -rf "${o:?}/$g"; mkdir -p "$o/$g/data"
+    [ -n "${SHOTS:-}" ] && mkdir "$o/$g/shots"
+  done
+  sandbox env XDG_DATA_HOME="$o/java/data" java -Xmx1500m -DSDL2_STATIC=1 -Dnodiscord=true -cp "$OUT/cls:$JAR" UiTour "$o/steps.txt" "$o/java" "$WIDTH" "$HEIGHT" > "$o/java/log.txt" 2>&1 || echo "$1: the original stopped with code $?" &
+  sandbox env MINDUSTRY_DATA_DIR="$o/rust/data/Mindustry" RUST_BACKTRACE=1 MINDUSTRY_NO_DIALOG=1 ARC_NO_VSYNC=1 ARC_FIXED_DELTA=0.016666668 \
+    MINDUSTRY_ASSETS="$RS/assets" MINDUSTRY_RESOURCES="$RS/resources" MINDUSTRY_UI_TOUR="$o/steps.txt" MINDUSTRY_UI_TOUR_OUT="$o/rust" \
+    "$RS/target/debug/mindustry-desktop" -width "$WIDTH" -height "$HEIGHT" > "$o/rust/log.txt" 2>&1 || echo "$1: the port stopped with code $?" &
+}
+
+names=()
+if [ "$1" = "--saves" ]; then
+  SAVES="$(realpath "$2")"; n="${3:-4}"; ticks=("${@:4}"); [ ${#ticks[@]} -gt 0 ] || ticks=(10 60 200)
+  rm -rf "$OUT"/saves-*
+  i=0
+  for f in "$SAVES"/*.msav; do
+    name="saves-$((i % n))"; i=$((i + 1)); mkdir -p "$OUT/$name"
+    s="$(basename "$f" .msav)"
+    { echo "$s = slow:40; save:$f; world:5"; for t in "${ticks[@]}"; do echo "+$s.$t = tick:+$t; world:5"; done; } >> "$OUT/$name/steps.txt"
+  done
+  for ((g = 0; g < n; g++)); do [ -d "$OUT/saves-$g" ] && names+=("saves-$g"); done
+else
+  for f in "$@"; do
+    name="$(basename "$f" .txt)"; mkdir -p "$OUT/$name"; cp "$f" "$OUT/$name/steps.txt"; names+=("$name")
+  done
+fi
+for name in "${names[@]}"; do compare "$name"; done
+wait
+for name in "${names[@]}"; do
+  echo "== $name"
+  [ -n "$SAVES" ] || python3 "$RS/tools/ui-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" || true
+  grep -q "^# " "$OUT/$name/java/dump.txt" && { python3 "$RS/tools/sim-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" || true; }
+done

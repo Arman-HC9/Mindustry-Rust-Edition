@@ -58,6 +58,10 @@ static TIME: Global<Time> = Global::lazy(|| Time {
     deltaimpl: Rc::new(|| (Core::graphics().get_delta_time() * 60.0).min(3.0)),
 });
 
+/// See [`Time::set_fixed_millis`].
+#[cfg(debug_assertions)]
+static FIXED_MILLIS: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
 impl Time {
     /// The static `Time` state.
     #[inline]
@@ -194,7 +198,29 @@ impl Time {
 
     /// The current value of the system timer, in milliseconds.
     pub fn millis() -> i64 {
+        #[cfg(debug_assertions)]
+        if let Some(fixed) = Self::fixed_millis() {
+            return fixed;
+        }
         crate::rt::java::current_time_millis()
+    }
+
+    /// The clock set by [`Time::set_fixed_millis`] (debug builds, no Java equivalent).
+    pub fn fixed_millis() -> Option<i64> {
+        #[cfg(debug_assertions)]
+        {
+            let fixed = FIXED_MILLIS.load(std::sync::atomic::Ordering::Relaxed);
+            (fixed > 0).then_some(fixed)
+        }
+        #[cfg(not(debug_assertions))]
+        None
+    }
+
+    /// `millis()` returns this value from now on, so that a scripted run does not depend on the speed of the computer
+    /// (debug builds, no Java equivalent).
+    pub fn set_fixed_millis(_millis: i64) {
+        #[cfg(debug_assertions)]
+        FIXED_MILLIS.store(_millis, std::sync::atomic::Ordering::Relaxed);
     }
 
     pub fn nanos_to_millis(nanos: i64) -> i64 {

@@ -83,6 +83,39 @@ pub fn take_chosen_file() -> Option<String> {
     RECORDER.lock().unwrap().as_mut().and_then(|r| r.chosen_file.take())
 }
 
+thread_local! {
+    static TRACE_RANDOM: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Records the place of every number drawn from `Mathf.rand` (debug builds only), to find where the port draws more or fewer of them.
+pub fn set_trace_random(on: bool) {
+    TRACE_RANDOM.set(on);
+}
+
+/// Called by `Rand::next_long`.
+#[cfg(debug_assertions)]
+pub(crate) fn trace_random(rand: &crate::math::rand::Rand) {
+    if !TRACE_RANDOM.get() || !std::ptr::eq(rand, crate::math::mathf::Mathf::rand()) {
+        return;
+    }
+    let trace = std::backtrace::Backtrace::force_capture().to_string();
+    let lines: Vec<&str> = trace.lines().map(str::trim).collect();
+    let mut frames = Vec::new();
+    for w in lines.windows(2) {
+        let Some(at) = w[1].strip_prefix("at ") else { continue };
+        if ["src/math/", "/rustc/", "/library/", "scene_dump.rs", "backtrace"].iter().any(|s| at.contains(s)) {
+            continue;
+        }
+        let place = at.rsplit('/').next().unwrap_or(at);
+        frames.push(format!("{} {}", w[0].split(": ").nth(1).unwrap_or("").rsplit("::").next().unwrap_or(""), place.rsplit_once(':').map_or(place, |p| p.0)));
+        if frames.len() == 3 {
+            break;
+        }
+    }
+    let frames = frames.join(" < ");
+    record(|| format!("random {frames}"));
+}
+
 const UNSET: f32 = f32::NEG_INFINITY;
 
 pub fn num(f: f32) -> String {

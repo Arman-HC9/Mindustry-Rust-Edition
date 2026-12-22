@@ -97,6 +97,11 @@ pub trait ConsumeT: Any {
         1.0
     }
 
+    /// `instanceof ConsumeLiquid`
+    fn as_liquid(&self) -> Option<&crate::world::consumers::consume_liquid::ConsumeLiquid> {
+        None
+    }
+
     /// `display(Stats stats)`
     fn display(&self, _stats: &mut Stats) {}
 

@@ -1005,9 +1005,7 @@ impl MapEditorDialog {
                         button.margin(4.0);
                         button.get_image_cell().grow();
                         {
-                            let mut st = arc_core::scene::ui::image_button::ImageButtonStyle::copy(&button.get_style());
-                            st.image_up_color = Some(team.color.get());
-                            button.set_style(Rc::new(st));
+                            button.change_style(|st| st.image_up_color = Some(team.color.get()));
                         }
                         button.clicked(Rc::new(move || Vars::editor().draw_team.set(team)));
                         {
@@ -1291,9 +1289,7 @@ impl MapEditorDialog {
 
             let button = ImageButton::new_icon_style(Some(Tex::whiteui()), Styles::clear_none_togglei());
             {
-                let mut st = arc_core::scene::ui::image_button::ImageButtonStyle::copy(&button.get_style());
-                st.image_up = Some(Rc::new(arc_core::scene::style::texture_region_drawable::TextureRegionDrawable::new_region(&region)));
-                button.set_style(Rc::new(st));
+                button.change_style(|st| st.image_up = Some(Rc::new(arc_core::scene::style::texture_region_drawable::TextureRegionDrawable::new_region(&region))));
             }
             button.clicked(Rc::new(move || Vars::editor().draw_block.set(block)));
             button.resize_image(8.0 * 4.0);

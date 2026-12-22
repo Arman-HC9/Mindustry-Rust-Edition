@@ -630,9 +630,7 @@ impl JoinDialog {
                 let bw = Rc::downgrade(&button);
                 button.update(Rc::new(move || {
                     if let Some(b) = bw.upgrade() {
-                        let mut style = (*b.get_style()).clone();
-                        style.image_up_color = Some(*Vars::player().color());
-                        b.set_style(Rc::new(style));
+                        b.change_style(|style| style.image_up_color = Some(*Vars::player().color()));
                     }
                 }));
             })
@@ -664,9 +662,7 @@ impl JoinDialog {
                     let (s3, bw) = (s2.clone(), Rc::downgrade(&b.get()));
                     b.get().update(Rc::new(move || {
                         if let Some(i) = bw.upgrade() {
-                            let mut st = (*i.get_style()).clone();
-                            st.image_up = Some(if s3.sort_ping.get() { Icon::chartBar() } else { Icon::players() });
-                            i.set_style(Rc::new(st));
+                            i.change_style(|st| st.image_up = Some(if s3.sort_ping.get() { Icon::chartBar() } else { Icon::players() }));
                         }
                     }));
                     let s3 = s2.clone();
@@ -685,9 +681,7 @@ impl JoinDialog {
                     let (s3, bw) = (s2.clone(), Rc::downgrade(&b.get()));
                     b.get().update(Rc::new(move || {
                         if let Some(i) = bw.upgrade() {
-                            let mut st = (*i.get_style()).clone();
-                            st.image_up = Some(if s3.show_hidden.get() { Icon::eyeSmall() } else { Icon::eyeOffSmall() });
-                            i.set_style(Rc::new(st));
+                            i.change_style(|st| st.image_up = Some(if s3.show_hidden.get() { Icon::eyeSmall() } else { Icon::eyeOffSmall() }));
                         }
                     }));
                     b.size(40.0).right().pad_right(3.0).tooltip("@servers.showhidden");
@@ -701,9 +695,7 @@ impl JoinDialog {
                 let (c, bw) = (coll2.clone(), Rc::downgrade(&b.get()));
                 b.get().update(Rc::new(move || {
                     if let Some(i) = bw.upgrade() {
-                        let mut st = (*i.get_style()).clone();
-                        st.image_up = Some(if !c.is_collapsed() { Icon::upOpen() } else { Icon::downOpen() });
-                        i.set_style(Rc::new(st));
+                        i.change_style(|st| st.image_up = Some(if !c.is_collapsed() { Icon::upOpen() } else { Icon::downOpen() }));
                     }
                 }));
                 b.size(40.0).right().pad_right(10.0);
@@ -920,14 +912,10 @@ impl JoinDialog {
                     star.clicked(Rc::new(move || {
                         g.set_favorite(!g.favorite());
                         if let Some(b) = sw.upgrade() {
-                            let mut st = (*b.get_style()).clone();
-                            st.image_up_color = Some(if g.favorite() { Pal::accent } else { Pal::lightishGray });
-                            b.set_style(Rc::new(st));
+                            b.change_style(|st| st.image_up_color = Some(if g.favorite() { Pal::accent } else { Pal::lightishGray }));
                         }
                     }));
-                    let mut st = (*star.get_style()).clone();
-                    st.image_up_color = Some(if favorite { Pal::accent } else { Pal::lightishGray });
-                    star.set_style(Rc::new(st));
+                    star.change_style(|st| st.image_up_color = Some(if favorite { Pal::accent } else { Pal::lightishGray }));
                 }
 
                 // button for showing/hiding servers
@@ -937,9 +925,7 @@ impl JoinDialog {
                 eye.clicked(Rc::new(move || {
                     g.set_hidden(!g.hidden());
                     if let Some(b) = ew.upgrade() {
-                        let mut st = (*b.get_style()).clone();
-                        st.image_up = Some(if g.hidden() { Icon::eyeOffSmall() } else { Icon::eyeSmall() });
-                        b.set_style(Rc::new(st));
+                        b.change_style(|st| st.image_up = Some(if g.hidden() { Icon::eyeOffSmall() } else { Icon::eyeSmall() }));
                     }
                     if g.hidden() && !s3.show_hidden.get() {
                         if let Some(h) = gt2.borrow()[0].as_ref() {

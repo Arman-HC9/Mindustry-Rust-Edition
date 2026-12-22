@@ -831,10 +831,10 @@ impl AIController {
             };
             let mut v3 = Vec2::new(-vx / accel * 2.0 + (target.get_x() - unit.x()), -vy / accel * 2.0 + (target.get_y() - unit.y()));
             if unit.type_().omni_movement.get() || unit.type_().rotate_move_first.get() {
-                v3.limit(speed * length);
                 vec.add(&v3);
                 vec.limit(speed * length);
             } else {
+                // directly move the unit to prevent a backwards movement vector from messing things up
                 v3.limit(speed * length);
                 unit.move_at(v3);
             }

@@ -81,7 +81,7 @@ impl CoreItemsDisplay {
                 let name = item.localized_name.borrow().clone();
                 if let Some(icon) = item.ui_icon.borrow().clone() {
                     table.image_region(&icon).size(Vars::iconSmall).pad_right(3.0).tooltip_cons(move |t| {
-                        t.background(Some(Styles::black6())).margin(4.0).add_str_style(&name, &Styles::outline_label());
+                        t.background(Some(Styles::black6())).margin(4.0).add_str(&name).style_label(&Styles::outline_label());
                     });
                 }
                 let (s2, s3) = (s.clone(), s.clone());

@@ -1,0 +1,5 @@
+# the first sectors of the campaign
+frozenForest = slow:40; preset:frozenForest; tick:2; seed:7; tick:10; world:5
++frozenForest2 = skipland; tick:+600; world:5
+onset = slow:40; preset:onset; tick:2; seed:7; tick:10; world:5
++onset2 = skipland; tick:+600; world:5
