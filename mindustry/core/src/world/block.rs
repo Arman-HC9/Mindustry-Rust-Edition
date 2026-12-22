@@ -1,10 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/Block.java
 
-// PORT-INCOMPLETE: skeleton. Fields of unported types: destroyBullet (BulletType).
-// Methods: everything taking a Tile, a Building, a BuildPlan or a Table (draw*, canPlaceOn, setStats/setBars,
-// placeBegan/Ended,...), load/createIcons (atlas regions), isBanned/isOverPlacementLimit
-// (Rules.bannedBlocks/blockLimits), environmentBuildable (Planet), isOverlay (OverlayFloor),
-// asFloor (Floor). Block's overridable methods become entries of `BlockVt` as they are ported.
 
 //! Port notes: blocks have hundreds of subclasses, so they are referenced as `&'static dyn BlockT` (the outer
 //! object, whose class table `BlockVt` holds the overridden methods, like `ContentVt` for content methods); the
@@ -721,6 +716,7 @@ impl Block {
         get_dependencies: Self::get_dependencies_block,
         post_init: Self::post_init_block,
         load: Self::load_block,
+        create_icons: Self::create_icons_block,
         set_stats: Self::set_stats_block,
         ..UnlockableContent::VT
     };
@@ -1771,6 +1767,118 @@ impl Block {
         }
     }
 
+    /// `teamRegions`: the generated sprite of each team that has a palette, else the plain team region
+    fn load_team_regions(&self) {
+        use arc_core::core::Core;
+        let team_region = self.team_region.borrow().clone();
+        let found = team_region.found();
+        *self.team_regions.borrow_mut() = Team::all()
+            .iter()
+            .map(|team| match team {
+                Some(team) if found && team.has_palette.get() => Core::atlas().find_or(&format!("{}-team-{}", self.name, team.name.borrow()), &team_region),
+                _ => team_region.clone(),
+            })
+            .collect();
+    }
+
+    /// `createIcons(MultiPacker packer)`
+    fn create_icons_block(this: &dyn ContentT, packer: &mut crate::graphics::multi_packer::MultiPacker) {
+        use crate::graphics::drawf::Drawf;
+        use crate::graphics::multi_packer::PageType;
+        use arc_core::core::Core;
+        use arc_core::graphics::color::Color;
+        use arc_core::graphics::pixmap::Pixmap;
+        use arc_core::graphics::pixmaps::Pixmaps;
+
+        (UnlockableContent::VT.create_icons)(this, packer);
+        let b = this.find_class::<Block>().unwrap();
+
+        if !b.synthetic() {
+            let icon = b.full_icon.borrow().clone().expect("NullPointerException: fullIcon");
+            let image = packer.get_region(&icon);
+            let mut color = Color::new();
+            color.set_int(image.get(image.width / 2, image.height / 2));
+            b.map_color.set(color);
+        }
+
+        // generate paletted team regions
+        let team_region = b.team_region.borrow().clone();
+        if team_region.found() {
+            for team in Team::all().iter().flatten() {
+                let name = format!("{}-team-{}", b.name, team.name.borrow());
+                // if there's an override, don't generate anything
+                if team.has_palette.get() && !Core::atlas().has(&name) {
+                    let base = packer.get_region(&team_region);
+                    let mut out = Pixmap::new(base.width, base.height);
+
+                    for x in 0..base.width {
+                        for y in 0..base.height {
+                            let color = base.get(x, y);
+                            let index = match color as u32 {
+                                0xffffffff => Some(0usize),
+                                0xdcc6c6ff | 0xdbc5c5ff => Some(1),
+                                0x9d7f7fff | 0x9e8080ff => Some(2),
+                                _ => None,
+                            };
+                            out.set_raw(x, y, index.map_or(color, |i| team.palettei[i].get()));
+                        }
+                    }
+
+                    Drawf::check_bleed(&mut out);
+
+                    packer.add_pixmap(PageType::main, &name, &out);
+                    out.dispose();
+                }
+            }
+
+            b.load_team_regions();
+        }
+
+        let mut last: Option<Pixmap> = None;
+
+        let icons = b.icons();
+
+        if b.outline_icon.get() {
+            let region = &icons[if b.outlined_icon.get() >= 0 { (b.outlined_icon.get() as usize).min(icons.len() - 1) } else { icons.len() - 1 }];
+            if region.found() {
+                let mut out = Pixmaps::outline_region(&packer.get_region(region), &b.outline_color.get(), b.outline_radius.get());
+                Drawf::check_bleed(&mut out);
+                packer.add_pixmap(PageType::main, &region.as_atlas().name, &out);
+                last = Some(out);
+            }
+        }
+
+        let mut to_outline: Vec<TextureRegion> = Vec::new();
+        b.get_regions_to_outline(&mut to_outline);
+
+        for region in &to_outline {
+            if region.atlas.is_some() && region.found() {
+                let mut outlined = Pixmaps::outline_region(&packer.get_region(region), &b.outline_color.get(), b.outline_radius.get());
+
+                Drawf::check_bleed(&mut outlined);
+
+                packer.add_pixmap(PageType::main, &format!("{}-outline", region.as_atlas().name), &outlined);
+                outlined.dispose();
+            }
+        }
+
+        if icons.first().is_some_and(|r| r.found()) {
+            let mut base = packer.get_region(&icons[0]).crop();
+            for (i, region) in icons.iter().enumerate().skip(1) {
+                match &last {
+                    Some(last) if i == icons.len() - 1 => base.draw_at_blend(last, 0, 0, true),
+                    _ => base.draw_region_blend(&packer.get_region(region), true),
+                }
+            }
+            packer.add_pixmap(PageType::main, &format!("block-{}-full", b.name), &base);
+            base.dispose();
+        }
+
+        if let Some(mut last) = last {
+            last.dispose();
+        }
+    }
+
     /// `load()`
     pub fn load_block(this: &dyn ContentT) {
         use arc_core::core::Core;
@@ -1780,23 +1888,7 @@ impl Block {
         crate::gen_::ContentRegions::load_regions(this);
 
         // load specific team regions
-        let team_region = b.team_region.borrow().clone();
-        *b.team_regions.borrow_mut() = Team::all()
-            .iter()
-            .map(|team| match team {
-                Some(team) => {
-                    if team_region.found() && team.has_palette.get() {
-                        Core::atlas().find_or(
-                            &format!("{}-team-{}", b.name, team.name.borrow()),
-                            &team_region,
-                        )
-                    } else {
-                        team_region.clone()
-                    }
-                }
-                None => team_region.clone(),
-            })
-            .collect();
+        b.load_team_regions();
 
         if b.variants.get() != 0 {
             let variants = b.variants.get();

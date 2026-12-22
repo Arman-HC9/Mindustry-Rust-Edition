@@ -218,6 +218,8 @@ pub struct Planet {
     pub grid_mesh: RefCell<Option<arc_core::graphics::mesh::Mesh>>,
     /// `meshLoader` (the planet is passed in place of the Java closure capture; `None` = a `ShaderSphereMesh` with `unlitWhite`)
     pub mesh_loader: RefCell<Option<Rc<dyn Fn(&'static Planet) -> Rc<dyn GenericMesh>>>>,
+    /// the number of `reloadMeshAsync()` calls
+    pub(crate) mesh_reload: Cell<u32>,
     /// Loads the planet grid outline mesh. Clientside only. (`None` = `MeshBuilder.buildPlanetGrid(grid, outlineColor, outlineRad * radius)`)
     pub grid_mesh_loader: RefCell<Option<Rc<dyn Fn(&'static Planet) -> arc_core::graphics::mesh::Mesh>>>,
     /// `cloudMeshLoader` (`None` = no clouds)
@@ -332,6 +334,7 @@ impl Planet {
             cloud_mesh: RefCell::new(None),
             grid_mesh: RefCell::new(None),
             mesh_loader: RefCell::new(None),
+            mesh_reload: Cell::new(0),
             grid_mesh_loader: RefCell::new(None),
             cloud_mesh_loader: RefCell::new(None),
         });
@@ -719,12 +722,17 @@ impl Planet {
         }
     }
 
-    fn reload_mesh_unchecked(&'static self) {
+    /// `meshLoader.get()`
+    fn load_mesh(&'static self) -> Rc<dyn GenericMesh> {
         let loader = self.mesh_loader.borrow().clone();
-        let m = match loader {
+        match loader {
             Some(l) => l(self),
             None => Rc::new(ShaderSphereMesh::new(self, Shaders::unlitWhite(), 2)) as Rc<dyn GenericMesh>,
-        };
+        }
+    }
+
+    fn reload_mesh_unchecked(&'static self) {
+        let m = self.load_mesh();
         *self.mesh.borrow_mut() = Some(m);
     }
 
@@ -741,9 +749,32 @@ impl Planet {
         self.reload_mesh_unchecked();
     }
 
-    /// `reloadMeshAsync()` (done on the calling thread: the GL meshes are made on the main thread anyway)
+    /// `reloadMeshAsync()`: the Java builds the mesh on the main executor; here it is built on the main thread, a few milliseconds per
+    /// frame (the planet generators read the state of the sectors, which other threads cannot see).
     pub fn reload_mesh_async(&'static self) {
-        self.reload_mesh();
+        if Vars::headless() {
+            return;
+        }
+
+        let reload = self.mesh_reload.get() + 1;
+        self.mesh_reload.set(reload);
+
+        let (new_mesh, builds) = MeshBuilder::deferred(|| self.load_mesh());
+        MeshBuilder::finish_later(
+            builds,
+            // (a newer reload replaces this one)
+            Rc::new(move || self.mesh_reload.get() == reload),
+            Box::new(move |complete| {
+                if !complete {
+                    new_mesh.dispose();
+                    return;
+                }
+                let old = self.mesh.borrow_mut().replace(new_mesh);
+                if let Some(old) = old {
+                    old.dispose();
+                }
+            }),
+        );
     }
 
     /// `getSector(Ray ray)`: the sector that is hit by this ray, or null if nothing intersects it.

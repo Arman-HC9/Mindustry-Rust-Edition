@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ctype/Content.java
 
-// PORT-INCOMPLETE: ContentVt gets unlocked/unlockedNow/locked with GameState and Net.
 
 //! Base class for a content type that is loaded in `mindustry.core.ContentLoader`.
 //!

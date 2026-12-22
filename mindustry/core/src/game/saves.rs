@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/Saves.java
 
-// PORT-INCOMPLETE: the remapping of legacy sector saves in `load()` (it moves the `<planet>-s-<id>-info` JSON stored in the settings:
-// SectorInfo is not reflected yet), the parallel save reading (done sequentially, same result).
-
 //! Port notes: Java's inner class `SaveSlot` reads/writes the outer `Saves` (`current`, `totalPlaytime`); here the manager is a
 //! shared object (`Saves::instance()`, set by `Control`) that the slots reach through that accessor. The `Vars.control.saves`
 //! of Java is that instance.
@@ -14,6 +11,7 @@ use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::files::fi::Fi;
 use arc_core::rt::global::Global;
+use arc_core::rt::reflect::Value;
 use arc_core::util::log::Log;
 use arc_core::util::strings::Strings;
 use arc_core::util::time::Time;
@@ -21,6 +19,7 @@ use arc_core::util::time::Time;
 use crate::core::game_state::State;
 use crate::game::event_type::StateChangeEvent;
 use crate::game::gamemode::Gamemode;
+use crate::game::sector_info::SectorInfo;
 use crate::io::save_io::{SaveException, SaveIO};
 use crate::io::save_meta::SaveMeta;
 use crate::io::save_options::SaveOptions;
@@ -30,6 +29,26 @@ use crate::vars::Vars;
 use crate::world::world_context::WorldContext;
 
 static INSTANCE: Global<Option<Rc<Saves>>> = Global::lazy(|| None);
+
+/// `Remap` (local class of `load()`): a legacy sector save that moves to the sector that its preset has now
+struct Remap {
+    /// file in the temp folder
+    source_file: Fi,
+    /// slot of source sector to move file for
+    slot: Rc<SaveSlot>,
+    source_sector: Rc<Sector>,
+    /// sector info from source sector to move into
+    source_info: Value,
+    /// file to copy to
+    dest_file: Fi,
+    /// destination sector to move to
+    dest_sector: Rc<Sector>,
+}
+
+/// The settings key of the info of a sector.
+fn info_key(sector: &Sector) -> String {
+    format!("{}-s-{}-info", sector.planet.name, sector.id)
+}
 
 /// `Saves`
 pub struct Saves {
@@ -143,13 +162,84 @@ impl Saves {
         *self.last_sector_save.borrow_mut() = self.saves.borrow().iter().find(|s| s.is_sector() && s.get_name() == last).cloned();
 
         // automatically assign sector save slots
-        // PORT-INCOMPLETE: the remapping of legacy saves (see the file header)
-        for slot in self.saves.borrow().iter() {
-            if let Some(sector) = slot.get_sector() {
-                if let Some(prev) = sector.save.borrow().as_ref() {
-                    Log::warn("Sector @ has two corresponding saves: @ and @", &[&sector.id, &prev.file.borrow().path(), &slot.file.borrow().path()]);
+        let mut remaps: Vec<Remap> = Vec::new();
+        let mut remapped: Vec<Rc<Sector>> = Vec::new();
+
+        let slots: Vec<Rc<SaveSlot>> = self.saves.borrow().clone();
+        for slot in &slots {
+            let Some(sector) = slot.get_sector() else { continue };
+            let name = slot.meta.borrow().as_ref().and_then(|m| m.tags.get(&"sectorPreset".to_string()).cloned());
+            // the sector of a preset, when it is not the one of the save
+            let target_of = |preset: Option<&'static crate::type_::sector_preset::SectorPreset>| {
+                let preset = preset.filter(|p| p.require_unlock.get())?;
+                let target = preset.sector.borrow().clone();
+                target.filter(|t| !Rc::ptr_eq(t, &sector))
+            };
+
+            let remap_target = match name {
+                // if this save had a preset defined, place it in the right sector according to its preset
+                Some(name) => (!name.is_empty()).then(|| target_of(Vars::content().sector(&name))).flatten(),
+                // there was no sector preset in the meta at all, which means this is a legacy save that may need mapping:
+                // is there a sector preset that used to have this ID?
+                None => target_of(Vars::content().sectors().into_iter().find(|s| s.planet.get().is_some_and(|p| std::ptr::eq(p, sector.planet)) && s.original_position.get() == sector.id)),
+            };
+
+            if let Some(target) = remap_target {
+                // if the file name matches the destination of the remap, assume it has already been remapped, and skip the file movement procedure
+                let dest = self.get_sector_file(&target);
+                let source = slot.file.borrow().clone();
+                if source != dest {
+                    Log::info("Remapping sector: @ -> @ (@)", &[&sector.id, &target.id, &target.preset.get().map_or("null".to_string(), |p| p.name.clone())]);
+
+                    let r = arc_core::rt::throwable::try_catch(|| {
+                        let info = Core::settings().get_json(&info_key(&sector), Some(&crate::game::sector_info::SECTOR_INFO_CLASS), || Value::obj(SectorInfo::new()));
+                        let tmp = Vars::save_directory().child(&format!("remap_{}_{}.{}", sector.planet.name, sector.id, Vars::saveExtension));
+                        source.move_to(&tmp);
+                        Remap { source_file: tmp, slot: slot.clone(), source_sector: sector.clone(), source_info: info, dest_file: dest, dest_sector: target.clone() }
+                    });
+                    match r {
+                        Ok(remap) => {
+                            remaps.push(remap);
+                            remapped.push(target.clone());
+                        }
+                        Err(e) => Log::err_with(&format!("Failed to move sector files when remapping: {} -> {}", sector.id, target.id), &e),
+                    }
+                }
+
+                *target.save.borrow_mut() = Some(slot.clone());
+                if let Some(meta) = slot.meta.borrow_mut().as_mut() {
+                    meta.rules.sector = Some(target).into();
+                }
+            } else {
+                let prev = sector.save.borrow().clone();
+                if let Some(prev) = prev {
+                    Log::warn("Sector @ has two corresponding saves: @ and @", &[&sector.java_to_string(), &prev.file.borrow().path(), &slot.file.borrow().path()]);
                 }
                 *sector.save.borrow_mut() = Some(slot.clone());
+            }
+        }
+
+        // process remaps later to allow swaps of sectors
+        for remap in &remaps {
+            if std::ptr::eq(remap.source_sector.planet, crate::content::planets::Planets::serpulo()) {
+                Vars::set_had_serpulo_remaps(true);
+            }
+            let target = &remap.dest_sector;
+
+            // overwrite the target sector's info with the save's info
+            Core::settings().put_json(&info_key(target), &remap.source_info);
+            target.load_info();
+
+            *target.save.borrow_mut() = Some(remap.slot.clone());
+            // move file from tmp directory back into the correct location
+            match arc_core::rt::throwable::try_catch(|| remap.source_file.move_to(&remap.dest_file)) {
+                Ok(()) => *remap.slot.file.borrow_mut() = remap.dest_file.clone(),
+                Err(e) => Log::err_with(&format!("Failed to move back sector files when remapping: {} -> {}", remap.source_sector.id, target.id), &e),
+            }
+
+            // clear the info, assuming it wasn't a sector that got mapped to
+            if !remapped.iter().any(|s| Rc::ptr_eq(s, &remap.source_sector)) {
+                remap.source_sector.clear_info();
             }
         }
     }
@@ -188,8 +278,8 @@ impl Saves {
 
                 let current = self.current.borrow().clone();
                 if let Some(c) = current {
-                    if let Err(t) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| c.save())) {
-                        Log::err(&format!("{t:?}"), &[]);
+                    if let Err(t) = arc_core::rt::throwable::try_catch(|| c.save()) {
+                        Log::err_throwable(&t);
                     }
                 }
 

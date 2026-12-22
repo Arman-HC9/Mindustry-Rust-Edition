@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/draw/DrawBlock.java
 
-// PORT-INCOMPLETE: expectCrafter (GenericCrafter's behavior: the class test is
-// done through BlockT::as_any).
 
 //! An implementation of custom rendering behavior for a crafter block. This is used mostly for mods.
 //!
@@ -205,6 +203,13 @@ impl DrawBlock {
         DrawBlock {
             icon_override: RefCell::new(None),
         }
+    }
+
+    /// `expectCrafter(Block block)`
+    pub fn expect_crafter(block: &dyn BlockT) -> &crate::world::blocks::production::generic_crafter::GenericCrafter {
+        (block as &dyn crate::ctype::content::ContentT)
+            .find_class()
+            .unwrap_or_else(|| panic!("ClassCastException: This drawer requires the block to be a GenericCrafter. Use a different drawer."))
     }
 
     /// `DrawBlock()`

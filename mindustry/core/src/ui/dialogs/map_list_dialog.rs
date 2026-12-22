@@ -234,6 +234,11 @@ impl MapListDialog {
         }
     }
 
+    /// `isShown()`
+    pub fn is_shown(&self) -> bool {
+        self.dialog.is_shown()
+    }
+
     /// `hide()`
     pub fn hide(&self) {
         self.dialog.hide();

@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/maps/generators/PlanetGenerator.java
 
-// PORT-INCOMPLETE: getLockedText/getLockedIcon (Iconc, Fonts) and the `Sector.items()` checks of findLaunchCandidate.
 
 //! Port notes: `PlanetGenerator` is abstract; the state is [`PlanetGenerator`] (embedding the `BasicGenerator` state) and
 //! the overridable methods are default methods of [`PlanetGeneratorT`] (the subclasses override them and reach the

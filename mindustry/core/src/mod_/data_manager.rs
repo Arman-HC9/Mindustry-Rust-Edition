@@ -1,12 +1,89 @@
 // port of: Mindustry-160.8/core/src/mindustry/mod/DataManager.java
 
-// PORT-INCOMPLETE: `regenerateContentSprites` (needs `UnlockableContent.createIcons(MultiPacker)`, i.e. the sprite generation of `mindustry.tools`).
-
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
+use arc_core::files::fi::Fi;
+use arc_core::graphics::g2d::pixmap_region::PixmapRegion;
+use arc_core::graphics::pixmap::Pixmap;
+use arc_core::graphics::pixmap_io::PixmapIO;
+use arc_core::graphics::pixmaps::Pixmaps;
+use arc_core::util::log::Log;
+
+use crate::ctype::content::ContentExt;
+use crate::ctype::unlockable_content::{UnlockableExt, UnlockableT};
+use crate::graphics::multi_packer::{MultiPacker, PackerOverride, PageType};
+use crate::mod_::data::content_asset::ContentAsset;
 use crate::mod_::data::data_asset::{DataAssetRef, DataAssetT};
 use crate::mod_::data::data_asset_type::DataAssetType;
+use crate::mod_::data::image_asset::ImageAsset;
+use crate::mod_::data_image_packer::DataImagePacker;
+
+/// `new MultiPacker(false){ … }` of `regenerateContentSprites`: the generated sprites become images of the data patch.
+struct AssetSaver {
+    image_map: HashMap<String, DataAssetRef>,
+    image_pixmaps: RefCell<HashMap<String, Rc<PixmapRegion>>>,
+    error: Rc<PixmapRegion>,
+    current_hash: Rc<RefCell<String>>,
+    server_generated_dir: Fi,
+    /// the new images
+    images: Rc<RefCell<Vec<DataAssetRef>>>,
+}
+
+impl PackerOverride for AssetSaver {
+    fn add(&self, _type: PageType, name: &str, region: &PixmapRegion, _splits: Option<[i32; 4]>, _pads: Option<[i32; 4]>) {
+        let r = arc_core::rt::throwable::try_catch(|| {
+            if region.pixmap.width > 2000 {
+                panic!("IllegalArgumentException: Max image size exceeded");
+            }
+
+            // strip duplicate prefix
+            let name = name.strip_prefix(DataImagePacker::regionPrefix).unwrap_or(name);
+            let path = format!("generated/{}/{}.png", self.current_hash.borrow(), name);
+            let mut new_image = ImageAsset::new_empty();
+
+            let bytes = PixmapIO::write_png_bytes(&region.pixmap)?;
+            if crate::vars::Vars::headless() {
+                // TODO: doesn't actually work on the server yet
+                let file = self.server_generated_dir.child(&format!("{name}.png"));
+                file.write_bytes(&bytes);
+                new_image.read_override(&path, &file)?;
+            } else {
+                new_image.base.set_path(&path);
+                new_image.update_data(&bytes);
+            }
+
+            self.images.borrow_mut().push(Rc::new(RefCell::new(new_image)));
+            Ok(())
+        });
+        if let Err(e) = r.and_then(|r: std::io::Result<()>| r.map_err(Into::into)) {
+            Log::err_with(&format!("Failed to pack image {name}"), &e);
+        }
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.image_map.contains_key(name)
+    }
+
+    fn get(&self, name: &str) -> Rc<PixmapRegion> {
+        if let Some(pix) = self.image_pixmaps.borrow().get(name) {
+            return pix.clone();
+        }
+
+        let Some(image) = self.image_map.get(name) else { return self.error.clone() };
+
+        let result = match arc_core::rt::throwable::try_catch(|| Rc::new(PixmapRegion::new(&Pixmap::new_file(&image.borrow().base().get_cache_file_no_null())))) {
+            Ok(result) => result,
+            Err(e) => {
+                Log::err_with(&format!("Failed loading image: {}", image.borrow().base().path), &e);
+                self.error.clone()
+            }
+        };
+        self.image_pixmaps.borrow_mut().insert(name.to_string(), result.clone());
+        result
+    }
+}
 
 /// `DataManager`
 pub struct DataManager {
@@ -77,7 +154,7 @@ impl DataManager {
         self.ordered_external_assets.borrow_mut().clear();
     }
 
-    /// `regenerateContentSprites(boolean forcePack)`: without `createIcons` (see the header) only the packing/icon reload part runs.
+    /// `regenerateContentSprites(boolean forcePack)`
     pub fn regenerate_content_sprites(&self, force_pack: bool) {
         let all_content = self.patcher.get_added_content();
 
@@ -89,20 +166,68 @@ impl DataManager {
             return;
         }
 
-        if !crate::vars::Vars::headless() && force_pack {
+        // hashes based on JSON contents
+        let mut content_to_pack: Vec<(&'static dyn UnlockableT, String)> = Vec::new();
+        for c in &all_content {
+            let Some(u) = c.as_unlockable() else { continue };
+            let Some(asset) = c.content().minfo.borrow().asset.clone() else { continue };
+            let hash = asset.borrow().as_any().downcast_ref::<ContentAsset>().map(|a| a.hash_data());
+            if let Some(hash) = hash {
+                content_to_pack.push((u, hash));
+            }
+        }
+        let loaded = content_to_pack.clone();
+
+        let mut images_with_hashes: Vec<String> = Vec::new();
+        self.assets.borrow_mut()[DataAssetType::image.ordinal() as usize].retain(|i| {
+            let i = i.borrow();
+            if i.as_any().downcast_ref::<ImageAsset>().is_some_and(|i| i.is_generated()) {
+                let hash = Fi::new(&i.base().path).parent().name();
+                // don't remove images that correspond to content that exists with that hash
+                let exists = content_to_pack.iter().any(|(_, h)| *h == hash);
+                images_with_hashes.push(hash);
+                return exists;
+            }
+            true
+        });
+
+        // remove content that doesn't need to be packed
+        content_to_pack.retain(|(_, hash)| !images_with_hashes.contains(hash));
+
+        let current_hash = Rc::new(RefCell::new(String::new()));
+        let packed: Rc<RefCell<Vec<DataAssetRef>>> = Rc::new(RefCell::new(Vec::new()));
+        let mut saver = MultiPacker::with_override(Box::new(AssetSaver {
+            image_map: self.get_images().into_iter().map(|i| (format!("{}{}", DataImagePacker::regionPrefix, i.borrow().base().name), i.clone())).collect(),
+            image_pixmaps: RefCell::new(HashMap::new()),
+            error: Rc::new(PixmapRegion::new(&Pixmaps::blank_pixmap())),
+            current_hash: current_hash.clone(),
+            server_generated_dir: crate::vars::Vars::data_directory().child("assets/sprites/generated"),
+            images: packed.clone(),
+        }));
+
+        for (content, hash) in &content_to_pack {
+            *current_hash.borrow_mut() = hash.clone();
+
+            if let Err(e) = arc_core::rt::throwable::try_catch(|| content.create_icons(&mut saver)) {
+                Log::err_throwable(&e);
+            }
+        }
+
+        let packed = std::mem::take(&mut *packed.borrow_mut());
+        let any_packed = !packed.is_empty();
+        self.assets.borrow_mut()[DataAssetType::image.ordinal() as usize].extend(packed);
+
+        if !crate::vars::Vars::headless() && (any_packed || force_pack) {
             self.reload_images();
 
-            for cont in all_content {
-                if cont.as_unlockable().is_none() || cont.content().minfo.borrow().asset.is_none() {
-                    continue;
-                }
-                use crate::ctype::content::ContentExt;
+            // (the Java only reloads the content that was packed now: the regions of the rest would keep the disposed texture)
+            for (cont, _) in loaded {
                 let r = arc_core::rt::throwable::try_catch(|| {
                     cont.load_icon();
                     cont.load();
                 });
                 if let Err(e) = r {
-                    arc_core::util::log::Log::err("Failed to load icons for @: @", &[&cont.to_string_(), &e.get_message().unwrap_or("null")]);
+                    Log::err_with(&format!("Failed to load icons for {}", cont.to_string_()), &e);
                 }
             }
         }

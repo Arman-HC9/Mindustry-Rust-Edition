@@ -3,13 +3,18 @@
 // Deviations: Java runs the cluster/flowfield work on a daemon thread ("Control Pathfinder", 30 updates per second, tasks posted
 // through a `TaskQueue`). The Rust world statics belong to the main thread, so `update()` is that thread's loop body, called from
 // `Logic.update` and throttled to the same 30 updates per second; the posted tasks run at its beginning (same order, same results).
-// The `showDebug` drawing is not ported (renderer). `PathfindResult` is returned by value instead of a shared static.
+// `PathfindResult` is returned by value instead of a shared static.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
+use arc_core::core::Core;
 use arc_core::events::Events;
+use arc_core::graphics::color::Color;
+use arc_core::graphics::g2d::draw::Draw;
+use arc_core::graphics::g2d::fill::Fill;
+use arc_core::graphics::g2d::lines::Lines;
 use arc_core::math::geom::geometry;
 use arc_core::math::geom::intersector::Intersector;
 use arc_core::math::geom::point2::Point2;
@@ -26,10 +31,13 @@ use arc_core::util::time::Time;
 
 use crate::ai::pathfind_queue::PathfindQueue;
 use crate::ai::pathfinder::{impassable, PathCost};
+use crate::content::fx::Fx;
 use crate::core::world::World;
 use crate::game::event_type::{ResetEvent, TileChangeEvent, Trigger, WorldLoadEvent};
 use crate::game::team::Team;
 use crate::gen_::{PathTile, Unitc};
+use crate::graphics::drawf::Drawf;
+use crate::graphics::layer::Layer;
 use crate::vars::Vars;
 use crate::world::tile::Tile;
 
@@ -281,6 +289,7 @@ type Task = Box<dyn FnOnce(&ControlPathfinder)>;
 
 thread_local! {
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
+    static SHOW_DEBUG: Cell<bool> = const { Cell::new(false) };
 }
 
 /// `ControlPathfinder`
@@ -403,6 +412,113 @@ impl ControlPathfinder {
                 cp.field_list.borrow_mut().retain(|f| !Rc::ptr_eq(f, &field));
             }
         });
+
+        if Self::show_debug() {
+            Events::run(Trigger::draw, || {
+                Draw::draw(Layer::overlayUI, Rc::new(Self::draw_debug));
+
+                Draw::reset();
+            });
+        }
+    }
+
+    /// `showDebug`
+    pub fn show_debug() -> bool {
+        SHOW_DEBUG.with(|s| s.get())
+    }
+
+    /// `showDebug = value`: set it before the game is loaded, the view is registered with the other events.
+    pub fn set_show_debug(value: bool) {
+        SHOW_DEBUG.with(|s| s.set(value));
+    }
+
+    /// `portalToVec(Cluster cluster, int cx, int cy, int direction, int portalIndex, Vec2 out)`
+    fn portal_to_vec(cluster: &Cluster, cx: i32, cy: i32, direction: i32, portal_index: usize) -> Option<Vec2> {
+        let pos = *cluster.portals[direction as usize].as_ref()?.borrow().get(portal_index)?;
+        let (from, to) = (Point2::x_of(pos) as i32, Point2::y_of(pos) as i32);
+        let d = (direction * 2) as usize;
+        let average = (from + to) as f32 / 2.0;
+        let axis = |i: usize, c: i32| {
+            (MOVE_DIRS[d + i] as f32 * average + (c * clusterSize + OFFSETS[d + i] * (clusterSize - 1)) as f32 + NEXT_OFFSETS[d + i] as f32 / 2.0) * Vars::tilesize as f32
+        };
+        Some(Vec2::new(axis(0, cx), axis(1, cy)))
+    }
+
+    /// the drawing of `showDebug`: the clusters with their portals, then the flow fields
+    fn draw_debug() {
+        let cp = Vars::control_path();
+        let team = Vars::player().team().id as usize;
+        let cost = 0;
+        let ts = Vars::tilesize as f32;
+
+        Lines::stroke(1.0);
+
+        let clusters = cp.clusters.borrow();
+        if let Some(clusters) = clusters.get(team).and_then(|t| t.as_ref()).and_then(|t| t.get(cost)).and_then(|c| c.as_ref()) {
+            for cx in 0..cp.cwidth {
+                for cy in 0..cp.cheight {
+                    let Some(cluster) = &clusters[(cy * cp.cwidth + cx) as usize] else { continue };
+                    let cluster = cluster.borrow();
+                    Draw::color_c(&Color::gray);
+                    Lines::stroke(1.0);
+
+                    let size = clusterSize as f32 * ts;
+                    Lines::rect(cx as f32 * size - ts / 2.0, cy as f32 * size - ts / 2.0, size, size);
+
+                    for d in 0..4 {
+                        let Some(portals) = &cluster.portals[d as usize] else { continue };
+                        let portals = portals.borrow().clone();
+
+                        for (i, pos) in portals.iter().enumerate() {
+                            let (from, to) = (Point2::x_of(*pos) as i32, Point2::y_of(*pos) as i32);
+                            let (width, height) = (ts * ((from - to).abs() + 1) as f32, ts);
+
+                            let Some(v1) = Self::portal_to_vec(&cluster, cx, cy, d, i) else { continue };
+
+                            Draw::color_c(&Color::brown);
+                            Lines::ellipse_sides(30, v1.x, v1.y, width / 2.0, height / 2.0, d as f32 * 90.0 - 90.0);
+
+                            let connections = cluster.portal_connections[d as usize].as_ref().and_then(|c| c.get(i)).and_then(|c| c.as_ref());
+                            if let Some(connections) = connections {
+                                Draw::color_c(&Color::forest);
+                                for con in connections {
+                                    if let Some(v2) = Self::portal_to_vec(&cluster, cx, cy, intra_edge_dir(*con), intra_edge_portal(*con) as usize) {
+                                        Lines::line(v1.x, v1.y, v2.x, v2.y);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let input = Core::input();
+        let (mx, my) = (World::to_tile(input.mouse_world_x()), World::to_tile(input.mouse_world_y()));
+        for fields in cp.field_list.borrow().iter() {
+            let mut hover_value = -100;
+            for (key, weights) in fields.fields.borrow().entries() {
+                let (cx, cy) = (key % cp.cwidth, key / cp.cwidth);
+                for y in 0..clusterSize {
+                    for x in 0..clusterSize {
+                        let value = weights[(x + y * clusterSize) as usize];
+                        let mut color = Color { a: 1.0, ..Color::default() };
+                        color.from_hsv(value as f32 * 3.0, 1.0, 1.0);
+                        Lines::stroke_color(0.8, &color);
+                        Draw::alpha(0.5);
+                        let (tx, ty) = (x + cx * clusterSize, y + cy * clusterSize);
+                        Fill::square(tx as f32 * ts, ty as f32 * ts, ts / 2.0);
+                        if mx == tx && my == ty {
+                            hover_value = value;
+                        }
+                    }
+                }
+            }
+            if hover_value > -100 {
+                let cost = (fields.cost)(Team::sharded().id, Vars::pathfinder().get(mx, my));
+                Drawf::text_color(&format!("{hover_value} / {cost}"), input.mouse_world_x(), input.mouse_world_y(), &Color::white);
+            }
+        }
     }
 
     fn post(&self, task: impl FnOnce(&ControlPathfinder) + 'static) {
@@ -1080,6 +1196,10 @@ impl ControlPathfinder {
 
                             // add the world-relative position to the frontier, so it recalculates
                             cache.frontier.borrow_mut().add_first(world_x + world_y * ww());
+
+                            if Self::show_debug() {
+                                Fx::place_block().at_rot((world_x * Vars::tilesize) as f32, (world_y * Vars::tilesize) as f32, 1.0);
+                            }
                         }
                     }
                 }
@@ -1370,9 +1490,17 @@ impl ControlPathfinder {
                     }
 
                     *request.last_target_tile.borrow_mut() = if any { tile_on.clone() } else { None };
+                    if Self::show_debug() && Core::graphics().get_frame_id() % 30 == 0 {
+                        if let Some(t) = &tile_on {
+                            Fx::place_block().at_rot(t.worldx(), t.worldy(), 1.0);
+                        }
+                    }
                 }
 
                 if let Some(t) = request.last_target_tile.borrow().as_ref() {
+                    if Self::show_debug() && Core::graphics().get_frame_id() % 30 == 0 {
+                        Fx::break_block().at_rot(t.worldx(), t.worldy(), 1.0);
+                    }
                     path_result.dest = Vec2::new(t.worldx(), t.worldy());
                     path_result.move_ = true;
                     request.last_tile.set(if recalc { -1 } else { initial_tile_on.pos() });

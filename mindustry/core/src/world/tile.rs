@@ -1,9 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/Tile.java
 
-// PORT-INCOMPLETE: renderer calls of recache/recacheWall/setFloor (renderer.blocks, renderer.minimap: no-ops on a
-// headless server), pathfinder.updateTile, the network setters (removeNet, setNet*, setFloorNet, setOverlayNet: Call),
-// interactable (state.teams), getFloorColor (Floor.getColor), display (UI), reflowPower/setTeams power part
-// (PowerGraph), setTeam/setTeams (Building.changeTeam, power graphs), the indexer call of buildHealthUpdate, EditorTile overrides (isEditorTile is not virtual yet).
 
 //! Port notes: tiles are shared `Rc<Tile>` (see `Tiles`); methods that hand the tile to others (a building's `init`,
 //! events) take `self: &Rc<Tile>`. Fields are `Cell`s: tiles are mutated through shared references. The events
@@ -400,6 +396,12 @@ impl Tile {
     /// `getTeamID()`
     pub fn get_team_id(&self) -> i32 {
         self.team().id
+    }
+
+    /// remove()-s this tile, except it's synced across the network
+    /// `removeNet()`
+    pub fn remove_net(self: &Rc<Self>) {
+        crate::gen_::call::Call::remove_tile(Some(self.clone()));
     }
 
     /// set()-s this tile, except it's synced across the network
@@ -1123,9 +1125,9 @@ impl Tile {
         let (Some(block), Some(team)) = (block, team) else { return };
         for cx in x..=x2 {
             for cy in y..=y2 {
-                if let Some(tile) = Vars::world().tile(cx, cy) {
-                    tile.set_block_team(block, team);
-                }
+                // out of bounds; return instead of breaking since it's a rectangle
+                let Some(tile) = Vars::world().tile(cx, cy) else { return };
+                tile.set_block_team(block, team);
             }
         }
     }
@@ -1139,9 +1141,9 @@ impl Tile {
         }
         for cx in x..=x2 {
             for cy in y..=y2 {
-                if let Some(tile) = Vars::world().tile(cx, cy) {
-                    tile.set_floor(block);
-                }
+                // out of bounds; return instead of breaking since it's a rectangle
+                let Some(tile) = Vars::world().tile(cx, cy) else { return };
+                tile.set_floor(block);
             }
         }
     }
@@ -1155,9 +1157,9 @@ impl Tile {
         }
         for cx in x..=x2 {
             for cy in y..=y2 {
-                if let Some(tile) = Vars::world().tile(cx, cy) {
-                    tile.set_overlay(block);
-                }
+                // out of bounds; return instead of breaking since it's a rectangle
+                let Some(tile) = Vars::world().tile(cx, cy) else { return };
+                tile.set_overlay(block);
             }
         }
     }

@@ -663,10 +663,7 @@ impl ContentParser {
         self.read(move |p| {
             let cx = ParseCx { parser: p };
             let ut = UnitType::of(obj);
-            // `unit.beforeParse()`
-            *ut.total_requirements.borrow_mut() = None;
-            *ut.cached_requirements.borrow_mut() = None;
-            *ut.first_requirements.borrow_mut() = None;
+            ut.before_parse();
 
             //add reconstructor type
             if value.has("requirements") {

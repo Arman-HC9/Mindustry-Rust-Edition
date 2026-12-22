@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/World.java
 
-// PORT-INCOMPLETE: loadMap's checks of the graphical client (ui), the WorldLoadEvent listener's
-// checkAllowUpdate over Groups.build. `Raycaster` (Geometry.Raycaster) is a closure, as in arc's Geometry.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -436,8 +434,9 @@ impl World {
             return Ok(());
         }
 
-        if let Err(e) = crate::io::save_io::SaveIO::load_context(&map.file, self.filter_context(map.clone())) {
-            arc_core::util::log::Log::err("@", &[&e]);
+        let loaded = arc_core::rt::throwable::try_catch(|| crate::io::save_io::SaveIO::load_context(&map.file, self.filter_context(map.clone()))).and_then(|r| r.map_err(Into::into));
+        if let Err(e) = loaded {
+            arc_core::util::log::Log::err_throwable(&e);
             if !Vars::headless() {
                 Vars::ui().show_error_message("@map.invalid");
                 post_menu();

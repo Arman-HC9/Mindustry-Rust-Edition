@@ -1,17 +1,16 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/JoinDialog.java
 
-// PORT-INCOMPLETE: `FreeTypeFontData.ignoreDirty` while the community list loads (font cache churn only), `ui.editor.hide()`, the steam local-server
-// banner, `LegacyIO.readServers()` (legacy `server-list` setting).
-
-//! Port notes: composition (`JoinDialog` holds the `Rc<BaseDialog>` and a shared [`State`] the Java fields/closures use). The ping/discover callbacks
+//! Port notes: the Steam lobbies (banner, banned hosts, header text) are deferred. Composition (`JoinDialog` holds the `Rc<BaseDialog>` and a shared [`State`] the Java fields/closures use). The ping/discover callbacks
 //! cross threads through `rt::main_post::remote*` (the UI is not `Send`). The persisted `servers` setting is a `Seq<Server>` of `ServerData`.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::atomic::Ordering;
 
 use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::graphics::color::Color;
+use arc_ext_freetype::freetype::free_type_font_generator::IGNORE_DIRTY;
 use arc_core::input::key_code::KeyCode;
 use arc_core::rt::message_format::FmtArg;
 use arc_core::rt::reflect::{self, DynList, FromValue, HasClass, ToValue, Value};
@@ -135,6 +134,8 @@ struct State {
     ping: RefCell<Option<Task>>,
     server_search: RefCell<String>,
     sort_ping: Cell<bool>,
+    /// whether the task that ends `FreeTypeFontData.ignoreDirty` is scheduled
+    font_ignore_dirty_task: Cell<bool>,
 }
 
 /// `JoinDialog`
@@ -186,6 +187,7 @@ impl JoinDialog {
             ping: RefCell::new(None),
             server_search: RefCell::new(String::new()),
             sort_ping: Cell::new(true),
+            font_ignore_dirty_task: Cell::new(false),
         });
 
         Self::load_servers(&s);
@@ -808,6 +810,16 @@ impl JoinDialog {
                         return;
                     }
 
+                    // don't recache the texture for a while
+                    if !s2.font_ignore_dirty_task.replace(true) {
+                        IGNORE_DIRTY.store(true, Ordering::Relaxed);
+                        let s3 = s2.clone();
+                        Time::run_task(0.6 * 60.0, move || {
+                            IGNORE_DIRTY.store(false, Ordering::Relaxed);
+                            s3.font_ignore_dirty_task.set(false);
+                        });
+                    }
+
                     let search = s2.server_search.borrow().clone();
                     if !search.is_empty()
                         && !(group.name.to_lowercase().contains(&search)
@@ -1106,7 +1118,9 @@ impl JoinDialog {
             Vars::net_client().disconnect_quietly();
         }));
 
-        // PORT-INCOMPLETE: `ui.editor.hide()`
+        if let Some(e) = ui.editor.borrow().as_ref() {
+            e.hide();
+        }
 
         let (s2, ip, ) = (s.clone(), ip.to_string());
         Time::run_task(2.0, move || {
@@ -1197,14 +1211,19 @@ impl JoinDialog {
         }
         *s.servers.borrow_mut() = servers;
 
-        // PORT-INCOMPLETE: legacy `server-list` setting (`LegacyIO.readServers()`)
+        // load imported legacy data
+        if Core::settings().has("server-list") {
+            *s.servers.borrow_mut() = crate::io::versions::legacy_io::read_servers().into_iter().map(|(ip, port)| Server::new(ServerData { ip, port })).collect();
+            Core::settings().remove("server-list");
+        }
 
         Self::fetch_servers();
     }
 
     /// `fetchServers()`
     pub fn fetch_servers() {
-        let urls: Vec<&'static str> = Vars::serverJsonURLs.to_vec();
+        let bleeding_edge = crate::core::version::Version::get().type_ == "bleeding-edge";
+        let urls: Vec<&'static str> = (if bleeding_edge || Vars::force_be_servers() { Vars::serverJsonBeURLs } else { Vars::serverJsonURLs }).to_vec();
 
         if Core::settings().get_bool_or("communityservers", true) {
             if !Vars::loaded_server_cache() && Vars::server_cache_file().exists() {

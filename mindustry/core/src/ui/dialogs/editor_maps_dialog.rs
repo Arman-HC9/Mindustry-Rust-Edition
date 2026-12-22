@@ -183,8 +183,13 @@ impl EditorMapsDialog {
         }));
     }
 
+    /// `isShown()`
+    pub fn is_shown(&self) -> bool {
+        self.list.is_shown()
+    }
+
     /// `showMap(Map map)`
-    fn show_map(&self, map: Rc<Map>) {
+    pub fn show_map(&self, map: Rc<Map>) {
         let dialog = BaseDialog::new("@editor.mapinfo");
         self.list.set_active_dialog(Some(dialog.clone()));
         dialog.add_close_button();

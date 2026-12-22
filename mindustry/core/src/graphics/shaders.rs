@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/graphics/Shaders.java
 
-// PORT-INCOMPLETE: `ShockwaveShader` (disabled in Java: `//shockwave = new ShockwaveShader()`) is not ported.
+//! Port notes: `ShockwaveShader` is not ported: Java never creates it (`//shockwave = new ShockwaveShader()`).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -151,7 +151,6 @@ impl ShaderImpl for LoadShader {
 /// `Shaders.AtmosphereShader`
 pub struct AtmosphereShader {
     pub shader: Shader,
-    /// `planet`: PORT-INCOMPLETE (the planet renderer)
     pub planet: Cell<Option<&'static crate::type_::planet::Planet>>,
 }
 

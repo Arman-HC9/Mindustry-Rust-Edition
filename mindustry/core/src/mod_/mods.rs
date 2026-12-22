@@ -1,10 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/mod/Mods.java
 
-// PORT-INCOMPLETE: the main-thread wait of
-// `waitForMain`, JAR mods (they are detected and refused), `loadScripts` (Scripts), `loadContent` of JSON mods (ContentParser reads nothing yet),
-// `loadModPatches` (DataPatcher), `downloadDependencies` (ModBrowserDialog), the steam workshop.
-
-//! Port notes: `Vars.mods` is `Vars::mods()` (an `Rc<Mods>`); mods are shared `Rc<LoadedMod>`; the mod's `ModMeta` is read with
+//! Port notes: JAR mods are detected and refused (they need a Java VM), the Steam workshop is deferred. The mod icons are packed on the main
+//! thread, so there is no `waitForMain`. `Vars.mods` is `Vars::mods()` (an `Rc<Mods>`); mods are shared `Rc<LoadedMod>`; the mod's `ModMeta` is read with
 //! `Json.readFields` semantics by hand (unknown fields are ignored like `Json.ignoreUnknownFields`).
 
 use std::any::TypeId;
@@ -991,8 +988,18 @@ impl Mods {
     }
 
     /// `downloadDependencies(Seq<String> toImport)`
-    fn download_dependencies(&self, _to_import: &[String]) {
-        // PORT-INCOMPLETE: `ui.mods.browser.downloadDependencies(toImport, results -> requiresReload |= results.any())` (ModBrowserDialog)
+    fn download_dependencies(&self, to_import: &[String]) {
+        let browser = Vars::ui().mods.borrow().as_ref().and_then(|m| m.browser.borrow().clone());
+        let Some(browser) = browser else { return };
+        let weak = self.self_ref.borrow().clone();
+        browser.download_dependencies(
+            to_import.to_vec(),
+            Rc::new(move |results| {
+                if let Some(m) = weak.upgrade() {
+                    m.requires_reload.set(m.requires_reload.get() | !results.is_empty());
+                }
+            }),
+        );
     }
 
     /// `reload()`
@@ -1621,6 +1628,7 @@ impl arc_core::assets::loadable::Loadable for Mods {
         packer.flush(filter, &first);
         first.set_error_region("error");
         Core::set_atlas(first);
+        packer.set_shadow(true);
 
         // generate new icons
         let content: Vec<&'static dyn ContentT> = Vars::content().get_content_map().iter().flat_map(|a| a.iter().copied()).collect();
@@ -1637,9 +1645,10 @@ impl arc_core::assets::loadable::Loadable for Mods {
                 }
             });
             if let Err(e) = r {
-                Log::err("Failed to generate icons for @: @", &[&u.to_string_(), &e]);
+                Log::err_with(&format!("Failed to generate icons for {}", u.to_string_()), &e);
             }
         }
+        packer.set_shadow(false);
 
         // phase 2: the final atlas
         let atlas = Rc::new(TextureAtlas::new());
@@ -1656,7 +1665,10 @@ impl arc_core::assets::loadable::Loadable for Mods {
         Log::debug("Total pages: @", &[&atlas.get_textures().len()]);
 
         packer.print_stats();
-        packer.dispose();
+
+        let packer = Rc::new(RefCell::new(packer));
+        Events::fire(&crate::game::event_type::AtlasPackEvent { packer: packer.clone() });
+        packer.borrow_mut().dispose();
 
         Log::debug("Total time to pack and generate sprites: @ms", &[&(arc_core::util::time::Time::millis() - start_time)]);
     }

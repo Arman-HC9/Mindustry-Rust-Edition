@@ -465,10 +465,9 @@ impl Fonts {
 
         let size = (g.width.max(g.height)) as f32;
         let page_tex = font.get_regions().borrow().get(g.page.max(0)).texture.clone();
-        let region = TextureRegion { texture: page_tex, ..Default::default() };
-        let mut region = region;
+        let mut region = TextureRegion { texture: page_tex, ..Default::default() };
         region.set_uv(g.u, g.v2, g.u2, g.v);
-        let draw = GlyphDrawable { base: arc_core::scene::style::base_drawable::BaseDrawable::new(), region, tint: Color::white, g, size };
+        let draw = GlyphDrawable { base: arc_core::scene::style::texture_region_drawable::TextureRegionDrawable::new_region(&region), g, size };
         arc_core::scene::style::drawable::Drawable::set_min_width(&draw, size);
         arc_core::scene::style::drawable::Drawable::set_min_height(&draw, size);
         Rc::new(draw)
@@ -522,44 +521,39 @@ impl Fonts {
 
 /// The anonymous `TextureRegionDrawable` of `Fonts.getGlyph`: the glyph is drawn at its own size, centered.
 struct GlyphDrawable {
-    base: arc_core::scene::style::base_drawable::BaseDrawable,
-    region: TextureRegion,
-    tint: Color,
+    base: arc_core::scene::style::texture_region_drawable::TextureRegionDrawable,
     g: Glyph,
     size: f32,
 }
 
 impl arc_core::scene::style::drawable::Drawable for GlyphDrawable {
     fn base(&self) -> &arc_core::scene::style::base_drawable::BaseDrawable {
-        &self.base
+        self.base.base()
     }
 
     fn draw(&self, x: f32, y: f32, width: f32, height: f32) {
         use arc_core::graphics::g2d::draw::Draw;
-        let mut c = self.tint;
-        c.mul(&Draw::get_color());
-        Draw::color_packed(c.to_float_bits());
+        // (`tint` is white: `tint(color)` makes a plain `TextureRegionDrawable`)
+        Draw::color_packed(Draw::get_color().to_float_bits());
         let g = &self.g;
         let mut cx = x + width / 2.0 - g.width as f32 / 2.0;
         let mut cy = y + height / 2.0 - g.height as f32 / 2.0;
         cx = (cx as i32) as f32;
         cy = (cy as i32) as f32;
-        Draw::rect_wh(&self.region, cx + g.width as f32 / 2.0, cy + g.height as f32 / 2.0, g.width as f32, g.height as f32);
+        Draw::rect_wh(&self.base.region(), cx + g.width as f32 / 2.0, cy + g.height as f32 / 2.0, g.width as f32, g.height as f32);
     }
 
     fn draw_transformed(&self, x: f32, y: f32, _origin_x: f32, _origin_y: f32, width: f32, height: f32, scale_x: f32, scale_y: f32, rotation: f32) {
         use arc_core::graphics::g2d::draw::Draw;
         let (width, height) = (width * scale_x, height * scale_y);
-        let mut c = self.tint;
-        c.mul(&Draw::get_color());
-        Draw::color_packed(c.to_float_bits());
+        Draw::color_packed(Draw::get_color().to_float_bits());
         let g = &self.g;
         let mut cx = x + width / 2.0 - g.width as f32 / 2.0;
         let mut cy = y + height / 2.0 - g.height as f32 / 2.0;
         cx = (cx as i32) as f32;
         cy = (cy as i32) as f32;
         let (origin_x, origin_y) = (g.width as f32 / 2.0, g.height as f32 / 2.0);
-        Draw::rect_origin(&self.region, cx + g.width as f32 / 2.0, cy + g.height as f32 / 2.0, g.width as f32 * scale_x, g.height as f32 * scale_y, origin_x, origin_y, rotation);
+        Draw::rect_origin(&self.base.region(), cx + g.width as f32 / 2.0, cy + g.height as f32 / 2.0, g.width as f32 * scale_x, g.height as f32 * scale_y, origin_x, origin_y, rotation);
     }
 
     fn image_size(&self) -> f32 {
@@ -573,4 +567,14 @@ impl arc_core::scene::style::drawable::Drawable for GlyphDrawable {
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }
+
+    fn as_texture_region_drawable(&self) -> Option<&arc_core::scene::style::texture_region_drawable::TextureRegionDrawable> {
+        Some(&self.base)
+    }
+
+    fn as_transform(&self) -> Option<&dyn arc_core::scene::style::transform_drawable::TransformDrawable> {
+        Some(self)
+    }
 }
+
+impl arc_core::scene::style::transform_drawable::TransformDrawable for GlyphDrawable {}

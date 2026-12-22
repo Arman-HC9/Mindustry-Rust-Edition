@@ -747,8 +747,119 @@ impl UnitType {
         init: Self::init_unit_type,
         post_init: Self::post_init_unit_type,
         load: Self::load_unit_type,
+        create_icons: Self::create_icons_unit,
         ..UnlockableContent::VT
     };
+
+    /// `beforeParse()`
+    pub fn before_parse(&self) {
+        *self.total_requirements.borrow_mut() = None;
+        *self.cached_requirements.borrow_mut() = None;
+        *self.first_requirements.borrow_mut() = None;
+    }
+
+    /// `createIcons(MultiPacker packer)`
+    fn create_icons_unit(this: &dyn ContentT, packer: &mut crate::graphics::multi_packer::MultiPacker) {
+        use crate::ctype::unlockable_content::{make_outline, make_outline_named};
+        use crate::graphics::drawf::Drawf;
+        use crate::graphics::multi_packer::PageType;
+        use arc_core::core::Core;
+        use arc_core::graphics::pixmap::Pixmap;
+        use arc_core::graphics::pixmaps::Pixmaps;
+
+        (UnlockableContent::VT.create_icons)(this, packer);
+        let u = Self::of(this);
+
+        let Some(constructor) = u.constructor.get() else {
+            panic!("IllegalArgumentException: No constructor set up for unit '{}', add this argument to your units field: `constructor = UnitEntity::create`", u.name)
+        };
+
+        let sample = constructor().rc_unitc().expect("ClassCastException: not a Unit");
+        *u.sample.borrow_mut() = Some(sample.clone());
+
+        let (color, radius) = (u.outline_color.get(), u.outline_radius.get());
+
+        let mut to_outline: Vec<TextureRegion> = Vec::new();
+        u.get_regions_to_outline(&mut to_outline);
+
+        for region in &to_outline {
+            let Some(atlas) = &region.atlas else { continue };
+            let name = format!("{}-outline", atlas.name);
+            if !Core::atlas().has(&name) {
+                let mut outlined = Pixmaps::outline_region(&packer.get_region(region), &color, radius);
+
+                Drawf::check_bleed(&mut outlined);
+
+                packer.add_pixmap(PageType::main, &name, &outlined);
+                outlined.dispose();
+            }
+        }
+
+        if u.outlines.get() {
+            let mut outline_seq: Vec<TextureRegion> =
+                [&u.region, &u.joint_region, &u.foot_region, &u.base_joint_region, &u.leg_region, &u.tread_region].iter().map(|r| r.borrow().clone()).collect();
+            if Core::atlas().has(&format!("{}-leg-base", u.name)) {
+                outline_seq.push(u.leg_base_region.borrow().clone());
+            }
+
+            // note that mods with these regions already outlined will have *two* outlines made, which is... undesirable
+            for (i, target) in outline_seq.iter().enumerate() {
+                if !target.found() {
+                    continue;
+                }
+
+                make_outline(PageType::main, packer, target, u.always_create_outline.get() && i == 0, &color, radius, 0);
+            }
+
+            if sample.as_crawlc().is_some() {
+                let regions = u.segment_regions.borrow().clone();
+                for i in 0..u.segments.get() {
+                    make_outline_named(packer, &regions[i as usize], &format!("{}-segment-outline{}", u.name, i), &color, radius);
+                }
+            }
+
+            let mod_name = u.minfo.borrow().mod_.as_ref().map(|m| m.name.clone());
+            let weapons: Vec<&'static dyn WeaponT> = u.weapons.borrow().clone();
+            for weapon in weapons {
+                let w = weapon.weapon();
+                let name = w.name.borrow().clone();
+                let under = w.parts.borrow().iter().any(|p| p.draw_part().under.get());
+                if !name.is_empty() && mod_name.as_ref().is_none_or(|m| name.starts_with(m.as_str())) && (w.top.get() || !packer.is_outlined(&name) || under) {
+                    let region = w.region.borrow().clone();
+                    make_outline(PageType::main, packer, &region, !w.top.get() || under, &color, radius, 0);
+                }
+            }
+        }
+
+        if sample.as_tankc().is_some() {
+            let tread_region = u.tread_region.borrow().clone();
+            let pix = packer.get_region(&tread_region);
+
+            let rects = u.tread_rects.borrow().clone();
+            for (r, rect) in rects.iter().enumerate() {
+                // slice is always 1 pixel wide
+                let mut slice = pix.crop_area((rect.x + pix.width as f32 / 2.0) as i32, (rect.y + pix.height as f32 / 2.0) as i32, 1, rect.height as i32);
+                for i in 0..u.tread_frames.get() {
+                    let pull_offset = u.tread_pull_offset.get();
+                    let mut frame = Pixmap::new(slice.width, slice.height);
+                    for y in 0..slice.height {
+                        let mut idx = y + i;
+                        if idx >= slice.height {
+                            idx -= slice.height;
+                            idx += pull_offset;
+                            idx = Mathf::mod_int(idx, slice.height);
+                        }
+
+                        frame.set_raw(0, y, slice.get_raw(0, idx));
+                    }
+
+                    packer.add_pixmap(PageType::main, &format!("{}-treads{}-{}", u.name, r, i), &frame);
+                    frame.dispose();
+                }
+                slice.dispose();
+            }
+        }
+    }
 
     /// `postInit()`
     fn post_init_unit_type(this: &dyn ContentT) {

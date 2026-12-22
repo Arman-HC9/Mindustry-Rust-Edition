@@ -1,7 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/SettingsMenuDialog.java
 
-// PORT-INCOMPLETE: the `keyboard` setting of mobile (`MobileInput`), `JoinDialog.fetchServers` (`communityservers`),
-// `Core.app.openFolder`, the Steam `playerlimit`.
+//! Port notes: the `keyboard` setting of `MobileInput` and the Steam `playerlimit` are deferred with their platforms.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -660,7 +659,16 @@ impl SettingsMenuDialog {
 
             if !Vars::mobile() {
                 t.row();
-                // PORT-INCOMPLETE: `data.openfolder` (`Core.app.openFolder`)
+                t.button_image_style(
+                    "@data.openfolder",
+                    Icon::folder(),
+                    style.clone(),
+                    Rc::new(|| {
+                        let dir = Core::settings().get_data_directory().absolute_path();
+                        Core::app().open_folder(&dir);
+                    }),
+                )
+                .margin_left(4.0);
             }
 
             t.row();
@@ -786,14 +794,17 @@ impl SettingsMenuDialog {
 
         if mobile {
             game.check_pref("autotarget", true);
-            // PORT-INCOMPLETE: `keyboard` (DesktopInput/MobileInput switch)
+            // (`keyboard`: the DesktopInput/MobileInput switch, deferred)
         }
 
         game.check_pref_changed(
             "communityservers",
             true,
-            Some(Rc::new(|_val| {
-                // PORT-INCOMPLETE: `defaultServers.clear(); JoinDialog.fetchServers()`
+            Some(Rc::new(|val| {
+                Vars::default_servers().clear();
+                if val {
+                    crate::ui::dialogs::join_dialog::JoinDialog::fetch_servers();
+                }
             })),
         );
 
@@ -1004,7 +1015,9 @@ impl SettingsMenuDialog {
             false,
             Some(Rc::new(|val| {
                 if !val {
-                    // PORT-INCOMPLETE: `ui.consolefrag.close()`
+                    if let Some(c) = Vars::ui().consolefrag.borrow().as_ref() {
+                        c.close();
+                    }
                 }
             })),
         );

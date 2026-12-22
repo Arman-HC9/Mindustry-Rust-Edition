@@ -109,7 +109,7 @@ impl ConstructBlock {
         let builder = builder.as_ref();
         let team = tile.team();
         if !Vars::headless() && Vars::fog_control().is_visible_tile(Some(Vars::player().team()), tile.x.get() as i32, tile.y.get() as i32) {
-            block.break_effect.get().at_color(tile.drawx(), tile.drawy(), block.map_color.get());
+            block.break_effect.get().at_rot_color(tile.drawx(), tile.drawy(), block.size.get() as f32, block.map_color.get());
             if Self::should_play() {
                 block.break_sound.borrow().at_pos_pitch(&**tile, if block.break_pitch_change.get() { Self::calc_pitch(false) } else { 1.0 });
             }

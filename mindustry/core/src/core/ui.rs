@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/UI.java
 
-// PORT-INCOMPLETE: the dialogs that are not ported yet (`ModBrowserDialog`, the editor's objectives/assets dialogs, welcome...).
 
 use std::rc::Rc;
 
@@ -396,7 +395,7 @@ impl UI {
 
     /// `showTextInput(String title, String text, int textLength, String def, boolean numbers, boolean allowEmpty, Cons<String> confirmed, Runnable closed)`
     pub fn show_text_input_full(&self, title_text: &str, text: &str, text_length: i32, def: &str, numbers: bool, allow_empty: bool, confirmed: Rc<dyn Fn(String)>, closed: Rc<dyn Fn()>) {
-        // PORT-INCOMPLETE: the mobile branch (`Core.input.getTextInput`)
+        // (`if(mobile)`: the text dialog of Android/iOS, deferred)
         let dialog = Dialog::new(title_text);
         dialog.cont.image_color(Some(crate::gen_::Tex::whiteui()), Pal::accent).width(400.0).pad(2.0).height(4.0);
         dialog.cont.row();

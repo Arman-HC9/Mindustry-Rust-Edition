@@ -1,9 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/HudFragment.java
 
-// PORT-INCOMPLETE: the editor's block selection (`addBlockSelection`, favorites: no editor yet), `ui.consolefrag`/`ui.chatfrag`/`ui.listfrag` buttons,
-// `ui.schematics`/`ui.research`/`ui.database` buttons, the campaign events (SectorCaptureEvent, SectorLoseEvent, SectorInvasionEvent), `unitActivationDelay`,
-// objectives text (`obj.text()`), the Android heap.
-
 //! Port notes: `HudFragment` is a struct holding its state in an `Rc<HudState>` (the closures of the scene hold it); the `Cons`/`Prov`
 //! pairs of Java are closures.
 
@@ -15,28 +11,39 @@ use arc_core::events::Events;
 use arc_core::graphics::color::Color;
 use arc_core::graphics::g2d::draw::Draw;
 use arc_core::graphics::g2d::fill::Fill;
+use arc_core::input::key_code::KeyCode;
 use arc_core::math::interp;
 use arc_core::math::mathf::Mathf;
+use arc_core::rt::reflect::{self, FromValue, ToValue};
 use arc_core::scene::actions::actions::Actions;
 use arc_core::scene::element::{Element, ElementExt, ElementRef, FnElement};
 use arc_core::scene::event::touchable::Touchable;
 use arc_core::scene::style::drawable::DrawableRef;
+use arc_core::scene::style::texture_region_drawable::TextureRegionDrawable;
 use arc_core::scene::ui::image::Image;
-use arc_core::scene::ui::image_button::ImageButtonStyle;
+use arc_core::scene::ui::image_button::{ImageButton, ImageButtonStyle};
 use arc_core::scene::ui::layout::scl::Scl;
+use arc_core::scene::ui::layout::stack::Stack;
 use arc_core::scene::ui::layout::table::Table;
+use arc_core::scene::ui::scroll_pane::ScrollPane;
+use arc_core::scene::ui::tooltip::Tooltip;
+use arc_core::struct_::object_set::ObjectSet;
 use arc_core::util::align::Align;
 use arc_core::util::scaling::Scaling;
 use arc_core::util::time::Time;
 use mindustry_attrs::*;
 
+use crate::content::blocks::Blocks;
 use crate::core::game_state::State as GState;
+use crate::ctype::content::{same, ContentT};
 use crate::game::event_type::{ResetEvent, Trigger, WaveEvent};
+use crate::game::map_objectives::with_objective;
 use crate::game::team::Team;
 use crate::gen_::{Icon, Playerc, Sounds, Tex};
 use crate::graphics::drawf::Drawf;
 use crate::graphics::pal::Pal;
 use crate::input::binding::Binding;
+use crate::input::input_handler::InputHandler;
 use crate::net::packets::AdminAction;
 use crate::ctype::unlockable_content::UnlockableExt;
 use crate::ui::bar::Bar;
@@ -46,9 +53,19 @@ use crate::ui::int_format::IntFormat;
 use crate::ui::minimap::Minimap;
 use crate::ui::styles::Styles;
 use crate::vars::Vars;
+use crate::world::block::BlockT;
+use crate::world::blocks::environment::overlay_floor::OverlayFloor;
+use crate::world::blocks::environment::remove_ore::RemoveOre;
+use crate::world::blocks::environment::remove_wall::RemoveWall;
+use crate::world::meta::build_visibility::BuildVisibility;
 
 const DSIZE: f32 = 65.0;
 const PAUSE_HEIGHT: f32 = 36.0;
+
+thread_local! {
+    static FAVORITE_BLOCKS: RefCell<ObjectSet<String>> = RefCell::new(ObjectSet::new());
+    static LAST_FAVORITED: RefCell<Option<String>> = const { RefCell::new(None) };
+}
 
 struct HudState {
     shown: Cell<bool>,
@@ -112,7 +129,7 @@ impl HudFragment {
     /// `build(Group parent)`
     pub fn build(&self, parent: &dyn Element) {
         let s = self.s.clone();
-        // PORT-INCOMPLETE: `loadFavorites()`
+        Self::load_favorites();
 
         // warn about guardian/boss waves
         {
@@ -345,15 +362,25 @@ impl HudFragment {
                                 Icon::upOpen(),
                                 style.clone(),
                                 Rc::new(move || {
-                                    // PORT-INCOMPLETE: `ui.consolefrag.toggleMobile()` when the console is enabled
-                                    s4.shown.set(!s4.shown.get());
+                                    if Core::settings().get_bool("console") {
+                                        if let Some(c) = Vars::ui().consolefrag.borrow().as_ref() {
+                                            c.toggle_mobile();
+                                        }
+                                    } else {
+                                        s4.shown.set(!s4.shown.get());
+                                    }
                                 }),
                             )
                             .update({
                                 let s4 = s3.clone();
                                 move |i| {
                                     let mut st = (*i.get_style()).clone();
-                                    st.image_up = Some(if s4.shown.get() { Icon::downOpen() } else { Icon::upOpen() });
+                                    if Core::settings().get_bool("console") {
+                                        st.image_up = Some(Icon::terminal());
+                                        s4.shown.set(true); // force shown when console is enabled, because there is no other way to show/hide
+                                    } else {
+                                        st.image_up = Some(if s4.shown.get() { Icon::downOpen() } else { Icon::upOpen() });
+                                    }
                                     i.set_style(Rc::new(st));
                                 }
                             })
@@ -417,7 +444,18 @@ impl HudFragment {
                                     }
                                 }),
                             )
-                            .name("chat");
+                            .name("chat")
+                            .update(|i| {
+                                let mut style = (*i.get_style()).clone();
+                                style.image_up = Some(if Vars::net().active() && Vars::mobile() {
+                                    Icon::chat()
+                                } else if Vars::state().is_campaign() {
+                                    Icon::tree()
+                                } else {
+                                    Icon::book()
+                                });
+                                i.set_style(Rc::new(style));
+                            });
 
                         select.image(None).color(&Pal::gray).width(4.0).fill_y();
                         // there is no back button on iOS, so the menu has to be shown at all times.
@@ -490,7 +528,61 @@ impl HudFragment {
                 Self::add_info_table(&waves_main.table().width(DSIZE * 5.0 + 4.0).left().get());
 
                 *editor_main.base().name.borrow_mut() = Some("editor".to_string());
-                // PORT-INCOMPLETE: the editor's team buttons and block selection (`addBlockSelection`)
+                editor_main
+                    .table_background_cons(Some(Tex::buttonEdge4()), |t| {
+                        *t.base().name.borrow_mut() = Some("teams".to_string());
+
+                        t.top()
+                            .table_cons(|teams| {
+                                teams.left();
+                                for team in Team::base_teams().iter().flatten().copied() {
+                                    let button = teams
+                                        .button_icon_style_size(
+                                            Some(Tex::whiteui()),
+                                            Styles::clear_none_togglei(),
+                                            33.0,
+                                            Rc::new(move || crate::gen_::Call::set_player_team_editor(Some(Vars::player()), Some(team))),
+                                        )
+                                        .size(45.0)
+                                        .margin(6.0)
+                                        .get();
+                                    button.get_image_cell().grow();
+                                    let mut style = ImageButtonStyle::copy(&button.get_style());
+                                    style.image_up_color = Some(team.color.get());
+                                    button.set_style(Rc::new(style));
+                                    let bw = Rc::downgrade(&button);
+                                    button.update(Rc::new(move || {
+                                        if let Some(b) = bw.upgrade() {
+                                            b.set_checked(std::ptr::eq(Vars::player().team(), team));
+                                        }
+                                    }));
+                                }
+
+                                teams
+                                    .button_icon_style(
+                                        Icon::downOpen(),
+                                        Styles::emptyi(),
+                                        Rc::new(|| {
+                                            let shown = Core::settings().get_bool("editor-blocks-shown");
+                                            Core::settings().put("editor-blocks-shown", !shown);
+                                        }),
+                                    )
+                                    .size(45.0)
+                                    .update(|m| {
+                                        let mut style = (*m.get_style()).clone();
+                                        style.image_up = Some(if Core::settings().get_bool("editor-blocks-shown") { Icon::upOpen() } else { Icon::downOpen() });
+                                        m.set_style(Rc::new(style));
+                                    });
+                            })
+                            .top()
+                            .left()
+                            .row();
+
+                        t.collapser_cons(Self::add_block_selection, Rc::new(|| Core::settings().get_bool("editor-blocks-shown")));
+                    })
+                    .width(DSIZE * 5.0 + 4.0)
+                    .top();
+                // (`if(mobile)`: a spacer above the buttons of `MobileInput`, deferred)
                 editor_main.row().add_empty().grow_y();
                 let s3 = s2.clone();
                 editor_main.visible_by(Rc::new(move || Self::shown_of(&s3) && Vars::state().is_editor()));
@@ -1088,10 +1180,33 @@ impl HudFragment {
                 return b.clone();
             }
 
-            // PORT-INCOMPLETE: objectives text (`obj.qualified()`, `obj.text()`)
+            // objectives override mission?
+            if state.rules.objectives.any() {
+                let mut first = true;
+                for obj in &state.rules.objectives.all {
+                    let text = with_objective(obj, |o| if !o.qualified() || o.hidden() { None } else { o.text() }).flatten();
+
+                    if let Some(text) = text.filter(|t| !t.is_empty()) {
+                        if !first {
+                            b.push_str("\n\n[white]");
+                        }
+                        b.push_str(&crate::core::ui::UI::format_icons(&text));
+
+                        first = false;
+                    }
+                }
+
+                // TODO: display standard status when empty objective?
+                if !b.is_empty() {
+                    return b.clone();
+                }
+            }
 
             if !player.team().activate_unit_factories() {
-                // PORT-INCOMPLETE: `state.rules.unitActivationDelay(team)`
+                let left = (state.rules.unit_activation_delay(player.team()) as f64 - state.tick).max(0.0) as f32;
+                b.push_str("[lightgray]");
+                b.push_str(&Core::bundle().format("rules.unitfactoryactivation.objective", &[format!("[accent]{}", crate::core::ui::UI::format_time(left)).into()]));
+                b.push_str("[white]\n");
             }
 
             if !state.rules.waves && state.rules.attack_mode {
@@ -1159,10 +1274,12 @@ impl HudFragment {
                 .update(move |t| {
                     let player = Vars::player();
                     match player.unit().as_ref().and_then(|u| u.as_payloadc().map(|p| (u.clone(), p.payload_used()))) {
-                        Some((_u, used)) => {
+                        Some((unit, used)) => {
                             if c1.get() != used {
                                 t.clear();
-                                // PORT-INCOMPLETE: `payload.contentInfo(t, 8 * 2, 275f)`
+                                if let Some(p) = unit.as_payloadc() {
+                                    crate::entities::comp::payload_comp::PayloadComp::content_info(p, t, 8.0 * 2.0, 275.0);
+                                }
                                 c1.set(used);
                             }
                         }
@@ -1198,9 +1315,19 @@ impl HudFragment {
                         for effect in Vars::content().status_effects() {
                             if applied.get(effect.id.get() as i32) && effect.ui_icon.borrow().as_ref().is_some_and(|i| Core::atlas().is_found(i)) {
                                 let icon = effect.ui_icon.borrow().clone().unwrap();
-                                let cell = t.image_region(&icon).scaling(Scaling::fit).size(Vars::iconMed);
-                                cell.tooltip(&format!("{}", effect.localized_name.borrow()));
-                                // PORT-INCOMPLETE: the live duration in the tooltip
+                                t.image_region(&icon).scaling(Scaling::fit).size(Vars::iconMed).get().add_listener(Tooltip::new(move |l| {
+                                    l.label(Rc::new(move || {
+                                        let player = Vars::player();
+                                        let Some(unit) = player.unit().filter(|_| !player.dead()) else { return String::new() };
+                                        let duration = crate::entities::comp::status_comp::StatusComp::get_duration(&*unit, effect);
+                                        format!(
+                                            "{} [lightgray]{}",
+                                            effect.localized_name.borrow(),
+                                            if duration >= f32::MAX { "∞".to_string() } else { crate::core::ui::UI::format_time(duration) }
+                                        )
+                                    }))
+                                    .style_label(&Styles::outline_label());
+                                }));
                             }
                         }
 
@@ -1211,6 +1338,204 @@ impl HudFragment {
                 }
             })
             .left();
+    }
+
+    /// `addBlockSelection(Table cont)`
+    fn add_block_selection(cont: &Rc<Table>) {
+        let block_selection = Table::create();
+        let pane = ScrollPane::new_style(Some(block_selection.clone()), Styles::small_pane());
+        pane.set_fade_scroll_bars(false);
+        {
+            let last = Cell::new(Vars::state().rules.planet);
+            let (pw, bs) = (Rc::downgrade(&pane), block_selection.clone());
+            pane.update(Rc::new(move || {
+                let Some(pane) = pw.upgrade() else { return };
+                if pane.has_scroll() {
+                    let result = Core::scene().get_hover_element();
+                    if result.is_none_or(|r| !r.is_descendant_of(&*pane)) {
+                        Core::scene().set_scroll_focus(None);
+                    }
+                }
+
+                let planet = Vars::state().rules.planet;
+                if planet.map(std::ptr::from_ref) != last.get().map(std::ptr::from_ref) {
+                    last.set(planet);
+                    Self::rebuild_block_selection(&bs, "");
+                }
+            }));
+        }
+
+        let config_table: Rc<RefCell<Option<Rc<Table>>>> = Rc::new(RefCell::new(None));
+        let last_block: Cell<Option<&'static dyn BlockT>> = Cell::new(None);
+
+        let bs = block_selection.clone();
+        cont.table_cons(move |search| {
+            search.image(Some(Icon::zoom())).pad_right(8.0);
+            search
+                .field(Some(""), Some(Rc::new(move |text: String| Self::rebuild_block_selection(&bs, &text))))
+                .grow_x()
+                .name("editor/search")
+                .max_text_length(Vars::maxNameLength)
+                .get()
+                .set_message_text(Some("@players.search"));
+        })
+        .grow_x()
+        .pad(-2.0)
+        .pad_left(6.0);
+        cont.row();
+        let (ct, ct2) = (config_table.clone(), config_table);
+        let col = cont.collapser_cons(move |t| *ct.borrow_mut() = Some(t.clone()), Rc::new(|| InputHandler::block().is_some_and(|b| b.editor_configurable.get())));
+        col.get().set_enforce_min_size(true);
+        col.update(move |col| {
+            let block = InputHandler::block();
+            if last_block.get().map(|b| b.id.get()) != block.map(|b| b.id.get()) {
+                let Some(table) = ct2.borrow().clone() else { return };
+                table.clear();
+                if let Some(block) = block {
+                    block.build_editor_config(&table);
+                    col.invalidate_hierarchy();
+                }
+                last_block.set(block);
+            }
+        })
+        .grow_x()
+        .row();
+        cont.add(pane).expand_y().top().left();
+
+        Self::rebuild_block_selection(&block_selection, "");
+    }
+
+    /// `loadFavorites()`
+    fn load_favorites() {
+        let value = Core::settings().get_json_typed("editor-block-favorites", Some(&reflect::OBJECT_SET), Some(&reflect::STRING), || ObjectSet::<String>::new().to_value());
+        FAVORITE_BLOCKS.with(|f| *f.borrow_mut() = ObjectSet::from_value(&value));
+    }
+
+    /// `saveFavorites()`
+    fn save_favorites() {
+        let value = FAVORITE_BLOCKS.with(|f| f.borrow().to_value());
+        Core::settings().put_json_typed("editor-block-favorites", Some(&reflect::STRING), &value);
+    }
+
+    /// `isFavorite(Block block)`
+    fn is_favorite(block: &dyn BlockT) -> bool {
+        FAVORITE_BLOCKS.with(|f| f.borrow().contains(&block.name))
+    }
+
+    /// `toggleFavorite(Block block)`
+    fn toggle_favorite(block: &dyn BlockT) {
+        if Self::is_favorite(block) {
+            FAVORITE_BLOCKS.with(|f| f.borrow_mut().remove(&block.name));
+            Sounds::uiFavorite().play_pan(0.35, 0.67, 0.0);
+        } else {
+            FAVORITE_BLOCKS.with(|f| f.borrow_mut().add(block.name.clone()));
+            LAST_FAVORITED.with(|l| *l.borrow_mut() = Some(block.name.clone()));
+            Sounds::uiFavorite().play_pan(0.6, 2.0, 0.0);
+        }
+        Self::save_favorites();
+    }
+
+    /// `rebuildBlockSelection(Table blockSelection, String searchText)`
+    fn rebuild_block_selection(block_selection: &Rc<Table>, search_text: &str) {
+        block_selection.clear();
+
+        // These two block should stay at the top
+        let is_top = |b: &dyn BlockT| same(b, Blocks::remove_ore()) || same(b, Blocks::remove_wall());
+        let is_ore = |b: &dyn BlockT| (b as &dyn ContentT).is::<OverlayFloor>() && !same(b, Blocks::remove_ore());
+
+        // Favorites first
+        let mut blocks_out = Vars::content().blocks();
+        blocks_out.sort_by_key(|b| (!is_top(*b), !Self::is_favorite(*b), b.synthetic(), is_ore(*b), b.id.get()));
+
+        let mut i = 0;
+        let search = search_text.trim().split(' ').filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ").to_lowercase();
+        let planet = Vars::state().rules.planet;
+
+        for block in blocks_out {
+            let Some(region) = block.ui_icon.borrow().clone() else { continue };
+            let content = block as &dyn ContentT;
+
+            if !Core::atlas().is_found(&region)
+                || (!block.in_editor.get() && !content.is::<RemoveWall>() && !content.is::<RemoveOre>())
+                || !block.is_on_planet(planet)
+                || std::ptr::eq(block.build_visibility.get(), BuildVisibility::debugOnly())
+                || (!search_text.is_empty() && !is_top(block) && !block.localized_name.borrow().to_lowercase().contains(&search))
+            {
+                continue;
+            }
+
+            let button = ImageButton::new_icon_style(Some(Tex::whiteui()), Styles::clear_none_togglei());
+            let mut style = ImageButtonStyle::copy(&button.get_style());
+            style.image_up = Some(Rc::new(TextureRegionDrawable::new_region(&region)));
+            button.set_style(Rc::new(style));
+            button.clicked(Rc::new(move || InputHandler::set_block(Some(block))));
+            // Pc input for favorites
+            {
+                let (bs, text) = (Rc::downgrade(block_selection), search_text.to_string());
+                button.clicked_button(
+                    KeyCode::mouseRight,
+                    Rc::new(move || {
+                        if is_top(block) {
+                            return;
+                        }
+                        Self::toggle_favorite(block);
+                        if let Some(bs) = bs.upgrade() {
+                            Self::rebuild_block_selection(&bs, &text);
+                        }
+                        InputHandler::set_block(Some(block));
+                    }),
+                );
+            }
+            // (the double tap of `mobile` for favorites: deferred)
+            button.resize_image(8.0 * 4.0);
+            {
+                let bw = Rc::downgrade(&button);
+                button.update(Rc::new(move || {
+                    if let Some(b) = bw.upgrade() {
+                        b.set_checked(InputHandler::block().is_some_and(|c| same(c, block)));
+                    }
+                }));
+            }
+
+            let stack = Stack::new(vec![]);
+            stack.add(button);
+            if Self::is_favorite(block) {
+                let fav_icon = Image::new_drawable(Some(Icon::star()));
+                fav_icon.set_color(&Color::gold);
+                fav_icon.set_origin_align(Align::center);
+
+                if LAST_FAVORITED.with(|l| l.borrow().as_deref() == Some(block.name.as_str())) {
+                    let mut color = Color::gold;
+                    color.a = 0.0;
+                    fav_icon.set_color(&color);
+                    fav_icon.set_scale1(0.0);
+                    fav_icon.add_action(Actions::parallel(vec![
+                        Actions::scale_to_duration(0.7, 0.7, 0.2),
+                        Actions::alpha_duration(1.0, 0.2),
+                        Actions::run(Rc::new(|| LAST_FAVORITED.with(|l| *l.borrow_mut() = None))),
+                    ]));
+                } else {
+                    fav_icon.set_scale1(0.7);
+                }
+
+                let overlay = Table::create();
+                overlay.align(Align::topRight);
+                overlay.set_touchable(Touchable::disabled);
+                overlay.add(fav_icon).size(2.0).pad(12.0);
+
+                stack.add(overlay);
+            }
+            block_selection.add(stack).size(48.0).tooltip(&block.localized_name.borrow());
+
+            i += 1;
+            if i % 6 == 0 {
+                block_selection.row();
+            }
+        }
+
+        if i == 0 {
+            block_selection.add_str("@none.found").pad_left(54.0).pad_top(10.0);
+        }
     }
 
     /// `canSkipWave()`

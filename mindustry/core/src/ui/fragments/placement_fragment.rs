@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/PlacementFragment.java
 
-// PORT-INCOMPLETE: `Block.getConfig(tile)` / `Block.onPicked(tile)` (eyedropper config), `Fonts.getUnicode` copy, the unit listener cursor (`HandCursorListener`).
 
 //! Port notes: composition; the state is an `Rc<PState>`, the Java closures hold it.
 
@@ -10,6 +9,10 @@ use std::rc::Rc;
 use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::graphics::color::Color;
+use arc_core::scene::event::click_listener::ClickListener;
+use arc_core::scene::event::hand_cursor_listener::HandCursorListener;
+use arc_core::scene::ui::label::Label;
+use arc_core::scene::ui::tooltip::Tooltips;
 use arc_core::input::key_code::KeyCode;
 use arc_core::scene::element::{Element, ElementExt, ElementRef};
 use arc_core::scene::event::touchable::Touchable;
@@ -35,6 +38,7 @@ use crate::input::input_handler::InputHandler;
 use crate::type_::category::Category;
 use crate::ui::styles::Styles;
 use crate::vars::Vars;
+use crate::world::meta::stat_values::StatValues;
 use crate::world::block::BlockT;
 use crate::world::tile::Tile;
 
@@ -329,7 +333,6 @@ impl PlacementFragment {
             return true;
         }
 
-        // PORT-INCOMPLETE: `ui.consolefrag.shown()`
         if Vars::ui().chatfrag.borrow().as_ref().is_some_and(|c| c.shown()) || Vars::ui().console_shown() || Core::scene().has_keyboard() {
             return false;
         }
@@ -499,7 +502,13 @@ impl PlacementFragment {
                                 Styles::selecti(),
                                 Rc::new(move || {
                                     if Self::unlocked(block) {
-                                        // PORT-INCOMPLETE: the `Fonts.getUnicode` copy (shift/control click)
+                                        let input = Core::input();
+                                        let icon = crate::ui::fonts::Fonts::get_unicode(&block.name);
+                                        if (input.key_down(KeyCode::shiftLeft) || input.key_down(KeyCode::controlLeft)) && icon != 0 {
+                                            Core::app().set_clipboard_text(&char::from_u32(icon as u32).map(String::from).unwrap_or_default());
+                                            Vars::ui().show_info_fade("@copied");
+                                            return;
+                                        }
                                         let cur = InputHandler::block();
                                         let next = if cur.is_some_and(|c| same_block(c, block)) { None } else { Some(block) };
                                         InputHandler::set_block(next);
@@ -989,10 +998,21 @@ impl PlacementFragment {
                         for (i, count) in counts_now.iter().enumerate() {
                             if *count > 0 {
                                 let Some(type_) = Vars::content().unit(i as i32) else { continue };
-                                // PORT-INCOMPLETE: `StatValues.stack(type, count)` with the click listeners (select / remove by type)
-                                let ty_name = type_.localized_name.borrow().clone();
                                 let (ty_a, ty_b) = (type_, type_);
-                                let b = unitlist.add_str(&format!("{} x{}", ty_name, count)).pad(4.0).get();
+                                let b = unitlist.add(StatValues::stack_content(type_, *count)).pad(4.0).get();
+                                b.clear_listeners();
+                                b.add_listener(Tooltips::get_instance().create_mobile(&type_.localized_name.borrow(), false));
+
+                                if let Some(amount_label) = b.find("stack amount") {
+                                    if let Some(l) = amount_label.find_class::<Label>() {
+                                        let cn = cn.clone();
+                                        l.set_text_prov(Rc::new(move || cn.borrow().get(i).copied().unwrap_or_default().to_string()));
+                                    }
+                                }
+
+                                let listener = Rc::new(ClickListener::new());
+
+                                // left click -> select
                                 b.clicked_button(
                                     KeyCode::mouseLeft,
                                     Rc::new(move || {
@@ -1000,6 +1020,7 @@ impl PlacementFragment {
                                         Events::fire_enum(Trigger::unitCommandChange);
                                     }),
                                 );
+                                // right click -> remove
                                 b.clicked_button(
                                     KeyCode::mouseRight,
                                     Rc::new(move || {
@@ -1007,6 +1028,14 @@ impl PlacementFragment {
                                         Events::fire_enum(Trigger::unitCommandChange);
                                     }),
                                 );
+
+                                b.add_listener(listener.clone());
+                                b.add_listener(Rc::new(HandCursorListener::new()));
+                                // gray on hover
+                                let icon_table = b.get_children().first().cloned();
+                                if let Some(image) = icon_table.and_then(|t| t.get_children().first().cloned()) {
+                                    b.update(Rc::new(move || image.set_color(&if listener.is_over() { Color::lightGray } else { Color::white })));
+                                }
 
                                 col += 1;
                                 if col % 7 == 0 {

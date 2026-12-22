@@ -356,6 +356,46 @@ impl ContentLoader {
         self.get_by_id(ContentType::item, id).map(|c| c.find_class::<crate::type_::item::Item>().expect("ClassCastException"))
     }
 
+    /// `item(String name)`
+    pub fn item_by_name(&self, name: &str) -> Option<&'static crate::type_::item::Item> {
+        self.get_by_name(ContentType::item, Some(name)).map(|c| c.find_class::<crate::type_::item::Item>().expect("ClassCastException"))
+    }
+
+    /// `sector(String name)`
+    pub fn sector(&self, name: &str) -> Option<&'static crate::type_::sector_preset::SectorPreset> {
+        self.get_by_name(ContentType::sector, Some(name)).map(|c| c.find_class::<crate::type_::sector_preset::SectorPreset>().expect("ClassCastException"))
+    }
+
+    /// `planet(String name)`
+    pub fn planet(&self, name: &str) -> Option<&'static crate::type_::planet::Planet> {
+        self.get_by_name(ContentType::planet, Some(name)).map(|c| c.find_class::<crate::type_::planet::Planet>().expect("ClassCastException"))
+    }
+
+    /// `bullets()`
+    pub fn bullets(&self) -> Vec<&'static dyn crate::entities::bullet::bullet_type::BulletTypeT> {
+        self.get_by(ContentType::bullet).iter().map(|c| crate::entities::bullet::bullet_type::BulletType::of(*c).this()).collect()
+    }
+
+    /// `bullet(int id)`
+    pub fn bullet(&self, id: i32) -> Option<&'static dyn crate::entities::bullet::bullet_type::BulletTypeT> {
+        self.get_by_id(ContentType::bullet, id).map(|c| crate::entities::bullet::bullet_type::BulletType::of(c).this())
+    }
+
+    /// `statusEffect(String name)`
+    pub fn status_effect(&self, name: &str) -> Option<&'static crate::type_::status_effect::StatusEffect> {
+        self.get_by_name(ContentType::status, Some(name)).map(|c| c.find_class::<crate::type_::status_effect::StatusEffect>().expect("ClassCastException"))
+    }
+
+    /// `weathers()`
+    pub fn weathers(&self) -> Vec<&'static dyn crate::type_::weather_class::WeatherT> {
+        self.get_by(ContentType::weather).iter().map(|c| crate::type_::weather_class::Weather::of(*c).this()).collect()
+    }
+
+    /// `weather(String name)`
+    pub fn weather(&self, name: &str) -> Option<&'static dyn crate::type_::weather_class::WeatherT> {
+        self.get_by_name(ContentType::weather, Some(name)).map(|c| crate::type_::weather_class::Weather::of(c).this())
+    }
+
     /// `statusEffects()`
     pub fn status_effects(&self) -> Vec<&'static crate::type_::status_effect::StatusEffect> {
         self.get_by(ContentType::status).iter().map(|c| c.find_class::<crate::type_::status_effect::StatusEffect>().expect("ClassCastException")).collect()
@@ -374,6 +414,16 @@ impl ContentLoader {
     /// `unit(int id)`
     pub fn unit(&self, id: i32) -> Option<&'static dyn crate::type_::unit_type::UnitTypeT> {
         self.get_by_id(ContentType::unit, id).map(|c| crate::type_::unit_type::UnitType::of(c).this())
+    }
+
+    /// `unit(String name)`
+    pub fn unit_by_name(&self, name: &str) -> Option<&'static dyn crate::type_::unit_type::UnitTypeT> {
+        self.get_by_name(ContentType::unit, Some(name)).map(|c| crate::type_::unit_type::UnitType::of(c).this())
+    }
+
+    /// `liquid(String name)`
+    pub fn liquid_by_name(&self, name: &str) -> Option<&'static dyn crate::type_::liquid::LiquidT> {
+        self.get_by_name(ContentType::liquid, Some(name)).map(|c| crate::type_::liquid::Liquid::of(c).this())
     }
 
     /// `liquid(int id)`
@@ -401,6 +451,16 @@ impl ContentLoader {
     pub fn unit_stance(&self, id: i32) -> Option<&'static crate::ai::unit_stance::UnitStance> {
         self.get_by_id(ContentType::unitStance, id)
             .map(|c| c.find_class::<crate::ai::unit_stance::UnitStance>().expect("ClassCastException"))
+    }
+
+    /// `unitCommand(String name)`
+    pub fn unit_command_by_name(&self, name: &str) -> Option<&'static crate::ai::unit_command::UnitCommand> {
+        self.get_by_name(ContentType::unitCommand, Some(name)).map(|c| c.find_class::<crate::ai::unit_command::UnitCommand>().expect("ClassCastException"))
+    }
+
+    /// `unitStance(String name)`
+    pub fn unit_stance_by_name(&self, name: &str) -> Option<&'static crate::ai::unit_stance::UnitStance> {
+        self.get_by_name(ContentType::unitStance, Some(name)).map(|c| c.find_class::<crate::ai::unit_stance::UnitStance>().expect("ClassCastException"))
     }
 
     /// `liquids().size`

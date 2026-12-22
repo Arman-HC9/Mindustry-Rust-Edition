@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/io/TypeIO.java
 
-// PORT-INCOMPLETE: the payload, logic, rules/objectives, marker, trace, kick and spawn serializers wait for their classes.
 
 //! Port notes: the Java `Object`s of `writeObject/readObject` (block configs, logic values sent over the network)
 //! are [`JObj`]; `null` is `None`. Readers that mutate their argument in Java (`readItems(read, stack)`,

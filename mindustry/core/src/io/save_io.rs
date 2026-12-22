@@ -37,6 +37,14 @@ impl std::fmt::Display for SaveException {
 
 impl std::error::Error for SaveException {}
 
+/// `SaveException(Throwable throwable)`: a `RuntimeException` with its cause
+impl From<SaveException> for arc_core::rt::throwable::Throwable {
+    fn from(e: SaveException) -> Self {
+        let cause = arc_core::rt::throwable::Throwable::from(e.0);
+        arc_core::rt::throwable::Throwable::new("mindustry.io.SaveIO$SaveException", Some(&cause.to_string())).with_cause(cause)
+    }
+}
+
 /// `SaveIO`
 pub struct SaveIO;
 

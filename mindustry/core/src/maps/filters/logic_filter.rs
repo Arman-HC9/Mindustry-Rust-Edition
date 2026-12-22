@@ -1,11 +1,9 @@
 // port of: Mindustry-160.8/core/src/mindustry/maps/filters/LogicFilter.java
 
-// PORT-INCOMPLETE: the field `code` (String, edited by the logic dialog: the custom FilterOption), apply
-// (LExecutor, GlobalVars).
 
 #![allow(unused_imports)]
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::content::blocks::Blocks;
@@ -21,6 +19,7 @@ fn same(a: &'static dyn BlockT, b: &'static dyn BlockT) -> bool {
 #[derive(Clone)]
 pub struct LogicFilter {
     pub base: GenerateFilterBase,
+    pub code: RefCell<Option<String>>,
     pub loop_: Cell<bool>,
 }
 
@@ -31,10 +30,15 @@ impl Default for LogicFilter {
 }
 
 impl LogicFilter {
+    /// max available execution for logic filter
+    /// `maxInstructionsExecution`
+    pub const maxInstructionsExecution: i32 = 500 * 500 * 25;
+
     /// `LogicFilter()`
     pub fn new() -> LogicFilter {
         LogicFilter {
             base: GenerateFilterBase::default(),
+            code: RefCell::new(None),
             loop_: Cell::new(false),
         }
     }
@@ -42,11 +46,34 @@ impl LogicFilter {
 
 impl GenerateFilterT for LogicFilter {
     crate::generate_filter_base!(LogicFilter);
-    crate::filter_json_fields!("loop" => loop_: bool);
+    crate::filter_json_fields!("code" => code: string, "loop" => loop_: bool);
 
     fn options(self: Rc<Self>) -> Vec<FilterOption> {
         let this = self;
         vec![
+            {
+                let a = this.clone();
+                FilterOption::custom(move |table| {
+                    let a = a.clone();
+                    table
+                        .button_cons(
+                            |b| {
+                                b.image(Some(crate::gen_::Icon::pencil())).size(crate::vars::Vars::iconSmall);
+                            },
+                            Rc::new(move || {
+                                let dialog = crate::vars::Vars::ui().logic.borrow().clone();
+                                let Some(dialog) = dialog else { return };
+                                let code = a.code.borrow().clone().unwrap_or_default();
+                                let a = a.clone();
+                                dialog.show(&code, Vec::new(), None, true, Rc::new(move |code: String| *a.code.borrow_mut() = Some(code)));
+                            }),
+                        )
+                        .pad(4.0)
+                        .margin(12.0);
+
+                    table.add_str("@filter.option.code");
+                })
+            },
             {
                 let (a, b) = (this.clone(), this.clone());
                 FilterOption::toggle("loop", move || a.loop_.get(), move |v| b.loop_.set(v))
@@ -63,6 +90,10 @@ impl GenerateFilterT for LogicFilter {
     }
 
     fn apply(&self, _tiles: &crate::world::tiles::Tiles, _input: &mut GenerateInput) {
-        // PORT-INCOMPLETE: logicVars.update(); LExecutor.runLogicScript(code, maxInstructionsExecution, loop);
+        // this updates map width/height global variables
+        crate::vars::Vars::logic_vars().update();
+
+        let code = self.code.borrow().clone();
+        crate::logic::l_executor::LExecutor::run_logic_script_full(code.as_deref(), Self::maxInstructionsExecution, self.loop_.get());
     }
 }

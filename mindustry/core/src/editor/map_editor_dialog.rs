@@ -513,6 +513,10 @@ impl MapEditorDialog {
     }
 
     /// `save()`
+    pub fn save_map(&self) -> Option<Rc<Map>> {
+        Self::save(&self.s)
+    }
+
     fn save(s: &Rc<State>) -> Option<Rc<Map>> {
         let is_editor = Vars::state().rules.editor;
         {

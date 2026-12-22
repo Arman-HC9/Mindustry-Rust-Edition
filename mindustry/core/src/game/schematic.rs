@@ -1,8 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/Schematic.java
 
-// PORT-INCOMPLETE: the field `mod` (LoadedMod), save() and the Publishable (Steam workshop) methods addSteamID,
-// removeSteamID, createSteamFolder, createSteamPreview (Vars.schematics, tmpDirectory, Steam); getSteamID,
-// steamTitle, steamDescription and steamTag are ported.
+//! Port notes: `save()` is `Schematics::modify` (schematics are shared immutably). The `Publishable` methods that create the files of a
+//! Steam workshop item are deferred with the Steam integration.
 
 use arc_core::files::fi::Fi;
 use arc_core::struct_::string_map::StringMap;
@@ -28,6 +27,8 @@ pub struct Schematic {
     pub width: i32,
     pub height: i32,
     pub file: Option<Fi>,
+    /// Associated mod. If null, no mod is associated with this schematic.
+    pub mod_: Option<std::rc::Rc<crate::mod_::mods::LoadedMod>>,
 }
 
 impl Schematic {
@@ -40,12 +41,13 @@ impl Schematic {
             width: self.width,
             height: self.height,
             file: self.file.clone(),
+            mod_: self.mod_.clone(),
         }
     }
 
     /// `Schematic(Seq<Stile> tiles, StringMap tags, int width, int height)`
     pub fn new(tiles: Vec<Stile>, tags: StringMap, width: i32, height: i32) -> Schematic {
-        Schematic { tiles, labels: Vec::new(), tags, width, height, file: None }
+        Schematic { tiles, labels: Vec::new(), tags, width, height, file: None, mod_: None }
     }
 
     /// `powerProduction()`

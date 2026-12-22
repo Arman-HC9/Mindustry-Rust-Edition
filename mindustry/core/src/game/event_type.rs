@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/EventType.java
 
-// PORT-INCOMPLETE: AtlasPackEvent (MultiPacker):
-// added as the classes of their fields are ported.
 
 //! Port notes: an event class is a Rust struct fired with `Events::fire(&event)` (listeners by type).
 
@@ -404,7 +402,7 @@ pub struct DepositEvent {
 
 /// Called when a player taps any tile (`EventType.TapEvent`).
 pub struct TapEvent {
-    pub player: std::rc::Rc<dyn crate::gen_::Playerc>,
+    pub player: Option<std::rc::Rc<dyn crate::gen_::Playerc>>,
     pub tile: std::rc::Rc<crate::world::tile::Tile>,
 }
 
@@ -519,4 +517,10 @@ pub struct AdminRequestEvent {
 /// Called when data patches are loaded (`EventType.DataPatchLoadEvent`). `assets` is the list of loaded data assets.
 pub struct DataPatchLoadEvent {
     pub assets: std::cell::RefCell<Vec<crate::mod_::data::data_asset::DataAssetRef>>,
+}
+
+/// Called when the sprites of the mods are packed into the atlas, before the packer is disposed.
+/// `AtlasPackEvent`
+pub struct AtlasPackEvent {
+    pub packer: std::rc::Rc<std::cell::RefCell<crate::graphics::multi_packer::MultiPacker>>,
 }

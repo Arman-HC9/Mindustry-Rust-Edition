@@ -110,7 +110,7 @@ impl DrawLiquidOutputs {
         let d = this
             .find_class::<DrawLiquidOutputs>()
             .expect("ClassCastException: DrawLiquidOutputs");
-        let crafter = crafter_of(block);
+        let crafter = DrawBlock::expect_crafter(block);
         let Some(outs) = crafter
             .output_liquids
             .borrow()

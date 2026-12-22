@@ -1,8 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/SchematicsDialog.java
 
-// PORT-INCOMPLETE: the workshop buttons (Steam) and the mod schematic message.
-
-//! Port notes: composition. A `Schematic` is shared immutably (`Rc`), so the edits Java does in place (`labels`, `tags`, `s.save()`) go through
+//! Port notes: the workshop buttons are deferred with the Steam integration. Composition. A `Schematic` is shared immutably (`Rc`), so the edits Java does in place (`labels`, `tags`, `s.save()`) go through
 //! `Schematics::modify`, which swaps the shared schematic in the list; the info/edit dialogs track the current one in a cell.
 //! `SchematicImage` is a stack (background, image, border) instead of an `Image` subclass.
 
@@ -345,10 +343,18 @@ impl SchematicsDialog {
                                         let (s7, sc5) = (s6.clone(), sc4.clone());
                                         buttons.button_icon_style(Icon::pencil(), style.clone(), Rc::new(move || Self::show_edit(&s7, &sc5))).tooltip("@schematic.edit");
 
-                                        // PORT-INCOMPLETE: `s.hasSteamID()` (workshop link) and the mod schematic message
+                                        // (`s.hasSteamID()`: the workshop link; the schematics of mods have such a tag too, `platform.viewListing` does nothing)
+                                        if sc4.get_steam_id().is_some() {
+                                            buttons.button_icon_style(Icon::link(), style, Rc::new(|| {})).tooltip("@view.workshop");
+                                            return;
+                                        }
                                         let (s7, sc5) = (s6.clone(), sc4.clone());
                                         buttons
                                             .button_icon_style(Icon::trash(), style, Rc::new(move || {
+                                                if let Some(m) = &sc5.mod_ {
+                                                    Vars::ui().show_info(&Core::bundle().format("mod.item.remove", &[FmtArg::from(m.meta.display_name.clone().unwrap_or_default())]));
+                                                    return;
+                                                }
                                                 let (s8, sc6) = (s7.clone(), sc5.clone());
                                                 Vars::ui().show_confirm("@confirm", "@schematic.delete.confirm", Rc::new(move || {
                                                     Vars::schematics().remove(&sc6);
@@ -540,7 +546,7 @@ impl SchematicsDialog {
                 }))
                 .margin_left(12.0);
                 t.row();
-                // PORT-INCOMPLETE: `@workshop.browse` (Steam)
+                // (`if(steam)`: "@workshop.browse")
             });
         });
 
@@ -557,7 +563,7 @@ impl SchematicsDialog {
             p.table_background_cons(Some(Tex::button()), move |t| {
                 let style = Styles::flatt();
                 t.defaults().size_wh(280.0, 60.0).left();
-                // PORT-INCOMPLETE: `@workshop.share` (Steam)
+                // (`if(steam && !s.hasSteamID())`: "@workshop.share")
                 let (d3, sc3) = (d2.clone(), sch2.clone());
                 t.button_image_style("@copy.clipboard", Icon::copy(), style.clone(), Rc::new(move || {
                     d3.hide();

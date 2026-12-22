@@ -137,6 +137,8 @@ pub trait MapObjectiveT {
     /// `toString()`
     fn java_to_string(&self) -> String;
 
+    /// If true, this objective is not shown in the status text.
+    fn hidden(&self) -> bool;
     fn completed(&self) -> bool;
     fn set_completed(&mut self, v: bool);
     fn dep_finished(&self) -> bool;
@@ -254,6 +256,9 @@ macro_rules! objective_struct {
 
 macro_rules! objective_base {
     ($name:ident) => {
+        fn hidden(&self) -> bool {
+            self.hidden
+        }
         fn completed(&self) -> bool {
             self.completed
         }

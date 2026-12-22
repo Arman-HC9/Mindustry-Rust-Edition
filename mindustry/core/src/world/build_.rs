@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/Build.java
 
-// PORT-INCOMPLETE: `fogControl.isVisibleTile/isDiscovered` (fog of war not ported: every tile counts as visible and
-// discovered), `Call.beginBreak/beginPlace` run locally, `unit.getControllerName()` of `lastAccessed`.
 
 use std::rc::Rc;
 
@@ -152,7 +150,7 @@ impl Build {
         // break all props in the way
         tile.get_linked_tiles_as(result, |out| {
             if !std::ptr::addr_eq(out.block() as *const dyn BlockT, Blocks::air() as *const dyn BlockT) && out.block().always_replace.get() {
-                out.block().break_effect.get().at_color(out.drawx(), out.drawy(), out.block().map_color.get());
+                out.block().break_effect.get().at_rot_color(out.drawx(), out.drawy(), out.block().size.get() as f32, out.block().map_color.get());
                 out.remove();
             }
         });
@@ -263,8 +261,6 @@ impl Build {
 
         let Some(tile) = Vars::world().tile(x, y) else { return false };
 
-        // campaign darkness check
-        // PORT-INCOMPLETE: none (kept below)
         if !type_.can_place_on(&tile, team, rotation) {
             return false;
         }

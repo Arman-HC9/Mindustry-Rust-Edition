@@ -1,12 +1,11 @@
 // port of: Mindustry-160.8/core/src/mindustry/maps/Map.java
 
-// PORT-INCOMPLETE: filters() (Maps.readFilters), the Publishable steam methods that call the editor UI (addSteamID,
-// removeSteamID, prePublish), `mod` (LoadedMod: the mod name).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use arc_core::core::Core;
+use arc_core::events::Events;
 use arc_core::files::fi::Fi;
 use arc_core::graphics::texture::Texture;
 use arc_core::rt::reflect::{FromValue, HasClass, ToValue};
@@ -16,6 +15,7 @@ use arc_core::util::log::Log;
 use arc_core::util::strings::Strings;
 
 use crate::content::planets::Planets;
+use crate::game::event_type::MapPublishEvent;
 use crate::game::gamemode::Gamemode;
 use crate::game::rules::Rules;
 use crate::io::json_io::JsonIO;
@@ -228,6 +228,18 @@ impl Map {
     }
 }
 
+/// `ui.editor.save()`
+fn save_editor() {
+    let result = arc_core::rt::throwable::try_catch(|| {
+        if let Some(e) = Vars::ui().editor.borrow().as_ref() {
+            e.save_map();
+        }
+    });
+    if let Err(e) = result {
+        Log::err_throwable(&e);
+    }
+}
+
 impl Publishable for Map {
     fn get_steam_id(&self) -> Option<String> {
         self.tags_get("steamid")
@@ -235,13 +247,16 @@ impl Publishable for Map {
 
     fn add_steam_id(&self, id: &str) {
         self.tags.borrow_mut().put("steamid".to_string(), id.to_string());
-        // PORT-INCOMPLETE: editor.tags.put("steamid", id); ui.editor.save(); Events.fire(new MapPublishEvent())
-        Log::debug("Map.addSteamID: the editor is not ported", &[]);
+        Vars::editor().tags.borrow_mut().put("steamid".to_string(), id.to_string());
+        save_editor();
+
+        Events::fire(&MapPublishEvent);
     }
 
     fn remove_steam_id(&self) {
         self.tags.borrow_mut().remove(&"steamid".to_string());
-        // PORT-INCOMPLETE: editor.tags.remove("steamid"); ui.editor.save()
+        Vars::editor().tags.borrow_mut().remove(&"steamid".to_string());
+        save_editor();
     }
 
     fn steam_title(&self) -> String {

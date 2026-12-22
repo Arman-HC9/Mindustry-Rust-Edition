@@ -78,6 +78,8 @@ pub enum FilterOptionKind {
     Block { name: String, supplier: Rc<dyn Fn() -> &'static dyn BlockT>, consumer: Rc<dyn Fn(&'static dyn BlockT)>, filter: BlockFilter },
     /// `ToggleOption`
     Toggle { name: String, getter: Rc<dyn Fn() -> bool>, setter: Rc<dyn Fn(bool)> },
+    /// `new FilterOption(){ build(Table table){ … } }`
+    Custom { build: Rc<dyn Fn(&Rc<Table>)> },
 }
 
 /// `FilterOption`
@@ -119,6 +121,11 @@ impl FilterOption {
     pub fn toggle(name: &str, getter: impl Fn() -> bool + 'static, setter: impl Fn(bool) + 'static) -> FilterOption {
         Self::of(FilterOptionKind::Toggle { name: name.into(), getter: Rc::new(getter), setter: Rc::new(setter) })
     }
+
+    /// `new FilterOption(){ build(Table table){ … } }`
+    pub fn custom(build: impl Fn(&Rc<Table>) + 'static) -> FilterOption {
+        Self::of(FilterOptionKind::Custom { build: Rc::new(build) })
+    }
 }
 
 impl FilterOption {
@@ -138,6 +145,7 @@ impl FilterOption {
         use crate::ui::styles::Styles;
 
         match &self.kind {
+            FilterOptionKind::Custom { build } => build(table),
             FilterOptionKind::Slider { name, getter, setter, min, max, step, display } => {
                 let base: arc_core::scene::element::ElementRef = if !*display {
                     let l = Label::new(&format!("@filter.option.{name}"));

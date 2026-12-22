@@ -1,8 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/ChatFragment.java
 
-// PORT-INCOMPLETE: `ui.minimapfrag.shown()` check, the mobile `TextInput` (Android/iOS text dialog).
-
-//! Port notes: `ChatFragment extends Table` and overrides `draw()`; here the fragment is a fill-parent group made of three parts in draw order:
+//! Port notes: the text dialog of Android/iOS (`TextInput`) is deferred. `ChatFragment extends Table` and overrides `draw()`; here the fragment is a fill-parent group made of three parts in draw order:
 //! the shadow behind the field, the input row (`Table`), then the messages — each a child of one group that carries the visibility and the update.
 
 use std::cell::{Cell, RefCell};
@@ -230,8 +228,8 @@ impl ChatFragment {
             root.update(Rc::new(move || {
                 let scene = Core::scene();
                 let input = Core::input();
-                let has_other_focus = scene.get_keyboard_focus().is_some_and(|_| !s2.chatfield.borrow().as_ref().is_some_and(|c| c.has_keyboard()));
-                // PORT-INCOMPLETE: `&& !(ui.minimapfrag.shown() && !(focus instanceof TextField))`
+                let has_other_focus = scene.get_keyboard_focus().is_some_and(|_| !s2.chatfield.borrow().as_ref().is_some_and(|c| c.has_keyboard()))
+                    && !(Vars::ui().minimapfrag.borrow().as_ref().is_some_and(|m| m.shown()) && !scene.has_field());
 
                 if Vars::net().active() && input.key_tap_bind(&Binding::chat()) && !has_other_focus && !s2.last_frame_had_focus.get() && !Vars::ui().console_shown() {
                     Self::toggle_of(&s2);
@@ -387,7 +385,6 @@ impl ChatFragment {
             if let Some(f) = s.chatfield.borrow().clone() {
                 scene.set_keyboard_focus(Some(f.clone()));
                 s.shown.set(true);
-                // PORT-INCOMPLETE: the mobile `TextInput`
                 f.fire_click();
             }
         } else {

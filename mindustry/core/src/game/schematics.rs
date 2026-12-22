@@ -1,9 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/Schematics.java
 
-// PORT-INCOMPLETE: the workshop and mod schematics of load(). `overwrite`/`saveChanges` replace the shared `Rc<Schematic>` instead of
-// mutating it; the loadouts are kept in insertion order instead of Java's identity-hash order.
-
-//! Port notes: `write` mutates the schematic's tags like Java (`labels`, `contentMap`). The JSON tags are written with
+//! Port notes: `overwrite`/`saveChanges` replace the shared `Rc<Schematic>` instead of mutating it; the loadouts are kept in insertion
+//! order instead of Java's identity-hash order. `write` mutates the schematic's tags like Java (`labels`, `contentMap`). The JSON tags are written with
 //! arc's JsonWriter in the `minimal` output of `JsonIO.json`, iterating the same `IntMap`/`ObjectIntMap` as Java.
 
 use std::io::{Read, Write};
@@ -78,11 +76,19 @@ impl Schematics {
         Vars::schematic_directory().walk(&mut |file| files.push(file));
         for file in files {
             if file.ext_equals(Vars::schematicExtension) {
-                self.load_file(&file);
+                self.load_file(&file, None);
             }
         }
 
-        // PORT-INCOMPLETE: `platform.getWorkshopContent` and `mods.listFiles("schematics", ...)` (Steam, Mods)
+        // (`platform.getWorkshopContent`: Steam, deferred)
+
+        // mod-specific schematics, cannot be removed
+        if let Some(mods) = Vars::mods_opt() {
+            mods.list_files("schematics", |mod_, file| {
+                self.load_file(file, Some(mod_.clone()));
+            });
+        }
+
         self.sort_all();
     }
 
@@ -129,8 +135,8 @@ impl Schematics {
         new_rc
     }
 
-    /// `loadFile(Fi file)`
-    fn load_file(&self, file: &Fi) -> Option<std::rc::Rc<Schematic>> {
+    /// `loadFile(Fi file)`, then `s.mod = mod`
+    fn load_file(&self, file: &Fi, mod_: Option<std::rc::Rc<crate::mod_::mods::LoadedMod>>) -> Option<std::rc::Rc<Schematic>> {
         if file.extension() != Vars::schematicExtension {
             return None;
         }
@@ -143,6 +149,7 @@ impl Schematics {
                         s.tags.put("steamid".to_string(), f.parent().name());
                     }
                 }
+                s.mod_ = mod_;
                 let s = std::rc::Rc::new(s);
                 self.all.borrow_mut().push(s.clone());
                 self.check_loadout(&s, true);
@@ -150,7 +157,7 @@ impl Schematics {
             }
             Err(e) => {
                 arc_core::util::log::Log::err("Failed to read schematic from file '@'", &[&file.path()]);
-                arc_core::util::log::Log::err("@", &[&e]);
+                arc_core::util::log::Log::err_throwable(&e.into());
                 None
             }
         }

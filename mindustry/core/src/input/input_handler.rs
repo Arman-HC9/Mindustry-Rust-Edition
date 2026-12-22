@@ -1,8 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/input/InputHandler.java
 
-// PORT-INCOMPLETE: drawOtherBuildPlans (PlayerComp.previewPlans), the processor registration of `add()`/`remove()` (the processors are the subclasses),
-// the `HudFragment`/`Control` hooks of the remote methods. `commandUnits` skips the `ControlPathfinder` raycast of
-// `UnitGroup.updateRaycast`.
+//! Port notes: `add()`/`remove()` register the input processors in the subclass (`DesktopInput`), which is the processor itself.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -926,10 +924,7 @@ impl InputHandler {
     pub fn tile_tap(player: Option<Rc<dyn Playerc>>, tile: Option<Rc<Tile>>) {
         let Some(tile) = tile else { return };
 
-        // PORT-INCOMPLETE: `TapEvent.player` is nullable in Java
-        if let Some(player) = player {
-            Events::fire(&TapEvent { player, tile });
-        }
+        Events::fire(&TapEvent { player, tile });
     }
 
     /// `buildingControlSelect(Player player, Building build)`
@@ -1108,8 +1103,7 @@ fn entity_data_item(item: &'static Item) -> arc_core::rt::java::AnyObj {
 }
 
 thread_local! {
-    /// `Vars.control.input.block`: the block currently selected for placement by the local input handler.
-    /// PORT-INCOMPLETE: lives here until the `InputHandler` instance itself is ported.
+    /// `Vars.control.input.block`: the block currently selected for placement by the local input handler (there is only one at a time).
     static INPUT_BLOCK: std::cell::Cell<Option<&'static dyn crate::world::block::BlockT>> = const { std::cell::Cell::new(None) };
 }
 
@@ -1796,7 +1790,7 @@ impl InputHandler {
             && !Vars::state().rules.editor
             && !std::ptr::eq(player.team(), crate::game::team::Team::derelict())
             && std::ptr::eq(b.team(), crate::game::team::Team::derelict())
-            // PORT-INCOMPLETE: `unlockedNowHost()` (campaign): always true
+            && crate::ctype::unlockable_content::UnlockableExt::unlocked_now_host(b.block())
             && crate::world::build_::Build::valid_place(tile.block(), player.team(), b.tile_x(), b.tile_y(), b.rotation())
     }
 
@@ -2221,7 +2215,7 @@ impl InputHandler {
                 // alternatively, the current selected block 'agrees' to switch config tiles
                 || (self.config.is_shown() && self.config.get_selected().is_some_and(|s| selected_agrees(&s)) && build.should_show_configure(&player))
             {
-                build.block().configure_sound.borrow().at_volume(build.x(), build.y(), 1.0, 1.0); // PORT-INCOMPLETE: `control.sound.uiBus`
+                build.block().configure_sound.borrow().at_bus(build.x(), build.y(), 1.0, 1.0, &Vars::control().sound.ui_bus);
                 crate::ui::fragments::block_config_fragment::BlockConfigFragment::show_config(&self.config, build.clone());
             }
             // otherwise...

@@ -1,9 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/NetServer.java
 
-// PORT-INCOMPLETE: Steam (`SteamAdmin`), the graphical-server branches of `update`
-// (`ui.loadfrag`), `platform.updateRPC`, `control.input.getSyncedPlans` (local player plans), the world/asset streaming
-// executors (`mainExecutor.submit`: the packing runs inline), `NetworkIO.writeAssets` (assets), the `data.cores.first().items`
-// ... when `Vars.state.data` has external assets, `Call.worldDataBegin`'s asset flow.
+//! Port notes: the Steam addresses and administrators (`SteamAdmin`) are deferred with the Steam integration.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -294,7 +291,7 @@ impl NetServer {
             return;
         }
 
-        // PORT-INCOMPLETE: steam addresses (`con.address.startsWith("steam:")`)
+        // (`con.address.startsWith("steam:")`: Steam, deferred)
 
         Events::fire(&ConnectPacketEvent { connection: con.clone(), packet: crate::net::packets::ConnectPacket::default() });
 

@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ai/UnitGroup.java
 
-// PORT-INCOMPLETE: the debug drawing (`ControlPathfinder.showDebug`).
 
 //! Port notes: the formation is computed on the calling thread (Java submits it to `mainExecutor`; its result is only read
 //! once `valid` is set, which is the case right after the call here).
@@ -8,6 +7,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use arc_core::graphics::color::Color;
 use arc_core::math::geom::int_quad_tree::IntQuadTree;
 use arc_core::math::geom::rect::Rect;
 use arc_core::math::geom::vec2::Vec2;
@@ -19,6 +19,7 @@ use arc_core::math::geom::point2::Point2;
 use arc_core::math::mathf::java_fmax;
 
 use crate::ai::control_pathfinder::ControlPathfinder;
+use crate::content::fx::Fx;
 use crate::core::world::World;
 use crate::gen_::Unitc;
 use crate::vars::Vars;
@@ -181,6 +182,14 @@ impl UnitGroup {
         }
 
         self.valid.set(true);
+
+        if ControlPathfinder::show_debug() {
+            if let Some(p) = self.positions.borrow().as_ref() {
+                for i in 0..n {
+                    Fx::place_block().at_rot_color(p[i * 2] + dest.x, p[i * 2 + 1] + dest.y, 1.0, Color::green);
+                }
+            }
+        }
     }
 
     /// `updateRaycast(int index, Vec2 dest)`
@@ -213,6 +222,10 @@ impl UnitGroup {
                     p[index * 2] = v1.x;
                     p[index * 2 + 1] = v1.y;
                 }
+            }
+
+            if ControlPathfinder::show_debug() {
+                Fx::debug_line().at_full(unit.x(), unit.y(), 0.0, Color::green, Some(Rc::new(vec![*dest, Vec2::new(x, y)])));
             }
         }
     }

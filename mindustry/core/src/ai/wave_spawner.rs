@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ai/WaveSpawner.java
 
-// PORT-INCOMPLETE: the network broadcast of `Call.spawnEffect` (the effect is run locally).
 
 //! Port notes: `spawnEffect` (a `@Remote` static) is `WaveSpawner::spawn_effect_remote`; `Tmp.v1` is a local vector.
 

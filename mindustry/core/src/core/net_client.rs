@@ -1,10 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/NetClient.java
 
-// PORT-INCOMPLETE: everything that talks to the UI or the client-only systems: the `net.handleClient(...)` listeners (they show
-// `ui.loadfrag`/dialogs, read the world with `NetworkIO.loadWorld`, answer asset requirements), `playMusic` (SoundControl),
-// `traceInfo` (ui.traces), `connect` (ui.join), the client side of `kick`, `setObjectives`/`clearObjectives`/`completeObjective`
-// (MapObjectives), `setCameraPosition` (Core.camera), `sync()` (the client snapshot needs `control.input`, `Core.camera`,
-// `ui.chatfrag`) and `getUsid`'s consumers.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

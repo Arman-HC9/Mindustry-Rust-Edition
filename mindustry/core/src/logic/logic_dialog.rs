@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/logic/LogicDialog.java
 
-// PORT-INCOMPLETE: `ui.editor.isShown()` (editor).
 
 //! The logic editor dialog.
 //!
@@ -297,7 +296,7 @@ impl LogicDialog {
                 };
 
                 let has_build = s3.executor.borrow().as_ref().and_then(|e| e.build.as_ref().and_then(|b| b.upgrade())).is_some();
-                if s3.privileged.get() && has_build {
+                if s3.privileged.get() && has_build && !crate::core::control::editor_shown() {
                     let (s4, hide) = (s3.clone(), hide_dlg.clone());
                     t.button_image_style("@editor.worldprocessors.editname", Icon::edit(), style.clone(), Rc::new(move || {
                         let build = s4.executor.borrow().as_ref().and_then(|e| e.build.as_ref().and_then(|b| b.upgrade()));
@@ -332,7 +331,7 @@ impl LogicDialog {
                     let (s4, hide) = (s3.clone(), hide_dlg.clone());
                     t.button_image_style("@clear", Icon::cancel(), style.clone(), Rc::new(move || {
                         let s5 = s4.clone();
-                        Vars::ui().show_confirm("@logic.clear.confirm", "", Rc::new(move || s5.canvas.clear_statements()));
+                        Vars::ui().show_confirm_text("@logic.clear.confirm", Rc::new(move || s5.canvas.clear_statements()));
                         hide();
                     }))
                     .margin_left(12.0)

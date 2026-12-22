@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/type/Weather.java
 
-// PORT-INCOMPLETE: the field `type` (Prov<WeatherState>) and the constructor `Weather(String name, Prov<WeatherState> type)`,
-// `updateEffect`'s sound loop (control.sound), drawOver, drawUnder, WeatherState.draw; the static drawing helpers
-// drawParticles, drawRain, drawSplashes, drawNoiseLayers, drawNoise (renderer).
 
 //! Port notes: a content family like UnitType: classes embed `Weather` and are reached as `&'static dyn WeatherT`.
 
@@ -61,6 +58,8 @@ pub struct Weather {
     pub sound_vol_osc_mag: Cell<f32>,
     pub sound_vol_osc_scl: Cell<f32>,
     pub hidden: Cell<bool>,
+    /// `type`: creates the state entity of this weather
+    pub type_: RefCell<Rc<dyn Fn() -> Rc<dyn WeatherStatec>>>,
     pub status: Cell<Option<&'static crate::type_::status_effect::StatusEffect>>,
     pub status_duration: Cell<f32>,
     pub status_air: Cell<bool>,
@@ -116,6 +115,7 @@ impl Weather {
             sound_vol_osc_mag: Cell::new(0.0),
             sound_vol_osc_scl: Cell::new(20.0),
             hidden: Cell::new(false),
+            type_: RefCell::new(Rc::new(|| crate::gen_::WeatherState::create())),
             status: Cell::new(crate::content::status_effects::StatusEffects::none_opt()),
             status_duration: Cell::new(60.0 * 2.0),
             status_air: Cell::new(true),
@@ -140,6 +140,13 @@ impl Weather {
         t
     }
 
+    /// `Weather(String name, Prov<WeatherState> type)`
+    pub fn new_type(name: &str, type_: Rc<dyn Fn() -> Rc<dyn WeatherStatec>>) -> &'static Weather {
+        let w = Self::new(name);
+        *w.type_.borrow_mut() = type_;
+        w
+    }
+
     /// `create()`
     pub fn create(&self) -> Rc<dyn WeatherStatec> {
         self.create_intensity(1.0)
@@ -152,7 +159,8 @@ impl Weather {
 
     /// `create(float intensity, float duration)`
     pub fn create_full(&self, intensity: f32, duration: f32) -> Rc<dyn WeatherStatec> {
-        let entity = crate::gen_::WeatherState::create();
+        let prov = self.type_.borrow().clone();
+        let entity = prov();
         entity.set_intensity(Mathf::clamp01(intensity));
         entity.init(self.this());
         entity.set_life(duration);
@@ -363,7 +371,7 @@ impl Weather {
                             (None, None) => true,
                             _ => false,
                         };
-                        if same && drop.is_some() {
+                        if same {
                             let mut c = floor.map_color.get();
                             c.mul_f(1.5);
                             c.set_a(opacity);
@@ -422,7 +430,7 @@ impl Weather {
     }
 
     /// `createWeather(Weather weather, float intensity, float duration, float windX, float windY)`
-    #[remote(called = server, unreliable, packet = "CreateWeatherCallPacket")]
+    #[remote(called = server, packet = "CreateWeatherCallPacket")]
     pub fn create_weather(weather: Option<&'static dyn WeatherT>, intensity: f32, duration: f32, wind_x: f32, wind_y: f32) {
         let Some(weather) = weather else { return };
         let _ = Vars::net();

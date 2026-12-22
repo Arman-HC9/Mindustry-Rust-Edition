@@ -36,8 +36,8 @@ impl HexMesh {
     /// `HexMesh(Planet planet, int divisions)`
     pub fn new(planet: &'static Planet, divisions: i32) -> PlanetMesh {
         let generator = planet.generator.get().expect("planet generator");
-        let mesh = MeshBuilder::build_hex(&GeneratorMesher(generator), divisions, planet.radius.get(), 0.2);
-        Self::finish(PlanetMesh::new(planet, mesh, Shaders::planet() as Rc<dyn ShaderImpl>))
+        let mesh = MeshBuilder::build_hex_deferrable(Rc::new(GeneratorMesher(generator)), divisions, planet.radius.get(), 0.2);
+        Self::finish(PlanetMesh::new_shared(planet, mesh, Shaders::planet() as Rc<dyn ShaderImpl>))
     }
 
     /// `HexMesh(Planet planet, HexMesher mesher, int divisions, Shader shader)`

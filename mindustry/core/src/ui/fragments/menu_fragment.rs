@@ -110,7 +110,7 @@ impl MenuFragment {
 
         let group = WidgetGroup::create(vec![]);
         group.set_fill_parent(true);
-        // PORT-INCOMPLETE: `group.visible(() -> !ui.editor.isShown())`
+        group.visible_by(Rc::new(|| !crate::core::control::editor_shown()));
         parent.add_child(group.clone());
 
         let parent: &dyn Element = &*group;

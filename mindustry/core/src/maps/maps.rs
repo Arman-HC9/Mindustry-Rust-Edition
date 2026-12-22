@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/maps/Maps.java
 
-// Deviations from the Java: the previews are read synchronously (no `MapPreviewLoader` asset-loader thread); workshop maps (Steam) are not loaded.
+// Deviation from the Java: workshop maps (Steam) are not loaded.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -110,6 +110,8 @@ impl Default for Maps {
 impl Maps {
     /// `Maps()`
     pub fn new() -> Maps {
+        std::mem::forget(arc_core::events::Events::on(|_: &crate::game::event_type::ClientLoadEvent| Vars::maps().sort()));
+
         Maps { maps: RefCell::new(Vec::new()), shuffle_mode: Cell::new(ShuffleMode::all), shuffler: RefCell::new(None), next_map_override: RefCell::new(None), preview_list: RefCell::new(Vec::new()) }
     }
 
@@ -205,7 +207,7 @@ impl Maps {
                 }
             }
         });
-        // PORT-INCOMPLETE: workshop maps (Steam)
+        // (workshop maps: Steam, deferred)
 
         // mod
         let mut mod_maps: Vec<(Rc<crate::mod_::mods::LoadedMod>, arc_core::files::fi::Fi)> = Vec::new();
@@ -223,6 +225,9 @@ impl Maps {
 
     /// `reload()`
     pub fn reload(&self) {
+        for map in self.all() {
+            dispose_texture(&map);
+        }
         self.maps.borrow_mut().clear();
         self.load();
     }
@@ -244,6 +249,7 @@ impl Maps {
         let file = match other {
             Some(other) => {
                 // dispose of map if it's already there
+                dispose_texture(&other);
                 self.maps.borrow_mut().retain(|m| !Rc::ptr_eq(m, &other));
                 other.file.clone()
             }
@@ -274,7 +280,17 @@ impl Maps {
                 }
             }
 
-            // PORT-INCOMPLETE: texture, preview png (MapIO.generatePreview(world.tiles)), writeCache
+            let asset = preview_asset(&map);
+            if Core::assets().is_loaded(Some(&asset)) {
+                Core::assets().unload(&asset);
+            }
+
+            let mut pix = MapIO::generate_preview_tiles(&Vars::world().tiles());
+            self.write_cache(&map).unwrap_or_else(|e| panic!("RuntimeException: {e}"));
+
+            *map.texture.borrow_mut() = Some(Rc::new(Texture::new_pixmap(&pix)));
+            map.preview_file().write_png(&pix);
+            pix.dispose();
         }
         self.maps.borrow_mut().push(map.clone());
         self.sort();
@@ -304,6 +320,8 @@ impl Maps {
     /// Removes a map completely.
     /// `removeMap(Map map)`
     pub fn remove_map(&self, map: &Rc<Map>) {
+        dispose_texture(map);
+
         self.maps.borrow_mut().retain(|m| !Rc::ptr_eq(m, map));
         map.file.delete();
     }
@@ -403,22 +421,20 @@ impl Maps {
     }
 
     /// `loadPreviews()`: loads the cached preview of every map, or queues the creation of a new one.
-    /// (The textures are read synchronously: `Core.assets.load(... MapPreviewParameter)` is async in Java.)
     pub fn load_previews(&self) {
         let maps: Vec<Rc<Map>> = self.maps.borrow().clone();
         for map in maps {
             // try to load preview
             if map.preview_file().exists() {
                 // this may fail, but calls queueNewPreview
-                let file = map.preview_file();
-                match arc_core::rt::throwable::try_catch(|| Texture::new_file(&file)) {
-                    Ok(t) => *map.texture.borrow_mut() = Some(Rc::new(t)),
-                    Err(e) => {
-                        Log::err_throwable(&e);
-                        self.queue_new_preview(&map);
-                        continue;
+                let params: arc_core::assets::asset_loader_parameters::ParamsRef = Rc::new(crate::maps::map_preview_loader::MapPreviewParameter::new(map.clone()));
+                let desc = Core::assets().load_params(&preview_asset(&map), arc_core::assets::asset_descriptor::AssetType::of::<Texture>(), Some(params));
+                let m = map.clone();
+                desc.borrow_mut().loaded = Rc::new(move |t| {
+                    if let Ok(t) = t.clone().downcast::<Texture>() {
+                        *m.texture.borrow_mut() = Some(t);
                     }
-                }
+                });
 
                 if let Err(e) = self.read_cache(&map) {
                     Log::err(&e.to_string(), &[]);
@@ -432,12 +448,15 @@ impl Maps {
 
     /// `createAllPreviews()`: the content is loaded, so the queued previews can be generated.
     pub fn create_all_previews(&self) {
-        let list: Vec<Rc<Map>> = std::mem::take(&mut *self.preview_list.borrow_mut());
-        for map in list {
-            self.create_new_preview(&map, |_e| {
-                *map.texture.borrow_mut() = Some(Core::assets().get_typed::<Texture>("sprites/error.png"));
-            });
-        }
+        arc_core::rt::main_post::post(|| {
+            let me = Vars::maps();
+            let list: Vec<Rc<Map>> = std::mem::take(&mut *me.preview_list.borrow_mut());
+            for map in list {
+                me.create_new_preview(&map, |_e| {
+                    *map.texture.borrow_mut() = Some(Core::assets().get_typed::<Texture>("sprites/error.png"));
+                });
+            }
+        });
     }
 
     /// `queueNewPreview(Map map)`
@@ -534,7 +553,14 @@ impl Maps {
     }
 }
 
-#[allow(dead_code)]
-fn _unused() {
-    let _ = Core::has_files;
+/// The asset name of the preview of a map (`map.previewFile().path() + "." + mapExtension`: the suffix of the `MapPreviewLoader`).
+fn preview_asset(map: &Map) -> String {
+    format!("{}.{}", map.preview_file().path(), Vars::mapExtension)
+}
+
+/// `if(map.texture != null){ map.texture.dispose(); map.texture = null; }`
+fn dispose_texture(map: &Map) {
+    if let Some(t) = map.texture.borrow_mut().take() {
+        arc_core::graphics::gl_texture::GLTexture::dispose(&t);
+    }
 }

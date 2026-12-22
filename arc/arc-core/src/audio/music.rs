@@ -78,6 +78,17 @@ impl Music {
 
     /// `load(Fi file) throws Exception`
     pub fn load(&self, file: &Fi) -> Result<(), Throwable> {
+        self.load_cached(file, &Self::caches_of(file)?)
+    }
+
+    /// The files that `load(file)` tries as its cache. They depend on `Core.files` and `Core.settings`, which belong to the main thread:
+    /// a background loader asks for them first and gives them to [`Music::load_cached`].
+    pub fn caches_of(file: &Fi) -> Result<Vec<Fi>, Throwable> {
+        Self::caches(&format!("{}__{}.{}", file.name_without_extension(), file.length(), file.extension()))
+    }
+
+    /// `load(Fi file)` with the files of `caches(...)` (any thread).
+    pub fn load_cached(&self, file: &Fi, caches: &[Fi]) -> Result<(), Throwable> {
         *self.file.write().unwrap() = Some(file.clone());
 
         //on iOS, try to load from internal storage instead, as that prevents unnecessary copies
@@ -94,11 +105,11 @@ impl Music {
 
         let mut last: Option<Throwable> = None;
 
-        for result in Self::caches(&format!("{}__{}.{}", file.name_without_extension(), file.length(), file.extension()))? {
+        for result in caches {
             //check if file already exists (use length as "hash")
             if !(result.exists() && !result.is_directory() && result.length() == file.length()) {
                 //save to the cached file
-                try_catch(|| file.copy_to(&result))?;
+                try_catch(|| file.copy_to(result))?;
             }
 
             let jfile = result.file();

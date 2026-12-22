@@ -1,19 +1,24 @@
 // port of: Mindustry-160.8/core/src/mindustry/ClientLauncher.java
 
-// PORT-INCOMPLETE: the content error check of `checkPlay`, `MapPreviewLoader`, the Intel GPU / NVIDIA VRAM warnings only log, `Fonts.mergeFontAtlas`, the custom lazy `Sound`/`Music` loaders
-// (the audio loaders of arc are used), `handleFileImport` (schematic/map/save import: `ui.schematics`, `ui.maps`, `ui.editor`), `Core.app.getJavaHeap`.
-
 //! Port notes: `ClientLauncher extends ApplicationCore implements Platform`; the modules (`logic`, `control`, `renderer`, `ui`, `netServer`,
 //! `netClient`) are the shared objects of `Vars`, driven through closure listeners (as `ServerLauncher` does), and the `Loadable` modules
 //! (`Vars`, `Control`, `UI`, `Schematics`) are queued on the asset manager with `loadRun`.
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use arc_core::application_core::{ApplicationCore, ApplicationCoreImpl};
 use arc_core::application_listener::{ApplicationListener, ListenerRef};
-use arc_core::assets::asset_descriptor::AssetType;
+use arc_core::assets::asset_descriptor::{AssetDescriptorRef, AssetRef, AssetType};
+use arc_core::assets::asset_loader_parameters::ParamsRef;
 use arc_core::assets::asset_manager::AssetManager;
+use arc_core::assets::loaders::asset_loader::AssetLoader;
+use arc_core::assets::loaders::asynchronous_asset_loader::AsynchronousAssetLoader;
+use arc_core::assets::loaders::music_loader::MusicParameter;
+use arc_core::assets::loaders::sound_loader::SoundParameter;
+use arc_core::audio::music::Music;
+use arc_core::audio::sound::Sound;
 use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::files::fi::Fi;
@@ -21,6 +26,7 @@ use arc_core::graphics::g2d::sprite_batch::SpriteBatch;
 use arc_core::graphics::g2d::texture_atlas::TextureAtlas;
 use arc_core::graphics::gl_class::Gl;
 use arc_core::math::mathf::Mathf;
+use arc_core::struct_::seq::Seq;
 use arc_core::util::log::Log;
 use arc_core::util::os::OS;
 use arc_core::util::strings::Strings;
@@ -184,9 +190,10 @@ impl ApplicationCoreImpl for ClientLauncher {
         );
 
         Vars::set_tree(Rc::new(crate::core::file_tree::FileTree::new()));
-        // PORT-INCOMPLETE: the lazy `SoundLoader`/`MusicLoader` (`loadLazy`)
-
         let assets = Core::assets();
+        assets.set_loader(AssetType::of::<Arc<Sound>>(), Rc::new(RefCell::new(LazySoundLoader { resolver: tree_resolver() })));
+        assets.set_loader(AssetType::of::<Arc<Music>>(), Rc::new(RefCell::new(BackgroundMusicLoader { resolver: tree_resolver() })));
+
         assets.load("sprites/error.png", AssetType::of::<arc_core::graphics::texture::Texture>());
         Core::set_atlas(Rc::new(TextureAtlas::blank_atlas()));
         Vars::set_net(crate::net::net::Net::new(self.platform.get_net()));
@@ -213,7 +220,7 @@ impl ApplicationCoreImpl for ClientLauncher {
             }
         });
         assets.load_run("maps", AssetType::new::<crate::maps::map::Map>("mindustry.maps.Map", "Map"), || {
-            // PORT-INCOMPLETE: `maps.loadPreviews()`
+            Vars::maps().load_previews();
         });
 
         crate::gen_::Musics::load();
@@ -289,10 +296,9 @@ impl ApplicationCoreImpl for ClientLauncher {
             || Vars::content().init(),
             || {
                 Vars::content().load();
-                // `maps.loadPreviews()` and the `createAllPreviews` hook of the content loader
-                Vars::maps().load_previews();
-                Vars::maps().create_all_previews();
                 Vars::mods().load_mod_patches();
+                // the `createAllPreviews` hook of the content loader (`CustomLoader.loaded`, set by `Maps()`)
+                Vars::maps().create_all_previews();
             },
         );
         assets.load_run_sync("baseparts", AssetType::new::<crate::ai::base_registry::BaseRegistry>("mindustry.ai.BaseRegistry", "BaseRegistry"), || {}, || Vars::load_bases());
@@ -982,7 +988,6 @@ impl ClientLauncher {
         }
     }
 
-    /// Can be called from any thread. The file must exist and not have any permission nonsense guarding it.
     /// the first frame of the game when the test scripts are relative to it (`ARC_INPUT_START`), 0 otherwise (`i32::MAX` before the game starts)
     fn frame_origin(&self) -> i32 {
         if std::env::var_os("ARC_INPUT_START").is_none() {
@@ -994,12 +999,131 @@ impl ClientLauncher {
         }
     }
 
+    /// Can be called from any thread. The file must exist and not have any permission nonsense guarding it.
     /// `handleFileImport(Fi file)`
     pub fn handle_file_import(file: &Fi) {
         let file = file.clone();
-        arc_core::rt::main_post::post(move || {
-            // PORT-INCOMPLETE: the import of schematics (`ui.schematics`), maps (`ui.maps`) and saves (`ui.load.runLoadSave`)
-            let _ = &file;
+        Core::app_post(Box::new(move || {
+            if let Err(e) = arc_core::rt::throwable::try_catch(|| Self::import_file(&file)).and_then(|r| r) {
+                Log::err_with("Failed to import file", &e);
+                Vars::ui().show_exception("@save.import.invalid", e);
+            }
+        }));
+    }
+
+    /// The body of the `try` of `handleFileImport`.
+    fn import_file(file: &Fi) -> Result<(), arc_core::rt::throwable::Throwable> {
+        let ui = Vars::ui();
+        if crate::game::schematics::Schematics::is_schematic(file) {
+            let schematics = ui.schematics.borrow().clone().expect("ui.schematics");
+            schematics.show();
+            schematics.import_and_show(file);
+            return Ok(());
+        }
+
+        let meta = crate::io::save_io::SaveIO::get_meta(file)?;
+        let maps = ui.maps.borrow().clone().expect("ui.maps");
+        if !meta.is_map() {
+            // open save
+            if meta.rules.sector.is_none() {
+                // not sure if this is a great idea, but leaving the editor open would lead to catastrophic bugs
+                let editor = ui.editor.borrow().clone().expect("ui.editor");
+                if editor.is_shown() {
+                    editor.hide();
+                }
+                if maps.is_shown() {
+                    maps.hide();
+                }
+
+                let slot = Vars::control().saves.import_save(file)?;
+                crate::ui::dialogs::load_dialog::LoadDialog::run_load_save(&slot);
+            } else {
+                ui.show_error_message("@save.nocampaign");
+            }
+        } else {
+            // open map
+            if !maps.is_shown() {
+                maps.show();
+            }
+            let maps2 = maps.clone();
+            maps.try_import_map(file, Some(Rc::new(move |result| maps2.show_map(result))));
+        }
+        Ok(())
+    }
+}
+
+/// `tree` as the resolver of an asset loader
+fn tree_resolver() -> arc_core::assets::loaders::file_handle_resolver::FileHandleResolver {
+    Rc::new(|name: &str| Vars::tree().get(name))
+}
+
+/// `new SoundLoader(tree){ … }`: the sounds of the game read their file the first time that they are played.
+struct LazySoundLoader {
+    resolver: arc_core::assets::loaders::file_handle_resolver::FileHandleResolver,
+}
+
+impl AssetLoader for LazySoundLoader {
+    fn resolver(&self) -> &arc_core::assets::loaders::file_handle_resolver::FileHandleResolver {
+        &self.resolver
+    }
+
+    fn get_dependencies(&mut self, _file_name: &str, _file: &Fi, _parameter: Option<&ParamsRef>) -> Option<Seq<AssetDescriptorRef>> {
+        None
+    }
+
+    fn as_async(&mut self) -> Option<&mut dyn AsynchronousAssetLoader> {
+        Some(self)
+    }
+}
+
+impl AsynchronousAssetLoader for LazySoundLoader {
+    fn load_async(&mut self, _manager: &mut AssetManager, _file_name: &str, _file: &Fi, _parameter: Option<&ParamsRef>) {}
+
+    fn load_sync(&mut self, _manager: &mut AssetManager, _file_name: &str, file: &Fi, parameter: Option<&ParamsRef>) -> AssetRef {
+        let sound = parameter.and_then(|p| p.as_any().downcast_ref::<SoundParameter>()).and_then(|p| p.sound.clone()).unwrap_or_default();
+        sound.load_lazy(file);
+        Rc::new(sound)
+    }
+}
+
+/// `new MusicLoader(tree){ … }`: the music files are opened on the main executor, the game does not wait for them.
+struct BackgroundMusicLoader {
+    resolver: arc_core::assets::loaders::file_handle_resolver::FileHandleResolver,
+}
+
+impl AssetLoader for BackgroundMusicLoader {
+    fn resolver(&self) -> &arc_core::assets::loaders::file_handle_resolver::FileHandleResolver {
+        &self.resolver
+    }
+
+    fn get_dependencies(&mut self, _file_name: &str, _file: &Fi, _parameter: Option<&ParamsRef>) -> Option<Seq<AssetDescriptorRef>> {
+        None
+    }
+
+    fn as_async(&mut self) -> Option<&mut dyn AsynchronousAssetLoader> {
+        Some(self)
+    }
+}
+
+impl AsynchronousAssetLoader for BackgroundMusicLoader {
+    fn load_async(&mut self, _manager: &mut AssetManager, _file_name: &str, _file: &Fi, _parameter: Option<&ParamsRef>) {}
+
+    fn load_sync(&mut self, _manager: &mut AssetManager, _file_name: &str, file: &Fi, parameter: Option<&ParamsRef>) -> AssetRef {
+        let music = parameter.and_then(|p| p.as_any().downcast_ref::<MusicParameter>()).and_then(|p| p.music.clone()).unwrap_or_default();
+        let (music2, file) = (music.clone(), file.clone());
+        // (the cache files are named on the main thread, `Core.settings` belongs to it)
+        let caches = match arc_core::rt::throwable::try_catch(|| Music::caches_of(&file)).and_then(|r| r) {
+            Ok(caches) => caches,
+            Err(t) => {
+                Log::err_with(&format!("Error loading music: {file}"), &t);
+                return Rc::new(music);
+            }
+        };
+        Core::executor().execute(move || {
+            if let Err(t) = arc_core::rt::throwable::try_catch(|| music2.load_cached(&file, &caches)).and_then(|r| r) {
+                Log::err_with(&format!("Error loading music: {file}"), &t);
+            }
         });
+        Rc::new(music)
     }
 }

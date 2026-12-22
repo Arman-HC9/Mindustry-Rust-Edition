@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/maps/planet/SerpuloPlanetGenerator.java
 
-// PORT-INCOMPLETE: onSectorCaptured/onSectorLost/beforeSaveWrite (`reloadMeshAsync` only
-// rebuilds the client mesh).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -908,13 +906,17 @@ impl PlanetGeneratorT for SerpuloPlanetGenerator {
         &self.pg
     }
 
-    fn on_sector_captured(&self, _sector: &Sector) {
-        // `sector.planet.reloadMeshAsync()`: rebuilds the client mesh only
+    fn on_sector_captured(&self, sector: &Sector) {
+        sector.planet.reload_mesh_async();
     }
 
-    fn on_sector_lost(&self, _sector: &Sector) {}
+    fn on_sector_lost(&self, sector: &Sector) {
+        sector.planet.reload_mesh_async();
+    }
 
-    fn before_save_write(&self, _sector: &Sector) {}
+    fn before_save_write(&self, sector: &Sector) {
+        sector.planet.reload_mesh_async();
+    }
 
     fn is_emissive(&self) -> bool {
         true

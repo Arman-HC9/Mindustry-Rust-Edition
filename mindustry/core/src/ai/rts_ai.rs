@@ -1,26 +1,32 @@
 // port of: Mindustry-160.8/core/src/mindustry/ai/RtsAI.java
 
-// PORT-INCOMPLETE: the `debug` drawing/labels (`mindustry.debug`: `Trigger.draw`, `ui.showLabel`).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use arc_core::events::Events;
+use arc_core::graphics::g2d::draw::Draw;
 use arc_core::math::geom::intersector::Intersector;
 use arc_core::math::geom::rect::Rect;
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::mathf::Mathf;
 use arc_core::struct_::int_set::IntSet;
 use arc_core::struct_::seq::Seq;
+use arc_core::util::align::Align;
 use arc_core::util::interval::Interval;
+use arc_core::util::os::OS;
+use arc_core::util::strings::Strings;
 
 use crate::content::fx::Fx;
 use crate::core::world::World;
 use crate::ctype::content::ContentT;
+use crate::entities::comp::world_label_comp::WorldLabelComp;
 use crate::entities::units_class::Units;
-use crate::game::event_type::BuildDamageEvent;
+use crate::game::event_type::{BuildDamageEvent, Trigger};
 use crate::game::team::Team;
 use crate::gen_::{Buildingc, Teamc, Unitc};
+use crate::graphics::layer::Layer;
+use crate::ui::fonts::Fonts;
 use crate::vars::Vars;
 use crate::world::blocks::defense::turrets::base_turret::BaseTurretBuild;
 use crate::world::blocks::defense::turrets::turret::Turret;
@@ -39,6 +45,20 @@ thread_local! {
     static ASSIGNED_TARGETS: RefCell<IntSet> = RefCell::new(IntSet::new());
     static INVALID_TARGET: RefCell<IntSet> = RefCell::new(IntSet::new());
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    /// `weights`, for the debug view: position and weight
+    static WEIGHTS: RefCell<Vec<(f32, f32, f32)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `debug`
+fn debug() -> bool {
+    OS::has_prop("mindustry.debug")
+}
+
+/// `ui.showLabel(...)` of the debug mode
+fn debug_label(text: &str, duration: f32, x: f32, y: f32) {
+    if !Vars::headless() {
+        Vars::ui().show_label(Some(text), -1, duration, x, y, (WorldLabelComp::flagBackground | WorldLabelComp::flagAutoscale) as i32);
+    }
 }
 
 fn same_build(a: &Rc<dyn Buildingc>, b: &Rc<dyn Buildingc>) -> bool {
@@ -74,6 +94,28 @@ impl RtsAI {
 
         let mut timer = Interval::with_capacity(10);
         timer.reset(0, Mathf::random_f(60.0 * 2.0));
+
+        // TODO remove: debugging!
+
+        if debug() {
+            Events::run(Trigger::draw, || {
+                Draw::draw(
+                    Layer::overlayUI,
+                    Rc::new(|| {
+                        let font = Fonts::outline();
+                        let s = font.get_scale_x();
+                        font.get_data().set_scale(0.5);
+                        WEIGHTS.with(|w| {
+                            for (x, y, value) in w.borrow().iter() {
+                                font.draw_align(&format!("[sky]{}", Strings::fixed(*value, 2)), *x, *y, Align::center);
+                            }
+                        });
+                        font.get_data().set_scale(s);
+                    }),
+                );
+            });
+        }
+
         RtsAI { timer: RefCell::new(timer), team, damaged_set: RefCell::new(Vec::new()), damaged: RefCell::new(Vec::new()) }
     }
 
@@ -182,6 +224,10 @@ impl RtsAI {
         ax /= units.len() as f32;
         ay /= units.len() as f32;
 
+        if debug() {
+            debug_label(&format!("Squad: {}", units.len()), 2.0, ax, ay);
+        }
+
         let mut defend: Option<Rc<dyn Buildingc>> = None;
         let mut defending_core = false;
 
@@ -213,6 +259,10 @@ impl RtsAI {
                 let is_core = best.find_class::<CoreBuild>().is_some();
                 if is_core || (units.len() as i32 >= self.team.rules().rts_min_squad || (!units.is_empty() && units[0].flag() != 0.0)) || best.within_xy(ax, ay, 1000.0) {
                     defend = Some(best.clone());
+
+                    if debug() {
+                        debug_label(&format!("Defend, dst = {}", best.dst_xy(ax, ay) as i32), 8.0, best.x(), best.y());
+                    }
 
                     if is_core {
                         defending_core = true;
@@ -341,6 +391,9 @@ impl RtsAI {
         let mut weights: Vec<(Rc<dyn Buildingc>, f32)> = Vec::new();
         for target in targets.iter() {
             weights.push((target.clone(), self.estimate_stats(x, y, target.x(), target.y(), dps, health, air)));
+        }
+        if debug() {
+            WEIGHTS.with(|w| *w.borrow_mut() = weights.iter().map(|(b, v)| (b.x(), b.y(), *v)).collect());
         }
         let weight_of = |b: &Rc<dyn Buildingc>| weights.iter().find(|(k, _)| same_build(k, b)).map_or(0.0, |(_, w)| *w);
 

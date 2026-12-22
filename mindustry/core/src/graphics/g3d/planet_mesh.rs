@@ -18,7 +18,8 @@ pub type PreRender = Rc<dyn Fn(&PlanetMesh, &PlanetParams)>;
 
 /// Defines a mesh that is rendered for a planet. Subclasses provide a mesh and a shader (and optionally `preRender`).
 pub struct PlanetMesh {
-    pub mesh: RefCell<Mesh>,
+    /// shared with the build that still fills it (`MeshBuilder::deferred`)
+    pub mesh: Rc<RefCell<Mesh>>,
     pub planet: &'static Planet,
     pub shader: Rc<dyn ShaderImpl>,
     pub pre_render: Option<PreRender>,
@@ -27,7 +28,12 @@ pub struct PlanetMesh {
 impl PlanetMesh {
     /// `PlanetMesh(Planet planet, Mesh mesh, Shader shader)`
     pub fn new(planet: &'static Planet, mesh: Mesh, shader: Rc<dyn ShaderImpl>) -> PlanetMesh {
-        PlanetMesh { mesh: RefCell::new(mesh), planet, shader, pre_render: None }
+        Self::new_shared(planet, Rc::new(RefCell::new(mesh)), shader)
+    }
+
+    /// `PlanetMesh(Planet planet, Mesh mesh, Shader shader)`
+    pub fn new_shared(planet: &'static Planet, mesh: Rc<RefCell<Mesh>>, shader: Rc<dyn ShaderImpl>) -> PlanetMesh {
+        PlanetMesh { mesh, planet, shader, pre_render: None }
     }
 
     /// `preRender(PlanetParams params)`

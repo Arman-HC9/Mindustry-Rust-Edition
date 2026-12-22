@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/io/JsonIO.java
 
-// PORT-INCOMPLETE: writeBytes/readBytes (UBJson streams of the saves), the serializers of MusicContainer, Sector,
-// SectorPreset, Liquid, Attribute, Block, Planet, Weather, UnitType, UnlockableContent, MapObjectives and the class tags of the map filters: their classes are not ported yet.
 
 use std::rc::Rc;
 
@@ -220,6 +218,16 @@ fn build_json() -> Json {
         }),
     );
     json.set_serializer(
+        <&'static crate::type_::sector_preset::SectorPreset as ClassOf>::CLASS,
+        Rc::new(FnSerializer {
+            write: |json, object| json.write_value(&Value::str(&name_of(object))),
+            read: |_json, json_data| match json_data.as_string().and_then(|n| Vars::content().get_by_name(ContentType::sector, Some(&n))) {
+                Some(s) => Ok(Value::obj(ContentRef { class: <&'static crate::type_::sector_preset::SectorPreset as ClassOf>::CLASS, content: s })),
+                None => Ok(Value::Null),
+            },
+        }),
+    );
+    json.set_serializer(
         &crate::ctype::content::UNLOCKABLE_CONTENT_CLASS,
         Rc::new(FnSerializer {
             write: |json, object| {
@@ -341,6 +349,8 @@ impl JsonIO {
                         FilterField::Float(f) => JsonPrimitive::Float(f),
                         FilterField::Int(i) => JsonPrimitive::Int(i),
                         FilterField::Bool(b) => JsonPrimitive::Bool(b),
+                        FilterField::Str(Some(s)) => JsonPrimitive::Str(s),
+                        FilterField::Str(None) => JsonPrimitive::Null,
                         FilterField::Block(b) => JsonPrimitive::Str(mappable(b as &dyn crate::ctype::content::ContentT).name.clone()),
                     };
                     w.set(name, v)?;

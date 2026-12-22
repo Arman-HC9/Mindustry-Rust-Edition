@@ -53,10 +53,25 @@ impl PageType {
     }
 }
 
+/// What the Java overrides in an anonymous subclass (`new MultiPacker(false){ … }`).
+pub trait PackerOverride {
+    /// `add(PageType type, String name, PixmapRegion region, int[] splits, int[] pads)`
+    fn add(&self, type_: PageType, name: &str, region: &PixmapRegion, splits: Option<[i32; 4]>, pads: Option<[i32; 4]>);
+
+    /// `has(String name)`
+    fn has(&self, name: &str) -> bool;
+
+    /// `get(String name)`
+    fn get(&self, name: &str) -> Rc<PixmapRegion>;
+}
+
 /// `MultiPacker`
 pub struct MultiPacker {
     packers: Option<Vec<PixmapPacker>>,
     outlined: ObjectSet<String>,
+    custom: Option<Box<dyn PackerOverride>>,
+    /// Whether the sprites that are added also appear in `Core.atlas` at once (see `set_shadow`).
+    shadow: bool,
 }
 
 impl Default for MultiPacker {
@@ -79,7 +94,18 @@ impl MultiPacker {
                 .map(|p| PixmapPacker::new(std::cmp::min(Vars::max_texture_size(), p.width()), std::cmp::min(Vars::max_texture_size(), p.height()), 2, true))
                 .collect()
         });
-        MultiPacker { packers, outlined: ObjectSet::new() }
+        MultiPacker { packers, outlined: ObjectSet::new(), custom: None, shadow: false }
+    }
+
+    /// `new MultiPacker(false){ … }`
+    pub fn with_override(custom: Box<dyn PackerOverride>) -> MultiPacker {
+        MultiPacker { custom: Some(custom), ..Self::with_initialize(false) }
+    }
+
+    /// While the icons of the mods are generated, the Java replaces `Core.atlas` by an atlas that looks into the packer first. Here every
+    /// added sprite is registered in `Core.atlas` (with a wrong texture: only its name and its pixmap matter until the final flush).
+    pub fn set_shadow(&mut self, shadow: bool) {
+        self.shadow = shadow;
     }
 
     fn packers(&self) -> &Vec<PixmapPacker> {
@@ -88,6 +114,9 @@ impl MultiPacker {
 
     /// `get(TextureRegion region)`
     pub fn get_region(&self, region: &TextureRegion) -> Rc<PixmapRegion> {
+        if let Some(c) = &self.custom {
+            return c.get(&region.as_atlas().name);
+        }
         // (the Java replaces `Core.atlas` by an atlas that answers from the packer while sprites are generated)
         if region.atlas.is_some() {
             if let Some(p) = self.packers.as_ref().and_then(|_| self.get_packed(&region.as_atlas().name)) {
@@ -99,6 +128,9 @@ impl MultiPacker {
 
     /// `get(String region)`
     pub fn get(&self, region: &str) -> Rc<PixmapRegion> {
+        if let Some(c) = &self.custom {
+            return c.get(region);
+        }
         if let Some(p) = self.packers.as_ref().and_then(|_| self.get_packed(region)) {
             return Rc::new(p);
         }
@@ -155,6 +187,9 @@ impl MultiPacker {
 
     /// `has(String name)`
     pub fn has(&self, name: &str) -> bool {
+        if let Some(c) = &self.custom {
+            return c.has(name);
+        }
         for page in PageType::all() {
             if self.packers()[page.ordinal() as usize].get_rect(name).is_some() {
                 return true;
@@ -165,6 +200,9 @@ impl MultiPacker {
 
     /// `has(PageType type, String name)`
     pub fn has_type(&self, type_: PageType, name: &str) -> bool {
+        if let Some(c) = &self.custom {
+            return c.has(name);
+        }
         self.packers()[type_.ordinal() as usize].get_rect(name).is_some()
     }
 
@@ -175,7 +213,23 @@ impl MultiPacker {
 
     /// `add(PageType type, String name, PixmapRegion region, int[] splits, int[] pads)`
     pub fn add_splits(&mut self, type_: PageType, name: &str, region: &PixmapRegion, splits: Option<[i32; 4]>, pads: Option<[i32; 4]>) {
+        if let Some(c) = &self.custom {
+            c.add(type_, name, region, splits, pads);
+            return;
+        }
         self.packers.as_mut().expect("NullPointerException: packers")[type_.ordinal() as usize].pack_full(Some(name), region, splits, pads);
+
+        if self.shadow {
+            if let Some(base) = self.get_packed(name) {
+                use arc_core::graphics::g2d::texture_atlas::AtlasRegion;
+                let atlas = Core::atlas();
+                if let Some(texture) = atlas.find(name).texture {
+                    let (x, y, width, height) = (base.x, base.y, base.width, base.height);
+                    let data = AtlasRegion { name: name.to_string(), pixmap_region: std::cell::RefCell::new(Some(Rc::new(base))), ..Default::default() };
+                    atlas.put_region_map(name, AtlasRegion::new_texture(&texture, x, y, width, height, data));
+                }
+            }
+        }
     }
 
     /// `add(PageType type, String name, Pixmap pix)`

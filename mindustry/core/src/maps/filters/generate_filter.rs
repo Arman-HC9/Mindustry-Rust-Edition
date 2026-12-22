@@ -303,12 +303,14 @@ macro_rules! generate_filter_base {
 
 /// A public field of a filter in its JSON form (Java reflects over the fields of the class; the port lists them by hand:
 /// `GenerateFilterT::json_fields`).
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub enum FilterField {
     Float(f32),
     Int(i32),
     Bool(bool),
     Block(&'static dyn BlockT),
+    /// a nullable `String`
+    Str(Option<String>),
 }
 
 impl FilterField {
@@ -318,6 +320,7 @@ impl FilterField {
             (FilterField::Float(a), FilterField::Float(b)) => a == b,
             (FilterField::Int(a), FilterField::Int(b)) => a == b,
             (FilterField::Bool(a), FilterField::Bool(b)) => a == b,
+            (FilterField::Str(a), FilterField::Str(b)) => a == b,
             (FilterField::Block(a), FilterField::Block(b)) => std::ptr::addr_eq(*a as *const dyn BlockT, *b as *const dyn BlockT),
             _ => false,
         }
@@ -344,6 +347,8 @@ macro_rules! filter_json_fields {
     (@get $e:expr, i32) => { $crate::maps::filters::generate_filter::FilterField::Int($e.get()) };
     (@get $e:expr, bool) => { $crate::maps::filters::generate_filter::FilterField::Bool($e.get()) };
     (@get $e:expr, block) => { $crate::maps::filters::generate_filter::FilterField::Block($e.get()) };
+    (@get $e:expr, string) => { $crate::maps::filters::generate_filter::FilterField::Str($e.borrow().clone()) };
+    (@set $e:expr, string, $v:expr) => { *$e.borrow_mut() = $v.as_string() };
     (@set $e:expr, f32, $v:expr) => { $e.set($v.as_float()) };
     (@set $e:expr, i32, $v:expr) => { $e.set($v.as_int()) };
     (@set $e:expr, bool, $v:expr) => { $e.set($v.as_boolean()) };

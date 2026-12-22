@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/core/Control.java
 
-// PORT-INCOMPLETE: the UI-scale-changed dialog of `init`,
-// `platform.updateRPC`, the autohost of pvp maps, `renderer.takeMapScreenshot`.
 
 //! Port notes: `Control implements ApplicationListener, Loadable`; its state is interior-mutable and it is reached by
 //! `Vars::control()`; the launcher drives it through closures (as `ServerLauncher` does for the server modules).
@@ -153,7 +151,21 @@ impl Control {
             }
         }));
 
-        // PORT-INCOMPLETE: autohost for pvp maps
+        // autohost for pvp maps
+        std::mem::forget(Events::on(|_: &WorldLoadEvent| {
+            arc_core::rt::main_post::post(|| {
+                let state = Vars::state();
+                if state.rules.pvp && !Vars::net().active() && !state.rules.pause_disabled && !state.is_editor() && !editor_shown() {
+                    match Vars::net().host(Vars::port) {
+                        Ok(()) => Vars::player().set_admin(true),
+                        Err(e) => {
+                            Vars::ui().show_exception("@server.error", e);
+                            Vars::state().set(State::menu);
+                        }
+                    }
+                }
+            });
+        }));
 
         std::mem::forget(Events::on(|e: &crate::game::event_type::UnlockEvent| {
             if UnlockableExt::show_unlock(e.content) {
@@ -430,7 +442,22 @@ impl Control {
             }
             Events::fire_enum(Trigger::newGame);
 
-            // PORT-INCOMPLETE: booted out of map, resume editing (`ui.editor.resumeAfterPlaytest`)
+            // booted out of map, resume editing
+            if Vars::world().is_invalid_map() && playtest {
+                let current = Core::scene().get_dialog();
+                let editor = Vars::ui().editor.borrow().clone();
+                if let Some(editor) = editor {
+                    editor.resume_after_playtest(&map);
+                }
+                if let Some(current) = current {
+                    let weak = Rc::downgrade(&current);
+                    current.update(Rc::new(move || {
+                        if let Some(d) = weak.upgrade() {
+                            d.to_front();
+                        }
+                    }));
+                }
+            }
         });
     }
 
@@ -724,7 +751,58 @@ impl Control {
     /// `init()`
     pub fn init(&self) {
         Vars::platform().update_rpc();
-        // PORT-INCOMPLETE: the UI-scale-changed dialog
+
+        // display UI scale changed dialog
+        if Core::settings().get_bool_or("uiscalechanged", false) {
+            arc_core::rt::main_post::post(|| arc_core::rt::main_post::post(Self::show_scale_changed));
+        }
+    }
+
+    /// The `uiscalechanged` dialog of `init()`: the scale is reset when nobody confirms it.
+    fn show_scale_changed() {
+        let dialog = crate::ui::dialogs::base_dialog::BaseDialog::new("@confirm");
+        dialog.set_fill_parent(true);
+
+        let countdown = Cell::new(60.0f32 * 11.0);
+        let weak = Rc::downgrade(&dialog);
+        let exit: Rc<dyn Fn()> = Rc::new(move || {
+            Core::settings().put("uiscale", 100);
+            Core::settings().put("uiscalechanged", false);
+            if let Some(d) = weak.upgrade() {
+                d.hide();
+            }
+            Core::app().exit();
+        });
+
+        let exit2 = exit.clone();
+        dialog
+            .cont
+            .label(Rc::new(move || {
+                if countdown.get() <= 0.0 {
+                    exit2();
+                }
+                countdown.set(countdown.get() - Time::get().delta);
+                Core::bundle().format("uiscale.reset", &[arc_core::rt::message_format::FmtArg::from((countdown.get() / 60.0) as i32)])
+            }))
+            .pad(10.0)
+            .expand()
+            .center();
+
+        dialog.buttons.defaults().size_wh(200.0, 60.0);
+        dialog.buttons.button("@uiscale.cancel", Some(exit));
+
+        let weak = Rc::downgrade(&dialog);
+        dialog.buttons.button(
+            "@ok",
+            Some(Rc::new(move || {
+                Core::settings().put("uiscalechanged", false);
+                if let Some(d) = weak.upgrade() {
+                    d.hide();
+                }
+            })),
+        );
+
+        dialog.show();
     }
 
     /// `update()`
@@ -875,4 +953,9 @@ impl Control {
 #[allow(non_snake_case)]
 fn Posc_dst(a: &dyn Buildingc, b: &dyn Buildingc) -> f32 {
     arc_core::math::mathf::Mathf::dst(a.x(), a.y(), b.x(), b.y())
+}
+
+/// `ui.editor.isShown()`
+pub(crate) fn editor_shown() -> bool {
+    Vars::ui().editor.borrow().as_ref().is_some_and(|e| e.is_shown())
 }

@@ -166,7 +166,9 @@ impl GameService {
             completeSerpulo.complete();
         }
 
-        // PORT-INCOMPLETE: `if(mods != null && mods.list().size > 0) installMod.complete()` (Mods)
+        if Vars::mods_opt().is_some_and(|m| !m.list().is_empty()) {
+            installMod.complete();
+        }
 
         if Core::bundle().get("ok") == format!("{}{}", Blocks::router().emoji(), Blocks::router().emoji()) {
             routerLanguage.complete();

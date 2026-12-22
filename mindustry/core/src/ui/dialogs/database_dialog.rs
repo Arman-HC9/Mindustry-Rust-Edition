@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/DatabaseDialog.java
 
-// PORT-INCOMPLETE: the tooltip of the entries.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -337,7 +336,12 @@ impl DatabaseDialog {
                                         c.show(unlock);
                                     }
                                 }));
-                                // PORT-INCOMPLETE: the name tooltip of the entry
+                                let name = unlock.localized_name.borrow().clone();
+                                let text = if Core::settings().get_bool("console") { format!("{name}\n[gray]{}", unlock.name) } else { name };
+                                image.add_listener(arc_core::scene::ui::tooltip::Tooltip::new(move |t| {
+                                    t.background(Some(crate::gen_::Tex::button()));
+                                    t.add_str(&text);
+                                }));
                             }
 
                             count += 1;

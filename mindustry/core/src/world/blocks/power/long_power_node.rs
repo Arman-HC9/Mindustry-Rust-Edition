@@ -41,7 +41,16 @@ crate::impl_content!(LongPowerNode, power_node, LongPowerNode::VT, unlockable);
 crate::impl_block!(LongPowerNode, LongPowerNode::BVT);
 
 impl LongPowerNode {
-    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.power.LongPowerNode", ..PowerNode::VT };
+    pub const VT: ContentVt = ContentVt { class_name: "mindustry.world.blocks.power.LongPowerNode", load: Self::load_long_power_node, ..PowerNode::VT };
+
+    /// `load()`
+    fn load_long_power_node(this: &dyn ContentT) {
+        (PowerNode::VT.load)(this);
+        let b = this.find_class::<LongPowerNode>().expect("ClassCastException: not a LongPowerNode");
+        let atlas = arc_core::core::Core::atlas();
+        *b.laser.borrow_mut() = atlas.find_def(&format!("{}-beam", b.name), "power-beam");
+        *b.laser_end.borrow_mut() = atlas.find_def(&format!("{}-beam-end", b.name), "power-beam-end");
+    }
     pub const BVT: BlockVt = BlockVt { build_type: Some(LongPowerNodeBuild::create), ..PowerNode::BVT };
 
     /// The fields and the constructor body of `LongPowerNode(String name)`.

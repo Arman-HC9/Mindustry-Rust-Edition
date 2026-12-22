@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/Vars.java
 
-// PORT-INCOMPLETE: subsystem fields (net, state, world, logic, ui…), directories, `init()`, `loadLogger`, `loadSettings`
-// and the launch checks are added as the classes they use are ported.
 
 //! Global game state: constants, settings and the game's subsystems.
 //!
@@ -790,15 +788,51 @@ impl Vars {
             return;
         }
 
+        let tags = ["[green][D][]", "[royal][I][]", "[yellow][W][]", "[scarlet][E][]", ""];
         let stags = ["&lc&fb[D]", "&lb&fb[I]", "&ly&fb[W]", "&lr&fb[E]", ""];
+        let main = std::thread::current().id();
 
         Log::set_logger(move |level: LogLevel, text: &str| {
             let raw_text = Log::format(&format!("{}&fr {}", stags[level as usize], text), &[]);
             println!("{raw_text}");
-            // PORT-INCOMPLETE: the in-game console (`ui.consolefrag.addMessage`, `logBuffer`)
+
+            // messages of any thread wait in `logBuffer` until the main thread, which owns `headless` and the UI, shows them in the
+            // in-game console
+            let on_main = std::thread::current().id() == main;
+            if !on_main || !Self::headless() {
+                LOG_BUFFER.lock().unwrap_or_else(|e| e.into_inner()).push(format!("{} {}", tags[level as usize], text));
+                if on_main {
+                    Self::flush_log_buffer();
+                } else {
+                    // (`appPost` only does nothing without an application)
+                    let _ = arc_core::core::Core::app_post(Box::new(Self::flush_log_buffer));
+                }
+            }
         });
 
+        std::mem::forget(arc_core::events::Events::on(|_: &crate::game::event_type::ClientLoadEvent| Self::flush_log_buffer()));
+
         Self::set_loaded_logger(true);
+    }
+
+    /// Shows the messages of `logBuffer` in the in-game console, once it exists.
+    fn flush_log_buffer() {
+        if Self::headless() {
+            LOG_BUFFER.lock().unwrap_or_else(|e| e.into_inner()).clear();
+            return;
+        }
+        let Some(ui) = Self::ui_opt() else { return };
+        let Ok(frag) = ui.consolefrag.try_borrow() else { return };
+        let Some(frag) = frag.as_ref() else { return };
+        let messages = std::mem::take(&mut *LOG_BUFFER.lock().unwrap_or_else(|e| e.into_inner()));
+        for mut message in messages {
+            if !arc_core::util::os::OS::get().is_windows {
+                for code in arc_core::util::color_codes::ColorCodes::get().values.iter() {
+                    message = message.replace(code, "");
+                }
+            }
+            frag.add_message(&arc_core::util::log::Log::remove_colors(&message));
+        }
     }
 
     /// `loadFileLogger()`
@@ -1026,3 +1060,6 @@ impl Vars {
         Self::maps().load();
     }
 }
+
+/// `logBuffer`: the log messages that the in-game console does not show yet.
+static LOG_BUFFER: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());

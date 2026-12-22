@@ -69,7 +69,18 @@ crate::impl_block!(MassDriver, MassDriver::BVT);
 impl MassDriver {
     pub const VT: ContentVt = ContentVt {
         set_stats: Self::set_stats_vt,
- class_name: "mindustry.world.blocks.distribution.MassDriver", ..Block::VT };
+        class_name: "mindustry.world.blocks.distribution.MassDriver",
+        load: Self::load_mass_driver,
+        ..Block::VT
+    };
+
+    /// `load()`
+    fn load_mass_driver(this: &dyn crate::ctype::content::ContentT) {
+        (Block::VT.load)(this);
+        // double loading is fine
+        let b = this.find_class::<MassDriver>().expect("ClassCastException: not a MassDriver");
+        crate::ctype::content::ContentExt::load(b.bullet.get());
+    }
     pub const BVT: BlockVt = BlockVt {
         icons: Self::icons_vt,
         draw_place: Self::draw_place_vt,

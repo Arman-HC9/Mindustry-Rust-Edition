@@ -1,6 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/net/Packet.java
 
-// PORT-INCOMPLETE: NODATA, BAIS and READ (the shared streams of the generated Call packets: added with RemoteProcess).
 
 //! Port notes: packets are read by the network thread and handled by the main thread, so `Packet` is `Send`;
 //! a packet's class identity (the Java `getClass()` used for the packet ids) is its `TypeId`.

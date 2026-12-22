@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/game/SpawnGroup.java
 
-// PORT-INCOMPLETE: hashCode (identity hash of the unit type).
+//! Port notes: `hashCode` (the identity hash of the unit type) is not needed: no hash collection holds spawn groups.
 
 use std::rc::Rc;
 
