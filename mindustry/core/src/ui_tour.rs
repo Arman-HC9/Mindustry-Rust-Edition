@@ -7,7 +7,7 @@
 //! One step per line: `name = action; action; …`. Before a step the game goes back to the main menu, without dialog, unless the name starts with
 //! `+` (only the dialogs are closed); a name that starts with `*` is replaced by one step for each clickable element of the screen (`name/0`, `name/1`…). Actions:
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
-//! `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
+//! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
 //! content), `play:<map>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
 //! `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
 //! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
@@ -245,6 +245,7 @@ impl Tour {
                 }
                 f.paste(Some(text), true);
             }
+            "choose" => scene_dump::set_chosen_file(Some(arg.to_string())),
             "clip" => scene_dump::set_clipboard(Some(arg.to_string())),
             "set" => {
                 let (k, v) = arg.split_once('=').unwrap();

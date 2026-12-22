@@ -457,13 +457,13 @@ impl HudFragment {
                                 i.set_style(Rc::new(style));
                             });
 
-                        select.image(None).color(&Pal::gray).width(4.0).fill_y();
+                        select.image_empty().color(&Pal::gray).width(4.0).fill_y();
                         // there is no back button on iOS, so the menu has to be shown at all times.
                     })
                     .visible_by(Rc::new(|| arc_core::util::os::OS::get().is_ios || !Vars::control().input().logic_hide_hud.get()));
 
                     cont.row();
-                    cont.image(None).height(4.0).color(&Pal::gray).fill_x();
+                    cont.image_empty().height(4.0).color(&Pal::gray).fill_x();
                     cont.row();
                 }
 

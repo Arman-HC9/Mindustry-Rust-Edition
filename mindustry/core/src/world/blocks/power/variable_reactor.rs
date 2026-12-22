@@ -149,7 +149,7 @@ impl VariableReactorBuild {
 
     /// `draw()`
     pub fn draw(this: &dyn Buildingc) {
-        (Building::VT.draw)(this);
+        (GeneratorBuild::VT.draw)(this);
 
         let me = Self::of(this);
         let o = me.outer;
@@ -239,7 +239,7 @@ impl VariableReactorBuild {
 
     /// `write(Writes write)`
     pub fn write(this: &dyn Buildingc, write: &mut Writes) {
-        (Building::VT.write)(this, write);
+        (GeneratorBuild::VT.write)(this, write);
         let me = Self::of(this);
         write.f(me.heat.get());
         write.f(me.instability.get());
@@ -248,7 +248,7 @@ impl VariableReactorBuild {
 
     /// `read(Reads read, byte revision)`
     pub fn read_revision(this: &dyn Buildingc, read: &mut Reads, revision: i8) {
-        (Building::VT.read_revision)(this, read, revision);
+        (GeneratorBuild::VT.read_revision)(this, read, revision);
         let me = Self::of(this);
         me.heat.set(read.f());
         me.instability.set(read.f());

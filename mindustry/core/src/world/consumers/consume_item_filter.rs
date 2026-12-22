@@ -26,6 +26,11 @@ pub struct ConsumeItemFilter {
 pub trait ConsumeItemFilterT: ConsumeT {
     fn filter_part(&self) -> &ConsumeItemFilter;
 
+    /// `instanceof ConsumeItemEfficiency`
+    fn as_item_efficiency(&self) -> Option<&crate::world::consumers::consume_item_efficiency::ConsumeItemEfficiency> {
+        None
+    }
+
     /// `itemEfficiencyMultiplier(Item item)`
     fn item_efficiency_multiplier(&self, _item: &'static Item) -> f32 {
         1.0

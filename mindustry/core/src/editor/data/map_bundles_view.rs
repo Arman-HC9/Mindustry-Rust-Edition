@@ -126,7 +126,7 @@ impl AssetView for MapBundlesView {
                                 }),
                             )
                             .margin_left(12.0)
-                            .disabled(Core::app().get_clipboard_text().is_none());
+                            .disabled_by(|_| Core::app().get_clipboard_text().is_none());
                             t.row();
                             let (d2, n4, f4) = (d1.clone(), n3.clone(), f3.clone());
                             t.button_image_style(

@@ -1302,8 +1302,9 @@ impl StatValues {
                                 if show_button {
                                     let cc = c2.clone();
                                     let upd = icon_toggle(&c2);
-                                    it.button_icon_style_size(Some(Icon::downOpen()), Styles::emptyi(), 8.0, Rc::new(move || cc.toggle_animated(false)))
+                                    it.button_icon_style(Icon::downOpen(), Styles::emptyi(), Rc::new(move || cc.toggle_animated(false)))
                                         .update(move |b| upd(b))
+                                        .size(8.0)
                                         .pad_left(16.0)
                                         .expand_x();
                                 }

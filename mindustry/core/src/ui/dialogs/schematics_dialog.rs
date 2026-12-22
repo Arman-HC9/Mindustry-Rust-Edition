@@ -263,7 +263,7 @@ impl SchematicsDialog {
                 .scroll_y(false);
 
                 let s3 = s2.clone();
-                in_.button_icon_style(Icon::pencilSmall(), Styles::clear_nonei(), Rc::new(move || Self::show_all_tags(&s3))).size(TAGH).pad(2.0).tooltip("@schematic.edittags");
+                in_.button_icon(Some(Icon::pencilSmall()), Some(Rc::new(move || Self::show_all_tags(&s3)))).size(TAGH).pad(2.0).tooltip("@schematic.edittags");
             })
             .height(TAGH)
             .fill_x();
@@ -786,7 +786,7 @@ impl SchematicsDialog {
 
                         t.row();
                         if all.iter().any(|u| !s3.tags.borrow().contains(&u.emoji())) {
-                            t.image(None).colspan(cols).grow_x().width(f32::NEG_INFINITY).height(3.0).color(&Pal::accent);
+                            t.image_empty().colspan(cols).grow_x().width(f32::NEG_INFINITY).height(3.0).color(&Pal::accent);
                         }
                         t.row();
 

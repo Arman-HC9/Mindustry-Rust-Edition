@@ -215,7 +215,7 @@ impl BannedContentDialog {
                 .table_cons(move |table| {
                     table.add_str(if s2.kind == BannedKind::Blocks { "@bannedblocks" } else { "@bannedunits" }).color(&red).pad_bottom(-1.0).top().row();
 
-                    table.image(None).color(&red).height(3.0).pad_bottom(5.0).fill_x().expand_x().top().row();
+                    table.image_empty().color(&red).height(3.0).pad_bottom(5.0).fill_x().expand_x().top().row();
                     let s3 = s2.clone();
                     table
                         .pane_cons(move |t2| {
@@ -262,7 +262,7 @@ impl BannedContentDialog {
             .table_cons(move |table| {
                 table.add_str(if s2.kind == BannedKind::Blocks { "@unbannedblocks" } else { "@unbannedunits" }).color(&crate::graphics::pal::Pal::accent).pad_bottom(-1.0).top().row();
 
-                table.image(None).color(&crate::graphics::pal::Pal::accent).height(3.0).pad_bottom(5.0).fill_x().top().row();
+                table.image_empty().color(&crate::graphics::pal::Pal::accent).height(3.0).pad_bottom(5.0).fill_x().top().row();
                 let s3 = s2.clone();
                 table
                     .pane_cons(move |t2| {

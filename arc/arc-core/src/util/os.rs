@@ -37,6 +37,9 @@ pub struct OS {
 
 static INSTANCE: LazyLock<OS> = LazyLock::new(OS::init);
 
+/// The folder given by `OS::set_app_data_directory`.
+static APP_DATA_DIRECTORY: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
 impl OS {
     pub fn get() -> &'static OS {
         &INSTANCE
@@ -95,7 +98,15 @@ impl OS {
         os
     }
 
+    /// Replaces the folder of `getAppDataDirectoryString` (no Java equivalent: the desktop game keeps its data next to the executable).
+    pub fn set_app_data_directory(dir: &str) {
+        *APP_DATA_DIRECTORY.write().unwrap() = Some(format!("{}/", dir.trim_end_matches('/')));
+    }
+
     pub fn get_app_data_directory_string(appname: &str) -> String {
+        if let Some(dir) = APP_DATA_DIRECTORY.read().unwrap().clone() {
+            return dir;
+        }
         let os = Self::get();
         if os.is_windows {
             format!("{}\\\\{}", Self::env("AppData").unwrap_or_else(|| "null".into()), appname)

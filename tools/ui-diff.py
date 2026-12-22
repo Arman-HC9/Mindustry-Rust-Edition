@@ -20,6 +20,9 @@ while args:
 IGNORED_EVENTS = [r"log err Failed to fetch community servers", r"^log warn .*(Discord|restricted)"]
 
 
+WRAPPED = {("SettingsTable", "Table"), ("SideBar", "Element"), ("Minimap", "Table"), ("CoreItemsDisplay", "Table")}
+
+
 class Node:
     __slots__ = ("cls", "props", "kids", "prefix", "line")
 
@@ -77,11 +80,16 @@ def close(a, b, tol=0.61):
 
 
 def compare(j, r, path, out):
-    if j.cls != r.cls: out.append(("class", path, f"{j.cls} -> {r.cls}", j, r))
+    if j.cls == "View":
+        for n in (j, r): n.kids.sort(key=lambda k: (k.props.get("imageStyle", ""), k.props.get("name", "")))
+    # (a class of the port may wrap the element instead of extending it)
+    if j.cls != r.cls and (j.cls, r.cls) not in WRAPPED and not (j.cls.endswith("Dialog") and r.cls in ("BaseDialog", "Dialog")): out.append(("class", path, f"{j.cls} -> {r.cls}", j, r))
     for k in list(j.props) + [k for k in r.props if k not in j.props]:
         a, b = j.props.get(k), r.props.get(k)
         if a == b: continue
         if a is not None and b is not None and k in ("pos", "size", "scroll", "scale") and close(a, b): continue
+        # the image of a button is set from its style when it is drawn
+        if k == "image" and "whiteui" in (a, b) and path and path[-1].startswith("ImageButton"): continue
         out.append((k, path, f"{'(none)' if a is None else a or 'yes'} -> {'(none)' if b is None else b or 'yes'}", j, r))
     ja, ra = [k.key() for k in j.kids], [k.key() for k in r.kids]
     for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ja, ra, autojunk=False).get_opcodes():

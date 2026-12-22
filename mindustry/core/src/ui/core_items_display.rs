@@ -63,6 +63,7 @@ impl CoreItemsDisplay {
                     if core.as_ref().is_some_and(|c| c.items().as_ref().is_some_and(|i| i.get(item) > 0)) && !s2.used_items.borrow().iter().any(|u| std::ptr::eq(*u, item)) {
                         s2.used_items.borrow_mut().push(item);
                         rebuild = true;
+                        break;
                     }
                 }
                 if rebuild {

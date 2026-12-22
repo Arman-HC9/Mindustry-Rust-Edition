@@ -44,7 +44,7 @@ public class UiTour{
     static Seq<String> steps = new Seq<>();
     static Writer dump;
     static Seq<String> events = new Seq<>();
-    static String clipboard;
+    static String clipboard, chosen;
     static boolean finished;
 
     static int stepIndex = -1, actionIndex, wait = 30;
@@ -72,19 +72,8 @@ public class UiTour{
         };
 
         new SdlApplication(new DesktopLauncher(new String[0]){
-            Field delta;
-
             @Override
             public void update(){
-                try{
-                    if(delta == null){
-                        delta = SdlGraphics.class.getDeclaredField("deltaTime");
-                        delta.setAccessible(true);
-                    }
-                    delta.setFloat(Core.graphics, 1f / 60f);
-                }catch(Exception e){
-                    throw new RuntimeException(e);
-                }
                 super.update();
                 if(Vars.clientLoaded) frame();
             }
@@ -92,6 +81,12 @@ public class UiTour{
             @Override
             public void showFileChooser(FileChooserParams params){
                 event("file chooser " + (params.open ? "open " : "save ") + params.title + " " + Arrays.toString(params.extensions));
+                if(chosen != null){
+                    Fi file = new Fi(chosen);
+                    chosen = null;
+                    if(params.open) params.handleChooseResult(new Fi[]{file});
+                    else params.handleChooseResult(file);
+                }
             }
         }, new SdlConfig(){{
             title = "Mindustry";
@@ -101,6 +96,19 @@ public class UiTour{
             vSyncEnabled = false;
             glVersions = new int[][]{{4, 6}, {4, 5}, {4, 4}, {4, 1}, {3, 3}, {3, 2}, {3, 1}, {2, 1}, {2, 0}};
         }}){
+            // every frame lasts 1/60 s for the game (called after the measure of the real duration, before anything uses it)
+            @Override
+            public void defaultUpdate(){
+                try{
+                    Field delta = SdlGraphics.class.getDeclaredField("deltaTime");
+                    delta.setAccessible(true);
+                    delta.setFloat(Core.graphics, 1f / 60f);
+                }catch(Exception e){
+                    throw new RuntimeException(e);
+                }
+                super.defaultUpdate();
+            }
+
             @Override
             public boolean openURI(String url){
                 event("open " + url);
@@ -256,6 +264,7 @@ public class UiTour{
                 if(!field.getText().isEmpty()) field.selectAll();
                 field.paste(p[1], true);
             }
+            case "choose" -> chosen = arg;
             case "clip" -> clipboard = arg;
             case "set" -> {
                 String[] p = arg.split("=", 2);

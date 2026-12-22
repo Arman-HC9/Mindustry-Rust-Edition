@@ -719,7 +719,7 @@ impl CustomRulesDialog {
         let main = s.main.borrow().clone().unwrap();
         if category.has_children() {
             main.add_str_color(title, Pal::accent).pad_top(20.0).pad_right(100.0).pad_bottom(-3.0).fill_x().left().pad(5.0).row();
-            main.image(None).color(&Pal::accent).height(3.0).pad_right(100.0).pad_bottom(20.0).fill_x().left().pad(5.0).row();
+            main.image_empty().color(&Pal::accent).height(3.0).pad_right(100.0).pad_bottom(20.0).fill_x().left().pad(5.0).row();
             main.add(category.clone()).row();
         }
     }

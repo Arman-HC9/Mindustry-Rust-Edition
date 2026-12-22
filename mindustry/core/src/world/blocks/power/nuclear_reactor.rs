@@ -180,7 +180,7 @@ impl NuclearReactorBuild {
 
     /// `draw()`
     pub fn draw(this: &dyn Buildingc) {
-        (Building::VT.draw)(this);
+        (GeneratorBuild::VT.draw)(this);
 
         let me = Self::of(this);
         let o = me.outer;

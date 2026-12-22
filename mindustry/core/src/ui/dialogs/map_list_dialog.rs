@@ -432,7 +432,7 @@ impl MapListDialog {
 
             button.add_str(&map.name()).width(mapsize - 18.0).center().get().set_ellipsis(true);
             button.row();
-            button.image(None).grow_x().pad(4.0).color(&Pal::gray);
+            button.image_empty().grow_x().pad(4.0).color(&Pal::gray);
             button.row();
             let img = Image::new_texture(&map.safe_texture());
             img.set_scaling(Scaling::fit);

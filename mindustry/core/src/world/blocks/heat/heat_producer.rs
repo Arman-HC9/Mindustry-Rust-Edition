@@ -168,7 +168,7 @@ impl HeatProducer {
         #[allow(unused_imports)]
         use crate::world::meta::{stat::Stat, stat_unit::StatUnit, stat_values::StatValues};
         let a = this.find_class::<HeatProducer>().expect("ClassCastException: not a HeatProducer");
-        (Block::VT.set_stats)(this);
+        (GenericCrafter::VT.set_stats)(this);
         let mut stats = a.stats.borrow_mut();
         stats.add_num(Stat::output(), a.heat_output.get(), StatUnit::heatUnits());
     }
@@ -177,7 +177,7 @@ impl HeatProducer {
 
 impl HeatProducer {
     fn set_bars_vt(this: &dyn crate::world::block::BlockT) {
-        (Block::BVT.set_bars)(this);
+        (GenericCrafter::BVT.set_bars)(this);
         let a = (this as &dyn crate::ctype::content::ContentT).find_class::<HeatProducer>().expect("HeatProducer");
         let ho = a.heat_output.get();
         a.add_bar("heat", std::rc::Rc::new(move |entity| {

@@ -43,7 +43,7 @@ def run(work, screen, seed, frames):
         shutil.copytree(os.environ["MONKEY_DATA"], os.path.join(d, "data/Mindustry"))
     with open(os.path.join(d, "input.txt"), "w") as f:
         f.write(script(f"{screen}{seed}", frames))
-    env = {"HOME": d, "XDG_DATA_HOME": os.path.join(d, "data"), "DBUS_SESSION_BUS_ADDRESS": "/dev/null", "MINDUSTRY_NO_DIALOG": "1",
+    env = {"HOME": d, "MINDUSTRY_DATA_DIR": os.path.join(d, "data", "Mindustry"), "DBUS_SESSION_BUS_ADDRESS": "/dev/null", "MINDUSTRY_NO_DIALOG": "1",
            "ARC_NO_VSYNC": "1", "ARC_FPS_CAP": "240", "ARC_INPUT_SCRIPT": os.path.join(d, "input.txt"), "MINDUSTRY_SHOT_FRAME": str(frames),
            "MINDUSTRY_SCREENSHOT": os.path.join(d, "end.png"), "MINDUSTRY_TEST_SHOW": screen, "RUST_BACKTRACE": "1", "BROWSER": "true",
            # no window and no sound: the runs do not disturb whoever uses the computer

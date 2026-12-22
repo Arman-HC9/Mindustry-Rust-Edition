@@ -10,15 +10,15 @@ same `.msav` / `.msch` formats, same settings, same network protocol, same mod f
 
 ## Status
 
-About **85 % of the Java files** are ported (`python3 tools/port-status.py` prints the exact coverage per crate).
+About **98 % of the Java files** of the desktop game and the server are ported (`python3 tools/port-status.py` prints the exact coverage per crate).
 
 | Part | State |
 |---|---|
-| Arc engine (`arc/`) | complete outside the deferred targets (android, iOS). The audio mixer backend is still missing, so sound is disabled |
+| Arc engine (`arc/`) | complete outside the deferred targets (android, iOS) |
 | Dedicated server (`mindustry-server`) | runs; hosts maps and accepts a Rust client |
-| Desktop client (`mindustry-desktop`) | starts, shows the original loading screen and the main menu, plays maps (campaign, custom games), has the schematics/logic/map editors, joins a server |
-| Mods | folder/zip mods are discovered, ordered and enabled/disabled; **loading their JSON content and running their JS scripts is not done yet** |
-| Not done yet | mod content parser and JS scripting (rquickjs), audio mixer, mobile input, Steam, the sprite-packing tools (`mindustry/tools`), part of the JUnit test suite |
+| Desktop client (`mindustry-desktop`) | plays the campaign and custom games with sound and music, has the schematics/logic/map editors, joins servers |
+| Mods | JSON/HJSON mods work (content, sprites, sounds, bundles, maps, data patches); JS scripts run with a part of the original API; Java mods (jar) cannot work |
+| Not done yet | the full script API, two developer tools; Steam, Android and iOS are left out |
 
 Rendering, simulation (units, bullets, blocks, AI, pathfinding), saves, schematics, the mlog logic engine and the network layer are
 checked against the Java implementation with differential tests ("oracles", see below).
@@ -50,9 +50,19 @@ cargo test --workspace
 # dedicated server (stdin is the console: `host Fortress`, `status`, `runwave`, `exit`…)
 cargo run -p mindustry-server
 
-# desktop client (run from the desktop crate)
-cd mindustry/desktop && cargo run --bin mindustry-desktop
+# desktop client
+cargo run -p mindustry-desktop
 ```
+
+### Saves and settings
+
+The desktop game keeps everything it writes (saves, settings, maps, mods, schematics, logs) in **`mindustry-rust-saves`, a folder next to the
+executable**, created at the first start. Move or copy that folder with the executable to take the games along. If that place cannot be written, the
+data folder of the user is used (`~/.local/share/Mindustry` on Linux), and `MINDUSTRY_DATA_DIR=<folder>` chooses another one.
+
+**To continue games of the original version**: in the original, *Settings → Game Data → Export Data* writes a zip; in this one,
+*Settings → Game Data → Import Data* reads it (it replaces the saves and settings of `mindustry-rust-saves`, then the game closes; start it again).
+A single `.msav` can also be imported from *Load Game → Import Save*, or dropped on the window. The other way round works too.
 
 ### Shipping the game
 

@@ -355,7 +355,7 @@ impl WallCrafter {
         let a = this.find_class::<WallCrafter>().expect("ClassCastException: not a WallCrafter");
         (Block::VT.set_stats)(this);
         let mut stats = a.stats.borrow_mut();
-        stats.add(Stat::output(), StatValues::content(a.output.get().expect("output")));
+        stats.add(Stat::output(), StatValues::items(true, vec![crate::type_::item_stack::ItemStack::new(a.output.get().expect("output"), 1)]));
         stats.add(Stat::tiles(), StatValues::blocks_attr_floors(a.attribute.get(), a.floating.get(), 1.0, true, false));
         stats.add_num(Stat::drillSpeed(), 60.0 / a.drill_time.get() * a.size.get() as f32, StatUnit::itemsSecond());
         let cons_items = a.item_consumer.get().is_some();

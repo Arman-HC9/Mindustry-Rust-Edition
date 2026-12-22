@@ -163,14 +163,13 @@ impl ConsumeT for ItemTurretConsumer {
     fn build(&self, build: &Rc<dyn Buildingc>, table: &Rc<arc_core::scene::ui::layout::table::Table>) {
         use crate::ctype::unlockable_content::UnlockableExt;
         use crate::ui::{multi_req_image::MultiReqImage, req_image::ReqImage};
-        use crate::world::meta::stat_values::StatValues;
         let image = MultiReqImage::new();
         let filter = self.filter.filter.borrow().clone();
         for item in Vars::content().items() {
             if filter(item) && item.unlocked_now() {
                 let b2 = build.clone();
                 image.add_display(ReqImage::new(
-                    StatValues::stack_content(item, 1),
+                    arc_core::scene::ui::image::Image::new_region(&item.ui_icon.borrow().clone().unwrap_or_default()),
                     Rc::new(move || {
                         b2.find_class::<ItemTurretBuild>().is_some()
                             && TurretBuild::of(&*b2).ammo.borrow().last().is_some_and(|a| a.as_any().downcast_ref::<ItemEntry>().is_some_and(|e| std::ptr::eq(e.item, item)))

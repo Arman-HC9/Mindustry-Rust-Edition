@@ -15,7 +15,6 @@ use arc_core::math::mathf::Mathf;
 use arc_core::util::time::Time;
 use crate::game::event_type::GeneratorPressureExplodeEvent;
 use crate::world::blocks::power::power_generator::GeneratorBuild;
-use crate::world::consumers::consume_item_efficiency::ConsumeItemEfficiency;
 use std::cell::{Cell, RefCell};
 
 use crate::ctype::content::{leak, ContentVt};
@@ -60,7 +59,7 @@ impl ConsumeGenerator {
         b.filter_item.set(b.find_consumer(|c| c.as_item_filter().is_some()));
         b.filter_liquid.set(b.find_consumer(|c| c.as_liquid_filter().is_some()));
 
-        if let Some(eff) = b.filter_item.get().and_then(|f| f.as_any().downcast_ref::<ConsumeItemEfficiency>()) {
+        if let Some(eff) = b.filter_item.get().and_then(|f| f.as_item_filter()).and_then(|f| f.as_item_efficiency()) {
             *eff.item_duration_multipliers.borrow_mut() = Some(b.item_duration_multipliers.borrow().clone());
         }
     }
@@ -107,7 +106,8 @@ impl ConsumeGenerator {
         this.filter_item.set(this.find_consumer(|c| c.as_item_filter().is_some()));
         this.filter_liquid.set(this.find_consumer(|c| c.as_liquid_filter().is_some()));
 
-        if let Some(eff) = this.filter_item.get().and_then(|f| f.as_any().downcast_ref::<ConsumeItemEfficiency>()) {
+        // pass along the duration multipliers to the consumer, so it can display them properly
+        if let Some(eff) = this.filter_item.get().and_then(|f| f.as_item_filter()).and_then(|f| f.as_item_efficiency()) {
             *eff.item_duration_multipliers.borrow_mut() = Some(this.item_duration_multipliers.borrow().clone());
         }
 

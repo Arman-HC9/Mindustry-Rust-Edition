@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/editor/data/MapContentView.java
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use arc_core::core::Core;
@@ -172,7 +172,7 @@ impl AssetView for MapContentView {
                                 }),
                             )
                             .margin_left(12.0)
-                            .disabled(Core::app().get_clipboard_text().is_none());
+                            .disabled_by(|_| Core::app().get_clipboard_text().is_none());
                             t.row();
                             let (d2, n4, data4) = (d1.clone(), n3.clone(), data3.clone());
                             t.button_image_style(
@@ -255,8 +255,6 @@ impl MapContentView {
         choose.close_on_back();
         choose.cont.add_str("@name").pad_right(10.0);
         let inv = invalid.clone();
-        let name_field_cell: Rc<RefCell<Option<Rc<TextField>>>> = Rc::new(RefCell::new(None));
-        let nf = name_field_cell.clone();
         let name_field = choose
             .cont
             .field(
@@ -271,7 +269,6 @@ impl MapContentView {
             .get();
         name_field.set_filter(Some(Rc::new(|_field: &TextField, c: u16| !char::from_u32(c as u32).is_some_and(|c| c.is_whitespace()))));
         name_field.set_validator(Some(Rc::new(|s: &str| Self::is_safe_content_name(s))));
-        *nf.borrow_mut() = Some(name_field.clone());
         choose.cont.row();
 
         choose.cont.add_str("@asset.content.type").pad_right(10.0);
@@ -313,18 +310,14 @@ impl MapContentView {
         let c = choose.clone();
         choose.buttons.button_image("@cancel", Icon::cancel(), Rc::new(move || c.hide())).size_wh(170.0, 64.0);
 
-        let (c, d, s, nf2, inv2) = (choose.clone(), diag.clone(), selected.clone(), name_field.clone(), invalid.clone());
-        let disabled_now = name_field.get_text().is_empty() || invalid.get();
-        let _ = disabled_now;
+        let (c, d, s, nf2) = (choose.clone(), diag.clone(), selected.clone(), name_field.clone());
+        let (nf4, inv2) = (name_field.clone(), invalid.clone());
         choose
             .buttons
             .button_image(
                 "@asset.content.import.file",
                 Icon::fileText(),
                 Rc::new(move || {
-                    if nf2.get_text().is_empty() || inv2.get() {
-                        return;
-                    }
                     let (c, d, s, nf3) = (c.clone(), d.clone(), s.clone(), nf2.clone());
                     FileChooser::open(&["json", "json5", "hjson"]).submit(Rc::new(move |file: Fi| {
                         c.hide();
@@ -333,25 +326,25 @@ impl MapContentView {
                     }));
                 }),
             )
-            .size_wh(200.0, 64.0);
+            .size_wh(200.0, 64.0)
+            .disabled_by(move |_| nf4.get_text().is_empty() || inv2.get());
 
-        let (c, d, s, nf2, inv2) = (choose.clone(), diag.clone(), selected.clone(), name_field.clone(), invalid.clone());
+        let (c, d, s, nf2) = (choose.clone(), diag.clone(), selected.clone(), name_field.clone());
+        let (nf4, inv2) = (name_field.clone(), invalid.clone());
         choose
             .buttons
             .button_image(
                 "@asset.content.import.clipboard",
                 Icon::copy(),
                 Rc::new(move || {
-                    if nf2.get_text().is_empty() || inv2.get() {
-                        return;
-                    }
                     let Some(text) = Core::app().get_clipboard_text() else { return };
 
                     c.hide();
                     Self::add_content(&d, s.get(), &format!("{}.json", nf2.get_text()), &text);
                 }),
             )
-            .size_wh(200.0, 64.0);
+            .size_wh(200.0, 64.0)
+            .disabled_by(move |_| nf4.get_text().is_empty() || inv2.get() || Core::app().get_clipboard_text().is_none());
         choose.show();
     }
 

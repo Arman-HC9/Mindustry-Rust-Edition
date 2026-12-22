@@ -471,7 +471,7 @@ impl WaveGraph {
                                 let tcolor = Self::color(ty).cpy();
                                 let bw = Rc::downgrade(b);
                                 let bw2 = bw.clone();
-                                let img = b.image(None).size(32.0).update(move |i| {
+                                let img = b.image_empty().size(32.0).update(move |i| {
                                     let checked = bw.upgrade().is_some_and(|b| b.is_checked());
                                     i.set_color(&if checked { let mut c = tcolor; c.mul_f(0.5); c } else { tcolor });
                                 });

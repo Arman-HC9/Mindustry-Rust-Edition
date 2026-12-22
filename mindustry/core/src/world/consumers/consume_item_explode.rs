@@ -65,6 +65,8 @@ impl ConsumeT for ConsumeItemExplode {
 
     // as this consumer doesn't actually consume anything, all methods below are empty
 
+    fn build(&self, _build: &std::rc::Rc<dyn Buildingc>, _table: &std::rc::Rc<arc_core::scene::ui::layout::table::Table>) {}
+
     fn trigger(&self, _build: &dyn Buildingc) {}
 
     fn display(&self, _stats: &mut Stats) {}

@@ -977,6 +977,7 @@ impl Vars {
         if Self::load_locales() && Core::files().internal("locales").exists() {
             let text = Core::files().internal("locales").read_string();
             let mut locales: Vec<String> = text
+                .trim_end_matches('\n')
                 .split('\n')
                 .map(|code| match code.split_once('_') {
                     // `new Locale(language, country)`

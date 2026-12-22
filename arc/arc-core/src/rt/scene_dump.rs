@@ -30,13 +30,14 @@ use crate::util::align::Align;
 struct Recorder {
     events: Vec<String>,
     clipboard: Option<String>,
+    chosen_file: Option<String>,
 }
 
 static RECORDER: Mutex<Option<Recorder>> = Mutex::new(None);
 
 /// Starts the recording: links, folders, file choosers, the clipboard and `exit` no longer reach the system.
 pub fn start_recording() {
-    *RECORDER.lock().unwrap() = Some(Recorder { events: Vec::new(), clipboard: None });
+    *RECORDER.lock().unwrap() = Some(Recorder { events: Vec::new(), clipboard: None, chosen_file: None });
 }
 
 /// Ends the recording (the next `exit` is real).
@@ -69,6 +70,17 @@ pub fn set_clipboard(text: Option<String>) {
     if let Some(r) = RECORDER.lock().unwrap().as_mut() {
         r.clipboard = text;
     }
+}
+
+/// The file that the next file chooser of the tour returns.
+pub fn set_chosen_file(path: Option<String>) {
+    if let Some(r) = RECORDER.lock().unwrap().as_mut() {
+        r.chosen_file = path;
+    }
+}
+
+pub fn take_chosen_file() -> Option<String> {
+    RECORDER.lock().unwrap().as_mut().and_then(|r| r.chosen_file.take())
 }
 
 const UNSET: f32 = f32::NEG_INFINITY;

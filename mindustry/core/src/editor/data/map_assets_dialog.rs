@@ -12,6 +12,7 @@ use arc_core::scene::style::drawable::DrawableRef;
 use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::text_field::TextField;
 use arc_core::util::align::Align;
+use arc_core::util::log::Log;
 use arc_core::util::strings::Strings;
 
 use crate::ctype::content_type::ContentType;
@@ -130,7 +131,7 @@ impl MapAssetsDialog {
         types.add_empty().grow_x();
 
         types
-            .button_image_style_size("@asset.guide", Icon::link(), Styles::grayt(), Vars::iconMed, Rc::new(|| {
+            .button_image_style("@asset.guide", Icon::link(), Styles::grayt(), Rc::new(|| {
                 Core::app().open_uri(Vars::patchesGuideURL);
             }))
             .margin_left(10.0)
@@ -338,7 +339,10 @@ impl MapAssetsDialog {
 
                             match arc_core::rt::throwable::try_catch(|| ContentAsset::new(&path, ctype, &cfile.read_string())) {
                                 Ok(asset) => results.push(DataManager::wrap(asset)),
-                                Err(e) => errors.push(format!("Error loading content asset: {cfile}: {}", e.get_message().unwrap_or("null"))),
+                                Err(e) => {
+                                    Log::err_throwable(&e);
+                                    errors.push(format!("Error loading content asset: {cfile}: {}", Strings::get_simple_message(&e)));
+                                }
                             }
                         }
                     }
@@ -358,7 +362,10 @@ impl MapAssetsDialog {
                         });
                         match r {
                             Ok(asset) => results.push(DataManager::wrap_boxed(asset)),
-                            Err(e) => errors.push(format!("Error loading data asset: {cfile}: {}", e.get_message().unwrap_or("null"))),
+                            Err(e) => {
+                                Log::err_throwable(&e);
+                                errors.push(format!("Error loading data asset: {cfile}: {}", Strings::get_simple_message(&e)));
+                            }
                         }
                     }
                 }
@@ -428,7 +435,7 @@ pub fn show_text_import(extensions: &'static [&'static str], handler: Rc<dyn Fn(
                 }),
             )
             .margin_left(12.0)
-            .disabled(Core::app().get_clipboard_text().is_none());
+            .disabled_by(|_| Core::app().get_clipboard_text().is_none());
             t.row();
             let (d2, h2) = (d1.clone(), handler.clone());
             t.button_image_style(

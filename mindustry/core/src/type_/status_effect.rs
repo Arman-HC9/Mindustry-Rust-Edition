@@ -21,7 +21,7 @@ use arc_core::graphics::color::Color;
 use crate::content::fx::Fx;
 use crate::ctype::content::{leak, ContentT, ContentVt};
 use crate::ctype::content_type::ContentType;
-use crate::ctype::unlockable_content::UnlockableContent;
+use crate::ctype::unlockable_content::{UnlockableContent, UnlockableExt};
 use crate::entities::effect_class::{Effect, EffectT};
 use crate::world::meta::stat::Stat;
 use crate::world::meta::stat_unit::StatUnit;
@@ -225,6 +225,37 @@ impl StatusEffect {
         if s.interval_damage_time.get() > 0.0 && s.interval_damage.get() > 0.0 {
             stats.add_float(Stat::damage(), s.interval_damage.get());
             stats.add_float_unit(Stat::frequency(), 60.0 / s.interval_damage_time.get(), StatUnit::perSecond());
+        }
+
+        let mut reacts = false;
+        let sorted = |list: &RefCell<Vec<&'static StatusEffect>>| {
+            let mut l = list.borrow().clone();
+            l.sort_by_key(|e| e.id.get());
+            l
+        };
+        let name = |e: &StatusEffect| format!("{}{}", e.emoji(), e.localized_name.borrow());
+
+        for e in sorted(&s.opposites) {
+            stats.add_string(Stat::opposites(), &name(e), &[]);
+        }
+
+        if s.reactive.get() {
+            let other = Vars::content().status_effects().into_iter().find(|f| f.affinities.borrow().iter().any(|a| std::ptr::eq(*a, s)));
+            if let Some(other) = other.filter(|o| o.transition_damage.get() > 0.0) {
+                stats.add_string(Stat::reactive(), &format!("{} / [accent]{}[lightgray] {}", name(other), other.transition_damage.get() as i32, Stat::damage().localized()), &[]);
+                reacts = true;
+            }
+        }
+
+        // don't list affinities *and* reactions, as that would be redundant
+        if !reacts {
+            for e in sorted(&s.affinities) {
+                stats.add_string(Stat::affinities(), &name(e), &[]);
+            }
+
+            if !s.affinities.borrow().is_empty() && s.transition_damage.get() != 0.0 {
+                stats.add_string(Stat::affinities(), &format!("/ [accent]{} {}", s.transition_damage.get() as i32, Stat::damage().localized()), &[]);
+            }
         }
     }
 

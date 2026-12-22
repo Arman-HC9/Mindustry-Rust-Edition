@@ -71,6 +71,8 @@ crate::gen_::building::impl_building!(ItemVoidBuild, building, ItemVoidBuild::VT
 
 impl ItemVoidBuild {
     pub const VT: BuildingVt = BuildingVt {
+        // I need a fake item module, because items can't be added to older blocks (breaks saves)
+        flow_items: |this| Some(Self::of(this).flow_items.clone()),
         handle_item: |this, _, item| Self::of(this).flow_items.handle_flow(item, 1),
         accept_item: |this, _, _| this.enabled(),
         simple_class_name: |_| "ItemVoidBuild".to_string(),

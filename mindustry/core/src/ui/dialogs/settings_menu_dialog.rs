@@ -853,7 +853,7 @@ impl SettingsMenuDialog {
             None,
         );
 
-        graphics.slider_pref_step("screenshake", 4, 0, 8, 1, Rc::new(|i| format!("{}x", i as f32 / 4.0)), None);
+        graphics.slider_pref_step("screenshake", 4, 0, 8, 1, Rc::new(|i| format!("{}x", arc_core::rt::java::float_to_string(i as f32 / 4.0))), None);
 
         graphics.slider_pref_step("bloomintensity", 6, 0, 16, 1, Rc::new(|i| format!("{}%", (i as f32 / 4.0 * 100.0) as i32)), None);
         graphics.slider_pref_step("bloomblur", 2, 1, 16, 1, Rc::new(|i| format!("{i}x")), None);

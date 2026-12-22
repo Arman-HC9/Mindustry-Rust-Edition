@@ -289,9 +289,7 @@ impl JoinDialog {
 
                 if !Vars::steam() {
                     arc_core::rt::main_post::post(|| {
-                        if !Core::settings().get_bool_once("joininfo") {
-                            Vars::ui().show_info("@join.info");
-                        }
+                        Core::settings().get_bool_once_run("joininfo", || Vars::ui().show_info("@join.info"));
                     });
                 }
             }));
@@ -712,7 +710,7 @@ impl JoinDialog {
             })
             .grow_x();
         s.hosts.row();
-        s.hosts.image(None).grow_x().pad(5.0).pad_left(10.0).pad_right(10.0).height(3.0).color(&Pal::accent);
+        s.hosts.image_empty().grow_x().pad(5.0).pad_left(10.0).pad_right(10.0).height(3.0).color(&Pal::accent);
         s.hosts.row();
         if eye {
             let s2 = s.clone();
@@ -911,7 +909,7 @@ impl JoinDialog {
                 if !group2.name.is_empty() {
                     head.add_str(&group2.name).color(&col).pad_right(4.0);
                 }
-                head.image(None).height(3.0).grow_x().color(&col);
+                head.image_empty().height(3.0).grow_x().color(&col);
 
                 // button for showing/hiding servers
                 let st = ImageButtonStyle { image_up_color: Some(if favorite { Pal::accent } else { Color::lightGray }), image_down_color: Some(Color::white), ..Default::default() };
@@ -1273,7 +1271,7 @@ impl JoinDialog {
                     let next = urls_err.clone();
                     Core::app_post(Box::new(move || Self::fetch_servers_from(next, index + 1)));
                 } else {
-                    Log::err(&format!("Failed to fetch community servers: {t:?}"), &[]);
+                    Log::err_with("Failed to fetch community servers", &t.to_throwable());
                 }
             })
             .submit(move |mut result| {

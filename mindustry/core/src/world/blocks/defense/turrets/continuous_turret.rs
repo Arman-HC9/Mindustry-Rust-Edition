@@ -147,7 +147,7 @@ impl ContinuousTurretBuild {
             return 0.0;
         }
         let ty = Self::of(this).outer.shoot_type.get().expect("shootType");
-        let interval = ty.as_any().downcast_ref::<ContinuousBulletType>().map_or(5.0, |c| c.damage_interval.get());
+        let interval = (ty as &dyn ContentT).find_class::<ContinuousBulletType>().map_or(5.0, |c| c.damage_interval.get());
         ty.damage.get() * 60.0 / interval
     }
 

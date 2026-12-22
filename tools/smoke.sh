@@ -13,7 +13,7 @@ one() {
   [ "$frames" = "$rest" ] && frames=200
   data=$OUT/data-$name; mkdir -p "$data"; [ -n "$SEED_DATA" ] && cp -r "$SEED_DATA"/. "$data"/
   rm -f "$OUT/$name.png"
-  XDG_DATA_HOME=$data RUST_BACKTRACE=1 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy MINDUSTRY_NO_DIALOG=1 ARC_NO_VSYNC=1 \
+  MINDUSTRY_DATA_DIR=$data/Mindustry RUST_BACKTRACE=1 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy MINDUSTRY_NO_DIALOG=1 ARC_NO_VSYNC=1 \
     MINDUSTRY_ASSETS=$ROOT/assets MINDUSTRY_RESOURCES=$ROOT/resources MINDUSTRY_TEST_SHOW="$show" MINDUSTRY_SCREENSHOT=$OUT/$name.png \
     MINDUSTRY_SHOT_FRAME=$frames timeout "${LIMIT:-60}" "${BIN:-target/debug/mindustry-desktop}" -width "${W:-1280}" -height "${H:-720}" > "$OUT/$name.log" 2>&1
   code=$?; panics=$(grep -ac panicked "$OUT/$name.log"); errors=$(grep -ac '\[E\]' "$OUT/$name.log"); shot=no; [ -s "$OUT/$name.png" ] && shot=yes

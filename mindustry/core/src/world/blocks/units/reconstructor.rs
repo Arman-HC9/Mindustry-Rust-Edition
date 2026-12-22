@@ -1,5 +1,4 @@
 // port of: Mindustry-160.8/core/src/mindustry/world/blocks/units/Reconstructor.java
-// Deviation: `checkContentArrayCapacity` is not virtual in the port.
 
 #[allow(unused_imports)]
 use arc_core::graphics::g2d::draw::Draw;
@@ -74,6 +73,10 @@ impl Reconstructor {
         set_stats: Self::set_stats_vt,
  class_name: "mindustry.world.blocks.units.Reconstructor", init: Self::init_content, ..UnitBlock::VT };
     pub const BVT: BlockVt = BlockVt {
+        check_content_array_capacity: |this, items, liquids| {
+            (UnitBlock::BVT.check_content_array_capacity)(this, items, liquids);
+            (this as &dyn ContentT).find_class::<Reconstructor>().expect("ClassCastException: not a Reconstructor").capacities.borrow_mut().resize(items as usize, 0);
+        },
         icons: Self::icons_vt,
         set_bars: Self::set_bars_vt,
 

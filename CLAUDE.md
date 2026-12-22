@@ -74,6 +74,8 @@ The Java reference is never modified; it also feeds the differential tests ("ora
 6. Working conventions: keep status notes short; update this file at the end of a session and commit; do not run `cargo fmt` on
    the whole workspace (it rewrites generated and hand-aligned code); never run a plain `cargo clean` (it deletes `target/javagen`,
    use `cargo clean --profile dev`); the shell used so far is zsh (use `bash -c` for loops, quote globs such as `--include='*.rs'`).
+   **Before each commit**: clippy, `python3 tools/test-par.py` (all the tests, in parallel), `cargo build -p mindustry-desktop && tools/smoke.sh <outdir>`.
+   A run of the desktop game must never touch the data of the player: give it `MINDUSTRY_DATA_DIR=<scratch>/Mindustry` (the scripts of `tools/` do).
 7. **Scripted gameplay tests** (no Java equivalent; the screen may be off, so use these): `ARC_NO_VSYNC=1 ARC_FPS_CAP=60` (no waiting for the display),
    `ARC_INPUT_SCRIPT=<file>` (lines `<frame> move x y`, `down|up left|right x y`, `key down|up <char|shift|ctrl|esc|enter|space>`; window coordinates from the top),
    `ARC_INPUT_START=<file>` (the script frames count from the game start), `MINDUSTRY_TEST_SKIPLAND=1`, `MINDUSTRY_SHOT_FRAME=<n>` (relative to the game start when
@@ -262,3 +264,13 @@ Update this section at the end of every session.
 - **In-game simulation of saves**: `mindustry-tools run-save <file.msav> [ticks]` loads a save headless and runs `Logic.update` (set `XDG_DATA_HOME` to a scratch folder; a copy of the
   player's `settings.bin` in `<dir>/Mindustry/` gives the campaign progression). Run it over a folder of real saves after simulation changes: it found crashes that no test saw
   (double borrows of component accessors: the generated `RefMut` accessors such as `unit.stack()` or `state.wind_vector()` must not stay borrowed inside an argument list or a tuple).
+- **Data folder (deviation asked by the project owner)**: the desktop game keeps its saves and settings in `mindustry-rust-saves`, next to the executable
+  (`DesktopLauncher::choose_data_directory`, `OS::set_app_data_directory`); the user's folder of the original game is only the fallback. Zip exports of the Java game are
+  imported from the settings.
+- **Screens compared with the original game**: `mindustry/core/src/ui_tour.rs` and `oracle/uicheck/UiTour.java` run the same list of steps (open a dialog, click, place a block,
+  show its panel…) in both games, offscreen and with the same clock, and write every element of the scene (`arc_core::rt::scene_dump`); `tools/ui-diff.py <java> <rust>` prints
+  the differences. The panels of the 681 contents and nearly all the menus are identical. The other hooks of the scripted tests moved to `mindustry/core/src/test_hooks.rs`.
+- **Audits against the Java classes**: `tools/super-audit.py` (a `super.method()` call that skips a class, a method missing from its class table) and `tools/override-audit.py` (a Java
+  `@Override` that the port does not have). They found real bugs: the variable reactor did not save its generator fields, heat producers had no bars, hidden units were listed.
+- **Double borrows**: the accessors of the generated entities hand out guards that only borrow when needed (`arc_core::rt::field_ref`), and the item/liquid/power modules are shared
+  handles: `unit.mounts()`, `build.power()`… can be read any number of times at once. Only a change made while a list of the same object is being read still fails.

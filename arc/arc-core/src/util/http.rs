@@ -393,7 +393,11 @@ impl HttpRequest {
                     ureq::ErrorKind::Io if t.to_string().contains("timed out") => "java.net.SocketTimeoutException",
                     _ => "java.io.IOException",
                 };
-                (self.error_handler)(HttpError::Other(Throwable::new(class, Some(&t.to_string()))));
+                let message = match t.kind() {
+                    ureq::ErrorKind::Dns => url.split("://").last().and_then(|u| u.split(['/', ':', '?']).next()).unwrap_or("").to_string(),
+                    _ => t.to_string(),
+                };
+                (self.error_handler)(HttpError::Other(Throwable::new(class, Some(&message))));
             }
         }
     }

@@ -254,7 +254,7 @@ impl DatabaseDialog {
 
             all.add_str(&format!("@database-category.{category_name}")).grow_x().left().color(&Pal::accent);
             all.row();
-            all.image(None).pad(5.0).pad_left(0.0).pad_right(0.0).height(3.0).color(&Pal::accent).grow_x();
+            all.image_empty().pad(5.0).pad_left(0.0).pad_right(0.0).height(3.0).color(&Pal::accent).grow_x();
             all.row();
 
             all.table_cons(move |sub| {
@@ -267,7 +267,7 @@ impl DatabaseDialog {
                         let tn = tag_name.clone();
                         sub.table_cons(move |tag| {
                             tag.add_str(&format!("@database-tag.{tn}")).left().color(&Pal::gray);
-                            tag.image(None).grow_x().pad(5.0).height(3.0).color(&Pal::gray);
+                            tag.image_empty().grow_x().pad(5.0).height(3.0).color(&Pal::gray);
                         })
                         .pad4(4.0, 8.0, 4.0, 8.0)
                         .grow_x();
@@ -313,12 +313,14 @@ impl DatabaseDialog {
                             }
                             list.stack(vec![image.clone() as _, overlay as _]).size(Vars::iconMed).pad(3.0);
 
+                            let listener = Rc::new(arc_core::scene::event::click_listener::ClickListener::new());
+                            image.add_listener(listener.clone());
                             if !Vars::mobile() && unlocked {
                                 image.add_listener(Rc::new(arc_core::scene::event::hand_cursor_listener::HandCursorListener::new()));
                                 let iw = Rc::downgrade(&image);
                                 image.update(Rc::new(move || {
                                     if let Some(i) = iw.upgrade() {
-                                        let over = Core::scene().get_hover_element().is_some_and(|h| std::ptr::addr_eq(Rc::as_ptr(&h), Rc::as_ptr(&i)));
+                                        let over = listener.is_over();
                                         let mut c = i.base().color.get();
                                         c.lerp(&if !over { Color::lightGray } else { Color::white }, Mathf::clamp(0.4 * Time::get().delta, 0.0, 1.0));
                                         i.base().color.set(c);

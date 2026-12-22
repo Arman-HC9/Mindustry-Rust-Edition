@@ -51,7 +51,34 @@ impl ApplicationListener for GlTrace {
     }
 }
 
+/// The folder of the saves, settings, maps, mods and schematics, next to the executable.
+const DATA_FOLDER: &str = "mindustry-rust-saves";
+
 impl DesktopLauncher {
+    /// Deviation from the original game, whose data are in a folder of the user (only its Steam version keeps them next to the game): everything is
+    /// saved in `mindustry-rust-saves`, next to the executable. The folder of the user is only used when that place cannot be written.
+    /// `MINDUSTRY_DATA_DIR` chooses another folder, like in the original.
+    fn choose_data_directory() {
+        if let Ok(dir) = std::env::var("MINDUSTRY_DATA_DIR") {
+            OS::set_app_data_directory(&dir);
+            return;
+        }
+        let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|p| p.join(DATA_FOLDER))) else { return };
+        if Self::is_writable(&dir) {
+            OS::set_app_data_directory(&dir.to_string_lossy());
+        } else {
+            eprintln!("{} cannot be written: the data are in {}", dir.display(), OS::get_app_data_directory_string(Vars::appName));
+        }
+    }
+
+    /// Creates the folder if needed and tries to write in it.
+    fn is_writable(dir: &std::path::Path) -> bool {
+        let probe = dir.join(".write-test");
+        let ok = std::fs::create_dir_all(dir).is_ok() && std::fs::write(&probe, b"").is_ok();
+        let _ = std::fs::remove_file(&probe);
+        ok
+    }
+
     /// `main(String[] arg)`
     pub fn main(arg: Vec<String>) {
         // (no Java equivalent) the Java crash report ends with the stack trace of the exception: remember where the panic happened
@@ -62,6 +89,7 @@ impl DesktopLauncher {
             previous(info);
         }));
         let result = std::panic::catch_unwind(|| {
+            Self::choose_data_directory();
             Version::init();
             Vars::load_logger();
             Vars::load_file_logger_file(&Fi::new(&OS::get_app_data_directory_string(Vars::appName)).child("last_log.txt"));
@@ -248,6 +276,9 @@ impl Platform for DesktopLauncher {
         let file_name = params.file_name.borrow().clone().unwrap_or_default();
         // (the screen tour of the tests, no Java equivalent)
         if arc_core::rt::scene_dump::record(|| format!("file chooser {} {title} [{}]", if open { "open" } else { "save" }, ext.join(", "))) {
+            if let Some(file) = arc_core::rt::scene_dump::take_chosen_file() {
+                params.handle_choose_result(vec![Core::files().absolute(&file)]);
+            }
             return;
         }
         let last_dir = FileChooserDialog::get_last_directory();
@@ -384,6 +415,19 @@ thread_local! {
 #[cfg(test)]
 mod tests {
     use super::DesktopLauncher;
+
+    #[test]
+    fn data_folder_is_created_where_it_can_be_written() {
+        let base = std::env::temp_dir().join(format!("mindustry-data-folder-{}", std::process::id()));
+        let dir = base.join(super::DATA_FOLDER);
+        assert!(DesktopLauncher::is_writable(&dir));
+        assert!(dir.is_dir() && std::fs::read_dir(&dir).unwrap().next().is_none(), "the folder is empty");
+        std::fs::remove_dir_all(&base).unwrap();
+        // a file in the way: nothing can be written there
+        std::fs::write(&base, b"").unwrap();
+        assert!(!DesktopLauncher::is_writable(&dir));
+        std::fs::remove_file(&base).unwrap();
+    }
 
     #[test]
     fn crash_frames() {

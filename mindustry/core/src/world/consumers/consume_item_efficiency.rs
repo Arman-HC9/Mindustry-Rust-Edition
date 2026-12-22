@@ -25,6 +25,23 @@ impl ConsumeItemEfficiency {
     pub fn new_default() -> ConsumeItemEfficiency {
         ConsumeItemEfficiency { consume_item_filter: ConsumeItemFilter::new_default(), item_duration_multipliers: RefCell::new(None) }
     }
+
+    /// `display(Stats stats)`, for this class and those that extend it
+    pub(crate) fn display_multipliers<T: ConsumeItemFilterT>(this: &T, part: &ConsumeItemEfficiency, stats: &mut crate::world::meta::stats::Stats) {
+        use crate::world::meta::{stat::Stat, stat_values::StatValues};
+        let booster = part.consume_item_filter.consume.booster.get();
+        // SAFETY: the consumers are never freed (they are leaked by their constructor)
+        let me: &'static T = unsafe { &*(this as *const T) };
+        stats.add(
+            if booster { Stat::booster() } else { Stat::input() },
+            StatValues::item_eff_multiplier_durations(
+                std::rc::Rc::new(move |i| me.item_efficiency_multiplier(i)),
+                stats.time_period,
+                part.consume_item_filter.filter.borrow().clone(),
+                part.item_duration_multipliers.borrow().clone(),
+            ),
+        );
+    }
 }
 
 impl ConsumeT for ConsumeItemEfficiency {
@@ -36,18 +53,11 @@ impl ConsumeItemFilterT for ConsumeItemEfficiency {
         &self.consume_item_filter
     }
 
+    fn as_item_efficiency(&self) -> Option<&ConsumeItemEfficiency> {
+        Some(self)
+    }
+
     fn display_filter(&self, stats: &mut crate::world::meta::stats::Stats) {
-        use crate::world::meta::{stat::Stat, stat_values::StatValues};
-        let booster = self.consume_item_filter.consume.booster.get();
-        let me: &'static ConsumeItemEfficiency = unsafe { std::mem::transmute::<&ConsumeItemEfficiency, &'static ConsumeItemEfficiency>(self) };
-        stats.add(
-            if booster { Stat::booster() } else { Stat::input() },
-            StatValues::item_eff_multiplier_durations(
-                std::rc::Rc::new(move |i| ConsumeItemFilterT::item_efficiency_multiplier(me, i)),
-                stats.time_period,
-                self.consume_item_filter.filter.borrow().clone(),
-                self.item_duration_multipliers.borrow().clone(),
-            ),
-        );
+        Self::display_multipliers(self, self, stats);
     }
 }

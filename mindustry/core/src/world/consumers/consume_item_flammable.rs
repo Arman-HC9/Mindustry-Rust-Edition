@@ -34,6 +34,14 @@ impl ConsumeT for ConsumeItemFlammable {
 }
 
 impl ConsumeItemFilterT for ConsumeItemFlammable {
+    fn as_item_efficiency(&self) -> Option<&ConsumeItemEfficiency> {
+        Some(&self.consume_item_efficiency)
+    }
+
+    fn display_filter(&self, stats: &mut crate::world::meta::stats::Stats) {
+        ConsumeItemEfficiency::display_multipliers(self, &self.consume_item_efficiency, stats);
+    }
+
     fn filter_part(&self) -> &ConsumeItemFilter {
         &self.consume_item_efficiency.consume_item_filter
     }

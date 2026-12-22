@@ -209,7 +209,7 @@ fn content_button(cont: &Rc<Table>, a: &Args, type_: Option<ContentType>, check:
         t.button_cons(
             move |b| {
                 let g = get2.clone();
-                b.image(None).size(Vars::iconSmall).scaling(Scaling::fit).update(move |i: &Image| {
+                b.image_empty().size(Vars::iconSmall).scaling(Scaling::fit).update(move |i: &Image| {
                     let c = ContentRef::get(&g());
                     if let Some(u) = c.as_unlockable() {
                         i.set_drawable(icon_of(u));

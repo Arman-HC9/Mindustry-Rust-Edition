@@ -449,7 +449,7 @@ impl UnitFactoryBuild {
             .table_cons(move |t| {
                 t.left();
                 let b = build.clone();
-                let image = t.image(None).size(32.0).pad_bottom(-4.0).pad_right(2.0).get();
+                let image = t.image_empty().size(32.0).pad_bottom(-4.0).pad_right(2.0).get();
                 let iw = Rc::downgrade(&image);
                 image.update(Rc::new(move || {
                     let Some(i) = iw.upgrade() else { return };
@@ -717,7 +717,7 @@ impl UnitFactory {
                                 if i % 6 == 0 {
                                     req.row();
                                 }
-                                req.add(StatValues::display_item_float(stack.item, stack.amount as f32, time, true)).pad(5.0);
+                                req.add(StatValues::display_item_period(stack.item, stack.amount, time, true)).pad(5.0);
                             }
                         })
                         .right()

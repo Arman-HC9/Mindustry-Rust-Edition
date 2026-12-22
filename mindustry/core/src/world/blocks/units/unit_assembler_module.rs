@@ -240,7 +240,7 @@ impl UnitAssemblerModule {
         let a = this.find_class::<UnitAssemblerModule>().expect("ClassCastException: not a UnitAssemblerModule");
         (PayloadBlock::VT.set_stats)(this);
         let mut stats = a.stats.borrow_mut();
-        stats.add_string(Stat::moduleTier(), &a.tier.get().to_string(), &[]);
+        stats.add_float(Stat::moduleTier(), a.tier.get() as f32);
     }
 
 }

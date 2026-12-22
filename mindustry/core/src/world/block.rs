@@ -711,6 +711,7 @@ impl Block {
         get_content_type: |_| ContentType::block,
         init: Self::init_block,
         is_hidden: Self::is_hidden_block,
+        logic_visible: |this| !std::ptr::eq(Block::of(this).build_visibility.get(), BuildVisibility::hidden()),
         is_banned: Self::is_banned_block,
         research_requirements: Self::research_requirements_block,
         get_dependencies: Self::get_dependencies_block,
@@ -2967,6 +2968,8 @@ impl Senseable for Block {
             LAccess::liquidCapacity => self.liquid_capacity.get() as f64,
             LAccess::powerCapacity => self.cons_power.get().map(|c| c.power_part()).filter(|c| c.buffered.get()).map_or(0.0, |c| c.capacity.get() as f64),
             LAccess::id => self.get_logic_id() as f64,
+            // (`MemoryBlock.sense`)
+            LAccess::memoryCapacity => (self.this() as &dyn ContentT).find_class::<crate::world::blocks::logic::memory_block::MemoryBlock>().map_or(f64::NAN, |m| m.memory_capacity.get() as f64),
             _ => f64::NAN,
         }
     }

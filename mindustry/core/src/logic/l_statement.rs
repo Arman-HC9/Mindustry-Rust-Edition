@@ -732,10 +732,24 @@ macro_rules! set_str {
 /// `table.button(b -> { b.label(() -> bundle(get)); b.clicked(() -> showSelect(b, values, get, set, cols, sizer)); }, Styles.logict, () -> {})`
 #[allow(clippy::too_many_arguments)]
 pub fn select_button<T: Selectable>(table: &Table, get: Rc<dyn Fn() -> T>, values: Rc<dyn Fn() -> Vec<T>>, set: Rc<dyn Fn(T)>, cols: i32, sizer: Rc<dyn Fn(&UiCell<arc_core::scene::ui::text_button::TextButton>)>) -> UiCell<Button> {
+    select_button_with(table, get, values, set, cols, sizer, false)
+}
+
+/// The same button with `b.label(..).growX().wrap().labelAlign(Align.center)`
+#[allow(clippy::too_many_arguments)]
+pub fn select_button_wrap<T: Selectable>(table: &Table, get: Rc<dyn Fn() -> T>, values: Rc<dyn Fn() -> Vec<T>>, set: Rc<dyn Fn(T)>, cols: i32, sizer: Rc<dyn Fn(&UiCell<arc_core::scene::ui::text_button::TextButton>)>) -> UiCell<Button> {
+    select_button_with(table, get, values, set, cols, sizer, true)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn select_button_with<T: Selectable>(table: &Table, get: Rc<dyn Fn() -> T>, values: Rc<dyn Fn() -> Vec<T>>, set: Rc<dyn Fn(T)>, cols: i32, sizer: Rc<dyn Fn(&UiCell<arc_core::scene::ui::text_button::TextButton>)>, wrap: bool) -> UiCell<Button> {
     table.button_cons_style(
         move |b| {
             let g2 = get.clone();
-            b.label(Rc::new(move || g2().label()));
+            let label = b.label(Rc::new(move || g2().label()));
+            if wrap {
+                label.grow_x().wrap().label_align(arc_core::util::align::Align::center);
+            }
             let (get, values, set, sizer, bw) = (get.clone(), values.clone(), set.clone(), sizer.clone(), Rc::downgrade(b));
             b.clicked(Rc::new(move || {
                 let Some(b) = bw.upgrade() else { return };

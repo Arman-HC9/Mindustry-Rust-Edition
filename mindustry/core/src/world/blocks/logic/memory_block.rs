@@ -83,6 +83,8 @@ pub struct MemoryBuild {
     pub outer: &'static MemoryBlock,
     object_memory: RefCell<Vec<Slot>>,
     number_memory: RefCell<Vec<f64>>,
+    /// the objects read from a save that must be resolved once everything is read (`Boxed` in Java)
+    boxed: RefCell<Vec<(usize, JObj)>>,
 }
 
 impl std::ops::Deref for MemoryBuild {
@@ -108,6 +110,7 @@ impl MemoryBuild {
         version: |_| 1,
         write: Self::write,
         read_revision: Self::read_revision,
+        after_read_all: Self::after_read_all,
         simple_class_name: |_| "MemoryBuild".to_string(),
         ..Building::VT
     };
@@ -123,6 +126,7 @@ impl MemoryBuild {
             // all memory slots contain 0 when first initialized
             object_memory: RefCell::new(vec![Slot::Number; cap]),
             number_memory: RefCell::new(vec![0.0; cap]),
+            boxed: RefCell::new(Vec::new()),
         }
     }
 
@@ -198,7 +202,11 @@ impl MemoryBuild {
             } else {
                 let value = TypeIO::read_object_typed(read, true, None, false, true, type_);
                 if i < len {
-                    // `afterReadAll` unboxes the contents which require it
+                    if let Some(boxed @ (JObj::BuildingBox(_) | JObj::UnitBox(_))) = value {
+                        me.object_memory.borrow_mut()[i] = Slot::Obj(None);
+                        me.boxed.borrow_mut().push((i, boxed));
+                        continue;
+                    }
                     me.object_memory.borrow_mut()[i] = match jobj_to_lvalue(value) {
                         Ok(n) => {
                             me.number_memory.borrow_mut()[i] = n;
@@ -207,6 +215,19 @@ impl MemoryBuild {
                         Err(o) => Slot::Obj(o),
                     };
                 }
+            }
+        }
+    }
+}
+
+impl MemoryBuild {
+    /// `afterReadAll()`: unbox any memory contents which require it
+    pub fn after_read_all(this: &dyn Buildingc) {
+        (Building::VT.after_read_all)(this);
+        let me = Self::of(this);
+        for (i, boxed) in me.boxed.take() {
+            if let Err(o) = jobj_to_lvalue(Some(boxed)) {
+                me.object_memory.borrow_mut()[i] = Slot::Obj(o);
             }
         }
     }

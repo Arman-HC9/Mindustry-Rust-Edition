@@ -742,6 +742,8 @@ impl UnitType {
 
         class_name: "mindustry.type.UnitType",
         get_content_type: |_| ContentType::unit,
+        is_hidden: |this| UnitType::of(this).hidden.get(),
+        is_banned: |this| UnitType::of(this).is_banned(),
         research_requirements: Self::research_requirements_unit,
         get_dependencies: Self::get_dependencies_unit,
         init: Self::init_unit_type,

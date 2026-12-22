@@ -2256,7 +2256,7 @@ impl LStatement for FlushMessageStatement {
         let th = TableHandle::of(table);
         {
             let (c1, c2, ty, th1) = (ctx.clone(), ctx.clone(), self.type_, th.clone());
-            crate::logic::l_statement::select_button(
+            crate::logic::l_statement::select_button_wrap(
                 table,
                 Rc::new(move || c1.read::<FlushMessageStatement, _>(|s| s.type_).unwrap_or(ty)),
                 Rc::new(|| MessageType::all.to_vec()),
@@ -3551,7 +3551,7 @@ impl SetRuleStatement {
 
         {
             let (c1, c2, rule0, th1) = (ctx.clone(), ctx.clone(), self.rule, th.clone());
-            crate::logic::l_statement::select_button(
+            crate::logic::l_statement::select_button_wrap(
                 table,
                 Rc::new(move || c1.read::<SetRuleStatement, _>(|s| s.rule).unwrap_or(rule0)),
                 Rc::new(|| LogicRule::all.to_vec()),
@@ -3609,7 +3609,7 @@ impl CutsceneStatement {
 
         {
             let (c1, c2, a0, th1) = (ctx.clone(), ctx.clone(), self.action, th.clone());
-            crate::logic::l_statement::select_button(
+            crate::logic::l_statement::select_button_wrap(
                 table,
                 Rc::new(move || c1.read::<CutsceneStatement, _>(|s| s.action).unwrap_or(a0)),
                 Rc::new(|| CutsceneAction::all.to_vec()),
@@ -3666,7 +3666,7 @@ impl FetchStatement {
 
         {
             let (c1, c2, t0, th1) = (ctx.clone(), ctx.clone(), self.type_, th.clone());
-            crate::logic::l_statement::select_button(
+            crate::logic::l_statement::select_button_wrap(
                 table,
                 Rc::new(move || c1.read::<FetchStatement, _>(|s| s.type_).unwrap_or(t0)),
                 Rc::new(|| FetchType::all.to_vec()),

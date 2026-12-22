@@ -596,7 +596,7 @@ impl PlacementFragment {
                     .touchable(Touchable::enabled)
                     .row();
 
-                frame.image(None).color(&Pal::gray).colspan(3).height(4.0).grow_x().row();
+                frame.image_empty().color(&Pal::gray).colspan(3).height(4.0).grow_x().row();
 
                 let block_cat_table = Table::create();
                 let command_table = Table::create_background(Some(Tex::pane2()));
@@ -673,7 +673,7 @@ impl PlacementFragment {
                             blocks_select.row();
                             blocks_select
                                 .table_cons(|t| {
-                                    t.image(None).color(&Pal::gray).height(4.0).colspan(4).grow_x();
+                                    t.image_empty().color(&Pal::gray).height(4.0).colspan(4).grow_x();
                                     t.row();
                                     let input = Vars::control().input();
                                     (input.vt.get().build_placement_ui)(&input, t);
@@ -930,7 +930,7 @@ impl PlacementFragment {
 
         command_table.set_touchable(Touchable::enabled);
         command_table.add_str(&Core::bundle().get("commandmode.name")).fill().center().label_align(Align::center).row();
-        command_table.image(None).color(&Pal::accent).grow_x().pad(20.0).pad_top(0.0).pad_bottom(4.0).row();
+        command_table.image_empty().color(&Pal::accent).grow_x().pad(20.0).pad_top(0.0).pad_bottom(4.0).row();
         let s2 = s.clone();
         command_table
             .table_cons(move |u| {
