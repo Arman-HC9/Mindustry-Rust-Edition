@@ -138,7 +138,7 @@ impl LongPowerNodeBuild {
     pub fn update_tile(this: &dyn Buildingc) {
         (PowerNodeBuild::VT.update_tile)(this);
         let me = Self::of(this);
-        let has_links = this.power().as_ref().unwrap().links.size > 0;
+        let has_links = this.power().as_ref().unwrap().links.size() > 0;
         me.warmup.set(Mathf::lerp_delta(me.warmup.get(), if has_links { 1.0 } else { 0.0 }, 0.05));
     }
 }

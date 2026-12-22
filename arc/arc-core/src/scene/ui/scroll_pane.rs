@@ -511,6 +511,29 @@ impl ScrollPane {
         });
     }
 
+    /// The options of the pane, in the order of `oracle/uicheck/UiTour.java` (no Java equivalent, see `rt::scene_dump`).
+    pub(crate) fn flags(&self) -> [bool; 16] {
+        [
+            &self.disable_x,
+            &self.disable_y,
+            &self.v_scroll_on_right,
+            &self.h_scroll_on_bottom,
+            &self.cancel_touch_focus,
+            &self.flick_scroll,
+            &self.fade_scroll_bars,
+            &self.smooth_scrolling,
+            &self.overscroll_x,
+            &self.overscroll_y,
+            &self.force_scroll_x,
+            &self.force_scroll_y,
+            &self.clamp,
+            &self.scrollbars_on_top,
+            &self.variable_size_knobs,
+            &self.clip,
+        ]
+        .map(|f| f.get())
+    }
+
     pub fn get_style(&self) -> Rc<ScrollPaneStyle> {
         self.style()
     }

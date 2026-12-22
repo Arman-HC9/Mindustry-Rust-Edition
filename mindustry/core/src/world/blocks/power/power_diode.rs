@@ -73,8 +73,7 @@ impl PowerDiode {
     pub fn bar(&self, tile: Option<&Rc<dyn Buildingc>>) -> f32 {
         match tile {
             Some(t) if t.block().has_power.get() => {
-                let p = t.power();
-                let g = &p.as_ref().unwrap().graph;
+                let g = t.power().unwrap().graph();
                 g.get_last_power_stored() / g.get_total_battery_capacity()
             }
             _ => 0.0,
@@ -140,8 +139,8 @@ impl PowerDiodeBuild {
             return;
         }
 
-        let back_graph = back.power().as_ref().unwrap().graph.clone();
-        let front_graph = front.power().as_ref().unwrap().graph.clone();
+        let back_graph = back.power().as_ref().unwrap().graph();
+        let front_graph = front.power().as_ref().unwrap().graph();
         if Rc::ptr_eq(&back_graph, &front_graph) {
             return;
         }

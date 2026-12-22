@@ -11636,7 +11636,6 @@ impl FieldTable for crate::world::modules::power_module::PowerModule {
     fn each_own(&self, f: &mut dyn FnMut(&'static str, &dyn std::any::Any)) {
         f("status", &self.status);
         f("init", &self.init);
-        f("graph", &self.graph);
         f("links", &self.links);
     }
     fn class_name(&self) -> &'static str { "PowerModule" }

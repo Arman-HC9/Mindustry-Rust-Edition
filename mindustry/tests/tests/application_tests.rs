@@ -56,7 +56,7 @@ fn build_of(t: &Tile) -> Rc<dyn Buildingc> {
     t.build().unwrap_or_else(|| panic!("no building at {},{}", t.x.get(), t.y.get()))
 }
 
-fn items_of(b: &Rc<dyn Buildingc>) -> std::cell::RefMut<'_, Option<mindustry::world::modules::item_module::ItemModule>> {
+fn items_of(b: &Rc<dyn Buildingc>) -> Option<mindustry::world::modules::item_module::ItemModule> {
     b.items()
 }
 

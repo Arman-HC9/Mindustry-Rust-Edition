@@ -616,7 +616,7 @@ impl CoreBuild {
                 network.remove(item, amount);
                 i += 1;
             }
-            *this.items() = Some(fresh);
+            this.set_items(Some(fresh));
         }
 
         me.unregister(this);
@@ -757,8 +757,7 @@ impl CoreBuild {
 
         for other in state.teams.cores(this.team()) {
             if !Rc::ptr_eq(&other.tile(), &tile) {
-                let oi = other.items().clone();
-                *this.items() = oi;
+                this.set_items(other.items());
             }
         }
 
@@ -781,7 +780,7 @@ impl CoreBuild {
                     items.add_module(ti);
                 }
             }
-            *t.items() = Some(items.clone());
+            t.set_items(Some(items.clone()));
             if let Some(sb) = t.find_class::<StorageBuild>() {
                 *sb.linked_core.borrow_mut() = Some(me_rc.clone());
             }
@@ -884,8 +883,8 @@ impl CoreBuild {
     /// @return whether another core of this team uses the same item module.
     /// `sharesItems()`
     pub fn shares_items(&self, this: &dyn Buildingc) -> bool {
-        let mine = this.items().clone();
-        Vars::state().teams.cores(this.team()).iter().any(|c| !std::ptr::addr_eq(Rc::as_ptr(c), this as *const dyn Buildingc) && match (&mine, &*c.items()) {
+        let mine = this.items();
+        Vars::state().teams.cores(this.team()).iter().any(|c| !std::ptr::addr_eq(Rc::as_ptr(c), this as *const dyn Buildingc) && match (&mine, &c.items()) {
             (Some(a), Some(b)) => a.same(b),
             _ => false,
         })
@@ -917,7 +916,7 @@ impl CoreBuild {
                 }
                 i += 1;
             }
-            *t.items() = Some(fresh);
+            t.set_items(Some(fresh));
         }
     }
 

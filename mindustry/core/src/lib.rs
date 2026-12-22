@@ -26,8 +26,10 @@ pub mod maps;
 pub mod mod_;
 pub mod net;
 pub mod service;
+pub mod test_hooks;
 pub mod type_;
 pub mod ui;
+pub mod ui_tour;
 pub mod vars;
 pub mod world;
 // @generated-mods-end

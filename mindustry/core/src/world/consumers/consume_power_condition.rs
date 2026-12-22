@@ -37,7 +37,7 @@ impl ConsumeT for ConsumePowerCondition {
     }
 
     fn efficiency(&self, build: &dyn Buildingc) -> f32 {
-        build.power().as_ref().expect("NullPointerException: power").status
+        build.power().as_ref().expect("NullPointerException: power").status.get()
     }
 
     fn display(&self, stats: &mut Stats) {

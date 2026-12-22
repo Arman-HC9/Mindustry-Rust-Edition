@@ -601,8 +601,8 @@ impl Control {
 
                                     // all the derelict power graphs are invalid
                                     for build in &previous_buildings {
-                                        if let Some(power) = build.power().as_mut() {
-                                            power.graph = PowerGraph::new();
+                                        if let Some(power) = build.power() {
+                                            power.set_graph(PowerGraph::new());
                                             power.links.clear();
                                         }
                                     }

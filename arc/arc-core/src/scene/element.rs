@@ -201,8 +201,8 @@ pub struct BaseElement {
     pub visibility: RefCell<Option<Boolp>>,
     pub touchablility: RefCell<Option<Prov<Touchable>>>,
     pub cullable: Cell<bool>,
-    listeners: RefCell<DelayedRemovalSeq<EventListenerRef>>,
-    capture_listeners: RefCell<DelayedRemovalSeq<EventListenerRef>>,
+    pub(crate) listeners: RefCell<DelayedRemovalSeq<EventListenerRef>>,
+    pub(crate) capture_listeners: RefCell<DelayedRemovalSeq<EventListenerRef>>,
     actions: RefCell<Seq<ActionRef>>,
     pub x: Cell<f32>,
     pub y: Cell<f32>,
@@ -214,7 +214,7 @@ pub struct BaseElement {
     stage: RefCell<Option<Weak<Scene>>>,
     needs_layout: Cell<bool>,
     layout_enabled: Cell<bool>,
-    update: RefCell<Option<Runnable>>,
+    pub(crate) update: RefCell<Option<Runnable>>,
 }
 
 impl Default for BaseElement {

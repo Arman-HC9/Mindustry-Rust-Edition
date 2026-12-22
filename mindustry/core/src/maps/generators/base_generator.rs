@@ -285,7 +285,7 @@ impl BaseGenerator {
                     crate::entities::comp::building_comp::BuildingComp::configure_any(&*b, Some(crate::io::type_io::JObj::Point2Array(Vec::new())));
                     b.placed();
                 } else if is::<Battery>(tile.block()) {
-                    tile.build().unwrap().power().as_mut().unwrap().status = 1.0;
+                    tile.build().unwrap().power().as_mut().unwrap().status.set(1.0);
                 }
             }
         }

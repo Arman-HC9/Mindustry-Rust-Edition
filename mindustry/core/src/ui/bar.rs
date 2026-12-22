@@ -34,6 +34,13 @@ pub struct Bar {
 impl Bar {
     pub const VT: ElementVt = ElementVt { class_name: "mindustry.ui.Bar", draw: Self::draw, ..BaseElement::VT };
 
+    /// The state of the bar, for the comparison of the screens with the original game (`ui_tour`, no Java equivalent).
+    pub(crate) fn describe(&self) -> String {
+        use arc_core::rt::scene_dump::{color, num, num3, quoted};
+        let (name, colors) = (quoted(&self.name.borrow()), (color(&self.blink_color.get()), color(&self.outline_color.get())));
+        format!("{name},{},{},{},{},{}", num3(self.value.get()), num3(self.blink.get()), colors.0, colors.1, num(self.outline_radius.get()))
+    }
+
     fn new_part() -> Bar {
         Bar {
             element: BaseElement::new(),

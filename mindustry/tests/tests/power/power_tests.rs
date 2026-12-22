@@ -94,7 +94,7 @@ fn simulate_direct_consumption_with_battery(
     }
     let max_capacity = 100.0f32;
     let battery_tile = create_fake_tile(0, 2, create_fake_battery(max_capacity));
-    battery_tile.build().unwrap().power().as_mut().unwrap().status = initial_battery_capacity / max_capacity;
+    battery_tile.build().unwrap().power().as_mut().unwrap().status.set(initial_battery_capacity / max_capacity);
 
     power_graph.add(battery_tile.build().as_ref());
 

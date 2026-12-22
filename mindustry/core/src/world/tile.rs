@@ -1211,12 +1211,12 @@ impl Tile {
         for &pos in &positions {
             if let Some(build) = Vars::world().build_pos(pos) {
                 if let Some(power) = build.power().as_ref() {
-                    stale_graphs.insert(power.graph.get_id());
+                    stale_graphs.insert(power.graph().get_id());
 
-                    for i in 0..power.links.size {
-                        if let Some(other) = Vars::world().build_pos(power.links.items[i as usize]) {
+                    for i in 0..power.links.size() {
+                        if let Some(other) = Vars::world().build_pos(power.links.get(i)) {
                             if let Some(op) = other.power().as_ref() {
-                                stale_graphs.insert(op.graph.get_id());
+                                stale_graphs.insert(op.graph().get_id());
                                 if !tile_set.iter().any(|t| Rc::ptr_eq(t, &other)) {
                                     tile_set.push(other.clone());
                                 }
@@ -1242,16 +1242,16 @@ impl Tile {
     /// `reflowPower(Team team, Building build)`
     fn reflow_power(team: &'static Team, build: Option<Rc<dyn Buildingc>>, stale_graphs: &std::collections::HashSet<i32>) {
         let Some(build) = build else { return };
-        let stale = build.power().as_ref().is_some_and(|p| stale_graphs.contains(&p.graph.get_id()));
+        let stale = build.power().as_ref().is_some_and(|p| stale_graphs.contains(&p.graph().get_id()));
         if stale {
             let mut i = 0;
-            while build.power().as_ref().is_some_and(|p| i < p.links.size) {
-                let link = build.power().as_ref().unwrap().links.items[i as usize];
+            while build.power().as_ref().is_some_and(|p| i < p.links.size()) {
+                let link = build.power().as_ref().unwrap().links.get(i);
                 let other = Vars::world().build_pos(link);
 
                 // only reflow links that were connected to the old power graph; ones that have a new one were already covered.
                 if let Some(other) = other {
-                    let covered = !std::ptr::eq(other.team(), team) && other.power().as_ref().is_some_and(|p| stale_graphs.contains(&p.graph.get_id()));
+                    let covered = !std::ptr::eq(other.team(), team) && other.power().as_ref().is_some_and(|p| stale_graphs.contains(&p.graph().get_id()));
                     if covered {
                         build.power().as_mut().unwrap().links.remove_index(i);
                         other.power().as_mut().unwrap().links.remove_value(build.pos());

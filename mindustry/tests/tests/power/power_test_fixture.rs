@@ -114,7 +114,7 @@ pub fn set_production_efficiency(tile: &Tile, value: f32) {
 
 /// `tile.build.power.status`
 pub fn power_status(tile: &Tile) -> f32 {
-    tile.build().unwrap().power().as_ref().unwrap().status
+    tile.build().unwrap().power().as_ref().unwrap().status.get()
 }
 
 /// `assertEquals(expected, actual, delta, message)`

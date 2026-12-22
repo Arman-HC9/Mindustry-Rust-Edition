@@ -253,7 +253,7 @@ impl MinimapRenderer {
                 if p.ping_time() > 0.0 && Vars::renderer().show_pings.get() {
                     let rad = 12.0;
 
-                    let mut c = p.color();
+                    let mut c = *p.color();
                     c.mul(&Color::darkGray);
                     Draw::color_c(&c);
                     Lines::stroke(Scl::scl(scale_factor * 9.0));

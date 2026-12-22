@@ -18,6 +18,7 @@ use arc_core::audio::audio::Audio;
 use arc_core::core::Core;
 use arc_core::graphics::pixmap::Pixmap;
 use arc_core::math::geom::vec2::Vec2;
+use arc_core::rt::scene_dump;
 use arc_core::scene::element::{ElementExt, ElementRef};
 use arc_core::scene::ui::text_field::TextField;
 use arc_core::settings::Settings;
@@ -427,6 +428,10 @@ impl Application for SdlApplication {
     }
 
     fn open_folder(&mut self, file: &str) -> bool {
+        // (the screen tour of the tests, no Java equivalent: nothing leaves the game)
+        if scene_dump::record(|| "open folder".into()) {
+            return true;
+        }
         let file = file.to_string();
         Threads::daemon(move || {
             let os = OS::get();
@@ -449,6 +454,9 @@ impl Application for SdlApplication {
         if !is_valid_uri(url) {
             return false;
         }
+        if scene_dump::record(|| format!("open {url}")) {
+            return true;
+        }
 
         let url = url.to_string();
         Threads::daemon(move || {
@@ -469,10 +477,13 @@ impl Application for SdlApplication {
     }
 
     fn get_clipboard_text(&mut self) -> Option<String> {
-        SDL::SDL_GetClipboardText()
+        scene_dump::clipboard().unwrap_or_else(SDL::SDL_GetClipboardText)
     }
 
     fn set_clipboard_text(&mut self, text: &str) {
+        if scene_dump::record(|| format!("copy {}", text.encode_utf16().count())) {
+            return scene_dump::set_clipboard(Some(text.to_string()));
+        }
         SDL::SDL_SetClipboardText(text);
     }
 
@@ -486,6 +497,9 @@ impl Application for SdlApplication {
     }
 
     fn exit(&mut self) {
+        if scene_dump::record(|| "exit".into()) {
+            return;
+        }
         self.running.set(false);
     }
 }

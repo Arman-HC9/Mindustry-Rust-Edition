@@ -153,7 +153,7 @@ impl ImpactReactorBuild {
         let me = Self::of(this);
         let o = me.outer;
         let g = GeneratorBuild::of(this);
-        let status = this.power().as_ref().unwrap().status;
+        let status = this.power().as_ref().unwrap().status.get();
         if this.efficiency() >= 0.9999 && status >= 0.99 {
             let cons = this.block().cons_power.get();
             let prev_out = cons.is_some_and(|c| this.get_power_production() <= c.requested_power(this));

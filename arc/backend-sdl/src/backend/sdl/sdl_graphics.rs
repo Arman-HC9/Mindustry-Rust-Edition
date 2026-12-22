@@ -35,6 +35,7 @@ pub struct SdlGraphics {
     cursors: [Option<Rc<SdlCursor>>; 6],
     last_frame_time: i64,
     delta_time: f32,
+    fixed_delta: Option<f32>,
     frame_id: i64,
     frame_counter_start: i64,
     frames: i32,
@@ -71,6 +72,7 @@ impl SdlGraphics {
             cursors: Default::default(),
             last_frame_time: -1,
             delta_time: 0.0,
+            fixed_delta: std::env::var("ARC_FIXED_DELTA").ok().and_then(|d| d.parse().ok()),
             frame_id: 0,
             frame_counter_start: 0,
             frames: 0,
@@ -108,6 +110,10 @@ impl SdlGraphics {
         }
         self.delta_time = (time - self.last_frame_time) as f32 / 1000000000.0;
         self.last_frame_time = time;
+        // `ARC_FIXED_DELTA=<seconds>` (test hook, no Java equivalent): every frame lasts that long for the game
+        if let Some(d) = self.fixed_delta {
+            self.delta_time = d;
+        }
 
         if time - self.frame_counter_start >= 1000000000 {
             self.fps = self.frames;

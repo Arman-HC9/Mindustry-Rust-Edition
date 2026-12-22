@@ -109,7 +109,7 @@ impl StackRouterBuild {
     /// `draw()`
     pub fn draw(this: &dyn Buildingc) {
         let o = Self::of(this).outer;
-        let status = this.power().as_ref().map_or(0.0, |p| p.status);
+        let status = this.power().as_ref().map_or(0.0, |p| p.status.get());
         if o.glow_region.borrow().found() && this.power().is_some() && status > 0.0 {
             Draw::z(Layer::blockAdditive);
             Draw::color_ca(&o.glow_color.get(), o.glow_alpha.get() * status);

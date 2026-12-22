@@ -246,17 +246,15 @@ impl InputHandler {
     #[remote(called = server, unreliable, packet = "SetLiquidCallPacket")]
     pub fn set_liquid(build: Option<Rc<dyn Buildingc>>, liquid: Option<&'static dyn LiquidT>, amount: f32) {
         let (Some(build), Some(liquid)) = (build, liquid) else { return };
-        let Some(mut liquids) = build.liquids().as_mut().map(|l| l.clone()) else { return };
+        let Some(liquids) = build.liquids() else { return };
         liquids.set(liquid, amount);
-        *build.liquids() = Some(liquids);
     }
 
     /// `setLiquids(Building build, LiquidStack[] liquids)`
     #[remote(called = server, unreliable, packet = "SetLiquidsCallPacket")]
     pub fn set_liquids(build: Option<Rc<dyn Buildingc>>, liquids: Vec<LiquidStack>) {
         let Some(build) = build else { return };
-        let mut module = build.liquids();
-        let Some(module) = module.as_mut() else { return };
+        let Some(module) = build.liquids() else { return };
 
         for stack in liquids {
             module.set(stack.liquid, stack.amount);

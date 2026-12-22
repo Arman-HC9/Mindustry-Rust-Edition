@@ -220,7 +220,8 @@ fn guess_kind(ty: &syn::Type) -> FieldKind {
             let name = seg.ident.to_string();
             match name.as_str() {
                 "f32" | "f64" | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32" | "u64" | "usize" | "bool" => FieldKind::Copy,
-                "Rc" | "Weak" | "String" | "AnyObj" => FieldKind::Clone,
+                // (the modules of a building are shared handles)
+                "Rc" | "Weak" | "String" | "AnyObj" | "ItemModule" | "LiquidModule" | "PowerModule" => FieldKind::Clone,
                 "Option" => {
                     if let syn::PathArguments::AngleBracketed(a) = &seg.arguments
                         && let Some(syn::GenericArgument::Type(inner)) = a.args.first()
@@ -755,8 +756,23 @@ fn getter_ret(f: &FieldDef) -> TokenStream {
     let ty = &f.ty;
     match f.kind {
         FieldKind::Copy | FieldKind::Clone => quote!(#ty),
-        FieldKind::Ref => quote!(std::cell::RefMut<'_, #ty>),
+        FieldKind::Ref => {
+            let guard = ref_guard(ty);
+            quote!(arc_core::rt::field_ref::#guard<'_, #ty>)
+        }
     }
+}
+
+/// The guard of a field changed in place: a copy for the small values, a borrow taken when it is needed for the others (`arc_core::rt::field_ref`).
+fn ref_guard(ty: &syn::Type) -> Ident {
+    let small = matches!(ty, syn::Type::Path(p) if matches!(p.path.segments.last().unwrap().ident.to_string().as_str(), "Vec2" | "Color" | "ItemStack"));
+    if small { format_ident!("CopyRef") } else { format_ident!("FieldRef") }
+}
+
+/// The expression that opens the guard of the field `place`.
+fn open_guard(ty: &syn::Type, place: TokenStream) -> TokenStream {
+    let guard = ref_guard(ty);
+    quote!(arc_core::rt::field_ref::#guard::new(&#place))
 }
 
 /// The trait of a component: `Xc`.
@@ -1080,7 +1096,7 @@ fn gen_entity_open(model: &Model, d: &EntityDefinition, groups: &[GroupDef], dec
                 let get = match f.kind {
                     FieldKind::Copy => quote!(self.base_entity().#n.get()),
                     FieldKind::Clone => quote!(self.base_entity().#n.borrow().clone()),
-                    FieldKind::Ref => quote!(self.base_entity().#n.borrow_mut()),
+                    FieldKind::Ref => open_guard(ty, quote!(self.base_entity().#n)),
                 };
                 impls.entry(t.clone()).or_default().push(quote!(fn #g(&self) -> #ret { #get }));
             }
@@ -1433,7 +1449,7 @@ fn gen_entity(model: &Model, d: &EntityDefinition, groups: &[GroupDef], declared
                 let get = match f.kind {
                     FieldKind::Copy => quote!(self.#n.get()),
                     FieldKind::Clone => quote!(self.#n.borrow().clone()),
-                    FieldKind::Ref => quote!(self.#n.borrow_mut()),
+                    FieldKind::Ref => open_guard(ty, quote!(self.#n)),
                 };
                 impls.entry(t.clone()).or_default().push(quote!(fn #g(&self) -> #ret { #get }));
             }

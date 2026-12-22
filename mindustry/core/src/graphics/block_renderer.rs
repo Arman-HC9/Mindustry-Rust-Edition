@@ -925,7 +925,7 @@ impl BlockRenderer {
             }
 
             if let Some(build) = &build {
-                if build.power().as_ref().is_some_and(|p| p.links.size > 0) {
+                if build.power().as_ref().is_some_and(|p| p.links.size() > 0) {
                     let mut out = arc_core::struct_::seq::Seq::new();
                     build.get_power_connections(&mut out);
                     for other in out.iter() {

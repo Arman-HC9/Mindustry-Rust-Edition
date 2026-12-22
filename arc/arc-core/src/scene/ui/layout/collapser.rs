@@ -17,14 +17,14 @@ use crate::scene::event::touchable::Touchable;
 pub struct Collapser {
     pub widget: WidgetGroup,
     table: RefCell<Option<Rc<Table>>>,
-    collapsed_func: RefCell<Option<Boolp>>,
+    pub(crate) collapsed_func: RefCell<Option<Boolp>>,
     collapse_action: RefCell<Option<ActionRef>>,
     collapsed: Cell<bool>,
-    auto_animate: Cell<bool>,
-    enforce_min_size: Cell<bool>,
+    pub(crate) auto_animate: Cell<bool>,
+    pub(crate) enforce_min_size: Cell<bool>,
     action_running: Cell<bool>,
     current_height: Cell<f32>,
-    seconds: Cell<f32>,
+    pub(crate) seconds: Cell<f32>,
 }
 
 /// The animation of the collapser height.

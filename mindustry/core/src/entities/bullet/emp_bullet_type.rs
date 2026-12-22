@@ -98,7 +98,7 @@ impl EmpBulletType {
                         other = absorber;
                     }
 
-                    let produced = other.power().as_ref().map_or(0.0, |p| p.graph.get_last_power_produced());
+                    let produced = other.power().as_ref().map_or(0.0, |p| p.graph().get_last_power_produced());
                     if other.power().is_some() && produced > 0.0 {
                         other.apply_slowdown(me.power_scl_decrease.get(), me.time_duration.get());
                         other.damage(me.damage.get() * me.power_damage_scl.get());

@@ -52,7 +52,7 @@ impl ConsumePower {
     /// `ConsumePower.requestedPower` (the base implementation)
     pub fn requested_power_base(this: &ConsumePower, entity: &dyn Buildingc) -> f32 {
         if this.buffered.get() {
-            let status = entity.power().as_ref().expect("NullPointerException: power").status;
+            let status = entity.power().as_ref().expect("NullPointerException: power").status.get();
             (1.0 - status) * this.capacity.get()
         } else {
             this.usage.get() * if entity.should_consume() { 1.0 } else { 0.0 }
@@ -91,7 +91,7 @@ impl ConsumeT for ConsumePower {
     }
 
     fn efficiency(&self, build: &dyn Buildingc) -> f32 {
-        build.power().as_ref().expect("NullPointerException: power").status
+        build.power().as_ref().expect("NullPointerException: power").status.get()
     }
 
     fn display(&self, stats: &mut Stats) {

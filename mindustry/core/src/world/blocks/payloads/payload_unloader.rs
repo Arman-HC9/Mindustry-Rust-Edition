@@ -122,7 +122,7 @@ impl PayloadUnloaderBuild {
         let pblock = pb.block();
         (!pblock.has_items.get() || pb.items().as_ref().unwrap().empty())
             && (!pblock.has_liquids.get() || pb.liquids().as_ref().unwrap().current_amount() <= 0.011)
-            && (!PayloadLoaderBuild::has_battery(this) || pb.power().as_ref().unwrap().status <= 0.0000001)
+            && (!PayloadLoaderBuild::has_battery(this) || pb.power().as_ref().unwrap().status.get() <= 0.0000001)
     }
 
     /// `updateTile()`
@@ -188,10 +188,11 @@ impl PayloadUnloaderBuild {
             // unload battery
             if PayloadLoaderBuild::has_battery(this) {
                 let cap = pblock.cons_power.get().unwrap().power_part().capacity.get();
-                let total = pb.power().as_ref().unwrap().status * cap;
+                let total = pb.power().as_ref().unwrap().status.get() * cap;
                 let unloaded = (o.max_power_unload.get() * this.edelta()).min(total);
                 me.last_output_power.set(unloaded);
-                pb.power().as_mut().unwrap().status -= unloaded / cap;
+                let power = pb.power().unwrap();
+                power.status.set(power.status.get() - unloaded / cap);
             }
         }
 

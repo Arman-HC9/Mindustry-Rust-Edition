@@ -546,7 +546,7 @@ impl UnitAssemblerBuild {
         } else {
             match this.power().as_ref() {
                 None => 1.0,
-                Some(p) => p.status,
+                Some(p) => p.status.get(),
             }
         };
         me.power_warmup.set(Mathf::lerp_delta(power_status, if power_status > 0.0001 { 1.0 } else { 0.0 }, 0.1));

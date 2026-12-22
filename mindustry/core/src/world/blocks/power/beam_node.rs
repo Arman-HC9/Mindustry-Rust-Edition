@@ -277,7 +277,7 @@ impl BeamNodeBuild {
         let tilesize = Vars::tilesize as f32;
         let size = this.block().size.get();
         Draw::z(Layer::power);
-        let satisfaction = this.power().as_ref().expect("power").graph.get_satisfaction();
+        let satisfaction = this.power().as_ref().expect("power").graph().get_satisfaction();
         Draw::color_lerp(&o.laser_color1.get(), &o.laser_color2.get(), (1.0 - satisfaction) * 0.86 + Mathf::absin_time(3.0, 0.1));
         Draw::alpha(crate::core::renderer::Renderer::laser_opacity());
         let w = o.laser_width.get() + Mathf::absin_time(o.pulse_scl.get(), o.pulse_mag.get());
@@ -373,8 +373,7 @@ impl BeamNodeBuild {
 
     /// `status()`
     pub fn status(this: &dyn Buildingc) -> BlockStatus {
-        let p = this.power();
-        let g = &p.as_ref().unwrap().graph;
+        let g = this.power().unwrap().graph();
         let balance = g.get_power_balance();
         if balance > 0.0 {
             return BlockStatus::active;
@@ -435,7 +434,7 @@ impl BeamNodeBuild {
                         let newgraph = PowerGraph::new();
                         newgraph.reflow(&me_rc);
 
-                        if !Rc::ptr_eq(&prev.power().as_ref().unwrap().graph, &newgraph) {
+                        if !Rc::ptr_eq(&prev.power().as_ref().unwrap().graph(), &newgraph) {
                             let og = PowerGraph::new();
                             og.reflow(prev);
                         }
@@ -446,8 +445,8 @@ impl BeamNodeBuild {
                 if let Some(next) = &next {
                     this.power().as_mut().unwrap().links.add_unique(next.pos());
                     next.power().as_mut().unwrap().links.add_unique(this.pos());
-                    let ng = next.power().as_ref().unwrap().graph.clone();
-                    let mine = this.power().as_ref().unwrap().graph.clone();
+                    let ng = next.power().as_ref().unwrap().graph();
+                    let mine = this.power().as_ref().unwrap().graph();
                     mine.add_graph(&ng);
                 }
             }

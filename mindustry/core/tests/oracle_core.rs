@@ -65,7 +65,7 @@ fn dump(step: &str, out: &mut Vec<String>) {
                     let tl = b.tile();
                     if tl.x.get() as i32 == x && tl.y.get() as i32 == y {
                         let linked = sb.linked_core.borrow().clone();
-                        let same = linked.as_ref().is_some_and(|l| match (&*l.items(), &*b.items()) {
+                        let same = linked.as_ref().is_some_and(|l| match (&l.items(), &b.items()) {
                             (Some(a), Some(c)) => a.same(c),
                             _ => false,
                         });

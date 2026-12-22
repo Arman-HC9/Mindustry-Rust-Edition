@@ -313,14 +313,14 @@ impl PayloadLoaderBuild {
 
             // load battery
             if Self::has_battery(this) {
-                let power_input = this.power().as_ref().unwrap().status * (o.base_power_use.get() + o.max_power_consumption.get());
+                let power_input = this.power().as_ref().unwrap().status.get() * (o.base_power_use.get() + o.max_power_consumption.get());
                 let available_input = (power_input - o.base_power_use.get()).max(0.0);
                 let cap = pblock.cons_power.get().unwrap().power_part().capacity.get();
-                pb.power().as_mut().unwrap().status += available_input / cap * this.edelta();
-                if pb.power().as_ref().unwrap().status >= 1.0 {
+                let power = pb.power().unwrap();
+                power.status.set(power.status.get() + available_input / cap * this.edelta());
+                if power.status.get() >= 1.0 {
                     me.exporting.set(true);
-                    let st = pb.power().as_ref().unwrap().status;
-                    pb.power().as_mut().unwrap().status = Mathf::clamp01(st);
+                    power.status.set(Mathf::clamp01(power.status.get()));
                 }
             }
         }
@@ -336,7 +336,7 @@ impl PayloadLoaderBuild {
             return l.current_amount() / pb.block().liquid_capacity.get();
         }
         if Self::has_battery(this) {
-            return pb.power().as_ref().unwrap().status;
+            return pb.power().as_ref().unwrap().status.get();
         }
         0.0
     }
@@ -357,7 +357,7 @@ impl PayloadLoaderBuild {
                 && this.items().as_ref().unwrap().any()
                 && pblock.separate_item_capacity.get()
                 && Vars::content().items().iter().any(|i| pb.items().as_ref().unwrap().get(i) >= pblock.item_capacity.get()))
-            || (Self::has_battery(this) && pb.power().as_ref().unwrap().status >= 0.999999999)
+            || (Self::has_battery(this) && pb.power().as_ref().unwrap().status.get() >= 0.999999999)
     }
 
     /// `hasBattery()`

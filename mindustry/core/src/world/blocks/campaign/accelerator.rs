@@ -204,11 +204,11 @@ impl Accelerator {
                     let (e1, e2) = (entity.clone(), entity.clone());
                     Some(Bar::new_prov(
                         Rc::new(move || {
-                            let stored = e1.power().as_ref().unwrap().graph.get_battery_stored();
+                            let stored = e1.power().as_ref().unwrap().graph().get_battery_stored();
                             Core::bundle().format("bar.powerbuffer", &[UI::format_amount(stored as i64).into(), UI::format_amount(req as i64).into()])
                         }),
                         Rc::new(|| Pal::powerBar),
-                        Rc::new(move || e2.power().as_ref().unwrap().graph.get_battery_stored() / req),
+                        Rc::new(move || e2.power().as_ref().unwrap().graph().get_battery_stored() / req),
                     ))
                 }),
             );
@@ -297,7 +297,7 @@ impl AcceleratorBuild {
         let me = Self::of(this);
         let eff = this.efficiency();
         me.heat.set(Mathf::lerp_delta(me.heat.get(), if me.launching.get() { 1.0 } else { eff }, 0.05));
-        me.status_lerp.set(Mathf::lerp_delta(me.status_lerp.get(), this.power().as_ref().expect("power").status, 0.05));
+        me.status_lerp.set(Mathf::lerp_delta(me.status_lerp.get(), this.power().as_ref().expect("power").status.get(), 0.05));
 
         if !me.launching.get() {
             me.time.set(me.time.get() + Time::get().delta * eff);
@@ -420,7 +420,7 @@ impl AcceleratorBuild {
             && !Vars::net().client()
             && Vars::state().is_campaign()
             && this.efficiency() > 0.0
-            && this.power().as_ref().expect("power").graph.get_battery_stored() >= self.outer.power_buffer_requirement.get() - 0.00001
+            && this.power().as_ref().expect("power").graph().get_battery_stored() >= self.outer.power_buffer_requirement.get() - 0.00001
             && self.progress.get() >= 1.0
             && !self.launching.get()
     }
@@ -430,7 +430,7 @@ impl AcceleratorBuild {
         (Building::VT.draw_select)(this);
         let me = Self::of(this);
 
-        if this.power().as_ref().expect("power").graph.get_battery_stored() < me.outer.power_buffer_requirement.get() && !me.launching.get() {
+        if this.power().as_ref().expect("power").graph().get_battery_stored() < me.outer.power_buffer_requirement.get() && !me.launching.get() {
             this.block().draw_place_text(&Core::bundle().get("bar.nobatterypower"), this.tile().x.get() as i32, this.tile().y.get() as i32, false);
         }
     }
@@ -462,7 +462,7 @@ impl AcceleratorBuild {
                         this.items().as_ref().unwrap().add_to_seq(&mut resources);
                         this.items().as_mut().unwrap().clear();
 
-                        this.power().as_ref().unwrap().graph.use_batteries(me.outer.power_buffer_requirement.get());
+                        this.power().as_ref().unwrap().graph().use_batteries(me.outer.power_buffer_requirement.get());
                         me.progress.set(0.0);
 
                         Vars::renderer().show_launch(Rc::new(AcceleratorLaunch { build: build.clone() }));

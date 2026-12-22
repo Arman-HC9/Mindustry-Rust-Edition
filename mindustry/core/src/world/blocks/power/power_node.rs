@@ -118,10 +118,7 @@ impl PowerNode {
         });
         this.config(ConfigKind::Point2Array, |tile, value| {
             if let JObj::Point2Array(points) = value {
-                let old: Vec<i32> = {
-                    let p = tile.power();
-                    p.as_ref().unwrap().links.as_slice().to_vec()
-                };
+                let old: Vec<i32> = tile.power().unwrap().links.to_array();
                 for o in old {
                     PowerNode::config_link(tile, o);
                 }
@@ -175,14 +172,14 @@ impl PowerNode {
             newgraph.update();
 
             if valid {
-                let og_differs = !Rc::ptr_eq(&other.as_ref().unwrap().power().as_ref().unwrap().graph, &newgraph);
+                let og_differs = !Rc::ptr_eq(&other.as_ref().unwrap().power().as_ref().unwrap().graph(), &newgraph);
                 if og_differs {
                     let og = PowerGraph::new();
                     og.reflow(other.as_ref().unwrap());
                     og.update();
                 }
             }
-        } else if node.link_valid(entity, other.as_ref()) && valid && entity.power().as_ref().unwrap().links.size < node.max_nodes.get() {
+        } else if node.link_valid(entity, other.as_ref()) && valid && entity.power().as_ref().unwrap().links.size() < node.max_nodes.get() {
             let other = other.unwrap();
             entity.power().as_mut().unwrap().links.add_unique(other.pos());
 
@@ -190,8 +187,8 @@ impl PowerNode {
                 other.power().as_mut().unwrap().links.add_unique(entity.pos());
             }
 
-            let g = other.power().as_ref().unwrap().graph.clone();
-            let mine = entity.power().as_ref().unwrap().graph.clone();
+            let g = other.power().as_ref().unwrap().graph();
+            let mine = entity.power().as_ref().unwrap().graph();
             mine.add_graph(&g);
         }
     }
@@ -276,7 +273,7 @@ impl PowerNode {
                 if let Some(node) = link_node {
                     let p = link.power();
                     let p = p.as_ref().unwrap();
-                    return p.links.size < node.max_nodes.get() || p.links.contains(tile.pos());
+                    return p.links.size() < node.max_nodes.get() || p.links.contains(tile.pos());
                 }
             }
             return true;
@@ -323,9 +320,9 @@ impl PowerNode {
                 && (ob.outputs_power.get() || ob.consumes_power.get() || other_node.is_some())
                 && self.overlaps_other(tx, ty, &other.tile(), range)
                 && std::ptr::eq(other.team(), team)
-                && !graphs.iter().any(|g| Rc::ptr_eq(g, &other.power().as_ref().unwrap().graph))
+                && !graphs.iter().any(|g| Rc::ptr_eq(g, &other.power().as_ref().unwrap().graph()))
                 && !PowerNode::insulated_tiles(tile, &other.tile())
-                && !(other_node.is_some_and(|n| other.power().as_ref().unwrap().links.size >= n.max_nodes.get()))
+                && !(other_node.is_some_and(|n| other.power().as_ref().unwrap().links.size() >= n.max_nodes.get()))
                 && !is_adjacent(other)
         };
 
@@ -336,7 +333,7 @@ impl PowerNode {
                 if std::ptr::eq(other.team(), team) {
                     if let Some(b) = other.build() {
                         if let Some(pw) = b.power().as_ref() {
-                            graphs.push(pw.graph.clone());
+                            graphs.push(pw.graph());
                         }
                     }
                 }
@@ -345,7 +342,7 @@ impl PowerNode {
 
         if let Some(b) = tile.build() {
             if let Some(pw) = b.power().as_ref() {
-                graphs.push(pw.graph.clone());
+                graphs.push(pw.graph());
             }
         }
 
@@ -378,7 +375,7 @@ impl PowerNode {
                 let n = return_int;
                 return_int += 1;
                 if n < self.max_nodes.get() {
-                    graphs.push(t.power().as_ref().unwrap().graph.clone());
+                    graphs.push(t.power().as_ref().unwrap().graph());
                     others(t);
                 }
             }
@@ -398,10 +395,10 @@ impl PowerNode {
             let Some(node) = (other.block() as &dyn ContentT).find_class::<PowerNode>() else { return false };
             !Rc::ptr_eq(&other.tile(), tile)
                 && node.autolink.get()
-                && other.power().as_ref().unwrap().links.size < node.max_nodes.get()
+                && other.power().as_ref().unwrap().links.size() < node.max_nodes.get()
                 && node.overlaps_block(other.x(), other.y(), tile, block, node.laser_range.get() * ts)
                 && std::ptr::eq(other.team(), team)
-                && !graphs.iter().any(|g| Rc::ptr_eq(g, &other.power().as_ref().unwrap().graph))
+                && !graphs.iter().any(|g| Rc::ptr_eq(g, &other.power().as_ref().unwrap().graph()))
                 && !PowerNode::insulated_tiles(tile, &other.tile())
                 && !is_adjacent(other)
         };
@@ -415,7 +412,7 @@ impl PowerNode {
                         let consumes_both = block.consumes_power.get() && other.block().consumes_power.get() && !block.outputs_power.get() && !other.block().outputs_power.get();
                         if let Some(pw) = b.power().as_ref() {
                             if !consumes_both {
-                                graphs.push(pw.graph.clone());
+                                graphs.push(pw.graph());
                             }
                         }
                     }
@@ -425,7 +422,7 @@ impl PowerNode {
 
         if let Some(b) = tile.build() {
             if let Some(pw) = b.power().as_ref() {
-                graphs.push(pw.graph.clone());
+                graphs.push(pw.graph());
             }
         }
 
@@ -453,7 +450,7 @@ impl PowerNode {
         let candidates = temp_builds.clone();
         for t in candidates.iter() {
             if valid(t, &graphs) {
-                graphs.push(t.power().as_ref().unwrap().graph.clone());
+                graphs.push(t.power().as_ref().unwrap().graph());
                 others(t);
             }
         }
@@ -508,7 +505,7 @@ impl PowerNodeBuild {
         let (satisfaction, links) = {
             let power = this.power();
             let power = power.as_ref().expect("NullPointerException: power");
-            (power.graph.get_satisfaction(), (0..power.links.size).map(|i| power.links.get(i)).collect::<Vec<_>>())
+            (power.graph().get_satisfaction(), power.links.to_array())
         };
         o.setup_color(satisfaction);
 
@@ -562,7 +559,7 @@ impl PowerNodeBuild {
 
     /// `placed()`
     pub fn placed(this: &dyn Buildingc) {
-        if Vars::net().client() || this.power().as_ref().unwrap().links.size > 0 {
+        if Vars::net().client() || this.power().as_ref().unwrap().links.size() > 0 {
             return;
         }
 
@@ -601,7 +598,7 @@ impl PowerNodeBuild {
 
         if Rc::ptr_eq(&this_rc, other) {
             // double tapped
-            if other.power().as_ref().unwrap().links.size == 0 {
+            if other.power().as_ref().unwrap().links.size() == 0 {
                 // find links
                 let mut points: Vec<Point2> = Vec::new();
                 let tile = this.tile();
@@ -655,11 +652,7 @@ impl PowerNodeBuild {
 
             arc_core::graphics::g2d::draw::Draw::reset();
         } else {
-            let links: Vec<i32> = {
-                let p = this.power();
-                let p = p.as_ref().unwrap();
-                (0..p.links.size).map(|i| p.links.get(i)).collect()
-            };
+            let links: Vec<i32> = this.power().unwrap().links.to_array();
             if let Some(me_rc) = this.rc_buildingc() {
                 for i in links {
                     if let Some(link) = Vars::world().build_pos(i) {
@@ -677,8 +670,8 @@ impl PowerNodeBuild {
         let tile = this.tile();
         let p = this.power();
         let p = p.as_ref().unwrap();
-        let mut out = Vec::with_capacity(p.links.size as usize);
-        for i in 0..p.links.size {
+        let mut out = Vec::with_capacity(p.links.size() as usize);
+        for i in 0..p.links.size() {
             let mut pt = Point2::unpack(p.links.get(i));
             pt.sub_xy(tile.x.get() as i32, tile.y.get() as i32);
             out.push(pt);
@@ -766,9 +759,9 @@ impl PowerNode {
         a.add_bar("connections", std::rc::Rc::new(move |entity| {
             let (e1, e2) = (entity.clone(), entity.clone());
             Some(crate::ui::bar::Bar::new_prov(
-                std::rc::Rc::new(move || arc_core::core::Core::bundle().format("bar.powerlines", &[arc_core::rt::message_format::FmtArg::Long(e1.power().as_ref().expect("power").links.size as i64), arc_core::rt::message_format::FmtArg::Long(max_nodes as i64)])),
+                std::rc::Rc::new(move || arc_core::core::Core::bundle().format("bar.powerlines", &[arc_core::rt::message_format::FmtArg::Long(e1.power().as_ref().expect("power").links.size() as i64), arc_core::rt::message_format::FmtArg::Long(max_nodes as i64)])),
                 std::rc::Rc::new(|| crate::graphics::pal::Pal::items),
-                std::rc::Rc::new(move || e2.power().as_ref().expect("power").links.size as f32 / max_nodes as f32),
+                std::rc::Rc::new(move || e2.power().as_ref().expect("power").links.size() as f32 / max_nodes as f32),
             ))
         }));
     }
@@ -780,15 +773,13 @@ impl PowerNode {
             let (e1, e2) = (entity.clone(), entity.clone());
             Some(crate::ui::bar::Bar::new_prov(
                 Rc::new(move || {
-                    let p = e1.power();
-                    let g = &p.as_ref().expect("NullPointerException: power").graph;
+                    let g = e1.power().expect("NullPointerException: power").graph();
                     let bal = g.get_power_balance();
                     arc_core::core::Core::bundle().format("bar.powerbalance", &[arc_core::rt::message_format::FmtArg::Str(format!("{}{}", if bal >= 0.0 { "+" } else { "" }, crate::core::ui::UI::format_amount((bal * 60.0) as i64)))])
                 }),
                 Rc::new(|| crate::graphics::pal::Pal::powerBar),
                 Rc::new(move || {
-                    let p = e2.power();
-                    let g = &p.as_ref().expect("NullPointerException: power").graph;
+                    let g = e2.power().expect("NullPointerException: power").graph();
                     arc_core::math::mathf::Mathf::clamp01(g.get_last_power_produced() / g.get_last_power_needed())
                 }),
             ))
@@ -802,14 +793,12 @@ impl PowerNode {
             let (e1, e2) = (entity.clone(), entity.clone());
             Some(crate::ui::bar::Bar::new_prov(
                 Rc::new(move || {
-                    let p = e1.power();
-                    let g = &p.as_ref().expect("NullPointerException: power").graph;
+                    let g = e1.power().expect("NullPointerException: power").graph();
                     arc_core::core::Core::bundle().format("bar.powerstored", &[arc_core::rt::message_format::FmtArg::Str(crate::core::ui::UI::format_amount(g.get_last_power_stored() as i64)), arc_core::rt::message_format::FmtArg::Str(crate::core::ui::UI::format_amount(g.get_last_capacity() as i64))])
                 }),
                 Rc::new(|| crate::graphics::pal::Pal::powerBar),
                 Rc::new(move || {
-                    let p = e2.power();
-                    let g = &p.as_ref().expect("NullPointerException: power").graph;
+                    let g = e2.power().expect("NullPointerException: power").graph();
                     arc_core::math::mathf::Mathf::clamp01(g.get_last_power_stored() / g.get_last_capacity())
                 }),
             ))

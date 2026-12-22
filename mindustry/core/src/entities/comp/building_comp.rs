@@ -213,10 +213,7 @@ impl BuildingComp {
         if !this.initialized() {
             this.create(tile.block(), team);
         } else if this.block().has_power.get() {
-            this.power()
-                .as_mut()
-                .expect("NullPointerException: power")
-                .init = false;
+            this.power().expect("NullPointerException: power").init.set(false);
             // reinit power graph
             PowerGraph::new().add(Some(&Self::self_(this)));
         }
@@ -257,14 +254,14 @@ impl BuildingComp {
         *this.timer() = arc_core::util::interval::Interval::with_capacity(block.timers.get());
 
         if block.has_items.get() {
-            *this.items() = Some(ItemModule::new());
+            this.set_items(Some(ItemModule::new()));
         }
         if block.has_liquids.get() {
-            *this.liquids() = Some(LiquidModule::new());
+            this.set_liquids(Some(LiquidModule::new()));
         }
         if block.has_power.get() {
-            *this.power() = Some(PowerModule::new());
-            let graph = this.power().as_ref().unwrap().graph.clone();
+            this.set_power(Some(PowerModule::new()));
+            let graph = this.power().as_ref().unwrap().graph();
             graph.add(Some(&Self::self_(this)));
         }
 
@@ -275,7 +272,7 @@ impl BuildingComp {
 
     /// `add()`
     pub fn add<E: Buildingc + ?Sized>(this: &E) {
-        let graph = this.power().as_ref().map(|p| p.graph.clone());
+        let graph = this.power().as_ref().map(|p| p.graph());
         if let Some(graph) = graph {
             graph.check_add();
         }
@@ -1684,10 +1681,9 @@ impl BuildingComp {
             .power()
             .as_ref()
             .expect("NullPointerException: power")
-            .graph
-            .clone();
+            .graph();
         for other in temp_builds.iter() {
-            let og = other.power().as_ref().map(|p| p.graph.clone());
+            let og = other.power().as_ref().map(|p| p.graph());
             if let Some(og) = og {
                 og.add_graph(&graph);
             }
@@ -1696,7 +1692,7 @@ impl BuildingComp {
 
     /// `powerGraphRemoved()`
     pub fn power_graph_removed<E: Buildingc + ?Sized>(this: &E) {
-        let Some(graph) = this.power().as_ref().map(|p| p.graph.clone()) else {
+        let Some(graph) = this.power().as_ref().map(|p| p.graph()) else {
             return;
         };
 
@@ -1851,7 +1847,7 @@ impl BuildingComp {
                 .map_or(0.0, |l| l.current_amount() as f64),
             L::totalPower => match (this.power().as_ref(), block.cons_power.get()) {
                 (Some(p), Some(c)) => {
-                    (p.status
+                    (p.status.get()
                         * if c.buffered.get() {
                             c.capacity.get()
                         } else {
@@ -1881,19 +1877,19 @@ impl BuildingComp {
             L::powerNetIn => this
                 .power()
                 .as_ref()
-                .map_or(0.0, |p| (p.graph.get_last_scaled_power_in() * 60.0) as f64),
+                .map_or(0.0, |p| (p.graph().get_last_scaled_power_in() * 60.0) as f64),
             L::powerNetOut => this
                 .power()
                 .as_ref()
-                .map_or(0.0, |p| (p.graph.get_last_scaled_power_out() * 60.0) as f64),
+                .map_or(0.0, |p| (p.graph().get_last_scaled_power_out() * 60.0) as f64),
             L::powerNetStored => this
                 .power()
                 .as_ref()
-                .map_or(0.0, |p| p.graph.get_last_power_stored() as f64),
+                .map_or(0.0, |p| p.graph().get_last_power_stored() as f64),
             L::powerNetCapacity => this
                 .power()
                 .as_ref()
-                .map_or(0.0, |p| p.graph.get_last_capacity() as f64),
+                .map_or(0.0, |p| p.graph().get_last_capacity() as f64),
             L::armor => block.armor.get() as f64,
             L::enabled => b(this.enabled()),
             L::controlled => match this.as_control_block() {
@@ -2035,7 +2031,7 @@ impl BuildingComp {
                 if let Some(cp) = this.block().cons_power.get() {
                     if cp.buffered.get() {
                         if let Some(p) = this.power().as_mut() {
-                            p.status = Mathf::clamp01((value / cp.capacity.get() as f64) as f32);
+                            p.status.set(Mathf::clamp01((value / cp.capacity.get() as f64) as f32));
                         }
                     }
                 }
@@ -2174,7 +2170,7 @@ impl BuildingComp {
 
         if let Some(cp) = block.cons_power.get() {
             if cp.buffered.get() {
-                power += this.power().as_ref().map_or(0.0, |p| p.status) * cp.capacity.get();
+                power += this.power().as_ref().map_or(0.0, |p| p.status.get()) * cp.capacity.get();
             }
         }
 
@@ -2751,12 +2747,11 @@ impl BuildingComp {
                 .cons_power
                 .get()
                 .is_some_and(|c| !c.buffered.get());
-            let mut p = this.power();
-            let p = p.as_mut().unwrap();
-            p.graph = PowerGraph::new();
+            let p = this.power().unwrap();
+            p.set_graph(PowerGraph::new());
             p.links.clear();
             if buffered_none {
-                p.status = 0.0;
+                p.status.set(0.0);
             }
         }
     }
@@ -3261,22 +3256,22 @@ impl BuildingComp {
         this.set_team(next);
 
         if this.power().is_some() && update_power {
-            let old_graph = this.power().as_ref().unwrap().graph.clone();
+            let old_graph = this.power().as_ref().unwrap().graph();
             let proximity: Vec<Rc<dyn Buildingc>> = this.proximity().iter().cloned().collect();
             for other in proximity {
                 if !std::ptr::eq(other.team(), this.team())
                     && other
                         .power()
                         .as_ref()
-                        .is_some_and(|p| Rc::ptr_eq(&p.graph, &old_graph))
+                        .is_some_and(|p| Rc::ptr_eq(&p.graph(), &old_graph))
                 {
                     crate::world::blocks::power::power_graph::PowerGraph::new().reflow(&other);
                 }
             }
 
             let mut i = 0;
-            while i < this.power().as_ref().unwrap().links.size {
-                let pos = this.power().as_ref().unwrap().links.items[i as usize];
+            while i < this.power().as_ref().unwrap().links.size() {
+                let pos = this.power().as_ref().unwrap().links.get(i);
                 let other = Vars::world().build_pos(pos);
 
                 // only reflow links that were connected to the old power graph; ones that have a new one were already covered.
@@ -3285,7 +3280,7 @@ impl BuildingComp {
                         && other
                             .power()
                             .as_ref()
-                            .is_some_and(|p| Rc::ptr_eq(&p.graph, &old_graph))
+                            .is_some_and(|p| Rc::ptr_eq(&p.graph(), &old_graph))
                     {
                         this.power().as_mut().unwrap().links.remove_index(i);
                         other

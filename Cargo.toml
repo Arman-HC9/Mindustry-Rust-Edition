@@ -79,4 +79,5 @@ debug = "line-tables-only"
 
 [profile.release]
 debug = false
-strip = "symbols"
+# (the names of the functions stay in the executable: a crash report shows them)
+strip = "none"

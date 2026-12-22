@@ -1,0 +1,647 @@
+import arc.*;
+import arc.backend.sdl.*;
+import arc.files.*;
+import arc.graphics.*;
+import arc.graphics.g2d.*;
+import arc.graphics.g2d.TextureAtlas.*;
+import arc.input.*;
+import arc.math.*;
+import arc.scene.*;
+import arc.scene.event.*;
+import arc.scene.style.*;
+import arc.scene.ui.*;
+import arc.scene.ui.layout.*;
+import arc.struct.*;
+import arc.util.*;
+import arc.util.Log.*;
+import mindustry.*;
+import mindustry.core.*;
+import mindustry.ctype.*;
+import mindustry.desktop.*;
+import mindustry.game.*;
+import mindustry.gen.*;
+import mindustry.input.*;
+import mindustry.maps.Map;
+import mindustry.type.*;
+import mindustry.ui.*;
+import mindustry.ui.FileChooser.*;
+import mindustry.ui.dialogs.*;
+import mindustry.world.*;
+
+import java.io.*;
+import java.lang.reflect.*;
+import java.nio.charset.*;
+import java.util.*;
+
+import static mindustry.Vars.*;
+
+/**
+ * Drives the original game through a list of screens and writes the element tree of each one, to compare it with the port: see tools/ui-compare.sh.
+ * `java UiTour <steps file> <output folder> <width> <height>`; the steps and the output format are described in mindustry/core/src/ui_tour.rs.
+ */
+public class UiTour{
+    static Fi out;
+    static Seq<String> steps = new Seq<>();
+    static Writer dump;
+    static Seq<String> events = new Seq<>();
+    static String clipboard;
+    static boolean finished;
+
+    static int stepIndex = -1, actionIndex, wait = 30;
+    static String stepName;
+    static String[] actions;
+    static boolean explore;
+    /** the permanent children of the scene root */
+    static Seq<Element> base;
+
+    public static void main(String[] args) throws Exception{
+        out = new Fi(args[1]);
+        out.mkdirs();
+        for(String line : new Fi(args[0]).readString().split("\n")){
+            line = line.trim();
+            if(!line.isEmpty() && !line.startsWith("#")) steps.add(line);
+        }
+        dump = new BufferedWriter(new OutputStreamWriter(out.child("dump.txt").write(false), StandardCharsets.UTF_8));
+
+        Version.init();
+        Vars.loadLogger();
+        LogHandler parent = Log.logger;
+        Log.logger = (level, text) -> {
+            parent.log(level, text);
+            if(level == LogLevel.err || level == LogLevel.warn) synchronized(events){ events.add("log " + level.name() + " " + firstLine(Strings.stripColors(text))); }
+        };
+
+        new SdlApplication(new DesktopLauncher(new String[0]){
+            Field delta;
+
+            @Override
+            public void update(){
+                try{
+                    if(delta == null){
+                        delta = SdlGraphics.class.getDeclaredField("deltaTime");
+                        delta.setAccessible(true);
+                    }
+                    delta.setFloat(Core.graphics, 1f / 60f);
+                }catch(Exception e){
+                    throw new RuntimeException(e);
+                }
+                super.update();
+                if(Vars.clientLoaded) frame();
+            }
+
+            @Override
+            public void showFileChooser(FileChooserParams params){
+                event("file chooser " + (params.open ? "open " : "save ") + params.title + " " + Arrays.toString(params.extensions));
+            }
+        }, new SdlConfig(){{
+            title = "Mindustry";
+            width = Integer.parseInt(args[2]);
+            height = Integer.parseInt(args[3]);
+            coreProfile = true;
+            vSyncEnabled = false;
+            glVersions = new int[][]{{4, 6}, {4, 5}, {4, 4}, {4, 1}, {3, 3}, {3, 2}, {3, 1}, {2, 1}, {2, 0}};
+        }}){
+            @Override
+            public boolean openURI(String url){
+                event("open " + url);
+                return true;
+            }
+
+            @Override
+            public boolean openFolder(String file){
+                event("open folder");
+                return true;
+            }
+
+            @Override
+            public String getClipboardText(){
+                return clipboard;
+            }
+
+            @Override
+            public void setClipboardText(String text){
+                clipboard = text;
+                event("copy " + text.length());
+            }
+
+            @Override
+            public void exit(){
+                if(finished) super.exit();
+                else event("exit");
+            }
+        };
+        System.exit(0);
+    }
+
+    static void event(String text){
+        synchronized(events){ events.add(text); }
+    }
+
+    static String firstLine(String s){
+        int i = s.indexOf('\n');
+        return i == -1 ? s : s.substring(0, i);
+    }
+
+    // ---- the steps
+
+    static void frame(){
+        if(base == null) base = Core.scene.root.getChildren().copy();
+        if(finished || --wait >= 0) return;
+        try{
+            if(actions == null){
+                if(++stepIndex >= steps.size){
+                    dump.close();
+                    finished = true;
+                    Core.app.exit();
+                    return;
+                }
+                String line = steps.get(stepIndex);
+                int i = line.indexOf('=');
+                stepName = line.substring(0, i).trim();
+                explore = stepName.startsWith("*");
+                actions = line.substring(i + 1).trim().split("\\s*;\\s*");
+                actionIndex = 0;
+                if(!stepName.startsWith("+")){
+                    clean();
+                    wait = 3;
+                    synchronized(events){ events.clear(); }
+                    return;
+                }
+                closePopups();
+                synchronized(events){ events.clear(); }
+            }
+            if(actionIndex < actions.length){
+                String a = actions[actionIndex++];
+                wait = actionIndex == actions.length ? 10 : 2;
+                try{
+                    run(a);
+                }catch(Throwable t){
+                    Throwable c = Strings.getFinalCause(t);
+                    event("exception " + c.getClass().getSimpleName() + ": " + c.getMessage());
+                    c.printStackTrace();
+                }
+                return;
+            }
+            if(explore){
+                // the same screen again for each clickable element of its top dialog
+                int n = clickable().size;
+                Seq<String> more = new Seq<>();
+                String base = stepName.substring(1);
+                for(int i = 0; i < n; i++) more.add(base + "/" + i + " = " + String.join("; ", actions) + "; nth:" + i);
+                steps.remove(stepIndex);
+                for(int i = 0; i < n; i++) steps.insert(stepIndex + i, more.get(i));
+                stepIndex--;
+                actions = null;
+                wait = 0;
+                return;
+            }
+            write(stepName);
+            actions = null;
+            wait = 0;
+        }catch(IOException e){
+            throw new RuntimeException(e);
+        }
+    }
+
+    static void clean(){
+        closePopups();
+        if(!state.isMenu()) logic.reset();
+        ui.loadfrag.hide();
+        ui.hudfrag.shown = true;
+        if(control.input != null) control.input.block = null;
+        Core.scene.unfocusAll();
+        clipboard = null;
+        Mathf.rand.setSeed(7);
+    }
+
+    static void closePopups(){
+        for(int i = 0; i < 30; i++){
+            Dialog d = null;
+            for(Element e : Core.scene.root.getChildren()) if(e instanceof Dialog o) d = o;
+            if(d == null) break;
+            d.hide(null);
+            if(d.getScene() != null) d.remove();
+        }
+        for(Element e : Core.scene.root.getChildren().copy()) if(!base.contains(e, true)) e.remove();
+    }
+
+    static void run(String a) throws Throwable{
+        int i = a.indexOf(':');
+        String cmd = i == -1 ? a : a.substring(0, i), arg = i == -1 ? "" : a.substring(i + 1);
+        switch(cmd){
+            case "" -> {}
+            case "wait" -> wait = Integer.parseInt(arg);
+            case "show" -> {
+                Object d = UI.class.getField(arg).get(ui);
+                d.getClass().getMethod("show").invoke(d);
+            }
+            case "click" -> {
+                Element e = find(arg);
+                if(e == null) throw new RuntimeException("no element " + arg);
+                while(e != null && !clicks(e)) e = e.parent;
+                if(e == null) throw new RuntimeException("not clickable " + arg);
+                event("clicked " + describe(e));
+                e.fireClick();
+            }
+            case "nth" -> {
+                Element e = clickable().get(Integer.parseInt(arg));
+                event("clicked " + describe(e));
+                e.fireClick();
+            }
+            case "type" -> {
+                String[] p = arg.split("=", 2);
+                Seq<TextField> fields = new Seq<>();
+                each(top(), e -> { if(e instanceof TextField f) fields.add(f); });
+                TextField field = fields.get(Integer.parseInt(p[0]));
+                if(!field.getText().isEmpty()) field.selectAll();
+                field.paste(p[1], true);
+            }
+            case "clip" -> clipboard = arg;
+            case "set" -> {
+                String[] p = arg.split("=", 2);
+                Core.settings.put(p[0], p[1].equals("true") ? Boolean.TRUE : p[1].equals("false") ? Boolean.FALSE : Strings.canParseInt(p[1]) ? (Object)Integer.parseInt(p[1]) : p[1]);
+            }
+            case "unlock" -> {
+                for(ContentType t : ContentType.all) for(Content c : content.getBy(t)) if(c instanceof UnlockableContent u && (arg.equals("all") || u.name.equals(arg))) u.quietUnlock();
+            }
+            case "content" -> {
+                String[] p = arg.split("/");
+                ui.content.show(content.getByName(ContentType.valueOf(p[0]), p[1]));
+            }
+            case "contents" -> {
+                // one step for each content of the type
+                Seq<String> more = new Seq<>();
+                for(Content c : content.getBy(ContentType.valueOf(arg))) if(c instanceof UnlockableContent u) more.add("content/" + arg + "/" + u.name + " = content:" + arg + "/" + u.name);
+                for(int k = 0; k < more.size; k++) steps.insert(stepIndex + 1 + k, more.get(k));
+            }
+            case "play" -> {
+                Map map = maps.all().find(m -> m.plainName().equals(arg));
+                control.playMap(map, map.rules(), true);
+            }
+            case "sector" -> {
+                String[] p = arg.split("-");
+                Planet planet = content.planets().find(x -> x.name.equals(p[0]));
+                control.playSector(planet.sectors.get(Integer.parseInt(p[1])));
+            }
+            case "preset" -> {
+                SectorPreset p = content.getByName(ContentType.sector, arg);
+                universe.clearLoadoutInfo();
+                control.playSector(p.sector);
+            }
+            case "skipland" -> {
+                Reflect.set(renderer, "landTime", 0f);
+                player.deathTimer = Player.deathDelay;
+            }
+            case "pause" -> state.set(GameState.State.paused);
+            case "give" -> {
+                for(Item item : content.items()) player.core().items.set(item, Integer.parseInt(arg));
+            }
+            case "build", "config" -> {
+                // build:<block>,<dx>,<dy>: places a block next to the core; config:… opens its configuration
+                String[] p = arg.split(",");
+                Tile tile = world.tile(player.core().tileX() + Integer.parseInt(p[1]), player.core().tileY() + Integer.parseInt(p[2]));
+                if(cmd.equals("build")) tile.setBlock(content.block(p[0]), player.team(), 0);
+                else control.input.config.showConfig(tile.build);
+            }
+            case "display" -> {
+                // the panel shown when a building is hovered
+                String[] p = arg.split(",");
+                Table table = new Table();
+                table.setFillParent(true);
+                world.tile(player.core().tileX() + Integer.parseInt(p[0]), player.core().tileY() + Integer.parseInt(p[1])).build.display(table);
+                Core.scene.add(table);
+            }
+            case "displays" -> {
+                // one step for each block with a building: placed next to the core, with its panel
+                Seq<String> more = new Seq<>();
+                for(Block b : content.blocks()) if(b.hasBuilding() && !b.isStatic()) more.add("+display/" + b.name + " = build:" + b.name + "," + arg + "; display:" + arg);
+                for(int k = 0; k < more.size; k++) steps.insert(stepIndex + 1 + k, more.get(k));
+            }
+            case "configs" -> {
+                // one step for each configurable block: its configuration panel
+                Seq<String> more = new Seq<>();
+                for(Block b : content.blocks()) if(b.hasBuilding() && b.configurable) more.add("+config/" + b.name + " = build:" + b.name + "," + arg + "; config:" + b.name + "," + arg);
+                for(int k = 0; k < more.size; k++) steps.insert(stepIndex + 1 + k, more.get(k));
+            }
+            case "unit" -> {
+                // a unit of the player's team next to the core, with its panel
+                UnitType type = content.unit(arg);
+                Unit unit = type.spawn(player.team(), player.core().x + 80f, player.core().y);
+                Table table = new Table();
+                table.setFillParent(true);
+                unit.display(table);
+                Core.scene.add(table);
+            }
+            case "units" -> {
+                Seq<String> more = new Seq<>();
+                for(UnitType u : content.units()) if(!u.internal) more.add("+unit/" + u.name + " = unit:" + u.name);
+                for(int k = 0; k < more.size; k++) steps.insert(stepIndex + 1 + k, more.get(k));
+            }
+            case "select" -> control.input.block = arg.isEmpty() ? null : content.block(arg);
+            case "key" -> Core.scene.keyDown(KeyCode.valueOf(arg));
+            case "mouse" -> {
+                String[] p = arg.split(",");
+                Core.scene.mouseMoved(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
+            }
+            default -> throw new RuntimeException("unknown action " + a);
+        }
+    }
+
+    /** The last visible thing added to the scene, or its root. */
+    static Element top(){
+        Element d = null;
+        for(Element e : Core.scene.root.getChildren()) if(e.visible && !base.contains(e, true)) d = e;
+        return d == null ? Core.scene.root : d;
+    }
+
+    static void each(Element e, arc.func.Cons<Element> cons){
+        if(!e.visible) return;
+        cons.get(e);
+        if(e instanceof Group g) for(Element c : g.getChildren()) each(c, cons);
+    }
+
+    /** `#name`, `~drawable name` or the text of a label (a bundle key with `@`). */
+    static Element find(String sel){
+        String text = sel.startsWith("@") ? Core.bundle.get(sel.substring(1)) : sel;
+        Element[] res = {null};
+        each(top(), e -> {
+            if(res[0] != null) return;
+            if(sel.startsWith("#") ? sel.substring(1).equals(e.name) :
+               sel.startsWith("~") ? e instanceof Image im && sel.substring(1).equals(drawable(im.getDrawable())) :
+               e instanceof Label l && l.getText().toString().equals(text)) res[0] = e;
+        });
+        return res[0];
+    }
+
+    static boolean clicks(Element e){
+        for(arc.scene.event.EventListener l : e.getListeners()) if(l instanceof ClickListener) return true;
+        return false;
+    }
+
+    static Seq<Element> clickable(){
+        Seq<Element> res = new Seq<>();
+        each(top(), e -> {
+            if(e.touchable == Touchable.enabled && !(e instanceof Button b && b.isDisabled()) && !(e instanceof TextField) && clicks(e)) res.add(e);
+        });
+        return res;
+    }
+
+    static String describe(Element e){
+        String[] res = {""};
+        each(e, c -> {
+            if(res[0].isEmpty() && c instanceof Label l) res[0] = str(l.getText().toString());
+            if(res[0].isEmpty() && c instanceof Image im) res[0] = drawable(im.getDrawable());
+        });
+        return className(e) + " " + res[0];
+    }
+
+    // ---- the element tree
+
+    static void write(String name) throws IOException{
+        dump.write("=== " + name + "\n");
+        synchronized(events){
+            for(String e : events) dump.write("! " + e.replace("\n", "\\n") + "\n");
+            events.clear();
+        }
+        Seq<Element> popups = Core.scene.root.getChildren().copy().select(e -> e.visible && !base.contains(e, true));
+        for(Element e : popups.isEmpty() ? Seq.with(Core.scene.root) : popups) element(e, 0, null, "");
+        dump.flush();
+        if(new Fi(out.path() + "/shots").exists()) ScreenUtils.saveScreenshot(out.child("shots").child(name.replace('/', '_') + ".png"));
+    }
+
+    static StringBuilder line = new StringBuilder();
+
+    static void element(Element e, int depth, Table table, String prefix) throws IOException{
+        line.setLength(0);
+        for(int i = 0; i < depth; i++) line.append(' ');
+        line.append(prefix).append(className(e));
+        line.append("\tpos=").append(num(e.x)).append(',').append(num(e.y)).append("\tsize=").append(num(e.getWidth())).append(',').append(num(e.getHeight()));
+        if(e.name != null) kv("name", e.name);
+        if(e.touchable != Touchable.enabled) kv("touch", e.touchable.name());
+        if(e.color.rgba8888() != -1) kv("color", e.color.toString());
+        if(e.scaleX != 1 || e.scaleY != 1) kv("scale", num(e.scaleX) + "," + num(e.scaleY));
+        if(e.rotation != 0) kv("rotation", num(e.rotation));
+        if(e.translation.x != 0 || e.translation.y != 0) kv("translation", num(e.translation.x) + "," + num(e.translation.y));
+        if(e.fillParent) kv("fillParent", "");
+        if(!e.cullable) kv("notCullable", "");
+        if(e.visibility != null) kv("visibility", "");
+        if(e.touchablility != null) kv("touchability", "");
+        if(get(e, "update") != null) kv("update", "");
+        int listeners = e.getListeners().size, captures = e.getCaptureListeners().size;
+        if(listeners != 0) kv("listeners", listeners + "");
+        if(captures != 0) kv("captures", captures + "");
+        if(e.userObject != null) kv("userObject", "");
+
+        if(e instanceof Label l){
+            kv("text", str(l.getText().toString()));
+            if(l.getLabelAlign() != Align.left || l.getLineAlign() != Align.left) kv("align", l.getLabelAlign() + "," + l.getLineAlign());
+            if((boolean)get(l, "wrap")) kv("wrap", "");
+            if(get(l, "ellipsis") != null) kv("ellipsis", (String)get(l, "ellipsis"));
+            if(l.getFontScaleX() != 1 || l.getFontScaleY() != 1) kv("fontScale", num3(l.getFontScaleX()) + "," + num3(l.getFontScaleY()));
+            kv("font", font(l.getStyle().font));
+            if(l.getStyle().fontColor != null) kv("fontColor", l.getStyle().fontColor.toString());
+            if(l.getStyle().background != null) kv("background", drawable(l.getStyle().background));
+        }
+        if(e instanceof Image im){
+            kv("image", drawable(im.getDrawable()));
+            kv("scaling", ((Scaling)get(im, "scaling")).name());
+            if((int)get(im, "align") != Align.center) kv("align", get(im, "align") + "");
+        }
+        if(e instanceof Table t){
+            if(!(t instanceof Button) && t.getBackground() != null) kv("background", drawable(t.getBackground()));
+            if(t.getAlign() != Align.center) kv("align", t.getAlign() + "");
+            float mt = (float)get(t, "marginTop"), ml = (float)get(t, "marginLeft"), mb = (float)get(t, "marginBot"), mr = (float)get(t, "marginRight");
+            if(mt != Float.NEGATIVE_INFINITY || ml != Float.NEGATIVE_INFINITY || mb != Float.NEGATIVE_INFINITY || mr != Float.NEGATIVE_INFINITY) kv("margin", unset(mt) + "," + unset(ml) + "," + unset(mb) + "," + unset(mr));
+            if(t.getClip()) kv("clip", "");
+            if(!(boolean)get(t, "round")) kv("noRound", "");
+        }
+        if(e instanceof Button b){
+            if(b.isChecked()) kv("checked", "");
+            if(b.isDisabled()) kv("disabled", "");
+            if(get(b, "disabledProvider") != null) kv("disabledProvider", "");
+            Button.ButtonStyle s = b.getStyle();
+            kv("style", drawable(s.up) + "," + drawable(s.down) + "," + drawable(s.over) + "," + drawable(s.checked) + "," + drawable(s.checkedOver) + "," + drawable(s.disabled));
+            if(s.pressedOffsetX != 0 || s.pressedOffsetY != 0 || s.unpressedOffsetX != 0 || s.unpressedOffsetY != 0 || s.checkedOffsetX != 0 || s.checkedOffsetY != 0) kv("offsets", num(s.pressedOffsetX) + "," + num(s.pressedOffsetY) + "," + num(s.unpressedOffsetX) + "," + num(s.unpressedOffsetY) + "," + num(s.checkedOffsetX) + "," + num(s.checkedOffsetY));
+        }
+        if(e instanceof TextButton b){
+            TextButton.TextButtonStyle s = b.getStyle();
+            kv("textStyle", font(s.font) + "," + s.fontColor + "," + s.downFontColor + "," + s.overFontColor + "," + s.checkedFontColor + "," + s.checkedOverFontColor + "," + s.disabledFontColor);
+        }
+        if(e instanceof CheckBox b){
+            CheckBox.CheckBoxStyle s = b.getStyle();
+            kv("checkStyle", drawable(s.checkboxOn) + "," + drawable(s.checkboxOff) + "," + drawable(s.checkboxOver) + "," + drawable(s.checkboxOnDisabled) + "," + drawable(s.checkboxOffDisabled) + "," + drawable(s.checkboxOnOver));
+        }
+        if(e instanceof ImageButton b){
+            ImageButton.ImageButtonStyle s = b.getStyle();
+            kv("imageStyle", drawable(s.imageUp) + "," + drawable(s.imageDown) + "," + drawable(s.imageOver) + "," + drawable(s.imageChecked) + "," + drawable(s.imageCheckedOver) + "," + drawable(s.imageDisabled));
+            kv("imageColors", s.imageUpColor + "," + s.imageCheckedColor + "," + s.imageDownColor + "," + s.imageOverColor + "," + s.imageDisabledColor);
+        }
+        if(e instanceof TextField f){
+            kv("text", str(f.getText()));
+            if(f.getMessageText() != null) kv("message", str(f.getMessageText()));
+            if((int)get(f, "maxLength") != 0) kv("maxLength", get(f, "maxLength") + "");
+            if((int)get(f, "textHAlign") != Align.left) kv("align", get(f, "textHAlign") + "");
+            if(f.isDisabled()) kv("disabled", "");
+            if(get(f, "validator") != null) kv("validator", f.isValid() + "");
+            if(get(f, "filter") != null) kv("filter", "");
+            if(get(f, "listener") != null) kv("typed", "");
+            TextField.TextFieldStyle s = f.getStyle();
+            kv("fieldStyle", font(s.font) + "," + s.fontColor + "," + s.focusedFontColor + "," + s.disabledFontColor + "," + drawable(s.background) + "," + drawable(s.focusedBackground) + "," + drawable(s.disabledBackground) + "," + drawable(s.invalidBackground) + "," + drawable(s.cursor) + "," + drawable(s.selection) + "," + font(s.messageFont) + "," + s.messageFontColor);
+        }
+        if(e instanceof ProgressBar p){
+            kv("range", num3(p.getMinValue()) + "," + num3(p.getMaxValue()) + "," + num3(p.getStepSize()) + "," + num3(p.getValue()));
+            if(p.isDisabled()) kv("disabled", "");
+            if(p.isVertical()) kv("vertical", "");
+            ProgressBar.ProgressBarStyle s = p.getStyle();
+            kv("barStyle", drawable(s.background) + "," + drawable(s.disabledBackground) + "," + drawable(s.knob) + "," + drawable(s.disabledKnob) + "," + drawable(s.knobBefore) + "," + drawable(s.knobAfter));
+        }
+        if(e instanceof ScrollPane p){
+            kv("scroll", num(p.getScrollX()) + "," + num(p.getScrollY()) + "," + num(p.getMaxX()) + "," + num(p.getMaxY()));
+            StringBuilder b = new StringBuilder();
+            for(String f : new String[]{"disableX", "disableY", "vScrollOnRight", "hScrollOnBottom", "cancelTouchFocus", "flickScroll", "fadeScrollBars", "smoothScrolling", "overscrollX", "overscrollY", "forceScrollX", "forceScrollY", "clamp", "scrollbarsOnTop", "variableSizeKnobs", "clip"}) b.append((boolean)get(p, f) ? '1' : '0');
+            kv("flags", b.toString());
+            ScrollPane.ScrollPaneStyle s = p.getStyle();
+            kv("paneStyle", drawable(s.background) + "," + drawable(s.corner) + "," + drawable(s.hScroll) + "," + drawable(s.hScrollKnob) + "," + drawable(s.vScroll) + "," + drawable(s.vScrollKnob));
+        }
+        if(e instanceof Dialog d){
+            kv("dialog", (d.isMovable() ? "movable," : "") + (d.isModal() ? "modal," : "") + (d.isResizable() ? "resizable," : "") + (d.isCentered() ? "centered," : ""));
+            Dialog.DialogStyle s = d.getStyle();
+            kv("dialogStyle", drawable(s.background) + "," + drawable(s.stageBackground) + "," + font(s.titleFont) + "," + s.titleFontColor);
+        }
+        if(e instanceof Collapser c) kv("collapser", c.isCollapsed() + "," + get(c, "enforceMinSize") + "," + get(c, "autoAnimate") + "," + (get(c, "collapsedFunc") != null) + "," + num3((float)get(c, "seconds")));
+        if(e instanceof Bar b) kv("bar", str(get(b, "name") + "") + "," + num3((float)get(b, "value")) + "," + num3((float)get(b, "blink")) + "," + get(b, "blinkColor") + "," + get(b, "outlineColor") + "," + num((float)get(b, "outlineRadius")));
+        if(table != null){
+            Cell<?> cell = null;
+            for(Cell<?> c : table.getCells()) if(c.get() == e) cell = c;
+            if(cell != null) cell(cell);
+        }
+        if(!e.visible) kv("hidden", "");
+        dump.write(line.append('\n').toString());
+        for(arc.scene.event.EventListener l : e.getListeners()) if(l instanceof Tooltip t) element(t.container, depth + 1, null, "tooltip:");
+        if(!e.visible) return;
+        if(e instanceof Table t){
+            for(Cell<?> c : t.getCells()){
+                if(c.get() == null){
+                    line.setLength(0);
+                    for(int i = 0; i < depth + 1; i++) line.append(' ');
+                    line.append("(empty)");
+                    cell(c);
+                    dump.write(line.append('\n').toString());
+                }
+            }
+        }
+        if(e instanceof Group g) for(Element c : g.getChildren()) element(c, depth + 1, e instanceof Table t ? t : null, "");
+    }
+
+    static void cell(Cell<?> c){
+        StringBuilder b = new StringBuilder();
+        b.append(get(c, "column")).append(',').append(get(c, "row"));
+        float minW = (float)get(c, "minWidth"), minH = (float)get(c, "minHeight"), maxW = (float)get(c, "maxWidth"), maxH = (float)get(c, "maxHeight");
+        if(minW != Float.NEGATIVE_INFINITY || minH != Float.NEGATIVE_INFINITY) b.append(" min=").append(unset(minW)).append(',').append(unset(minH));
+        if(maxW != Float.NEGATIVE_INFINITY || maxH != Float.NEGATIVE_INFINITY) b.append(" max=").append(unset(maxW)).append(',').append(unset(maxH));
+        float pt = (float)get(c, "padTop"), pl = (float)get(c, "padLeft"), pb = (float)get(c, "padBottom"), pr = (float)get(c, "padRight");
+        if(pt != 0 || pl != 0 || pb != 0 || pr != 0) b.append(" pad=").append(num(pt)).append(',').append(num(pl)).append(',').append(num(pb)).append(',').append(num(pr));
+        float fx = (float)get(c, "fillX"), fy = (float)get(c, "fillY");
+        if(fx != 0 || fy != 0) b.append(" fill=").append(num(fx)).append(',').append(num(fy));
+        int ex = (int)get(c, "expandX"), ey = (int)get(c, "expandY"), al = (int)get(c, "align"), cs = (int)get(c, "colspan");
+        if(ex != 0 || ey != 0) b.append(" expand=").append(ex).append(',').append(ey);
+        if(al != 0 && al != Align.center) b.append(" align=").append(al);
+        if(cs != 1) b.append(" colspan=").append(cs);
+        if((boolean)get(c, "uniformX") || (boolean)get(c, "uniformY")) b.append(" uniform=").append(get(c, "uniformX")).append(',').append(get(c, "uniformY"));
+        if((boolean)get(c, "endRow")) b.append(" endRow");
+        kv("cell", b.toString());
+    }
+
+    static void kv(String key, String value){
+        line.append('\t').append(key);
+        if(!value.isEmpty()) line.append('=').append(value);
+    }
+
+    static String str(String s){
+        return "\"" + s.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r") + "\"";
+    }
+
+    static String unset(float f){
+        return f == Float.NEGATIVE_INFINITY ? "-" : num(f);
+    }
+
+    static String num(float f){
+        if(Float.isNaN(f) || Float.isInfinite(f)) return f + "";
+        long r = Math.round(f * 10.0);
+        return (r < 0 ? "-" : "") + Math.abs(r) / 10 + "." + Math.abs(r) % 10;
+    }
+
+    static String num3(float f){
+        if(Float.isNaN(f) || Float.isInfinite(f)) return f + "";
+        long r = Math.round(f * 1000.0);
+        String d = Math.abs(r) % 1000 + "";
+        return (r < 0 ? "-" : "") + Math.abs(r) / 1000 + "." + "000".substring(d.length()) + d;
+    }
+
+    static String className(Element e){
+        Class<?> c = e.getClass();
+        while(c.isAnonymousClass()) c = c.getSuperclass();
+        return c.getSimpleName();
+    }
+
+    /** the names of the icons and of the style drawables */
+    static IdentityHashMap<Drawable, String> names;
+
+    static String drawable(Drawable d){
+        if(d == null) return "null";
+        if(names == null){
+            names = new IdentityHashMap<>();
+            for(var e : Icon.icons) names.put(e.value, e.key);
+            for(Field f : Styles.class.getFields()){
+                try{
+                    if(Drawable.class.isAssignableFrom(f.getType())) names.put((Drawable)f.get(null), f.getName());
+                }catch(Exception e){
+                    throw new RuntimeException(e);
+                }
+            }
+        }
+        if(names.containsKey(d)) return names.get(d);
+        String tint = "";
+        if(d instanceof TextureRegionDrawable t && ((Color)get(t, "tint")).rgba8888() != -1) tint = "~" + get(t, "tint");
+        if(d instanceof NinePatchDrawable t && t.getPatch() != null && t.getPatch().getColor().rgba8888() != -1) tint = "~" + t.getPatch().getColor();
+        if(d instanceof BaseDrawable b && b.getName() != null) return b.getName() + tint;
+        if(d instanceof TextureRegionDrawable t){
+            TextureRegion r = t.getRegion();
+            if(r instanceof AtlasRegion a) return a.name + tint;
+            return r == null ? "region(null)" : "region(" + r.width + "x" + r.height + ")" + tint;
+        }
+        Class<?> c = d.getClass();
+        while(c.isAnonymousClass()) c = c.getSuperclass();
+        return c.getSimpleName() + tint;
+    }
+
+    static String font(Font f){
+        if(f == null) return "null";
+        for(Field l : Fonts.class.getFields()){
+            try{
+                if(l.getType() == Font.class && l.get(null) == f) return l.getName();
+            }catch(Exception ignored){}
+        }
+        return "font";
+    }
+
+    static HashMap<String, Field> fields = new HashMap<>();
+
+    static Object get(Object o, String name){
+        Field f = fields.computeIfAbsent(o.getClass().getName() + "." + name, k -> {
+            for(Class<?> c = o.getClass(); c != null; c = c.getSuperclass()){
+                try{
+                    Field r = c.getDeclaredField(name);
+                    r.setAccessible(true);
+                    return r;
+                }catch(NoSuchFieldException ignored){}
+            }
+            throw new RuntimeException("no field " + name + " in " + o.getClass());
+        });
+        try{
+            return f.get(o);
+        }catch(IllegalAccessException e){
+            throw new RuntimeException(e);
+        }
+    }
+}

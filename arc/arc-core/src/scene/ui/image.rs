@@ -27,7 +27,7 @@ pub struct Image {
     image_width: Cell<f32>,
     image_height: Cell<f32>,
     scaling: Cell<Scaling>,
-    align: Cell<i32>,
+    pub(crate) align: Cell<i32>,
     drawable: RefCell<Option<DrawableRef>>,
 }
 

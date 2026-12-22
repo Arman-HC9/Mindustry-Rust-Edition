@@ -1532,7 +1532,7 @@ impl Block {
                     Some(Bar::new_prov(
                         Rc::new(move || {
                             if buffered {
-                                let st = e1.power().as_ref().expect("NullPointerException: power").status * capacity;
+                                let st = e1.power().as_ref().expect("NullPointerException: power").status.get() * capacity;
                                 arc_core::core::Core::bundle().format(
                                     "bar.poweramount",
                                     &[arc_core::rt::message_format::FmtArg::Str(if st.is_nan() { "<ERROR>".to_string() } else { crate::core::ui::UI::format_amount(st as i32 as i64) })],
@@ -1543,9 +1543,8 @@ impl Block {
                         }),
                         Rc::new(|| Pal::powerBar),
                         Rc::new(move || {
-                            let p = e2.power();
-                            let p = p.as_ref().expect("NullPointerException: power");
-                            if arc_core::math::mathf::Mathf::zero(cons_power.requested_power(&*e2.clone())) && p.graph.get_power_produced() + p.graph.get_battery_stored() > 0.0 { 1.0 } else { p.status }
+                            let p = e2.power().expect("NullPointerException: power");
+                            if arc_core::math::mathf::Mathf::zero(cons_power.requested_power(&*e2)) && p.graph().get_power_produced() + p.graph().get_battery_stored() > 0.0 { 1.0 } else { p.status.get() }
                         }),
                     ))
                 }),

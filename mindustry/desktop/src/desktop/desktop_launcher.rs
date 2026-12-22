@@ -246,6 +246,10 @@ impl Platform for DesktopLauncher {
         let allow_multiple = *params.allow_multiple.borrow();
         let title = params.title.borrow().clone().unwrap_or_default();
         let file_name = params.file_name.borrow().clone().unwrap_or_default();
+        // (the screen tour of the tests, no Java equivalent)
+        if arc_core::rt::scene_dump::record(|| format!("file chooser {} {title} [{}]", if open { "open" } else { "save" }, ext.join(", "))) {
+            return;
+        }
         let last_dir = FileChooserDialog::get_last_directory();
         let (last_dir_path, last_file) = (last_dir.absolute_path(), last_dir.child(&file_name).absolute_path());
 

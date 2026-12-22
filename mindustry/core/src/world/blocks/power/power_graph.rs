@@ -205,11 +205,11 @@ impl PowerGraph {
     }
 
     fn status(b: &dyn Buildingc) -> f32 {
-        b.power().as_ref().expect("NullPointerException: power").status
+        b.power().as_ref().expect("NullPointerException: power").status.get()
     }
 
     fn set_status(b: &dyn Buildingc, v: f32) {
-        b.power().as_mut().expect("NullPointerException: power").status = v;
+        b.power().as_mut().expect("NullPointerException: power").status.set(v);
     }
 
     fn capacity(b: &dyn Buildingc) -> f32 {
@@ -418,11 +418,11 @@ impl PowerGraph {
         let (same_graph, init) = {
             let p = build.power();
             let p = p.as_ref().unwrap();
-            (Rc::ptr_eq(&p.graph, self), p.init)
+            (Rc::ptr_eq(&p.graph(), self), p.init.get())
         };
         if !same_graph || !init {
             // any old graph that is added here MUST be invalid, remove it
-            let old = build.power().as_ref().unwrap().graph.clone();
+            let old = build.power().as_ref().unwrap().graph();
             if !Rc::ptr_eq(&old, self) {
                 if let Some(e) = &old.entity {
                     e.remove();
@@ -430,10 +430,9 @@ impl PowerGraph {
             }
 
             {
-                let mut p = build.power();
-                let p = p.as_mut().unwrap();
-                p.graph = self.clone();
-                p.init = true;
+                let p = build.power().unwrap();
+                p.set_graph(self.clone());
+                p.init.set(true);
             }
             drop(old);
             self.all.borrow_mut().add(build.clone());
@@ -508,7 +507,7 @@ impl PowerGraph {
         tile.get_power_connections(&mut out_array1);
         for other in out_array1.iter() {
             // a graph has already been assigned to this tile from a previous call, skip it
-            if !Rc::ptr_eq(&other.power().as_ref().unwrap().graph, self) {
+            if !Rc::ptr_eq(&other.power().as_ref().unwrap().graph(), self) {
                 continue;
             }
 
@@ -529,7 +528,7 @@ impl PowerGraph {
                 for next in out_array2.iter() {
                     // make sure it hasn't looped back, and that the new graph being assigned hasn't already been
                     // assigned; also skip closed tiles
-                    if !same_build(next, tile) && !Rc::ptr_eq(&next.power().as_ref().unwrap().graph, &graph) {
+                    if !same_build(next, tile) && !Rc::ptr_eq(&next.power().as_ref().unwrap().graph(), &graph) {
                         graph.add(Some(next));
                         queue.add_last(next.clone());
                     }

@@ -110,7 +110,7 @@ impl PowerTurretBuild {
     }
 
     pub const TVT: TurretBuildVt = TurretBuildVt {
-        get_ammo_fraction: |this| this.power().as_ref().map_or(0.0, |p| p.status),
+        get_ammo_fraction: |this| this.power().as_ref().map_or(0.0, |p| p.status.get()),
         use_ammo: |this| Self::of(this).outer.shoot_type.get(),
         has_ammo: |_| true,
         peek_ammo: |this| Self::of(this).outer.shoot_type.get(),
@@ -121,7 +121,7 @@ impl PowerTurretBuild {
     pub fn sense(this: &dyn Buildingc, sensor: LAccess) -> f64 {
         let me = TurretBuild::of(this);
         match sensor {
-            LAccess::ammo => this.power().as_ref().map_or(0.0, |p| p.status) as f64,
+            LAccess::ammo => this.power().as_ref().map_or(0.0, |p| p.status.get()) as f64,
             LAccess::ammoCapacity => 1.0,
             LAccess::heat => if me.outer.heat_requirement.get() > 0.0 { me.heat_req.get() as f64 } else { f64::NAN },
             _ => (TurretBuild::VT.sense)(this, sensor),

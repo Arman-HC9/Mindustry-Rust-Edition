@@ -132,7 +132,7 @@ impl DrawPower {
             .power()
             .as_ref()
             .expect("NullPointerException: power")
-            .status;
+            .status.get();
         if d.mixcol.get() {
             Draw::color_lerp(
                 &d.empty_light_color.get(),

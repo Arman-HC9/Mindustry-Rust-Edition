@@ -157,7 +157,7 @@ impl BatteryBuild {
     }
 
     fn power_status(this: &dyn Buildingc) -> f32 {
-        this.power().as_ref().expect("NullPointerException: power").status
+        this.power().as_ref().expect("NullPointerException: power").status.get()
     }
 
     /// `warmup()`
@@ -174,7 +174,7 @@ impl BatteryBuild {
                 // consPower: the outer block's power consumer
                 let cap = this.block().cons_power.get().expect("NullPointerException: consPower").capacity.get();
                 let s = Self::power_status(this);
-                this.power().as_mut().unwrap().status = Mathf::clamp01(s + amount / cap);
+                this.power().as_mut().unwrap().status.set(Mathf::clamp01(s + amount / cap));
             }
         }
     }
