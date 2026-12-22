@@ -1,5 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/ModsDialog.java
-// PORT-INCOMPLETE: the Steam buttons (`platform.viewListing/publish`). Deviation: the import of a downloaded mod runs on the main thread (the downloads run on the HTTP threads).
+
+//! Port notes: a downloaded mod is imported on the main thread (the downloads run on the HTTP threads). Deferred: the Steam buttons
+//! (`platform.viewListing/publish`).
 
 use std::cell::{Cell as StdCell, RefCell};
 use std::rc::{Rc, Weak};

@@ -18,6 +18,8 @@ arc-core = { path = "../../arc/arc-core" }
 arc-backend-headless = { path = "../../arc/backend-headless" }
 mindustry-core = { path = "../core" }
 mindustry-embedded-assets = { path = "../embedded-assets", optional = true }
+# the line reader of the console (jline in Java)
+rustyline = { version = "19", default-features = false }
 
 [features]
 # compile assets/ and resources/ into the executable (a single file, like the Java jar)

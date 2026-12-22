@@ -1,7 +1,7 @@
 // port of: Mindustry-160.8/desktop/src/mindustry/desktop/DesktopLauncher.java
 
-// PORT-INCOMPLETE: the Steam integration (`SteamAPI`, `SNet`, `SStats`, `SWorkshop`, `SUser`, the `+connect_lobby` argument, the Steam rich
-// presence and UUID), `CrashHandler.getModCause` (mods), the GL profiler argument (`-gltrace`).
+//! Port notes: a crash is a Rust panic, its trace comes from the panic hook of `main`. Deferred: the Steam integration (`SteamAPI`, `SNet`,
+//! `SStats`, `SWorkshop`, `SUser`, the `+connect_lobby` argument, the Steam rich presence and UUID).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -9,10 +9,11 @@ use std::rc::Rc;
 use arc_backend_sdl::backend::sdl::jni::sdl::SDL;
 use arc_backend_sdl::backend::sdl::sdl_application::SdlApplication;
 use arc_backend_sdl::backend::sdl::sdl_config::SdlConfig;
-use arc_core::application_listener::ListenerRef;
+use arc_core::application_listener::{ApplicationListener, ListenerRef};
 use arc_core::core::Core;
 use arc_core::files::fi::Fi;
 use arc_core::files_class::FileType;
+use arc_core::rt::throwable::Throwable;
 use arc_core::rt::message_format::FmtArg;
 use arc_core::util::log::{Log, LogLevel};
 use arc_core::util::os::OS;
@@ -38,7 +39,16 @@ static LAST_PANIC: std::sync::Mutex<String> = std::sync::Mutex::new(String::new(
 
 pub struct DesktopLauncher {
     pub args: Vec<String>,
-    use_discord: std::sync::atomic::AtomicBool,
+    use_discord: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// The listener of the `gltrace` argument: `profiler.reset()` on each frame.
+struct GlTrace(arc_ext_profiling::profiling::gl_profiler::GLProfiler);
+
+impl ApplicationListener for GlTrace {
+    fn update(&mut self) {
+        self.0.reset();
+    }
 }
 
 impl DesktopLauncher {
@@ -99,9 +109,15 @@ impl DesktopLauncher {
                         "compatibilityGl" => config.core_profile = false,
                         "antialias" => config.samples = 16,
                         "debug" => Log::set_level(LogLevel::debug),
-                        "maximized" => config.maximized = next == "true",
+                        "maximized" => config.maximized = next.eq_ignore_ascii_case("true"),
                         "testMobile" => Vars::set_test_mobile(true),
-                        // PORT-INCOMPLETE: "gltrace"
+                        "gltrace" => {
+                            std::mem::forget(arc_core::events::Events::on(|_: &mindustry::game::event_type::ClientCreateEvent| {
+                                let mut profiler = arc_ext_profiling::profiling::gl_profiler::GLProfiler::new();
+                                profiler.enable();
+                                Core::app().add_listener(Rc::new(RefCell::new(GlTrace(profiler))));
+                            }));
+                        }
                         _ => {}
                     }
                 }
@@ -117,9 +133,10 @@ impl DesktopLauncher {
             SdlApplication::run(launcher, config);
         });
         if let Err(e) = result {
-            let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "unknown".into());
-            Self::handle_crash(&msg);
+            Self::handle_crash(&Throwable::from_panic(e.as_ref()));
         }
+        // `Runtime.addShutdownHook(DiscordRPC::close)`
+        DiscordRPC::close();
     }
 
     fn check_32_bit() {
@@ -130,25 +147,54 @@ impl DesktopLauncher {
 
     /// `new DesktopLauncher(String[] args)`
     pub fn new(args: Vec<String>) -> DesktopLauncher {
-        let use_discord = !OS::has_prop("nodiscord");
-        let this = DesktopLauncher { args, use_discord: std::sync::atomic::AtomicBool::new(use_discord) };
+        let use_discord = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(!OS::has_prop("nodiscord")));
 
-        if use_discord {
-            std::thread::spawn(|| match DiscordRPC::connect(DISCORD_ID) {
+        if use_discord.load(std::sync::atomic::Ordering::Relaxed) {
+            let use_discord = use_discord.clone();
+            std::thread::spawn(move || match DiscordRPC::connect(DISCORD_ID) {
                 Ok(()) => Log::info("Initialized Discord rich presence.", &[]),
-                Err(_) => {
-                    // don't log if no client is found
-                }
+                // don't log if no client is found
+                Err(_) => use_discord.store(false, std::sync::atomic::Ordering::Relaxed),
             });
         }
-        // PORT-INCOMPLETE: the Steam setup
-        this
+        DesktopLauncher { args, use_discord }
+    }
+
+    /// The first three frames of the game in the trace of the last panic (`fc.getStackTrace()`), as `file.function: line`.
+    fn first_stack_traces(trace: &str) -> Vec<String> {
+        // `path/file.rs:line:column` -> (`file`, `line`)
+        fn location(text: &str) -> Option<(String, String)> {
+            let mut parts = text.trim().rsplitn(3, ':');
+            let (_, line, path) = (parts.next()?, parts.next()?, parts.next()?);
+            Some((path.rsplit(['/', '\\']).next()?.trim_end_matches(".rs").to_string(), line.to_string()))
+        }
+
+        let lines: Vec<&str> = trace.lines().collect();
+        let mut frames = Vec::new();
+        for pair in lines.windows(2) {
+            let Some((number, function)) = pair[0].trim_start().split_once(": ") else { continue };
+            let Some(place) = pair[1].trim_start().strip_prefix("at ") else { continue };
+            if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) || place.contains("/rustc/") || place.contains("rustlib") {
+                continue;
+            }
+            // (the panic hooks themselves)
+            let Some((file, line)) = location(place).filter(|(f, _)| f != "desktop_launcher" && f != "throwable") else { continue };
+            frames.push(format!("{file}.{}: {line}", function.rsplit("::").next().unwrap_or(function)));
+            if frames.len() == 3 {
+                break;
+            }
+        }
+        if frames.is_empty() {
+            frames.extend(lines.first().and_then(|l| l.strip_prefix("at ")).and_then(location).map(|(file, line)| format!("{file}: {line}")));
+        }
+        frames
     }
 
     /// `handleCrash(Throwable e)`
-    fn handle_crash(e: &str) {
+    fn handle_crash(error: &Throwable) {
         let mut bad_gpu = false;
-        let total = e.to_string();
+        let e = Strings::get_final_message(error).unwrap_or_else(|| "null".to_string());
+        let total = Strings::get_causes(error).iter().map(|t| t.to_string()).collect::<Vec<_>>().join(", ");
         if total.contains("Couldn't create window") || total.contains("OpenGL 2.0 or higher") || total.to_lowercase().contains("pixel format") || total.contains("GLEW") || total.contains("unsupported combination of formats") {
             Self::message(&if total.contains("Couldn't create window") {
                 format!("A graphics initialization error has occured! Try to update your graphics drivers:\n{e}")
@@ -158,14 +204,27 @@ impl DesktopLauncher {
             bad_gpu = true;
         }
 
-        let cause_string = "Mindustry has crashed.".to_string();
-        let msg = e.to_string();
         let trace = LAST_PANIC.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let e_full = format!("{e}\n{trace}");
-        let e = e_full.as_str();
-        CrashHandler::handle(e, move |file| {
+        let report = format!("{error}\n{trace}");
+
+        let cause_string = match CrashHandler::get_mod_cause(&report) {
+            Some(cause) => format!("'{}' ({}) has caused Mindustry to crash.\nConsider disabling this mod if issues persist.\n", cause.meta.display_name.as_deref().unwrap_or("null"), cause.name),
+            None if trace.contains("scripts.rs") => "A mod or script has caused Mindustry to crash.\nConsider disabling your mods if the issue persists.\n".to_string(),
+            None => "Mindustry has crashed.".to_string(),
+        };
+
+        CrashHandler::handle(&report, move |file| {
+            let fc = Strings::get_final_cause(error);
             if !bad_gpu {
-                Self::message(&format!("{}\nThe logs have been saved in:\n{}\n{}", cause_string, file.absolute_path(), msg));
+                let first_stack_traces: String = Self::first_stack_traces(&trace).iter().map(|f| format!("\n{f}")).collect();
+                Self::message(&format!(
+                    "{}\nThe logs have been saved in:\n{}\n{}{}{}",
+                    cause_string,
+                    file.absolute_path(),
+                    fc.simple_name().replace("Exception", ""),
+                    fc.get_message().map(|m| format!(":\n{m}")).unwrap_or_default(),
+                    first_stack_traces
+                ));
             }
         });
     }
@@ -283,8 +342,15 @@ impl Platform for DesktopLauncher {
                 game_players_suffix = format!(" | {players} Players");
             }
         } else {
-            // PORT-INCOMPLETE: `ui.editor.isShown()` / `ui.planet.isShown()`
-            ui_state = "In Menu".to_string();
+            let ui = Vars::ui();
+            ui_state = if ui.editor.borrow().as_ref().is_some_and(|e| e.is_shown()) {
+                "In Editor"
+            } else if ui.planet.borrow().as_ref().is_some_and(|p| p.is_shown()) {
+                "In Launch Selection"
+            } else {
+                "In Menu"
+            }
+            .to_string();
         }
 
         let mut presence = RichPresence::default();
@@ -309,4 +375,18 @@ impl Platform for DesktopLauncher {
 
 thread_local! {
     static CURRENT_PARAMS: RefCell<Option<Rc<FileChooserParams>>> = const { RefCell::new(None) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DesktopLauncher;
+
+    #[test]
+    fn crash_frames() {
+        let trace = "at mindustry/core/src/ui/dialogs/research_dialog.rs:782:110\n   0: {closure#0}\n             at ./mindustry/desktop/src/desktop/desktop_launcher.rs:50:107\n   1: std::panicking::panic_with_hook\n             at /rustc/abc/library/std/src/panicking.rs:819:13\n   2: rebuild_all\n             at ./mindustry/core/src/ui/dialogs/research_dialog.rs:782:110\n   3: <core::option::Option<T>>::map\n             at /x/toolchains/stable/lib/rustlib/src/rust/library/core/src/option.rs:971:21\n   4: mindustry::core::ui::UI::init\n             at ./mindustry/core/src/core/ui.rs:155:52\n   5: update\n             at ./mindustry/core/src/client_launcher.rs:365:43\n   6: main\n             at ./main.rs:1:1\n";
+        assert_eq!(DesktopLauncher::first_stack_traces(trace), ["research_dialog.rebuild_all: 782", "ui.init: 155", "client_launcher.update: 365"]);
+        // a release build has no lines in its trace: only the place of the panic is known
+        assert_eq!(DesktopLauncher::first_stack_traces("at mindustry/core/src/vars.rs:12:3\n   0: mindustry::x\n"), ["vars: 12"]);
+        assert!(DesktopLauncher::first_stack_traces("").is_empty());
+    }
 }

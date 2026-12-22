@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/tests/src/test/java/power/PowerTestFixture.java
 
-// PORT-INCOMPLETE: Core.files = MockFiles, Vars.tree = FileTree (not needed by the ported tests); createBaseContent
-// creates the ported content lists only (items, status effects, liquids, blocks).
-
 //! This provides objects commonly used by power related unit tests.
 //! Note: All tests which use this will run with a fixed delta of 0.5!
 
@@ -11,9 +8,6 @@ use std::rc::Rc;
 use arc_core::util::log::Log;
 use arc_core::util::time::Time;
 use mindustry::content::blocks::Blocks;
-use mindustry::content::items::Items;
-use mindustry::content::liquids::Liquids;
-use mindustry::content::status_effects::StatusEffects;
 use mindustry::core::content_loader::ContentLoader;
 use mindustry::core::game_state::GameState;
 use mindustry::core::world::World;
@@ -38,19 +32,14 @@ pub fn initialize_dependencies() {
 
     let make = Vars::content_opt().is_none();
 
+    arc_core::core::Core::set_files(std::sync::Arc::new(arc_core::mock::mock_files::MockFiles));
+
     if make {
         Vars::set_content(ContentLoader::new());
     }
+    Vars::set_tree(Rc::new(mindustry::core::file_tree::FileTree::new()));
     if make {
-        // content.createBaseContent()
-        mindustry::ai::unit_command::UnitCommand::load_all();
-        Items::load();
-        mindustry::ai::unit_stance::UnitStance::load_all();
-        StatusEffects::load();
-        Liquids::load();
-        mindustry::content::bullets::Bullets::load();
-        mindustry::content::unit_types::UnitTypes::load();
-        Blocks::load();
+        ContentLoader::create_base_content();
     }
     // after the content here: the Rust Rules constructor reads Items.copper (null for the Java loadout at this point)
     Vars::set_state(GameState::new());

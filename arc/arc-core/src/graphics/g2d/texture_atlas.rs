@@ -342,6 +342,33 @@ impl TextureAtlas {
         self.regionmap.borrow_mut().remove(&name.to_string());
     }
 
+    /// Replaces regions of this atlas by their moved copies: Java changes the texture and the position of the shared region objects.
+    pub fn move_regions(&self, moved: &[TextureRegion]) {
+        let identity = |r: &TextureRegion| r.atlas.as_ref().map(Rc::as_ptr);
+        let by_identity: std::collections::HashMap<*const AtlasRegion, &TextureRegion> = moved.iter().filter_map(|m| identity(m).map(|i| (i, m))).collect();
+        let replace = |r: &mut TextureRegion| {
+            if let Some(m) = identity(r).and_then(|i| by_identity.get(&i)) {
+                *r = (*m).clone();
+            }
+        };
+
+        self.regions.borrow_mut().items.iter_mut().for_each(replace);
+        let mut map = self.regionmap.borrow_mut();
+        let names: Vec<String> = map.keys().cloned().collect();
+        for name in names {
+            if let Some(region) = map.get(&name).filter(|r| identity(r).is_some_and(|i| by_identity.contains_key(&i))).cloned() {
+                map.put(name, by_identity[&identity(&region).unwrap()].clone());
+            }
+        }
+        drop(map);
+        for special in [&self.error, &self.white] {
+            if let Some(r) = special.borrow_mut().as_mut() {
+                replace(r);
+            }
+        }
+        self.drawables.borrow_mut().clear();
+    }
+
     /// `atlas.getTextures().remove(texture)`
     pub fn remove_texture_ref(&self, texture: &Rc<Texture>) {
         self.textures.borrow_mut().retain(|t| !Rc::ptr_eq(t, texture));

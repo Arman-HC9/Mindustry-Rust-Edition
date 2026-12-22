@@ -1,6 +1,5 @@
-//! Oracle for Fx: every effect rendered at three times of its life (golden: oracle/golden/FxOracle.txt). Effects whose
-//! renderer is still PORT-INCOMPLETE (todo!()), and those that throw in Java (null data, missing atlas regions), are
-//! skipped.
+//! Oracle for Fx: every effect rendered at three times of its life (golden: oracle/golden/FxOracle.txt). The effects that
+//! throw in Java (null data, missing atlas regions) are skipped.
 use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
@@ -89,15 +88,6 @@ fn oracle_fx() {
     atlas.add_region("circle", &tex, 0, 0, 32, 32);
     atlas.add_region("shape-3", &tex, 32, 0, 32, 32);
     Core::set_atlas(Rc::new(atlas));
-    // the todo!() of incomplete renderers are expected: keep their messages out of the output
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let msg = info.payload().downcast_ref::<String>().map(|s| s.as_str()).or_else(|| info.payload().downcast_ref::<&str>().copied()).unwrap_or("");
-        if !msg.contains("PORT-INCOMPLETE") {
-            default_hook(info);
-        }
-    }));
-
     let color = Color::value_of("ff8040");
     let golden = sections();
     assert_eq!(golden.len(), Fx::NAMES.len(), "effect count");
@@ -115,7 +105,7 @@ fn oracle_fx() {
             e.follow_parent.get(),
             e.rot_with_parent.get()
         ));
-        let mut incomplete = false;
+        let mut throws = false;
         for t in [0.1f32, 0.5, 0.9] {
             emit(format!("t {}", f(t)));
             let r = catch_unwind(AssertUnwindSafe(|| {
@@ -130,15 +120,15 @@ fn oracle_fx() {
                         .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
                         .unwrap_or_default();
                     Draw::reset();
-                    if msg.contains("PORT-INCOMPLETE") || expected.iter().any(|l| l.starts_with("EXC")) {
-                        incomplete = true;
+                    if expected.iter().any(|l| l.starts_with("EXC")) {
+                        throws = true;
                         break;
                     }
                     panic!("{name}: {msg}");
                 }
             }
         }
-        if incomplete || expected.iter().any(|l| l.starts_with("EXC")) {
+        if throws || expected.iter().any(|l| l.starts_with("EXC")) {
             skipped.push(name.clone());
             continue;
         }

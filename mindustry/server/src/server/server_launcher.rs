@@ -1,7 +1,5 @@
 // port of: Mindustry-160.8/server/src/mindustry/server/ServerLauncher.java
 
-// PORT-INCOMPLETE: `Vars.platform` (Platform), `Fonts.loadContentIconsHeadless`'s `Core.files.internal` lookup of mod icons.
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -9,6 +7,10 @@ use arc_backend_headless::backend::headless::headless_application::HeadlessAppli
 use arc_core::application_listener::{ApplicationListener, ListenerRef};
 use arc_core::core::Core;
 use arc_core::events::Events;
+use arc_core::rt::date::simple_date_format;
+use arc_core::rt::java::current_time_millis;
+use arc_core::util::log::{Log, LogLevel};
+use arc_core::util::strings::Strings;
 use mindustry::core::content_loader::ContentLoader;
 use mindustry::core::logic::Logic;
 use mindustry::core::net_server::NetServer;
@@ -20,7 +22,7 @@ use mindustry::net::net::Net;
 use mindustry::ui::fonts::Fonts;
 use mindustry::vars::Vars;
 
-use crate::server::server_control::ServerControl;
+use crate::server::server_control::{DATE_TIME, ServerControl, TAGS};
 
 /// A listener made of closures (the anonymous `ApplicationListener`s of `ServerLauncher.init`).
 struct FnListener {
@@ -55,8 +57,12 @@ pub fn main(args: Vec<String>) {
     #[cfg(not(feature = "embed-assets"))]
     arc_core::rt::jfile::register_default_roots(Some((concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources"))));
 
-    // `Vars.net = new Net(platform.getNet())` and the logger are created on the application thread: the game's statics
-    // belong to the thread that first touches them
+    Log::set_logger(|level: LogLevel, text: &str| {
+        println!("[{}] {}", simple_date_format(DATE_TIME, current_time_millis()), Log::format(&format!("{} {}&fr", TAGS[level.ordinal() as usize], text), &[]));
+    });
+
+    // `Vars.net = new Net(platform.getNet())` is created on the application thread: the game's statics belong to the thread that first touches
+    // them (`Vars.platform` is `new Platform(){}` when no launcher sets it)
     let handle = HeadlessApplication::start_handler(
         move || {
             Vars::set_net(Net::new(Box::new(ArcNetProvider::new())));
@@ -91,18 +97,19 @@ impl ApplicationListener for ServerLauncher {
         Vars::mods().load_mod_patches();
 
         if Vars::mods().has_content_errors() {
+            Log::err("Error occurred loading mod content:", &[]);
             for mod_ in Vars::mods().list() {
                 if mod_.has_content_errors() {
-                    if let Some(cont) = mod_.errored_content.borrow().first() {
+                    Log::err("| &ly[@]", &[&mod_.name]);
+                    for cont in mod_.errored_content.borrow().iter() {
                         let minfo = cont.content().minfo.borrow();
-                        panic!(
-                            "RuntimeException: error in file: {}: {}",
-                            minfo.source_file.as_ref().map_or(String::new(), |f| f.path()),
-                            minfo.error.clone().unwrap_or_default()
-                        );
+                        let message = minfo.base_error.as_ref().map(Strings::get_simple_message).or_else(|| minfo.error.clone()).unwrap_or_default();
+                        Log::err("| | &y@: &c@", &[&minfo.source_file.as_ref().map_or("null".to_string(), |f| f.name()), &message.replace('\n', " ")]);
                     }
                 }
             }
+            Log::err("The server will now exit.", &[]);
+            std::process::exit(1);
         }
 
         Vars::load_bases();

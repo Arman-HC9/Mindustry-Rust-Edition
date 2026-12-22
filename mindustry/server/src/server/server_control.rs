@@ -1,13 +1,12 @@
 // port of: Mindustry-160.8/server/src/mindustry/server/ServerControl.java
 
-// PORT-INCOMPLETE: jline (the line reader with completion: the server reads lines from stdin), `mods` (the `mods`/`mod`/`js`
-// commands, `registerServerCommands`, the mod count at startup), `JsonIO.json.readField` for the `rules` command (the
-// rules are read with `readFields`), the `Version.revision` of the `version` command.
+//! Port notes: the line reader of the terminal is `rustyline` (jline in Java): history, completion of the command names, log lines printed
+//! above the prompt. The socket thread polls its listener, so that `toggleSocket(false)` can close it.
 
 use std::cell::{Cell, RefCell};
-use std::io::{BufRead, Write};
+use std::io::{BufRead, IsTerminal, Write};
 use std::rc::{Rc, Weak};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use arc_core::application_listener::{ApplicationListener, ListenerRef};
 use arc_core::core::Core;
@@ -20,7 +19,6 @@ use arc_core::util::color_codes::ColorCodes;
 use arc_core::util::command_handler::{Command, CommandHandler, ResponseType};
 use arc_core::util::interval::Interval;
 use arc_core::util::log::{Log, LogLevel};
-use arc_core::util::os::OS;
 use arc_core::util::serialization::jval::{Jformat, Jval};
 use arc_core::util::serialization::json_reader::JsonReader;
 use arc_core::util::serialization::json_value::{JsonValue, ValueType};
@@ -47,8 +45,8 @@ use mindustry::net::packets::KickReason;
 use mindustry::net::world_reloader::WorldReloader;
 use mindustry::vars::Vars;
 
-const TAGS: [&str; 5] = ["&lc&fb[D]&fr", "&lb&fb[I]&fr", "&ly&fb[W]&fr", "&lr&fb[E]", ""];
-const DATE_TIME: &str = "MM-dd-yyyy HH:mm:ss";
+pub(crate) const TAGS: [&str; 5] = ["&lc&fb[D]&fr", "&lb&fb[I]&fr", "&ly&fb[W]&fr", "&lr&fb[E]", ""];
+pub(crate) const DATE_TIME: &str = "MM-dd-yyyy HH:mm:ss";
 const AUTOSAVE_DATE: &str = "MM-dd-yyyy_HH-mm-ss";
 
 
@@ -58,9 +56,50 @@ const DEFAULT_RULE_STRING: &str = "reactorExplosions: false\nlogicUnitBuild: fal
 struct LogState {
     current_log_file: Option<Fi>,
     socket_output: Option<std::net::TcpStream>,
+    /// `Config.logging`, `Config.maxLogLength` and `logFolder` belong to the main thread: it copies them here each time that it logs
+    logging: bool,
+    max_log_length: i64,
+    log_folder: Option<Fi>,
 }
 
-static LOG_STATE: Mutex<LogState> = Mutex::new(LogState { current_log_file: None, socket_output: None });
+static LOG_STATE: Mutex<LogState> = Mutex::new(LogState { current_log_file: None, socket_output: None, logging: false, max_log_length: 0, log_folder: None });
+
+/// Prints a line above the prompt of the terminal, while its line reader exists.
+type LinePrinter = Box<dyn rustyline::ExternalPrinter + Send>;
+
+static TERMINAL: Mutex<Option<LinePrinter>> = Mutex::new(None);
+
+/// `new StringsCompleter(handler.getCommandList().map(c -> c.text))`
+struct CommandCompleter(Vec<String>);
+
+impl rustyline::completion::Completer for CommandCompleter {
+    type Candidate = String;
+
+    fn complete(&self, line: &str, pos: usize, _context: &rustyline::Context<'_>) -> rustyline::Result<(usize, Vec<String>)> {
+        // the word before the cursor
+        let start = line[..pos].rfind(' ').map_or(0, |i| i + 1);
+        Ok((start, self.0.iter().filter(|c| c.starts_with(&line[start..pos])).map(|c| format!("{c} ")).collect()))
+    }
+}
+
+impl rustyline::hint::Hinter for CommandCompleter {
+    type Hint = String;
+}
+
+impl rustyline::highlight::Highlighter for CommandCompleter {}
+
+impl rustyline::validate::Validator for CommandCompleter {}
+
+impl rustyline::Helper for CommandCompleter {}
+
+/// Prints a line of the console (`lineReader.getTerminal().writer().println(result)`).
+fn print_line(line: &str) {
+    let mut terminal = TERMINAL.lock().unwrap_or_else(|e| e.into_inner());
+    let printed = terminal.as_mut().is_some_and(|t| t.print(format!("{line}\n")).is_ok());
+    if !printed {
+        println!("{line}");
+    }
+}
 
 thread_local! {
     static INSTANCE: RefCell<Option<Rc<ServerControl>>> = const { RefCell::new(None) };
@@ -76,7 +115,8 @@ pub struct ServerControl {
     /// The last gamemode loaded on this server.
     pub last_mode: Cell<Gamemode>,
     last_task: RefCell<Option<Task>>,
-    socket_thread: RefCell<Option<std::thread::JoinHandle<()>>>,
+    /// `socketThread` and its `serverSocket`
+    server_socket: RefCell<Option<Arc<Mutex<Option<std::net::TcpListener>>>>>,
     suggested: RefCell<Option<String>>,
     auto_paused: Cell<bool>,
     data_asset_directory: RefCell<Option<Fi>>,
@@ -106,7 +146,7 @@ impl ServerControl {
             in_game_over_wait: Cell::new(false),
             last_mode: Cell::new(Gamemode::survival),
             last_task: RefCell::new(None),
-            socket_thread: RefCell::new(None),
+            server_socket: RefCell::new(None),
             suggested: RefCell::new(None),
             auto_paused: Cell::new(false),
             data_asset_directory: RefCell::new(None),
@@ -131,13 +171,47 @@ impl ServerControl {
     /// `serverInput`: reads the commands from the standard input.
     fn start_server_input(&self) {
         let remote = arc_core::rt::main_post::remote(|line: String| ServerControl::instance().handle_command_string(&line));
+        let commands: Vec<String> = self.handler.borrow().get_command_list().iter().map(|c| c.text.clone()).collect();
+        // `Terminal.TYPE_DUMB`: a pipe, a file, or a terminal without cursor keys
+        let has_terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal() && std::env::var("TERM").map_or(cfg!(windows), |t| !t.starts_with("dumb"));
         let _ = std::thread::Builder::new().name("Server Controls".into()).spawn(move || {
+            if has_terminal && Self::read_terminal(commands, &|line| remote.send(line)).is_ok() {
+                // `EndOfFileException | UserInterruptException`: ctrl+d and ctrl+c
+                let _ = Core::app_post(Box::new(|| Core::app().exit()));
+                return;
+            }
+
             let stdin = std::io::stdin();
             for line in stdin.lock().lines() {
                 let Ok(line) = line else { break };
                 remote.send(line);
             }
         });
+    }
+
+    /// The loop of `serverInput` on a terminal; it returns when the user closes the input or interrupts the program.
+    fn read_terminal(commands: Vec<String>, handle: &dyn Fn(String)) -> rustyline::Result<()> {
+        use rustyline::error::ReadlineError;
+        let config = rustyline::Config::builder().completion_type(rustyline::CompletionType::List).build();
+        let mut reader = rustyline::Editor::<CommandCompleter, rustyline::history::DefaultHistory>::with_config(config)?;
+        reader.set_helper(Some(CommandCompleter(commands)));
+        let printer = reader.create_external_printer()?;
+        *TERMINAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(printer));
+
+        let result = loop {
+            match reader.readline("> ") {
+                Ok(line) => {
+                    if !line.is_empty() {
+                        let _ = reader.add_history_entry(line.as_str());
+                        handle(line);
+                    }
+                }
+                Err(ReadlineError::Eof | ReadlineError::Interrupted) => break Ok(()),
+                Err(e) => break Err(e),
+            }
+        };
+        *TERMINAL.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        result
     }
 
     /// `gameOverListener`
@@ -190,7 +264,8 @@ impl ServerControl {
 
         self.last_mode.set(Gamemode::value_of(&Core::settings().get_string_or("lastServerMode", Some("survival")).unwrap_or_else(|| "survival".into())).unwrap_or(Gamemode::survival));
 
-        Log::set_logger(|level: LogLevel, text: &str| {
+        let main = std::thread::current().id();
+        Log::set_logger(move |level: LogLevel, text: &str| {
             let codes = ColorCodes::get();
             let mut text = text.to_string();
             // err has red text instead of reset.
@@ -207,9 +282,14 @@ impl ServerControl {
                 codes.reset,
                 Log::format(&format!("{} {}&fr", TAGS[level.ordinal() as usize], text), &[])
             );
-            println!("{result}");
+            print_line(&result);
 
-            if Config::logging().bool() {
+            if std::thread::current().id() == main {
+                Self::update_log_config();
+            }
+
+            let logging = LOG_STATE.lock().unwrap().logging;
+            if logging {
                 Self::log_to_file(&format!("[{}] {}", simple_date_format(DATE_TIME, now), Log::format_colors(&format!("{} {}&fr", TAGS[level.ordinal() as usize], text), false, &[])));
             }
 
@@ -245,7 +325,7 @@ impl ServerControl {
                             Vars::state().set(State::playing);
                             Vars::net_server().open_server();
                         }
-                        Err(e) => Log::err("@", &[&e]),
+                        Err(e) => Log::err_throwable(&e.into()),
                     }
                 }
             }
@@ -609,7 +689,7 @@ impl ServerControl {
                 "Version: Mindustry @-@ @ / build @",
                 &[&v.number, &v.modifier, &v.type_, &format!("{}{}", v.build, if v.revision == 0 { String::new() } else { format!(".{}", v.revision) })],
             );
-            Log::info("Java Version: @", &[&OS::get().java_version]);
+            Log::info("Rust Version: @", &[&mindustry::core::version::Version::RUST]);
         });
 
         handler.register_args("exit", "Exit the server application.", |_arg| {
@@ -1558,15 +1638,21 @@ impl ServerControl {
         }
     }
 
-    /// `logToFile(String text)`
-    pub fn log_to_file(text: &str) {
-        Self::log_to_file_impl(text);
+    /// Copies the settings of the log for the other threads (main thread).
+    fn update_log_config() {
+        let mut state = LOG_STATE.lock().unwrap();
+        state.logging = Config::logging().bool();
+        state.max_log_length = Config::max_log_length().num() as i64;
+        if state.log_folder.is_none() {
+            state.log_folder = Some(Core::settings().get_data_directory().child("logs/"));
+        }
     }
 
-    fn log_to_file_impl(text: &str) {
+    /// `logToFile(String text)`
+    pub fn log_to_file(text: &str) {
         let mut state = LOG_STATE.lock().unwrap();
-        let folder = Core::settings().get_data_directory().child("logs/");
-        let max = Config::max_log_length().num() as i64;
+        let Some(folder) = state.log_folder.clone() else { return };
+        let max = state.max_log_length;
         if state.current_log_file.as_ref().is_some_and(|f| f.length() > max) {
             state.current_log_file.as_ref().unwrap().write_string_append(&format!("[End of log file. Date: {}]\n", simple_date_format(DATE_TIME, current_time_millis())), true);
             state.current_log_file = None;
@@ -1591,14 +1677,26 @@ impl ServerControl {
 
     /// `toggleSocket(boolean on)`
     pub fn toggle_socket(&self, on: bool) {
-        let has_thread = self.socket_thread.borrow().is_some();
+        let has_thread = self.server_socket.borrow().is_some();
         if on && !has_thread {
             let remote = arc_core::rt::main_post::remote(|line: String| ServerControl::instance().handle_command_string(&line));
             let address = Config::socket_input_address().string();
             let port = Config::socket_input_port().num();
-            let handle = std::thread::spawn(move || {
-                let listener = match std::net::TcpListener::bind((address.as_str(), port as u16)) {
-                    Ok(l) => l,
+            let socket = Arc::new(Mutex::new(None));
+            let shared = socket.clone();
+            std::thread::spawn(move || {
+                // (Java prefers the IPv4 address of a name such as `localhost`)
+                let bound = std::net::ToSocketAddrs::to_socket_addrs(&(address.as_str(), port as u16)).and_then(|addresses| {
+                    let mut addresses: Vec<std::net::SocketAddr> = addresses.collect();
+                    addresses.sort_by_key(|a| a.is_ipv6());
+                    std::net::TcpListener::bind(&addresses[..]).and_then(|l| l.set_nonblocking(true).map(|()| l))
+                });
+                let local = match bound {
+                    Ok(l) => {
+                        let local = l.local_addr().map(|a| a.to_string()).unwrap_or_default();
+                        *shared.lock().unwrap_or_else(|e| e.into_inner()) = Some(l);
+                        local
+                    }
                     Err(e) => {
                         if e.kind() == std::io::ErrorKind::AddrInUse {
                             Log::err("Command input socket already in use. Is another instance of the server running?", &[]);
@@ -1610,23 +1708,41 @@ impl ServerControl {
                     }
                 };
                 loop {
-                    let Ok((client, _)) = listener.accept() else { break };
+                    // (`toggleSocket(false)` takes the listener away: the socket is closed)
+                    let accepted = match shared.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+                        Some(l) => l.accept(),
+                        None => return,
+                    };
+                    let client = match accepted {
+                        Ok((client, _)) => client,
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                            std::thread::sleep(std::time::Duration::from_millis(50));
+                            continue;
+                        }
+                        Err(e) => {
+                            if e.kind() != std::io::ErrorKind::ConnectionReset {
+                                Log::err("Terminating socket server.", &[]);
+                                Log::err("@", &[&e]);
+                            }
+                            return;
+                        }
+                    };
+                    let _ = client.set_nonblocking(false);
                     let _ = client.set_nodelay(true);
-                    Log::info("&lkReceived command socket connection: &fi@", &[&listener.local_addr().map(|a| a.to_string()).unwrap_or_default()]);
+                    Log::info("&lkReceived command socket connection: &fi@", &[&local]);
                     let Ok(out) = client.try_clone() else { continue };
                     LOG_STATE.lock().unwrap().socket_output = Some(out);
                     for line in std::io::BufReader::new(client).lines() {
                         let Ok(line) = line else { break };
                         remote.send(line);
                     }
-                    Log::info("&lkLost command socket connection: &fi@", &[&listener.local_addr().map(|a| a.to_string()).unwrap_or_default()]);
+                    Log::info("&lkLost command socket connection: &fi@", &[&local]);
                     LOG_STATE.lock().unwrap().socket_output = None;
                 }
             });
-            *self.socket_thread.borrow_mut() = Some(handle);
-        } else if has_thread {
-            // PORT-INCOMPLETE: the blocking `accept` of the socket thread cannot be interrupted: the thread is detached
-            *self.socket_thread.borrow_mut() = None;
+            *self.server_socket.borrow_mut() = Some(socket);
+        } else if let Some(socket) = self.server_socket.borrow_mut().take() {
+            drop(socket.lock().unwrap_or_else(|e| e.into_inner()).take());
             LOG_STATE.lock().unwrap().socket_output = None;
         }
     }

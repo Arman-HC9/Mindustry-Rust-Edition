@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/HostDialog.java
 
-// PORT-INCOMPLETE: the Steam branches (the friends-only checkbox).
+//! Deferred: the Steam branches (the friends-only checkbox).
 
 use std::rc::Rc;
 

@@ -166,7 +166,7 @@ impl ApplicationCoreImpl for ClientLauncher {
         }
 
         // the Java edition logs `[JAVA] Version: @` here (the JVM version); the Rust edition logs the compiler version
-        Log::info("[Rust] Version: @", &[&env!("MINDUSTRY_RUSTC_VERSION")]);
+        Log::info("[Rust] Version: @", &[&crate::core::version::Version::RUST]);
 
         if Core::app().is_android() {
             Log::info("[ANDROID] API level: @", &[&Core::app().get_version()]);

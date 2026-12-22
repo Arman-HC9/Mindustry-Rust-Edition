@@ -6,7 +6,7 @@
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=${1:?usage: tools/smoke.sh <outdir> [name=screen[@frame] …]}; shift
 mkdir -p "$out"; out=$(cd "$out" && pwd); cd "$root" || exit 1
-[ $# -eq 0 ] && set -- menu= play=groundzero@300 editor=editor schematics=schematics planet=planet settings=settings mods=mods load=loaddialog
+[ $# -eq 0 ] && set -- menu= play=groundzero@1500 editor=editor schematics=schematics planet=planet settings=settings mods=mods load=loaddialog
 export ROOT=$root OUT=$out
 one() {
   spec=$1; name=${spec%%=*}; rest=${spec#*=}; frames=${rest##*@}; show=${rest%@*}

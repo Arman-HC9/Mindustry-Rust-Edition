@@ -2,8 +2,6 @@
 
 #![allow(clippy::field_reassign_with_default)]
 
-// PORT-INCOMPLETE: `loadDefaultFont` (the FreeType asset loaders with `UI.packer`) and `mergeFontAtlas` (atlas pixmaps).
-
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -250,7 +248,7 @@ impl Fonts {
 
         let out = Scaling::fit.apply(region.width as f32, region.height as f32, size as f32, size as f32);
 
-        // Java merges the UI atlas page into the font page (`mergeFontAtlas`); here the UI page is added as an extra font page
+        // (`mergeFontAtlas` made the UI page the first page of the fonts; without it, as in the tools, the UI page is an extra font page)
         let make = |font: Rc<Font>| {
             let page = Self::ui_font_page(&font, region);
             let glyph = Glyph::new_ref();
@@ -312,9 +310,6 @@ impl Fonts {
                 (None, None) => true,
                 _ => false,
             };
-            if std::env::var_os("MINDUSTRY_TRACE_ICONS").is_some() && nametex[0] == "ore-copper" {
-                eprintln!("[icon] {} tex={} found={} same={}", texture, region.texture.is_some(), region.found(), same);
-            }
             if !same {
                 continue;
             }
@@ -446,10 +441,48 @@ impl Fonts {
         arc_ext_freetype::freetype::free_type_font_generator::FreeTypeFontParameter::default()
     }
 
-    /// `mergeFontAtlas(TextureAtlas atlas)`: merges the UI and font atlas together for better performance.
-    /// PORT-INCOMPLETE: only an optimisation (one texture for the UI and the fonts); the atlas regions are shared handles
-    /// here, so the page swap is skipped and the UI keeps its own page.
-    pub fn merge_font_atlas(_atlas: &arc_core::graphics::g2d::texture_atlas::TextureAtlas) {}
+    /// Merges the UI and font atlas together for better performance.
+    /// `mergeFontAtlas(TextureAtlas atlas)`
+    pub fn merge_font_atlas(atlas: &arc_core::graphics::g2d::texture_atlas::TextureAtlas) {
+        // grab all textures from the ui page, remove all the regions assigned to it, then copy them over to UI.packer and replace the texture in this atlas.
+
+        // grab old UI texture and regions...
+        let texture = atlas.find("logo").texture.expect("NullPointerException: logo");
+
+        let packer = crate::core::ui::UI::packer().expect("UI.packer");
+        let mut packer = packer.borrow_mut();
+
+        let regions: Vec<TextureRegion> = atlas.get_regions().iter().filter(|r| r.texture.as_ref().is_some_and(|t| Rc::ptr_eq(t, &texture))).cloned().collect();
+        let mut moved = Vec::with_capacity(regions.len());
+        for region in &regions {
+            let data = region.as_atlas();
+            // get new pack rect
+            packer.pages.items[0].set_dirty(false);
+            let rect = packer.pack_full(Some(&data.name), &atlas.get_pixmap(region), data.splits, data.pads).expect("NullPointerException: rect");
+
+            // set new texture
+            let page_texture = packer.pages.first().get_texture().cloned().expect("NullPointerException: page texture");
+            let mut region = region.clone();
+            region.texture = Some(page_texture.clone());
+            // set its new position
+            region.set_xywh(rect.x as i32, rect.y as i32, rect.width as i32, rect.height as i32);
+            // add old texture
+            atlas.add_texture_ref(&page_texture);
+            // clear it
+            *data.pixmap_region.borrow_mut() = None;
+            moved.push(region);
+        }
+        atlas.move_regions(&moved);
+
+        // remove old texture, it will no longer be used
+        atlas.remove_texture_ref(&texture);
+        texture.dispose();
+        atlas.dispose_pixmap(&texture);
+
+        let page = &mut packer.pages.items[0];
+        page.set_dirty(true);
+        page.update_texture(arc_core::graphics::texture::TextureFilter::linear, arc_core::graphics::texture::TextureFilter::linear, false);
+    }
 
     /// `getGlyph(Font font, char glyph)`
     pub fn get_glyph(font: &Font, glyph: u16) -> Rc<dyn arc_core::scene::style::drawable::Drawable> {

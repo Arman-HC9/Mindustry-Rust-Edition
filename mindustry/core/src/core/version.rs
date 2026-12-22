@@ -48,6 +48,9 @@ static VERSION: Global<VersionData> = Global::lazy(|| VersionData {
 pub struct Version;
 
 impl Version {
+    /// The compiler of this build (the Java edition shows the version of its JVM in the same places).
+    pub const RUST: &'static str = env!("MINDUSTRY_RUSTC_VERSION");
+
     pub fn get() -> &'static mut VersionData {
         VERSION.get()
     }

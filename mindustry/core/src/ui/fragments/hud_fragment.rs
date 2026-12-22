@@ -1160,9 +1160,10 @@ impl HudFragment {
             // update padding depend on whether the button to the right is there
             let can = Self::can_skip_wave();
             if can != cs.get() {
-                if let Some(c) = lc.borrow().as_ref() {
-                    c.pad_right(if can { 8.0 } else { -42.0 });
-                }
+                // the constructor of the label asks for its text before `lcell` is set: a `NullPointerException` that the label ignores
+                let cell = lc.borrow();
+                let Some(cell) = cell.as_ref() else { return String::new() };
+                cell.pad_right(if can { 8.0 } else { -42.0 });
                 if let Some(t) = tw.upgrade() {
                     t.invalidate_hierarchy();
                 }

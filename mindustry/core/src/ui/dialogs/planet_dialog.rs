@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/PlanetDialog.java
 
-// PORT-INCOMPLETE: the debug editors (`debugSectorAttackEdit`),
-// the sector icon picker (shown with the accessible icons only), `SectorSubmissions` thread links.
-
 //! Port notes: `PlanetDialog extends BaseDialog implements PlanetInterfaceRenderer` is a `BaseDialog` subclass (table of class
 //! with `draw`/`act` overrides) that also implements the planet renderer hooks. Its state lives in `State` (`Cell`/`RefCell`).
 
@@ -29,6 +26,7 @@ use arc_core::scene::ui::layout::scl::Scl;
 use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::scroll_pane::ScrollPane;
 use arc_core::util::align::Align;
+use arc_core::util::log::Log;
 use arc_core::util::scaling::Scaling;
 use arc_core::util::time::Time;
 
@@ -58,6 +56,8 @@ thread_local! {
     static DEBUG_SELECT: Cell<bool> = const { Cell::new(false) };
     /// `debugShowNumbers`
     static DEBUG_SHOW_NUMBERS: Cell<bool> = const { Cell::new(false) };
+    /// `debugSectorAttackEdit`
+    static DEBUG_SECTOR_ATTACK_EDIT: Cell<bool> = const { Cell::new(false) };
 }
 
 /// `PlanetDialog.Mode`
@@ -117,6 +117,61 @@ impl PlanetDialog {
     /// `debugSelect = value`
     pub fn set_debug_select(v: bool) {
         DEBUG_SELECT.with(|c| c.set(v));
+    }
+
+    /// `debugShowNumbers = value`
+    pub fn set_debug_show_numbers(v: bool) {
+        DEBUG_SHOW_NUMBERS.with(|c| c.set(v));
+    }
+
+    /// `debugSectorAttackEdit`: a right click on a sector picks its preset (with shift: toggles its enemy base), `[` and `]` move the time,
+    /// `r` rebuilds the planet, ctrl+s writes `planets/<name>.json`
+    pub fn debug_sector_attack_edit() -> bool {
+        DEBUG_SECTOR_ATTACK_EDIT.with(|c| c.get())
+    }
+
+    /// `debugSectorAttackEdit = value`
+    pub fn set_debug_sector_attack_edit(v: bool) {
+        DEBUG_SECTOR_ATTACK_EDIT.with(|c| c.set(v));
+    }
+
+    /// The keys of `debugSectorAttackEdit` (in `mainView.act`).
+    fn update_debug_edit(&self) {
+        let input = Core::input();
+        let planet = self.state.borrow().planet;
+
+        let time_shift = if input.key_down(KeyCode::rightBracket) { 1.0 } else if input.key_down(KeyCode::leftBracket) { -1.0 } else { 0.0 };
+        if time_shift != 0.0 {
+            let universe = Vars::universe();
+            universe.set_seconds(universe.secondsf() + time_shift * Time::get().delta * 2.5);
+        }
+
+        if input.key_tap(KeyCode::r) {
+            planet.reload_mesh_async();
+        }
+
+        if input.ctrl() && input.key_tap(KeyCode::s) {
+            let result = arc_core::rt::throwable::try_catch(|| {
+                let (mut presets, mut attack) = (Vec::new(), Vec::new());
+                for sector in planet.sectors.borrow().iter() {
+                    let required = sector.preset.get().filter(|p| p.require_unlock.get());
+                    if required.is_none() && sector.generate_enemy_base.get() {
+                        attack.push(sector.id.to_string());
+                    }
+
+                    if let Some(preset) = required {
+                        presets.push(format!("{}:{}", preset.name, sector.id));
+                    }
+                }
+                Log::info("Saving sectors for @: @ presets, @ procedural attack sectors", &[&planet.name, &presets.len(), &attack.len()]);
+                Core::files().local(&format!("planets/{}.json", planet.name)).write_string(&format!("{{presets:{{{}}},attackSectors:[{}]}}", presets.join(","), attack.join(",")));
+
+                Vars::ui().show_info_fade("@editor.saved");
+            });
+            if let Err(e) = result {
+                Log::err_throwable(&e);
+            }
+        }
     }
 
     /// `new PlanetDialog()`
@@ -758,6 +813,31 @@ impl ElementGestureListenerT for MainViewGestures {
             d.update_selected();
         }
     }
+
+    fn touch_down(&self, _event: &InputEvent, _x: f32, _y: f32, _pointer: i32, button: KeyCode) {
+        let Some(d) = self.dialog.upgrade() else { return };
+        let hovered = d.hovered.borrow().clone();
+
+        if let Some(hovered) = hovered.filter(|_| PlanetDialog::debug_sector_attack_edit() && button == KeyCode::mouseRight) {
+            if Core::input().shift() {
+                hovered.generate_enemy_base.set(!hovered.generate_enemy_base.get());
+            } else {
+                let planet = d.state.borrow().planet;
+                let select = Vars::ui().sector_select.borrow().clone();
+                select.expect("sectorSelect").show(
+                    planet,
+                    Rc::new(move |result| {
+                        for other in planet.sectors.borrow().iter() {
+                            if other.preset.get().is_some_and(|p| std::ptr::eq(p, result)) {
+                                other.preset.set(None);
+                            }
+                        }
+                        hovered.preset.set(Some(result));
+                    }),
+                );
+            }
+        }
+    }
 }
 
 arc_core::element_gesture_listener_impl!(MainViewGestures);
@@ -1050,6 +1130,10 @@ impl PlanetDialog {
                 let is_top = scene.get_dialog().is_some_and(|t| std::ptr::addr_eq(&*t as *const dyn Element, &*d as *const PlanetDialog as *const dyn Element));
                 if is_top && scene.get_hover_element().is_none_or(|h| !h.is_descendant_of_by(|e: &dyn Element| e.find_class::<ScrollPane>().is_some())) {
                     scene.set_scroll_focus(Some(d.clone() as ElementRef));
+
+                    if Self::debug_sector_attack_edit() {
+                        d.update_debug_edit();
+                    }
                 }
             }));
         }
@@ -1917,6 +2001,20 @@ impl PlanetDialog {
 
         let mode = self.mode.get();
         if (sector.has_base() && mode == Mode::look) || self.can_select(&sector) || sector.preset.get().is_some_and(|p| p.always_unlocked.get()) || Self::debug_select() {
+            if Vars::show_sector_submissions() {
+                if let Some(link) = crate::maps::sector_submissions::SectorSubmissions::get_sector_thread(&sector) {
+                    stable
+                        .button_image("@sectors.viewsubmission", Icon::link(), Rc::new(move || {
+                            Core::app().open_uri(&link);
+                        }))
+                        .grow_x()
+                        .height(54.0)
+                        .min_width(170.0)
+                        .pad_top(2.0)
+                        .row();
+                }
+            }
+
             let no_candidate = self.has_no_candidate(&sector);
 
             let text = if mode == Mode::select {

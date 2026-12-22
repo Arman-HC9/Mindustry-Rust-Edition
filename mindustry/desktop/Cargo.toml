@@ -16,6 +16,7 @@ mindustry-core = { path = "../core" }
 mindustry-embedded-assets = { path = "../embedded-assets", optional = true }
 arc-ext-filedialogs = { path = "../../arc/ext-filedialogs" }
 arc-ext-discord = { path = "../../arc/ext-discord" }
+arc-ext-profiling = { path = "../../arc/ext-profiling" }
 
 [[bin]]
 name = "mindustry-desktop"

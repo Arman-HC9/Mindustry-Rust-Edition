@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/dialogs/PausedDialog.java
 
-// PORT-INCOMPLETE: the Steam lobby options.
+//! Deferred: the Steam lobby options.
 
 use std::cell::RefCell;
 use std::rc::Rc;
