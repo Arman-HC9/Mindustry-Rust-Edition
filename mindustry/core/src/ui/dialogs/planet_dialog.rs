@@ -1285,6 +1285,12 @@ impl PlanetDialog {
                     }
                     shown
                 })
+                .with(|t| {
+                    t.left().margin(7.0);
+                    if let Some(label) = t.get_label_cell() {
+                        label.grow().left();
+                    }
+                })
                 .row();
             }
 

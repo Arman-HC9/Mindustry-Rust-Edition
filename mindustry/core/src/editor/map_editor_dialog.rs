@@ -1,7 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/editor/MapEditorDialog.java
 
-// PORT-INCOMPLETE: the Steam workshop
-// button (Steam is not a target), the gated `Simulate` button, and `MapEditorDialog.editInGame`'s Teams reset details.
+//! Deferred: the "publish on the workshop" button (Steam is not a target).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -11,15 +10,22 @@ use arc_core::graphics::color::Color;
 use arc_core::input::key_code::KeyCode;
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::mathf::Mathf;
-use arc_core::scene::element::ElementExt;
+use arc_core::scene::actions::actions::Actions;
+use arc_core::scene::element::{Element, ElementExt};
 use arc_core::scene::ui::button_group::ButtonGroup;
+use arc_core::scene::ui::dialog::{Dialog, DialogVt};
 use arc_core::scene::ui::image_button::ImageButton;
 use arc_core::scene::ui::label::Label;
 use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::scroll_pane::ScrollPane;
 use arc_core::scene::ui::slider::Slider;
 use arc_core::util::align::Align;
+use arc_core::util::log::Log;
+use arc_core::util::os::OS;
+use arc_core::util::strings::Strings;
+use arc_core::util::time::Time;
 
+use crate::ctype::unlockable_content::UnlockableExt;
 use crate::editor::editor_tool::EditorTool;
 use crate::editor::map_editor::MapEditor;
 use crate::editor::map_generate_dialog::MapGenerateDialog;
@@ -29,7 +35,7 @@ use crate::editor::map_load_dialog::MapLoadDialog;
 use crate::editor::map_resize_dialog::MapResizeDialog;
 use crate::editor::map_view::MapView;
 use crate::game::rules::Rules;
-use crate::gen_::{Icon, Tex};
+use crate::gen_::{Groups, Icon, Tex};
 use crate::graphics::pal::Pal;
 use crate::io::map_io::MapIO;
 use crate::maps::map::Map;
@@ -57,15 +63,25 @@ struct State {
 
 /// `MapEditorDialog`
 pub struct MapEditorDialog {
-    pub dialog: Rc<BaseDialog>,
+    pub dialog: Rc<Dialog>,
     s: Rc<State>,
 }
 
 impl MapEditorDialog {
+    /// `show()` and `hide()` are immediate
+    const DVT: DialogVt = DialogVt {
+        show: |e: &dyn Element| {
+            e.find_class::<Dialog>().expect("Dialog").show_action(&Core::scene(), Some(Actions::sequence(vec![Actions::alpha(1.0)])));
+        },
+        hide: |e: &dyn Element| e.find_class::<Dialog>().expect("Dialog").hide_action(Some(Actions::sequence(vec![Actions::alpha(0.0)]))),
+        ..Dialog::DVT
+    };
+
     /// `new MapEditorDialog()`
     pub fn new() -> Rc<MapEditorDialog> {
-        let dialog = BaseDialog::new("");
-        dialog.dialog.set_background(Some(Styles::black()));
+        let dialog = Dialog::new("");
+        dialog.set_dialog_vt(&Self::DVT);
+        dialog.set_background(Some(Styles::black()));
 
         let menu = BaseDialog::new("@menu");
         menu.add_close_button();
@@ -192,6 +208,7 @@ impl MapEditorDialog {
                                                     Vars::editor().begin_edit_pixmap(&pixmap);
                                                 });
                                                 if let Err(e) = r {
+                                                    Log::err_throwable(&e);
                                                     Vars::ui().show_exception("@editor.errorload", e);
                                                 }
                                             });
@@ -286,6 +303,23 @@ impl MapEditorDialog {
 
         menu.cont.row();
 
+        // this is gated behind a property, because it's (1) not useful to most people, (2) confusing and (3) may crash or otherwise bug out
+        if OS::has_prop("mindustry.editor.simulate.button") {
+            let m2 = menu.clone();
+            menu.cont
+                .button_image(
+                    "Simulate",
+                    Icon::logic(),
+                    Rc::new(move || {
+                        m2.hide();
+                        Self::show_simulate();
+                    }),
+                )
+                .size_wh(swidth * 2.0 + 10.0, 60.0);
+
+            menu.cont.row();
+        }
+
         {
             let (s2, m2) = (s.clone(), menu.clone());
             menu.cont
@@ -319,21 +353,22 @@ impl MapEditorDialog {
                 let map = map.clone();
                 let r = arc_core::rt::throwable::try_catch(|| Vars::editor().begin_edit_map(&map));
                 if let Err(e) = r {
+                    Log::err_throwable(&e);
                     Vars::ui().show_exception("@editor.errorload", e);
                 }
             });
         })));
 
-        dialog.dialog.set_fill_parent(true);
+        dialog.set_fill_parent(true);
 
-        dialog.dialog.clear_children();
-        dialog.dialog.margin(0.0);
+        dialog.clear_children();
+        dialog.margin(0.0);
 
         {
             let this2 = Rc::downgrade(&this);
-            dialog.dialog.update(Rc::new(move || {
+            dialog.update(Rc::new(move || {
                 let Some(this) = this2.upgrade() else { return };
-                if this.has_keyboard() {
+                if this.dialog.has_keyboard() {
                     Self::do_input(&this.s);
                 }
             }));
@@ -356,7 +391,7 @@ impl MapEditorDialog {
                 }
                 s2.shown_with_map.set(false);
 
-                arc_core::util::time::Time::run_task(10.0, || Vars::platform().update_rpc());
+                Time::run_task(10.0, || Vars::platform().update_rpc());
             }));
         }
 
@@ -376,9 +411,85 @@ impl MapEditorDialog {
         this
     }
 
-    fn has_keyboard(&self) -> bool {
-        let scene = Core::scene();
-        scene.get_keyboard_focus().is_none_or(|f| arc_core::scene::element::same(&*f, &*self.dialog.dialog.self_ref())) || !scene.has_field()
+    /// The dialog of the `Simulate` button: runs every building of the map for some seconds.
+    fn show_simulate() {
+        let dialog = BaseDialog::new("Simulate");
+
+        let seconds = Rc::new(Cell::new(60));
+
+        dialog.cont.add_str("Seconds: ");
+        {
+            let s2 = seconds.clone();
+            dialog
+                .cont
+                .field(Some(&seconds.get().to_string()), Some(Rc::new(move |text: String| s2.set(Strings::parse_int_or(&text, 1)))))
+                .valid(Rc::new(|s| (Strings::parse_int_or(s, 9999999) as f32) < 10.0 * 60.0));
+        }
+
+        dialog.add_close_button();
+
+        let d2 = Rc::downgrade(&dialog);
+        dialog
+            .buttons
+            .button_image(
+                "@ok",
+                Icon::ok(),
+                Rc::new(move || {
+                    let seconds = seconds.get();
+                    Vars::ui().load_and(move || Self::simulate(seconds));
+
+                    if let Some(d) = d2.upgrade() {
+                        d.hide();
+                    }
+                }),
+            )
+            .size_wh(210.0, 64.0);
+
+        dialog.show();
+    }
+
+    fn simulate(seconds: i32) {
+        let delta_scl = 2.0f32;
+        let steps = Mathf::ceil(seconds as f32 * 60.0 / delta_scl);
+        let old_delta = Time::get().delta;
+        Time::get().delta = delta_scl;
+
+        let mut builds = Vec::new();
+        Time::clear();
+
+        Vars::world().tiles().each_tile(|t| {
+            if let Some(build) = t.build() {
+                if t.is_center() && t.block().update.get() && build.allow_update() {
+                    builds.push(build.clone());
+                    build.update_proximity();
+                }
+            }
+        });
+
+        for _ in 0..steps {
+            for data in Vars::state().teams.get_active() {
+                let core = if data.team.rules().fill_items { data.cores.borrow().first().cloned() } else { None };
+                if let Some(core) = core {
+                    for item in Vars::content().items() {
+                        if item.is_on_planet(Vars::state().get_planet()) && !item.is_hidden() {
+                            core.items().as_ref().unwrap().set(item, core.get_maximum_accepted(item));
+                        }
+                    }
+                }
+            }
+            Time::update();
+            for build in &builds {
+                build.update();
+            }
+            Groups::power_graph().update();
+            Groups::bullet().update(); // needed for mass drivers...
+        }
+
+        // spawned units will cause havoc, so clear them
+        Groups::unit().clear();
+
+        Time::clear();
+        Time::get().delta = old_delta;
     }
 
     /// `show()`
@@ -393,7 +504,7 @@ impl MapEditorDialog {
 
     /// `isShown()`
     pub fn is_shown(&self) -> bool {
-        self.dialog.dialog.is_shown()
+        self.dialog.is_shown()
     }
 
     /// `resumeEditing()`
@@ -436,14 +547,14 @@ impl MapEditorDialog {
             Vars::world().end_map_load();
             Vars::player().clear_unit();
 
-            let units: Vec<_> = crate::gen_::Groups::unit().iter().collect();
+            let units: Vec<_> = Groups::unit().iter().collect();
             for unit in units {
                 if unit.spawned_by_core() {
                     unit.remove();
                 }
             }
 
-            crate::gen_::Groups::weather().clear();
+            Groups::weather().clear();
             Vars::logic().play();
 
             let center = s.view.project(Core::graphics().get_width() as f32 / 2.0, Core::graphics().get_height() as f32 / 2.0);
@@ -499,7 +610,7 @@ impl MapEditorDialog {
                 } else {
                     Gamemode::sandbox
                 };
-                Vars::control().play_map(map.clone(), map.apply_rules(mode));
+                Vars::control().play_map_playtest(map.clone(), map.apply_rules(mode), true);
             } else {
                 let w = Rc::downgrade(&Vars::ui().editor.borrow().clone().expect("editor"));
                 s.playtest_dialog.set_play_listener(Some(Rc::new(move || {
@@ -541,7 +652,7 @@ impl MapEditorDialog {
         Vars::player().clear_unit();
 
         // remove player unit
-        let unit = crate::gen_::Groups::unit().iter().find(|u| u.spawned_by_core());
+        let unit = Groups::unit().iter().find(|u| u.spawned_by_core());
         if let Some(unit) = unit {
             unit.remove();
         }
@@ -553,9 +664,8 @@ impl MapEditorDialog {
             arc_core::rt::main_post::post(|| Vars::ui().show_error_message("@editor.save.noname"));
         } else {
             let map = Vars::maps().all().into_iter().find(|m| m.name().eq_ignore_ascii_case(&name));
-            if map.as_ref().is_some_and(|m| !m.custom && !m.workshop.get()) {
-                // handleSaveBuiltin
-                Vars::ui().show_error_message("@editor.save.overwrite");
+            if let Some(map) = map.as_ref().filter(|m| !m.custom && !m.workshop.get()) {
+                Self::handle_save_builtin(map);
             } else {
                 // try to preserve Steam ID
                 let mut workshop = false;
@@ -577,6 +687,12 @@ impl MapEditorDialog {
         s.saved.set(true);
         Vars::state().rules.editor = is_editor;
         returned
+    }
+
+    /// Called when a built-in map save is attempted.
+    /// `handleSaveBuiltin(Map map)`
+    fn handle_save_builtin(_map: &Rc<Map>) {
+        Vars::ui().show_error_message("@editor.save.overwrite");
     }
 
     /// Argument format: (button name, description, icon, listener)
@@ -641,6 +757,7 @@ impl MapEditorDialog {
                 }
             });
             if let Err(e) = r {
+                Log::err_throwable(&e);
                 Vars::ui().show_exception("@editor.errorload", e);
             }
         });
@@ -670,17 +787,16 @@ impl MapEditorDialog {
     pub fn has_pane(&self) -> bool {
         let scene = Core::scene();
         let pane = self.s.pane.borrow().clone();
-        pane.is_some_and(|p| scene.get_scroll_focus().is_some_and(|f| arc_core::scene::element::same(&*f, &*p))) || scene.get_keyboard_focus().is_none_or(|f| !arc_core::scene::element::same(&*f, &*self.dialog.dialog.self_ref()))
+        pane.is_some_and(|p| scene.get_scroll_focus().is_some_and(|f| arc_core::scene::element::same(&*f, &*p))) || !self.dialog.has_keyboard()
     }
 
     /// `build()`
-    fn build(dialog: &Rc<BaseDialog>, s: &Rc<State>) {
+    fn build(dialog: &Rc<Dialog>, s: &Rc<State>) {
         let size = if Vars::mobile() { 50.0 } else { 58.0 };
 
-        dialog.dialog.clear_children();
+        dialog.clear_children();
         let (d2, s2) = (dialog.clone(), s.clone());
         dialog
-            .dialog
             .table_cons(move |cont| {
                 cont.left();
 
@@ -719,9 +835,19 @@ impl MapEditorDialog {
 
                             if !tool.alt_modes().is_empty() {
                                 let (lt, bw, d5) = (last_table.clone(), Rc::downgrade(&button), d4.clone());
-                                button.clicked_button(
-                                    if Vars::mobile() { KeyCode::mouseLeft } else { KeyCode::mouseRight },
-                                    Rc::new(move || {
+                                button.clicked_tweak_cons(
+                                    |l| {
+                                        if !Vars::mobile() {
+                                            // desktop: rightclick
+                                            l.set_button(Some(KeyCode::mouseRight));
+                                        }
+                                    },
+                                    Some(Rc::new(move |e| {
+                                        // need to double tap
+                                        if Vars::mobile() && e.click.get_tap_count() < 2 {
+                                            return;
+                                        }
+
                                         if let Some(t) = lt.borrow().as_ref() {
                                             t.remove();
                                         }
@@ -762,7 +888,7 @@ impl MapEditorDialog {
                                                 let mut v = Vec2::new(0.0, 0.0);
                                                 b.local_to_stage_coordinates(&mut v);
                                                 t.set_position_align(v.x, v.y, Align::topLeft);
-                                                if !d6.dialog.is_shown() {
+                                                if !d6.is_shown() {
                                                     t.remove();
                                                     *lt2.borrow_mut() = None;
                                                 }
@@ -772,9 +898,9 @@ impl MapEditorDialog {
                                         table.pack();
                                         table.act(Core::graphics().get_delta_time());
 
-                                        d5.dialog.add_child(table.clone());
+                                        d5.add_child(table.clone());
                                         *lt.borrow_mut() = Some(table);
-                                    }),
+                                    })),
                                 );
                             }
 
@@ -933,7 +1059,9 @@ impl MapEditorDialog {
                     })))
                     .pad(2.0)
                     .grow_x()
-                    .left()
+                    .with(|t| {
+                        t.left();
+                    })
                     .row();
                     mid.check_checked("@editor.showterrain", Vars::editor().show_terrain.get(), Some(Rc::new(|b| {
                         Vars::editor().show_terrain.set(b);
@@ -941,12 +1069,16 @@ impl MapEditorDialog {
                     })))
                     .pad(2.0)
                     .grow_x()
-                    .left()
+                    .with(|t| {
+                        t.left();
+                    })
                     .row();
                     mid.check_checked("@editor.showfloor", Vars::editor().show_floor.get(), Some(Rc::new(|b| Vars::editor().show_floor.set(b))))
                         .pad(2.0)
                         .grow_x()
-                        .left()
+                        .with(|t| {
+                            t.left();
+                        })
                         .row();
 
                     if !Vars::mobile() {
@@ -964,8 +1096,8 @@ impl MapEditorDialog {
                 })
                 .grow();
 
-                let (s3, d3) = (s2.clone(), d2.clone());
-                cont.table_cons(move |t| Self::add_block_selection(&d3, &s3, t)).right().grow_y();
+                let s3 = s2.clone();
+                cont.table_cons(move |t| Self::add_block_selection(&s3, t)).right().grow_y();
             })
             .grow();
     }
@@ -1043,7 +1175,7 @@ impl MapEditorDialog {
     }
 
     /// `addBlockSelection(Table cont)`
-    fn add_block_selection(dialog: &Rc<BaseDialog>, s: &Rc<State>, cont: &Rc<Table>) {
+    fn add_block_selection(s: &Rc<State>, cont: &Rc<Table>) {
         let block_selection = Table::create();
         *s.block_selection.borrow_mut() = Some(block_selection.clone());
         let pane = ScrollPane::new_style(Some(block_selection), Styles::small_pane());
@@ -1090,6 +1222,9 @@ impl MapEditorDialog {
             let ct = config_table.clone();
             let (ct2, lb) = (config_table.clone(), last_block.clone());
             cont.collapser_cons(move |t| *ct.borrow_mut() = Some(t.clone()), Rc::new(|| Vars::editor().draw_block.get().editor_configurable.get()))
+                .with(|c| {
+                    c.set_enforce_min_size(true);
+                })
                 .update(move |col| {
                     let cur = Vars::editor().draw_block.get();
                     if !lb.get().is_some_and(|b| crate::ctype::content::same(b, cur)) {
@@ -1107,7 +1242,6 @@ impl MapEditorDialog {
         cont.add(pane).expand_y().grow_x().top().left();
 
         Self::rebuild_block_selection(s, "");
-        let _ = dialog;
     }
 
     /// `rebuildBlockSelection()`

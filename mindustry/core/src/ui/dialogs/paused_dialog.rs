@@ -10,7 +10,7 @@ use arc_core::scene::element::ElementExt;
 use arc_core::scene::ui::image::Image;
 use arc_core::scene::ui::layout::table::Table;
 
-use crate::core::game_state::State;
+use crate::editor::map_processors_dialog::MapProcessorsDialog;
 use crate::gen_::Icon;
 use crate::ui::dialogs::base_dialog::BaseDialog;
 use crate::ui::dialogs::load_dialog::LoadDialog;
@@ -19,9 +19,13 @@ use crate::vars::Vars;
 /// `PausedDialog`
 pub struct PausedDialog {
     pub dialog: Rc<BaseDialog>,
+}
+
+/// The dialogs that belong to the menu.
+struct Children {
+    processors: Rc<MapProcessorsDialog>,
     save: Rc<LoadDialog>,
     load: Rc<LoadDialog>,
-    _unused: RefCell<()>,
 }
 
 impl PausedDialog {
@@ -30,8 +34,7 @@ impl PausedDialog {
         let dialog = BaseDialog::new("@menu");
         dialog.should_pause.set(true);
 
-        let save = Rc::new(LoadDialog::new_save());
-        let load = Rc::new(LoadDialog::new());
+        let children = Rc::new(Children { processors: MapProcessorsDialog::new(), save: Rc::new(LoadDialog::new_save()), load: Rc::new(LoadDialog::new()) });
 
         dialog.clear_children();
         dialog.add(dialog.title_table.clone()).grow_x().row();
@@ -57,10 +60,10 @@ impl PausedDialog {
         }
         dialog.stack(vec![dialog.cont.clone() as _, rules_corner as _]).grow().row();
 
-        let (dw, sv, ld) = (Rc::downgrade(&dialog), save.clone(), load.clone());
+        let dw = Rc::downgrade(&dialog);
         dialog.shown(Rc::new(move || {
             if let Some(d) = dw.upgrade() {
-                Self::rebuild(&d, &sv, &ld);
+                Self::rebuild(&d, &children);
             }
 
             let state = Vars::state();
@@ -73,7 +76,7 @@ impl PausedDialog {
 
         dialog.add_close_listener();
 
-        PausedDialog { dialog, save, load, _unused: RefCell::new(()) }
+        PausedDialog { dialog }
     }
 
     /// `show()`
@@ -92,7 +95,7 @@ impl PausedDialog {
     }
 
     /// `rebuild()`
-    fn rebuild(dialog: &Rc<BaseDialog>, save: &Rc<LoadDialog>, load: &Rc<LoadDialog>) {
+    fn rebuild(dialog: &Rc<BaseDialog>, children: &Rc<Children>) {
         let cont = dialog.cont.clone();
         cont.clear();
 
@@ -117,7 +120,6 @@ impl PausedDialog {
             }) as Rc<dyn Fn()>
         };
         let state = Vars::state();
-        let net = Vars::net();
 
         if !Vars::mobile() {
             let dwid = 220.0f32;
@@ -138,25 +140,24 @@ impl PausedDialog {
                 .pad_top(-60.0);
             }
 
-            if let Some(sector) = state.rules.sector.0.clone() {
-                let h = hide.clone();
-                cont.button_image(
-                    "@abandon",
-                    Icon::cancel(),
-                    Rc::new(move || {
-                        let planet = Vars::ui().planet.borrow().clone();
-                        if let Some(p) = planet {
-                            let h = h.clone();
-                            p.abandon_sector_confirm(&sector, Some(Rc::new(move || h())));
-                        }
-                    }),
-                )
-                    .pad_top(-60.0)
-                    .colspan(if show_objective { 1 } else { 2 })
-                    .width(if show_objective { dwid } else { dwid * 2.0 + 10.0 })
-                    .disabled_by(|_| Vars::net().client() || Vars::state().game_over)
-                    .row();
-            }
+            let h = hide.clone();
+            cont.button_image(
+                "@abandon",
+                Icon::cancel(),
+                Rc::new(move || {
+                    let planet = Vars::ui().planet.borrow().clone();
+                    if let (Some(p), Some(sector)) = (planet, Vars::state().rules.sector.0.clone()) {
+                        let h = h.clone();
+                        p.abandon_sector_confirm(&sector, Some(Rc::new(move || h())));
+                    }
+                }),
+            )
+            .pad_top(-60.0)
+            .colspan(if show_objective { 1 } else { 2 })
+            .width(if show_objective { dwid } else { dwid * 2.0 + 10.0 })
+            .disabled_by(|_| Vars::net().client() || Vars::state().game_over)
+            .visible_by(Rc::new(|| Vars::state().rules.sector.is_some()))
+            .row();
 
             let h = hide.clone();
             cont.button_image("@back", Icon::left(), Rc::new(move || h())).name("back");
@@ -164,10 +165,10 @@ impl PausedDialog {
 
             if !state.is_campaign() && !state.is_editor() {
                 cont.row();
-                let sv = save.clone();
-                cont.button_image("@savegame", Icon::save(), Rc::new(move || sv.show()));
-                let ld = load.clone();
-                cont.button_image("@loadgame", Icon::upload(), Rc::new(move || ld.show())).disabled_by(|_| Vars::net().active());
+                let ch = children.clone();
+                cont.button_image("@savegame", Icon::save(), Rc::new(move || ch.save.show()));
+                let ch = children.clone();
+                cont.button_image("@loadgame", Icon::upload(), Rc::new(move || ch.load.show())).disabled_by(|_| Vars::net().active());
             }
 
             cont.row();
@@ -186,10 +187,10 @@ impl PausedDialog {
             .width(if is_editor { dwid } else { dwid * 2.0 + 10.0 });
 
             if is_editor {
-                let (h, processors) = (hide.clone(), crate::editor::map_processors_dialog::MapProcessorsDialog::new());
+                let (h, ch) = (hide.clone(), children.clone());
                 cont.button_image("@editor.worldprocessors", Icon::logic(), Rc::new(move || {
                     h();
-                    processors.show();
+                    ch.processors.show();
                 }));
             }
 
@@ -210,12 +211,12 @@ impl PausedDialog {
             cont.button_row("@settings", Some(Icon::settings()), Rc::new(|| Vars::ui().settings.borrow().as_ref().unwrap().show()));
 
             if !state.is_campaign() && !state.is_editor() {
-                let sv = save.clone();
-                cont.button_row("@save", Some(Icon::save()), Rc::new(move || sv.show()));
+                let ch = children.clone();
+                cont.button_row("@save", Some(Icon::save()), Rc::new(move || ch.save.show()));
 
                 cont.row();
 
-                let ld = load.clone();
+                let ch = children.clone();
                 cont.button_row(
                     "@load",
                     Some(Icon::download()),
@@ -223,10 +224,17 @@ impl PausedDialog {
                         if Vars::net().active() {
                             Vars::ui().database.borrow().as_ref().unwrap().show();
                         } else {
-                            ld.show();
+                            ch.load.show();
                         }
                     }),
-                );
+                )
+                .update(|t| {
+                    let active = Vars::net().active();
+                    if let Some(image) = t.get_children().first().and_then(|e| e.find_class::<Image>()) {
+                        image.set_drawable(Some(if active { Icon::book() } else { Icon::download() }));
+                    }
+                    t.set_text(if active { "@database" } else { "@load" });
+                });
             } else if state.is_campaign() {
                 cont.button_row(
                     "@research",
@@ -259,9 +267,14 @@ impl PausedDialog {
             cont.button_row("@hostserver.mobile", Some(Icon::host()), Rc::new(|| Vars::ui().host.borrow().as_ref().unwrap().dialog.show())).disabled_by(|_| Vars::net().active());
 
             let dw2 = dw.clone();
-            cont.button_row("@quit", Some(Icon::exit()), Rc::new(move || Self::show_quit_confirm(&dw2)));
+            cont.button_row("@quit", Some(Icon::exit()), Rc::new(move || Self::show_quit_confirm(&dw2))).update(|s| {
+                let current = Vars::control().saves.get_current();
+                s.set_text(if current.is_some_and(|c| c.is_autosave()) { "@save.quit" } else { "@quit" });
+                if let Some(label) = s.get_label_cell() {
+                    label.grow_x().wrap();
+                }
+            });
         }
-        let _ = (&net, Image::new, Core::app);
     }
 
     /// `showQuitConfirm()`
@@ -337,7 +350,6 @@ impl PausedDialog {
                 Vars::logic().reset();
             });
         }
-        let _ = State::menu;
     }
 }
 

@@ -300,7 +300,7 @@ impl MapView {
     fn active(&self) -> bool {
         let scene = Core::scene();
         let Some(ui_editor) = Vars::ui().editor.borrow().clone() else { return false };
-        let focus_ok = scene.get_keyboard_focus().is_some_and(|f| f.is_descendant_of(&*ui_editor.dialog.dialog.self_ref()));
+        let focus_ok = scene.get_keyboard_focus().is_some_and(|f| f.is_descendant_of(&*ui_editor.dialog.self_ref()));
         focus_ok
             && ui_editor.is_shown()
             && self.tool.get() == EditorTool::zoom
