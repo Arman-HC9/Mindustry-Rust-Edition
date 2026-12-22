@@ -26,6 +26,7 @@ pub mod maps;
 pub mod mod_;
 pub mod net;
 pub mod service;
+pub mod test_bench;
 pub mod test_hooks;
 pub mod type_;
 pub mod ui;

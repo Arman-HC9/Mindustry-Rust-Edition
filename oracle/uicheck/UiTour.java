@@ -43,6 +43,7 @@ import static mindustry.Vars.*;
  */
 public class UiTour{
     static Fi out;
+    static String stepsFile;
     static Seq<String> steps = new Seq<>();
     static Writer dump;
     static Seq<String> events = new Seq<>();
@@ -57,6 +58,7 @@ public class UiTour{
     static Seq<Element> base;
 
     public static void main(String[] args) throws Exception{
+        stepsFile = args[0];
         out = new Fi(args[1]);
         out.mkdirs();
         for(String line : new Fi(args[0]).readString().split("\n")){
@@ -359,6 +361,29 @@ public class UiTour{
                 slow = Integer.parseInt(arg);
                 wait = 0;
             }
+            case "empty", "benches", "turrets", "fights" -> {
+                // the test bench (see Bench)
+                String[] p = arg.split(",");
+                int from = Integer.parseInt(p[0]), count = Integer.parseInt(p[1]);
+                switch(cmd){
+                    case "empty" -> Bench.empty(from, count);
+                    case "benches" -> Bench.benches(from, count);
+                    case "turrets" -> Bench.turrets(from, count);
+                    default -> Bench.fights(from, count);
+                }
+                wait = 0;
+            }
+            case "gen" -> {
+                String[] p = arg.split(",");
+                Planet planet = content.planets().find(x -> x.name.equals(p[0]));
+                for(int k = Integer.parseInt(p[1]); k < planet.sectors.size; k += Integer.parseInt(p[2])) event(Bench.generate(planet.sectors.get(k), p.length > 3));
+                logic.reset();
+                wait = 0;
+            }
+            case "scene" -> {
+                Bench.scene(new Fi(stepsFile).sibling("scenes").child(arg + ".txt"));
+                wait = 0;
+            }
             case "ai" -> {
                 // the units in the order of their updates, with what their AI does
                 int k = 0;
@@ -602,7 +627,7 @@ public class UiTour{
         if(core != null) core.items.each((item, amount) -> items.append(item.name).append(':').append(amount).append(','));
         return "tick=" + num((float)state.tick) + " wave=" + state.wave + " countdown=" + num(state.wavetime) + " enemies=" + state.enemies + " units=" + Groups.unit.size() + " builds=" + Groups.build.size() + " bullets=" + Groups.bullet.size()
         + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + "," + num(Core.camera.height)
-        + " player=" + (u == null || player.dead() ? "dead" : u.type.name + "," + num(u.x) + "," + num(u.y) + "," + num(u.rotation) + "," + num(u.health)) + " items=" + items + " rand=" + Long.toHexString(Mathf.rand.getState(0));
+        + " player=" + (u == null || player.dead() ? "dead" : u.type.name + "," + num(u.x) + "," + num(u.y) + "," + num(u.rotation) + "," + num(u.health)) + " items=" + items + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0));
     }
 
     /** Every unit and building, sorted by place. */
@@ -614,7 +639,7 @@ public class UiTour{
         Seq<String> lines = new Seq<>();
         for(Unit u : Groups.unit) lines.add("U " + u.type.name + " " + u.team.id + " " + prec(u.x) + "," + prec(u.y) + " rot=" + prec(u.rotation) + " hp=" + num(u.health) + " shield=" + num(u.shield) + " item=" + u.stack.item.name + ":" + u.stack.amount + " vel=" + (digits > 3 ? prec(u.vel.x) + "," + prec(u.vel.y) : num3(u.vel.x) + "," + num3(u.vel.y)) + " plans=" + u.plans.size + " elev=" + num3(u.elevation) + " speed=" + num3(u.speed()) + " floor=" + num3(u.floorSpeedMultiplier()) + " drag=" + num3(u.drag));
         for(Building b : Groups.build){
-            StringBuilder s = new StringBuilder("B " + b.block.name + " " + b.tile.x + "," + b.tile.y + " " + b.team.id + " rot=" + b.rotation + " hp=" + num(b.health) + " eff=" + num3(b.efficiency) + " warmup=" + num3(b.warmup()) + " progress=" + num3(b.progress()));
+            StringBuilder s = new StringBuilder("B " + b.block.name + " " + b.tile.x + "," + b.tile.y + " " + b.team.id + " rot=" + b.rotation + " hp=" + num(b.health) + " eff=" + num3(b.efficiency) + " warmup=" + num3(b.warmup()) + " progress=" + num3(b.progress()) + (b instanceof mindustry.world.blocks.defense.turrets.BaseTurret.BaseTurretBuild t ? " aim=" + prec(t.rotation) : ""));
             if(b.items != null && b.items.any()){
                 s.append(" items=");
                 b.items.each((item, amount) -> s.append(item.name).append(':').append(amount).append(','));

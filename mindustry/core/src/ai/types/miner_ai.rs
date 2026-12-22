@@ -148,7 +148,10 @@ impl MinerAI {
             }
             if unit.within_pos(core.as_posc().unwrap(), ty.range.get()) {
                 let amount = unit.stack().amount;
-                crate::gen_::call::Call::transfer_item_to(Some(unit.clone()), Some(unit.item()), amount, unit.x(), unit.y(), Some(core.clone()));
+                if core.accept_stack(unit.item(), amount, Some(&*unit)) > 0 {
+                    crate::gen_::call::Call::transfer_item_to(Some(unit.clone()), Some(unit.item()), amount, unit.x(), unit.y(), Some(core.clone()));
+                }
+
                 unit.clear_item();
                 s.mining.set(true);
             }

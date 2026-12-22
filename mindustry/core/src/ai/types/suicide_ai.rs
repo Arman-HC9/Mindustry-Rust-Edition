@@ -12,6 +12,8 @@ use crate::entities::units::ai_controller::{AIController, AIControllerT, AIContr
 use crate::entities::units_class::Units;
 use crate::gen_::Teamc;
 use crate::vars::Vars;
+use crate::world::blocks::distribution::conveyor::Conveyor;
+use crate::world::blocks::liquid::conduit::Conduit;
 use crate::world::blocks::storage::core_block::CoreBlock;
 use crate::world::meta::block_group::BlockGroup;
 
@@ -95,26 +97,19 @@ impl SuicideAI {
             if !skip_move {
                 let mut blocked_by_block = false;
                 let blocked = World::raycast(unit.tile_x(), unit.tile_y(), t.tile_x(), t.tile_y(), |x, y| {
-                    for p in geometry::d4c {
-                        let tile = Vars::world().tile(x + p.x, y + p.y);
-                        if let Some(tile) = tile {
-                            if let Some(b) = tile.build() {
-                                if t.as_buildingc().is_some_and(|tb| std::ptr::addr_eq(Rc::as_ptr(&b) as *const (), tb as *const _ as *const ())) {
-                                    return false;
-                                }
-                                if !std::ptr::eq(b.team(), unit.team()) {
-                                    blocked_by_block = true;
-                                    return true;
-                                }
-                            }
-                            if tile.solid() {
-                                return true;
-                            }
-                        } else {
+                    // (the loop of the original always returns at its first point)
+                    let p = geometry::d4c[0];
+                    let Some(tile) = Vars::world().tile(x + p.x, y + p.y) else { return true };
+                    if let Some(b) = tile.build() {
+                        if t.as_buildingc().is_some_and(|tb| std::ptr::addr_eq(Rc::as_ptr(&b) as *const (), tb as *const _ as *const ())) {
+                            return false;
+                        }
+                        if !std::ptr::eq(b.team(), unit.team()) {
+                            blocked_by_block = true;
                             return true;
                         }
                     }
-                    false
+                    tile.solid()
                 });
 
                 if blocked_by_block {
@@ -158,10 +153,9 @@ impl SuicideAI {
             range,
             |u| u.check_target(air, ground),
             |t| {
-                ground
-                    && t.block().group.get() != BlockGroup::walls
-                    && t.block().group.get() != BlockGroup::transportation
-                    && t.block().group.get() != BlockGroup::liquids
+                // do not target conveyors/conduits
+                let block = t.block() as &dyn crate::ctype::content::ContentT;
+                ground && !(block.find_class::<Conveyor>().is_some() || block.find_class::<Conduit>().is_some())
             },
         )
     }

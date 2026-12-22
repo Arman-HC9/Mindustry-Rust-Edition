@@ -1,0 +1,7 @@
+# every block with what it needs around it (see mindustry/core/src/test_bench.rs)
+blocks192 = slow:40; empty:260,70; benches:192,48; world:5
++blocks192.60 = tick:+60; world:5
++blocks192.400 = tick:+340; world:5
+blocks240 = slow:40; empty:260,70; benches:240,48; world:5
++blocks240.60 = tick:+60; world:5
++blocks240.400 = tick:+340; world:5

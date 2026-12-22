@@ -72,11 +72,9 @@ impl RepairAI {
         }
 
         let hold = AIController::has_stance(this, Some(UnitStance::hold_position()));
-        let mut is_friendly_building = false;
         if let Some(t) = &target {
             if let Some(b) = t.as_buildingc() {
                 if std::ptr::eq(b.team(), unit.team()) {
-                    is_friendly_building = true;
                     if !hold {
                         if unit.type_().circle_target.get() {
                             AIController::circle_attack(this, unit.type_().circle_target_radius.get());
@@ -92,7 +90,7 @@ impl RepairAI {
         }
 
         // not repairing
-        if !is_friendly_building && !hold {
+        if !target.as_ref().is_some_and(|t| t.as_buildingc().is_some()) && !hold {
             if s.base.timer.borrow_mut().get_id(AIController::timerTarget4, 40.0) {
                 *s.avoid.borrow_mut() = (this.vt().target)(this, unit.x(), unit.y(), Self::fleeRange, true, true);
             }

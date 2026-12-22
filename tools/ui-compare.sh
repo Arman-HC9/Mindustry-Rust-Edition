@@ -24,7 +24,7 @@ sed 's/if(errorMessage != null)/if(errorMessage != null \&\& !errorMessage.equal
 # `Time.millis()` follows the frames instead of the real time
 sed -e 's/return System.currentTimeMillis();/return fixedMillis > 0 ? fixedMillis : System.currentTimeMillis();/' \
   -e 's/^    public static float time, globalTime;/&\n    public static volatile long fixedMillis;/' "$ARC/arc-core/src/arc/util/Time.java" > "$OUT/src/Time.java"
-javac -nowarn -XDignore.symbol.file -cp "$JAR" -d "$OUT/cls" "$OUT"/src/*.java "$RS/oracle/uicheck/UiTour.java" 2>&1 | grep -A3 "error:" && exit 1
+javac -nowarn -XDignore.symbol.file -cp "$JAR" -d "$OUT/cls" "$OUT"/src/*.java "$RS"/oracle/uicheck/*.java 2>&1 | grep -A3 "error:" && exit 1
 cargo build -q -p mindustry-desktop --manifest-path "$RS/Cargo.toml"
 
 sandbox(){
@@ -65,12 +65,14 @@ if [ "$1" = "--saves" ]; then
 else
   for f in "$@"; do
     name="$(basename "$f" .txt)"; mkdir -p "$OUT/$name"; cp "$f" "$OUT/$name/steps.txt"; names+=("$name")
+    rm -rf "$OUT/$name/scenes"; [ -d "$(dirname "$f")/scenes" ] && cp -r "$(dirname "$f")/scenes" "$OUT/$name/scenes"
   done
 fi
 for name in "${names[@]}"; do compare "$name"; done
 wait
 for name in "${names[@]}"; do
   echo "== $name"
-  [ -n "$SAVES" ] || python3 "$RS/tools/ui-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" || true
+  # (the scenarios sim-* and bench-* are only about the simulation)
+  case "$name" in saves-*|sim-*|bench-*) ;; *) python3 "$RS/tools/ui-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" || true;; esac
   grep -q "^# " "$OUT/$name/java/dump.txt" && { python3 "$RS/tools/sim-diff.py" "$OUT/$name/java/dump.txt" "$OUT/$name/rust/dump.txt" || true; }
 done

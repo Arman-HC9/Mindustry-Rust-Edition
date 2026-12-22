@@ -9,7 +9,8 @@
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
 //! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
-//! `clock` (the next steps write the clock), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
+//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
+//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
 //! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
 //! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock),
 //! `slow:<ms>` (pause between two frames of the game, so that the pathfinding of the original, which runs in a thread, keeps up).
@@ -294,6 +295,24 @@ impl Tour {
             }
             "slow" => {
                 self.slow = arg.parse().unwrap();
+                self.wait = 0;
+            }
+            "empty" | "benches" | "turrets" | "fights" => {
+                // the test bench
+                use crate::test_bench;
+                let (a, b) = arg.split_once(',').unwrap();
+                let f = match cmd {
+                    "empty" => test_bench::empty,
+                    "benches" => test_bench::benches,
+                    "turrets" => test_bench::turrets,
+                    _ => test_bench::fights,
+                };
+                f(a.parse().unwrap(), b.parse().unwrap());
+                self.wait = 0;
+            }
+            "scene" => {
+                let steps = std::env::var("MINDUSTRY_UI_TOUR").unwrap();
+                crate::test_bench::scene(&std::path::Path::new(&steps).with_file_name("scenes").join(format!("{arg}.txt")));
                 self.wait = 0;
             }
             "ai" => {
@@ -592,7 +611,7 @@ fn game() -> String {
         i.each(|item, amount| items += &format!("{}:{amount},", item.mappable.name));
     }
     format!(
-        "tick={} wave={} countdown={} enemies={} units={} builds={} bullets={} camera={},{},{},{} player={unit} items={items} rand={:x}",
+        "tick={} wave={} countdown={} enemies={} units={} builds={} bullets={} camera={},{},{},{} player={unit} items={items} id={} rand={:x}",
         num(state.tick as f32),
         state.wave,
         num(state.wavetime),
@@ -604,6 +623,7 @@ fn game() -> String {
         num(camera.position.y),
         num(camera.width),
         num(camera.height),
+        crate::entities::entity_group::last_id(),
         Mathf::rand().get_state(0)
     )
 }
@@ -628,7 +648,7 @@ fn world_state(digits: usize) -> String {
     let prec = |f: f32| {
         let scale = 10f64.powi(digits as i32);
         let r = ((f as f64).abs() * scale + 0.5).floor() / scale;
-        format!("{}{r:.digits$}", if f < 0.0 && r > 0.0 { "-" } else { "" })
+        format!("{}{r:.digits$}", if f.is_sign_negative() { "-" } else { "" })
     };
     let mut lines: Vec<String> = Vec::new();
     for u in Groups::unit().iter() {
@@ -667,6 +687,9 @@ fn world_state(digits: usize) -> String {
             num3(b.warmup()),
             num3(b.progress())
         );
+        if let Some(t) = b.find_class::<crate::world::blocks::defense::turrets::base_turret::BaseTurretBuild>() {
+            let _ = write!(s, " aim={}", prec(t.turret_rotation.get()));
+        }
         if let Some(i) = b.items().filter(|i| i.any()) {
             s += " items=";
             i.each(|item, amount| s += &format!("{}:{amount},", item.mappable.name));

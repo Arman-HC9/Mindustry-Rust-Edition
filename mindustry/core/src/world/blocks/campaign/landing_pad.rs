@@ -592,7 +592,6 @@ impl LandingPadBuild {
     /// `drawSelect()`
     pub fn draw_select_vt(this: &dyn Buildingc) {
         let me = Self::of(this);
-        (Building::VT.draw_select)(this);
         this.draw_item_selection(me.config.get().map(|i| i.unlockable_part()));
     }
 

@@ -496,10 +496,6 @@ impl TurretBuild {
         remove: Self::remove,
         drawrot: |this| Self::of(this).base_rotation().get() - 90.0,
         draw: |this| Self::of(this).outer.drawer.get().draw(this),
-        draw_light: |this| {
-            (Building::VT.draw_light)(this);
-            Self::of(this).outer.drawer.get().draw_light(this);
-        },
         on_destroyed: Self::on_destroyed,
         warmup: |this| Self::of(this).shoot_warmup.get(),
         should_consume: |this| {
@@ -1010,7 +1006,8 @@ impl TurretBuild {
                         me.base_rotation().set(0.0);
                     }
                     let t = t.expect("target");
-                    let extra = t.as_hitboxc().map_or(0.0, |h| h.hit_size() / 1.9);
+                    // (`Sized`: the units and the buildings)
+                    let extra = t.as_hitboxc().map(|h| h.hit_size()).or_else(|| t.as_buildingc().map(|b| b.hit_size())).map_or(0.0, |s| s / 1.9);
                     can_shoot = this.within_pos(&*t, Self::range_of(this) + extra);
                 }
 

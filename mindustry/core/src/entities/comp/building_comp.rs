@@ -2120,10 +2120,11 @@ impl BuildingComp {
         let mut i = 0;
         while (i as f32) < Mathf::clamp(amount / 5.0, 0.0, 30.0) {
             let (x, y) = (this.x(), this.y());
-            let size = this.block().size.get() as f32 * Vars::tilesize as f32 / 2.0;
+            // (integers: `Mathf.range(int)`)
+            let size = this.block().size.get() * Vars::tilesize / 2;
             Time::run(i as f32 / 2.0, move || {
                 let other =
-                    Vars::world().tile_world(x + Mathf::range(size), y + Mathf::range(size));
+                    Vars::world().tile_world(x + Mathf::range_int(size) as f32, y + Mathf::range_int(size) as f32);
                 if let Some(other) = other {
                     crate::entities::puddles::Puddles::deposit(&other, liquid, splash);
                 }

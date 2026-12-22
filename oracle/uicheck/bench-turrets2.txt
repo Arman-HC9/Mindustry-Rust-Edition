@@ -1,0 +1,7 @@
+# every turret with every ammo, in front of enemies
+turrets32 = slow:40; empty:250,90; turrets:32,16; world:5
++turrets32.60 = tick:+60; world:5
++turrets32.300 = tick:+240; world:5
+turrets48 = slow:40; empty:250,90; turrets:48,16; world:5
++turrets48.60 = tick:+60; world:5
++turrets48.300 = tick:+240; world:5

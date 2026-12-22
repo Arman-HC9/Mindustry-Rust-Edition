@@ -381,7 +381,7 @@ impl CommandAI {
             u.is_ai() && !Rc::ptr_eq(u, &unit) && u.is_grounded() && pay.can_pickup_unit(u) && u.within_pos(&*unit, u.hit_size() + unit.hit_size())
         });
         if let Some(target) = target {
-            crate::input::input_handler::InputHandler::picked_unit_payload(Some(unit.clone()), Some(target));
+            crate::gen_::call::Call::picked_unit_payload(Some(unit.clone()), Some(target));
         }
     }
 
@@ -398,7 +398,7 @@ impl CommandAI {
 
                 // auto-drop everything
                 if cmd_is(UnitCommand::unload_payload_command()) && pay.has_payload() {
-                    crate::input::input_handler::InputHandler::payload_dropped(Some(unit.clone()), unit.x(), unit.y());
+                    crate::gen_::call::Call::payload_dropped(Some(unit.clone()), unit.x(), unit.y());
                 }
 
                 // try to pick up what's under it
@@ -414,10 +414,10 @@ impl CommandAI {
                             // pick up block's payload
                             let current = build.get_payload();
                             if current.as_ref().is_some_and(|c| pay.can_pickup_payload(c)) {
-                                crate::input::input_handler::InputHandler::picked_build_payload(Some(unit.clone()), Some(build.clone()), false);
+                                crate::gen_::call::Call::picked_build_payload(Some(unit.clone()), Some(build.clone()), false);
                                 // pick up whole building directly
                             } else if !std::ptr::eq(build.block().build_visibility.get(), crate::world::meta::build_visibility::BuildVisibility::hidden()) && build.can_pickup() && pay.can_pickup_build(&build) {
-                                crate::input::input_handler::InputHandler::picked_build_payload(Some(unit.clone()), Some(build.clone()), true);
+                                crate::gen_::call::Call::picked_build_payload(Some(unit.clone()), Some(build.clone()), true);
                             }
                         }
                     }
@@ -430,7 +430,7 @@ impl CommandAI {
                     if build.can_control_select(&unit) {
                         let tmp: Rc<dyn crate::world::blocks::payloads::payload::Payload> = Rc::new(crate::world::blocks::payloads::unit_payload::UnitPayload::new(unit.clone()));
                         if std::ptr::eq(build.team(), unit.team()) && build.accept_payload(&build, &tmp) {
-                            crate::input::input_handler::InputHandler::unit_entered_payload(Some(unit.clone()), Some(build));
+                            crate::gen_::call::Call::unit_entered_payload(Some(unit.clone()), Some(build));
                             return; // no use updating after this, the unit is gone!
                         }
                     }
@@ -721,7 +721,7 @@ impl CommandAI {
                     let mut prev = -1;
                     while pay.has_payload() && prev != pay.payloads().len() as i32 {
                         prev = pay.payloads().len() as i32;
-                        crate::input::input_handler::InputHandler::payload_dropped(Some(unit.clone()), unit.x(), unit.y());
+                        crate::gen_::call::Call::payload_dropped(Some(unit.clone()), unit.x(), unit.y());
                     }
 
                     // wait for everything to unload before running code below
@@ -763,7 +763,7 @@ impl CommandAI {
             match &next {
                 CommandPos::Build(b) => self.command_target_stop(Some(b.clone() as Rc<dyn Teamc>), self.stop_at_target.get()),
                 CommandPos::Unit(u) => self.command_target_stop(Some(u.clone() as Rc<dyn Teamc>), self.stop_at_target.get()),
-                CommandPos::Vec(v) => self.command_position_range(Some(*v), false),
+                CommandPos::Vec(v) => Self::command_position(self, Some(*v)),
             }
 
             if let Some(prev_v) = prev {
@@ -773,6 +773,14 @@ impl CommandAI {
                     self.command_queue.borrow_mut().push(CommandPos::Vec(prev_v));
                 }
             }
+
+            // make sure spot in formation is reachable
+            let group = self.group.borrow().clone();
+            if let Some(group) = group {
+                group.update_raycast(self.group_index.get() as usize, &Vec2::new(next.get_x(), next.get_y()));
+            }
+        } else {
+            *self.group.borrow_mut() = None;
         }
     }
 
@@ -787,7 +795,7 @@ impl CommandAI {
             match location {
                 CommandPos::Build(b) => self.command_target_stop(Some(b as Rc<dyn Teamc>), self.stop_at_target.get()),
                 CommandPos::Unit(u) => self.command_target_stop(Some(u as Rc<dyn Teamc>), self.stop_at_target.get()),
-                CommandPos::Vec(v) => self.command_position_range(Some(v), false),
+                CommandPos::Vec(v) => Self::command_position(self, Some(v)),
             }
         } else {
             let mut q = self.command_queue.borrow_mut();

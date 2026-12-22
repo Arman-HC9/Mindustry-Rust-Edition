@@ -205,7 +205,14 @@ impl AIController {
 
     /// Creates the base `AIController` fields and runs `resetTimers()`.
     pub fn new_part() -> Self {
-        let ai = Self {
+        let ai = Self::new_part_no_timers();
+        Self::reset_timers(&ai);
+        ai
+    }
+
+    /// The fields only, for the classes that override `resetTimers()`.
+    pub fn new_part_no_timers() -> Self {
+        Self {
             unit: RefCell::new(None),
             timer: RefCell::new(Interval::with_capacity(4)),
             fallback: RefCell::new(None),
@@ -213,9 +220,7 @@ impl AIController {
             target: RefCell::new(None),
             bomber_target: RefCell::new(None),
             turning_away: Cell::new(false),
-        };
-        Self::reset_timers(&ai);
-        ai
+        }
     }
 
     /// `new AIController()`
@@ -701,7 +706,7 @@ impl AIController {
         let mut closest: Option<Rc<Tile>> = None;
         let mut cdst = f32::INFINITY;
         for t in spawns.iter() {
-            let dst = arc_core::math::mathf::Mathf::dst2(unit.x(), unit.y(), t.worldx(), t.worldy());
+            let dst = t.dst2_xy(unit.x(), unit.y());
             if closest.is_none() || dst < cdst {
                 cdst = dst;
                 closest = Some(t.clone());

@@ -99,7 +99,7 @@ for name, (state, random) in java.items():
             if d: lines.append(f"{key(a)} | " + ", ".join(f"{x} -> {y}" for x, y in d)[:300])
     # (the names of the methods, not the lines: the files differ)
     norm = lambda s: re.sub(r"[^a-z]", "", s.split(" ")[0].lower().replace("lambda", "").replace("closure", ""))
-    for i, (a, b) in enumerate(zip(random, random2)):
+    for i, (a, b) in enumerate(zip(random, random2) if lines or len(random) != len(random2) else ()):
         if norm(a) and norm(b) and norm(a) != norm(b) and "<" not in a.split(" ")[0]:
             lines.append(f"random number {i} of {len(random)} (port: {len(random2)}):\n      java {a}\n      rust {b}")
             break

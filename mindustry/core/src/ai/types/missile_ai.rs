@@ -37,7 +37,7 @@ impl MissileAI {
 
     pub fn new_part() -> Self {
         let m = Self {
-            base: AIController::new_part(),
+            base: AIController::new_part_no_timers(),
             shooter: RefCell::new(None),
         };
         Self::reset_timers(&m);

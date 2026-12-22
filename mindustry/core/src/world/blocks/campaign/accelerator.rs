@@ -251,7 +251,7 @@ impl AcceleratorBuild {
         draw_select: Self::draw_select_vt,
         build_configuration: Self::build_configuration,
         get_maximum_accepted: |this, item| Self::of(this).outer.capacities.borrow().get(item.id.get() as usize).copied().unwrap_or(0) + if Self::of(this).is_core_built() { Self::of(this).outer.launch_block.get().item_capacity.get() } else { 0 },
-        accept_item: |this, _source, item| this.items().as_ref().unwrap().get(item) < (Building::VT.get_maximum_accepted)(this, item),
+        accept_item: |this, _source, item| this.items().as_ref().unwrap().get(item) < this.get_maximum_accepted(item),
         version: |_| 1,
         write: Self::write,
         read_revision: Self::read_revision,

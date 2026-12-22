@@ -338,7 +338,6 @@ impl WallCrafter {
         Draw::rect_rot(&this_.top_region.borrow(), plan.drawx(), plan.drawy(), (plan.rotation.get() * 90) as f32);
     }
     fn draw_place_vt(this: &dyn BlockT, x: i32, y: i32, rotation: i32, valid: bool) {
-        (Block::BVT.draw_place)(this, x, y, rotation, valid);
         let this_ = (this as &dyn crate::ctype::content::ContentT).find_class::<WallCrafter>().expect("ClassCastException: not a WallCrafter");
         let eff = this_.get_efficiency(x, y, rotation, None, None);
         let text = arc_core::core::Core::bundle().format_float("bar.drillspeed", 60.0 / this_.drill_time.get() * eff, 2);

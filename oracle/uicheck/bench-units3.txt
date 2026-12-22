@@ -1,0 +1,7 @@
+# every unit against the same unit of the other team
+fights48 = slow:40; empty:230,90; fights:48,12; world:5
++fights48.60 = tick:+60; world:5
++fights48.300 = tick:+240; world:5
+fights60 = slow:40; empty:230,90; fights:60,12; world:5
++fights60.60 = tick:+60; world:5
++fights60.300 = tick:+240; world:5

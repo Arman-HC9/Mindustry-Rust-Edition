@@ -213,7 +213,6 @@ impl MassDriverBuild {
     pub fn draw(this: &dyn Buildingc) {
         let me = Self::of(this);
         let o = me.outer;
-        let size = this.block().size.get() as f32;
         Draw::rect_region(&o.base_region.borrow(), this.x(), this.y());
 
         Draw::z(Layer::turret);
@@ -222,8 +221,8 @@ impl MassDriverBuild {
         let kb = me.reload_counter.get() * o.knockback.get();
         Drawf::shadow_region_rotation(
             &this.block().region.borrow(),
-            this.x() + Angles::trnsx(rotation + 180.0, kb) - (size / 2.0),
-            this.y() + Angles::trnsy(rotation + 180.0, kb) - (size / 2.0),
+            this.x() + Angles::trnsx(rotation + 180.0, kb) - (this.block().size.get() / 2) as f32,
+            this.y() + Angles::trnsy(rotation + 180.0, kb) - (this.block().size.get() / 2) as f32,
             rotation - 90.0,
         );
         Draw::rect_rot(&this.block().region.borrow(), this.x() + Angles::trnsx(rotation + 180.0, kb), this.y() + Angles::trnsy(rotation + 180.0, kb), rotation - 90.0);
