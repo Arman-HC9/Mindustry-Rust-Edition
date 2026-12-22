@@ -1,0 +1,27 @@
+# the client commands units, controls them and moves payloads
+client do:command 24 14
+wait 200
+check
+client do:possess 18 26
+wait 60
+check
+client do:pickup 20 24
+wait 60
+check
+client do:move 26 30
+wait 60
+client do:unload
+wait 60
+check
+client do:leave
+wait 240
+check
+client do:order repair; do:stance holdfire true
+wait 120
+check
+client do:possess 24 22
+wait 60
+client do:mine 19 15
+wait 120
+check
+screen

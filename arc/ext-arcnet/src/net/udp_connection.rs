@@ -20,11 +20,23 @@ use super::tcp_connection::{panic_message, type_name_of};
 
 /// A datagram socket bound to `local` (dual-stack for the IPv6 wildcard).
 pub(crate) fn bind_udp(local: SocketAddr) -> io::Result<UdpSocket> {
+    bind_datagram(local, false)
+}
+
+/// `new MulticastSocket(port)`: several programs can listen to the same port (`SO_REUSEADDR`).
+pub(crate) fn bind_multicast(local: SocketAddr) -> io::Result<UdpSocket> {
+    bind_datagram(local, true)
+}
+
+fn bind_datagram(local: SocketAddr, reuse: bool) -> io::Result<UdpSocket> {
     use socket2::{Domain, Protocol, Socket, Type};
     let domain = if local.is_ipv6() { Domain::IPV6 } else { Domain::IPV4 };
     let socket = Socket::new(domain, Type::DGRAM, Some(Protocol::UDP))?;
     if local.is_ipv6() {
         let _ = socket.set_only_v6(false);
+    }
+    if reuse {
+        socket.set_reuse_address(true)?;
     }
     socket.bind(&local.into())?;
     Ok(socket.into())

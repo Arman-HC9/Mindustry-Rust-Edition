@@ -39,18 +39,46 @@ sandbox(){
     SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=none timeout "$LIMIT" "$@"
 }
 
+# game <java|rust> <folder>: runs <folder>/steps.txt in that game, with its own data folder
+game(){
+  mkdir -p "$2/data"
+  [ -n "${SHOTS:-}" ] && mkdir -p "$2/shots"
+  if [ "$1" = java ]; then
+    env XDG_DATA_HOME="$2/data" java -Xmx1500m -DSDL2_STATIC=1 -Dnodiscord=true -cp "$OUT/cls:$JAR" UiTour "$2/steps.txt" "$2" "$WIDTH" "$HEIGHT" > "$2/log.txt" 2>&1
+  else
+    env MINDUSTRY_DATA_DIR="$2/data/Mindustry" RUST_BACKTRACE=1 MINDUSTRY_NO_DIALOG=1 ARC_NO_VSYNC=1 ARC_FIXED_DELTA=0.016666668 \
+      MINDUSTRY_ASSETS="$RS/assets" MINDUSTRY_RESOURCES="$RS/resources" MINDUSTRY_UI_TOUR="$2/steps.txt" MINDUSTRY_UI_TOUR_OUT="$2" \
+      "$RS/target/debug/mindustry-desktop" -width "$WIDTH" -height "$HEIGHT" > "$2/log.txt" 2>&1
+  fi
+  local code=$?
+  [ $code = 0 ] || echo "$(basename "$(dirname "$2")")/$(basename "$2") ($1) stopped with code $code"
+}
+export OUT JAR RS WIDTH HEIGHT
+export SHOTS="${SHOTS:-}"
+export -f game
+
 # compare <name>: runs <output folder>/<name>/steps.txt in both games
 compare(){
-  local o="$OUT/$1" g
+  local g
   for g in java rust; do
-    rm -rf "${o:?}/$g"; mkdir -p "$o/$g/data"
-    [ -n "${SHOTS:-}" ] && mkdir "$o/$g/shots"
+    rm -rf "${OUT:?}/$1/$g"; mkdir -p "$OUT/$1/$g"
+    ln -s ../steps.txt "$OUT/$1/$g/steps.txt"
+    [ -d "$OUT/$1/scenes" ] && ln -s ../scenes "$OUT/$1/$g/scenes"
+    sandbox bash -c 'game "$@"' bash "$g" "$OUT/$1/$g" &
   done
-  sandbox env XDG_DATA_HOME="$o/java/data" java -Xmx1500m -DSDL2_STATIC=1 -Dnodiscord=true -cp "$OUT/cls:$JAR" UiTour "$o/steps.txt" "$o/java" "$WIDTH" "$HEIGHT" > "$o/java/log.txt" 2>&1 || echo "$1: the original stopped with code $?" &
-  sandbox env MINDUSTRY_DATA_DIR="$o/rust/data/Mindustry" RUST_BACKTRACE=1 MINDUSTRY_NO_DIALOG=1 ARC_NO_VSYNC=1 ARC_FIXED_DELTA=0.016666668 \
-    MINDUSTRY_ASSETS="$RS/assets" MINDUSTRY_RESOURCES="$RS/resources" MINDUSTRY_UI_TOUR="$o/steps.txt" MINDUSTRY_UI_TOUR_OUT="$o/rust" \
-    "$RS/target/debug/mindustry-desktop" -width "$WIDTH" -height "$HEIGHT" > "$o/rust/log.txt" 2>&1 || echo "$1: the port stopped with code $?" &
 }
+
+# used by tools/net-compare.py: --net <processes> <folder>...: runs `host` and `client` of each folder together, in their own network (the file `games` says
+# which game each one is)
+if [ "$1" = "--net" ]; then
+  max="$2"; shift 2
+  for o in "$@"; do
+    while [ "$(jobs -rp | wc -l)" -ge "$max" ]; do wait -n || true; done
+    sandbox bash -c 'read -r h c < "$1/games"; game "$h" "$1/host" & game "$c" "$1/client" & wait' bash "$o" &
+  done
+  wait || true
+  exit 0
+fi
 
 names=()
 if [ "$1" = "--saves" ]; then

@@ -130,6 +130,13 @@ public class Bench{
                 case "rotate" -> Call.rotateBlock(player, at, w[3].equals("true"));
                 case "control" -> Call.buildingControlSelect(player, at);
                 case "leave" -> Call.unitClear(player);
+            case "possess" -> {
+                Unit closest = null;
+                for(Unit u : Groups.unit){
+                    if(u.team == player.team() && !u.isPlayer() && (closest == null || u.dst(x1 * 8, y1 * 8) < closest.dst(x1 * 8, y1 * 8))) closest = u;
+                }
+                Call.unitControl(player, closest);
+            }
                 case "command" -> Call.commandUnits(player, units, null, null, new Vec2(x1 * tilesize, y1 * tilesize), w.length > 3, true);
                 case "attack" -> Call.commandUnits(player, units, at, null, null, false, true);
                 case "order" -> Call.setUnitCommand(player, units, content.unitCommands().find(c -> c.name.equals(w[1])));

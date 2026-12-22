@@ -176,6 +176,8 @@ impl PlayerComp {
         this.set_last_preview_plan_timestamp(0);
         this.set_last_preview_plan_group(-1);
         this.set_last_preview_plan_group_server(-1);
+        this.set_preview_plan_tree(None);
+        this.set_plan_eachable(None);
         this.preview_plans_current().clear();
         this.preview_plans_assembling().clear();
         this.set_receiving_new_plan_group(false);

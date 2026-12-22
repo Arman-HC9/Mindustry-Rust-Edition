@@ -1,0 +1,28 @@
+# the client builds, removes, configures and moves items
+check
+client do:plan duo 14 14; do:plan conveyor 12 12 0; do:plan conveyor 13 12 0; do:plan sorter 14 12 0 item:lead; do:plan router 15 12
+wait 240
+check
+client do:plan power-node 16 16 0; do:plan battery 18 18; do:break 12 12; do:break 20 24
+wait 240
+check
+client do:config 14 12 item:copper; do:config 34 30 item:silicon; do:config 40 24 bool:false; do:config 42 24 text:from_the_client; do:config 44 24 bool:true; do:rotate 22 30 true
+wait 60
+check
+client do:request 8 8 copper 20
+wait 60
+client do:deposit 14 14
+wait 60
+check
+client do:request 8 8 lead 15; do:tap 40 24
+wait 60
+client do:drop 90
+wait 60
+check
+client chat:hello from the client
+host chat:hello from the host
+wait 30
+screen
+host do:plan hail 18 12; do:plan scatter 22 12
+wait 240
+check

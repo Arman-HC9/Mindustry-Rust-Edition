@@ -187,6 +187,16 @@ pub fn line(line: &str, file: &std::path::Path) {
         "rotate" => Call::rotate_block(player, at, w[3] == "true"),
         "control" => Call::building_control_select(player, at),
         "leave" => Call::unit_clear(player),
+        "possess" => {
+            let (x, y) = ((x1 * ts) as f32, (y1 * ts) as f32);
+            let mut closest: Option<std::rc::Rc<dyn crate::gen_::Unitc>> = None;
+            for u in crate::gen_::Groups::unit().iter() {
+                if std::ptr::eq(u.team(), Vars::player().team()) && !u.is_player() && closest.as_ref().is_none_or(|c| u.dst_xy(x, y) < c.dst_xy(x, y)) {
+                    closest = Some(u.clone());
+                }
+            }
+            Call::unit_control(player, closest);
+        }
         "command" => Call::command_units(player, units(), None, None, Some(Vec2::new((x1 * ts) as f32, (y1 * ts) as f32)), w.len() > 3, true),
         "attack" => Call::command_units(player, units(), at, None, None, false, true),
         "order" => Call::set_unit_command(player, units(), Vars::content().unit_commands().into_iter().find(|c| c.mappable.name == w[1])),

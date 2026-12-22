@@ -2836,7 +2836,8 @@ impl InputHandler {
                 continue;
             }
 
-            let tree = player.preview_plan_tree().clone().unwrap_or_else(|| {
+            let tree = player.preview_plan_tree().clone();
+            let tree = tree.unwrap_or_else(|| {
                 let bounds = self.player_plan_tree.borrow().bounds;
                 let tree: PlanTree = Rc::new(RefCell::new(Self::plan_tree(bounds)));
                 player.set_preview_plan_tree(Some(tree.clone()));

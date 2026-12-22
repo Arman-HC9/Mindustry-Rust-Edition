@@ -1,0 +1,22 @@
+# what the world of the host does: weather, rules, waves, teams, maps, disconnection
+host do:weather rain 60 600; do:rule lighting true; do:rule fog true
+wait 60
+check
+host wave:1
+wait 120
+check
+host do:weather sandstorm 80 300; do:rule fog false
+wait 60
+check
+screen
+host pause
+wait 60
+screen
+host resume
+wait 30
+client chat:/help
+client chat:/t to_the_team
+client chat:/sync
+wait 120
+check
+screen

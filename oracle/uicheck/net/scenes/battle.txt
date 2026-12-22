@@ -1,0 +1,29 @@
+items 8 8 copper 3000
+items 8 8 lead 2000
+items 8 8 graphite 800
+items 8 8 silicon 500
+items 8 8 titanium 500
+duo 24 16
+items 24 16 graphite 10
+hail 26 20
+items 26 20 graphite 10
+lancer 22 20
+battery 20 22
+power-source 18 22
+config 18 22 points:2,0;4,-2
+wave 24 24
+liquid-source 26 25 0 liquid:water
+copper-wall-large 28 14
+mender 22 14
+force-projector 14 22
+fill titanium-wall 30 10 30 20
+unit dagger 26 12
+unit poly 18 12
+team crux
+unit dagger 44 16
+unit flare 48 20
+unit mace 46 12
+unit horizon 50 24
+unit atrax 42 20
+duo 52 16
+items 52 16 graphite 10

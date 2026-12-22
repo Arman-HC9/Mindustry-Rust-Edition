@@ -9,7 +9,7 @@
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
 //! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
-//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
+//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `name:<player>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
 //! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
 //! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
 //! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock),
@@ -68,6 +68,10 @@ struct Tour {
     /// milliseconds between two frames of the game: the pathfinding runs 30 times per second (in a thread in the original)
     slow: u64,
     frames: i64,
+    /// the step goes on once connected
+    wait_join: Option<std::time::Instant>,
+    /// the step goes on when the other game writes this signal
+    wait_signal: Option<String>,
 }
 
 thread_local! {
@@ -97,7 +101,7 @@ fn start() -> Option<Tour> {
             scene_dump::record(|| format!("log {level} {}", text.split('\n').next().unwrap_or("")));
         }
     });
-    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0 })
+    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None })
 }
 
 fn event(text: String) {
@@ -119,6 +123,22 @@ impl Tour {
         self.wait -= 1;
         if self.wait >= 0 {
             return;
+        }
+        if let Some(since) = self.wait_join {
+            let late = since.elapsed().as_secs() > 20;
+            if !late && !(Vars::net().client() && Vars::state().is_playing()) {
+                return;
+            }
+            if late {
+                event("join failed".into());
+            }
+            self.wait_join = None;
+        }
+        if let Some(signal) = &self.wait_signal {
+            if !std::path::Path::new(&self.out).with_file_name(format!("signal-{signal}")).exists() {
+                return;
+            }
+            self.wait_signal = None;
         }
         if let Some(tick) = self.wait_tick {
             if !Vars::state().is_game() || Vars::state().tick < tick as f64 {
@@ -320,6 +340,36 @@ impl Tour {
                 Vars::logic().reset();
                 self.wait = 0;
             }
+            "name" => {
+                Vars::player().set_name(arg.to_string());
+                Core::settings().put("name", arg.to_string());
+                self.wait = 0;
+            }
+            "host" => {
+                // host:<port>: opens the game to the network
+                Vars::net().host(arg.parse().unwrap()).unwrap();
+                Vars::player().set_admin(true);
+                self.wait = 0;
+            }
+            "join" => {
+                // join:<ip>:<port>: connects, and waits for the world
+                let (ip, port) = arg.rsplit_once(':').unwrap();
+                Vars::ui().join.borrow().as_ref().unwrap().connect_to(ip, port.parse().unwrap());
+                self.wait_join = Some(std::time::Instant::now());
+            }
+            "chat" => {
+                crate::gen_::Call::send_chat_message(Some(arg.to_string()));
+                self.wait = 0;
+            }
+            // to keep two games together: a file next to the output folders
+            "signal" => {
+                std::fs::write(std::path::Path::new(&self.out).with_file_name(format!("signal-{arg}")), "1").unwrap();
+                self.wait = 0;
+            }
+            "await" => {
+                self.wait_signal = Some(arg.to_string());
+                self.wait = 0;
+            }
             "do" => {
                 crate::test_bench::line(arg, std::path::Path::new(""));
                 self.wait = 0;
@@ -434,6 +484,7 @@ impl Tour {
                 Vars::player().set_death_timer(crate::entities::comp::player_comp::PlayerComp::deathDelay);
             }
             "pause" => Vars::state().set(State::paused),
+            "resume" => Vars::state().set(State::playing),
             "give" => {
                 let core = Vars::player().core().unwrap();
                 for item in Vars::content().items().iter() {

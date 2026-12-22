@@ -533,6 +533,7 @@ public class UiTour{
                 player.deathTimer = Player.deathDelay;
             }
             case "pause" -> state.set(GameState.State.paused);
+            case "resume" -> state.set(GameState.State.playing);
             case "give" -> {
                 for(Item item : content.items()) player.core().items.set(item, Integer.parseInt(arg));
             }

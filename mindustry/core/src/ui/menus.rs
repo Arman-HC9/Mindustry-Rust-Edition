@@ -431,39 +431,39 @@ impl Menus {
     }
 
     /// `infoPopup(String message, String id, float duration, int align, int top, int left, int bottom, int right)`
-    #[remote(variants = both, unreliable, packet = "InfoPopupCallPacket")]
+    #[remote(variants = both, unreliable, packet = "InfoPopupCallPacket2")]
     #[allow(clippy::too_many_arguments)]
     pub fn info_popup(message: Option<String>, id: Option<String>, duration: f32, align: i32, top: i32, left: i32, bottom: i32, right: i32) {
         Vars::ui().show_info_popup(message.as_deref(), id.as_deref(), duration, align, top, left, bottom, right);
     }
 
     /// `infoPopupReliable(String message, String id, float duration, int align, int top, int left, int bottom, int right)`
-    #[remote(variants = both, packet = "InfoPopupReliableCallPacket")]
+    #[remote(variants = both, packet = "InfoPopupReliableCallPacket2")]
     #[allow(clippy::too_many_arguments)]
     pub fn info_popup_reliable(message: Option<String>, id: Option<String>, duration: f32, align: i32, top: i32, left: i32, bottom: i32, right: i32) {
         Self::info_popup(message, id, duration, align, top, left, bottom, right);
     }
 
     /// `infoPopup(String message, float duration, int align, int top, int left, int bottom, int right)`
-    #[remote(variants = both, unreliable, packet = "InfoPopupCallPacket2")]
+    #[remote(variants = both, unreliable, packet = "InfoPopupCallPacket")]
     pub fn info_popup_no_id(message: Option<String>, duration: f32, align: i32, top: i32, left: i32, bottom: i32, right: i32) {
         Self::info_popup(message, None, duration, align, top, left, bottom, right);
     }
 
     /// `infoPopupReliable(String message, float duration, int align, int top, int left, int bottom, int right)`
-    #[remote(variants = both, packet = "InfoPopupReliableCallPacket2")]
+    #[remote(variants = both, packet = "InfoPopupReliableCallPacket")]
     pub fn info_popup_reliable_no_id(message: Option<String>, duration: f32, align: i32, top: i32, left: i32, bottom: i32, right: i32) {
         Self::info_popup_no_id(message, duration, align, top, left, bottom, right);
     }
 
     /// `label(String message, int id, float duration, float worldx, float worldy, int flags)`
-    #[remote(variants = both, unreliable, packet = "LabelCallPacket")]
+    #[remote(variants = both, unreliable, packet = "LabelCallPacket3")]
     pub fn label(message: Option<String>, id: i32, duration: f32, worldx: f32, worldy: f32, flags: i32) {
         Vars::ui().show_label(message.as_deref(), id, duration, worldx, worldy, flags);
     }
 
     /// `labelReliable(String message, int id, float duration, float worldx, float worldy, int flags)`
-    #[remote(variants = both, packet = "LabelReliableCallPacket")]
+    #[remote(variants = both, packet = "LabelReliableCallPacket3")]
     pub fn label_reliable(message: Option<String>, id: i32, duration: f32, worldx: f32, worldy: f32, flags: i32) {
         Self::label(message, id, duration, worldx, worldy, flags);
     }
@@ -482,13 +482,13 @@ impl Menus {
     }
 
     /// `label(String message, float duration, float worldx, float worldy)`
-    #[remote(variants = both, unreliable, packet = "LabelCallPacket3")]
+    #[remote(variants = both, unreliable, packet = "LabelCallPacket")]
     pub fn label_no_id(message: Option<String>, duration: f32, worldx: f32, worldy: f32) {
         Self::label_default_flags(message, -1, duration, worldx, worldy);
     }
 
     /// `labelReliable(String message, float duration, float worldx, float worldy)`
-    #[remote(variants = both, packet = "LabelReliableCallPacket3")]
+    #[remote(variants = both, packet = "LabelReliableCallPacket")]
     pub fn label_reliable_no_id(message: Option<String>, duration: f32, worldx: f32, worldy: f32) {
         Self::label_default_flags(message, -1, duration, worldx, worldy);
     }

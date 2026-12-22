@@ -100,13 +100,28 @@ struct DiscoveryReceiver {
 }
 
 impl DiscoveryReceiver {
-    fn start(multicast_port: i32, group: IpAddr, handler: Arc<RwLock<Arc<dyn ServerDiscoveryHandler>>>) -> io::Result<DiscoveryReceiver> {
-        let socket = super::udp_connection::bind_udp(SocketAddr::new(if group.is_ipv6() { wildcard(0).ip() } else { IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED) }, multicast_port as u16))?;
+    /// `start()`: the socket is opened by the thread in Java, so an error (no network interface…) is only reported: the server still runs.
+    fn start(multicast_port: i32, group: IpAddr, handler: Arc<RwLock<Arc<dyn ServerDiscoveryHandler>>>) -> Option<DiscoveryReceiver> {
+        match Self::open(multicast_port, group) {
+            Ok(socket) => Some(Self::listen(socket, group, handler)),
+            Err(e) => {
+                ArcNet::handle_error(&e);
+                None
+            }
+        }
+    }
+
+    fn open(multicast_port: i32, group: IpAddr) -> io::Result<std::net::UdpSocket> {
+        let socket = super::udp_connection::bind_multicast(SocketAddr::new(if group.is_ipv6() { wildcard(0).ip() } else { IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED) }, multicast_port as u16))?;
         match group {
             IpAddr::V4(g) => socket.join_multicast_v4(&g, &std::net::Ipv4Addr::UNSPECIFIED)?,
             IpAddr::V6(g) => socket.join_multicast_v6(&g, 0)?,
         }
         socket.set_read_timeout(Some(Duration::from_millis(500)))?;
+        Ok(socket)
+    }
+
+    fn listen(socket: std::net::UdpSocket, group: IpAddr, handler: Arc<RwLock<Arc<dyn ServerDiscoveryHandler>>>) -> DiscoveryReceiver {
         let socket = Arc::new(socket);
         let closed = Arc::new(AtomicBool::new(false));
         let (s, c) = (socket.clone(), closed.clone());
@@ -137,7 +152,7 @@ impl DiscoveryReceiver {
                 }
             })
             .expect("OutOfMemoryError: unable to create native thread");
-        Ok(DiscoveryReceiver { socket, group, closed })
+        DiscoveryReceiver { socket, group, closed }
     }
 
     fn close(&self) {
@@ -284,7 +299,7 @@ impl Server {
             let multicast_port = self.multicast_port.load(Ordering::SeqCst);
             if let Some(group) = group {
                 if udp_port.is_none_or(|u| multicast_port != u.port() as i32) {
-                    *self.discovery_receiver.lock().unwrap() = Some(DiscoveryReceiver::start(multicast_port, group, self.discovery_handler.clone())?);
+                    *self.discovery_receiver.lock().unwrap() = DiscoveryReceiver::start(multicast_port, group, self.discovery_handler.clone());
                 }
             }
             Ok(())

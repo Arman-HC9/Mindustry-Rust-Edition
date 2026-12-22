@@ -1,0 +1,21 @@
+# enemies attack: bullets, damage, fires, deaths, effects; the client controls a turret
+wait 60
+check
+wait 120
+check
+client do:control 24 16
+wait 60
+check
+wait 120
+check
+client do:leave
+host do:status burning 120
+wait 120
+check
+host do:rule unitDamageMultiplier 2; do:rule blockHealthMultiplier 0.5
+wait 120
+check
+host spawn:zenith,320,200,2; spawn:fortress,330,120,2
+wait 240
+check
+screen
