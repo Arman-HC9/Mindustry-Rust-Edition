@@ -240,7 +240,7 @@ impl BuilderComp {
                                 };
 
                             if has_all {
-                                Build::begin_place(Some(me.clone()), Some(block), Some(team), current.x.get(), current.y.get(), current.rotation.get(), if block.instant_build.get() { current.config.borrow().clone() } else { None });
+                                crate::gen_::Call::begin_place(Some(me.clone()), Some(block), Some(team), current.x.get(), current.y.get(), current.rotation.get(), if block.instant_build.get() { current.config.borrow().clone() } else { None });
 
                                 if !Vars::net().client() && block.instant_build.get() {
                                     this.plans().pop_front();
@@ -256,7 +256,7 @@ impl BuilderComp {
                             continue;
                         }
                     } else if !current.initialized.get() && current.breaking.get() && Build::valid_break(team, current.x.get(), current.y.get()) {
-                        Build::begin_break(Some(me.clone()), Some(team), current.x.get(), current.y.get());
+                        crate::gen_::Call::begin_break(Some(me.clone()), Some(team), current.x.get(), current.y.get());
                     } else {
                         this.plans().pop_front();
                         continue;

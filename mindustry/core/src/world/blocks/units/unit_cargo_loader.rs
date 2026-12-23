@@ -235,7 +235,7 @@ impl UnitTransportSourceBuild {
                 unit.add();
                 let id = unit.id();
                 *me.unit.borrow_mut() = Some(unit);
-                crate::world::blocks::units::unit_cargo_loader::UnitCargoLoader::unit_tether_block_spawned(Some(this.tile()), id);
+                crate::gen_::Call::unit_tether_block_spawned(Some(this.tile()), id);
             }
         }
     }

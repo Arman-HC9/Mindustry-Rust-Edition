@@ -1,0 +1,8 @@
+items 8 8 copper 4000
+items 8 8 lead 4000
+items 8 8 graphite 4000
+items 8 8 silicon 4000
+items 8 8 titanium 4000
+items 8 8 thorium 4000
+items 8 8 metaglass 4000
+items 8 8 plastanium 4000

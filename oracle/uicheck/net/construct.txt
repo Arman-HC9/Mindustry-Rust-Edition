@@ -1,0 +1,22 @@
+# buildings while they are being built and taken down, on both sides
+client do:be poly 20 20; do:plan laser-drill 26 26 0
+wait 20
+check
+wait 60
+check
+host do:be mega 14 16; do:plan thorium-reactor 40 20 0
+wait 40
+check
+client do:break 26 26
+wait 30
+check
+wait 400
+check
+host do:break 40 20
+wait 60
+check
+client do:plan conveyor 30 14 0; do:plan conveyor 31 14 0; do:plan conveyor 32 14 0; do:plan router 33 14 0
+wait 30
+check
+wait 200
+check

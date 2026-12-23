@@ -462,7 +462,7 @@ impl TeamData {
         DERELICT_BUFFER.with(|b| b.borrow_mut().push(build.pos()));
 
         if build.get_payload().is_some_and(|p| p.as_any().downcast_ref::<UnitPayload>().is_some()) {
-            Teams::destroy_payload(Some(build.clone()));
+            crate::gen_::Call::destroy_payload(Some(build.clone()));
         }
 
         if Mathf::chance(0.2) {

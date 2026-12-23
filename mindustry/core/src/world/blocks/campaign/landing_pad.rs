@@ -398,7 +398,7 @@ impl LandingPadBuild {
                 }
             });
             for first in to_land {
-                LandingPad::landing_pad_landed(Some(first.tile()));
+                crate::gen_::Call::landing_pad_landed(Some(first.tile()));
             }
         }
     }
@@ -575,7 +575,7 @@ impl LandingPadBuild {
                 if me.cooldown.get() <= 0.0 && this.efficiency() > 0.0 && this.items().as_ref().unwrap().total() == 0 && ready {
                     if me.is_fake(this) {
                         // there is no queue for enemy team blocks, it's all fake
-                        LandingPad::landing_pad_landed(Some(this.tile()));
+                        crate::gen_::Call::landing_pad_landed(Some(this.tile()));
                     } else if let Some(b) = this.rc_buildingc() {
                         // queue landing for next frame
                         WAITING.with(|w| {
