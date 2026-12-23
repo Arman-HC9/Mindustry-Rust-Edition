@@ -517,7 +517,7 @@ impl Logic {
         let state = Vars::state();
         state.stats.waves_lasted = state.wave;
         state.won = Vars::player_opt().is_some_and(|p| std::ptr::eq(p.team(), winner));
-        arc_core::util::time::Time::run_task(60.0 * 3.0, move || {
+        arc_core::util::time::Time::run(60.0 * 3.0, move || {
             if let Some(r) = Vars::ui().restart.borrow().as_ref() {
                 r.show_winner(Some(winner));
             }

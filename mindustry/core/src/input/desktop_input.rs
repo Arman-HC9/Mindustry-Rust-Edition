@@ -660,6 +660,13 @@ impl DesktopInput {
                 }
             }
 
+            if input.key_tap_bind(&Binding::schematic_menu()) {
+                let d = Vars::ui().schematics.borrow().clone();
+                if let Some(d) = d {
+                    d.toggle();
+                }
+            }
+
             if input.key_tap_bind(&Binding::toggle_block_status()) {
                 settings.put("blockstatus", !settings.get_bool("blockstatus"));
             }

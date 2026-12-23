@@ -457,7 +457,7 @@ impl LandingPadBuild {
 
             Draw::z(Layer::weather - 1.0);
 
-            scale *= pod.scale;
+            scale *= pod.scl();
             let (rw, rh) = (pod.width as f32 * scale, pod.height as f32 * scale);
 
             Draw::alpha(alpha);
@@ -505,9 +505,11 @@ impl LandingPadBuild {
                 if me.land_particle_timer.get() >= 1.0 {
                     this.tile().get_linked_tiles(|t| {
                         if Mathf::chance(0.1) {
+                            // (the angle is drawn before the color)
+                            let angle = arc_core::math::angles::Angles::angle(this.x(), this.y(), t.worldx(), t.worldy()) + Mathf::range(30.0);
                             let mut c = t.floor().map_color.get();
                             c.mul_f(1.5 + Mathf::range(0.15));
-                            Fx::pod_land_dust().at_rot_color(t.worldx(), t.worldy(), arc_core::math::angles::Angles::angle(this.x(), this.y(), t.worldx(), t.worldy()) + Mathf::range(30.0), c);
+                            Fx::pod_land_dust().at_rot_color(t.worldx(), t.worldy(), angle, c);
                         }
                     });
 

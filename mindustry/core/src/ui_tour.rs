@@ -9,7 +9,7 @@
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard, with `\n`), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `planet:<planet>-<id>` (the planet map, that sector selected), `sectors:<planet>` (one step for each sector with a base, a save or a preset), `contents:<type>` (one step for each
 //! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `menu:<seed>` (another background of the main menu), `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
-//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `rules` (the rules and the markers), `name:<player>`, `fragment:<console|chat|players|minimap>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `paths`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
+//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `rules` (the rules and the markers), `name:<player>`, `fragment:<console|chat|players|minimap>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `weather`, `ai`, `paths`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
 //! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `logic:<name>[,world]` (the logic dialog with the program of a file of `scenes`), `top:true|false` (only the last dialog of each screen is written), `bytes:true|false` (the buildings and the units are also written as in a save), `frames:true|paths|items|false` (writes the camera, the last id and the random numbers at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
 //! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`, `input:move,<x>,<y>|down,<button>|up,<button>|scroll,<n>|keydown,<key>|keyup,<key>` (what the mouse and the keyboard send, for the game itself), `effects:<from>,<n>` (see `test_bench`),
 //! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock), `view:[core,]<x>,<y>,<scale>` (the camera stays there, without the interface: to compare the drawing),
@@ -489,6 +489,22 @@ impl Tour {
             "paths" => {
                 // the pathfinding of the commanded units: the fields (with the sum of the weights of each cluster) and the requests
                 Vars::control_path().describe().into_iter().for_each(event);
+                self.wait = 0;
+            }
+            "weather" => {
+                // the weather and what it changes, to the last bit
+                let hex = |f: f32| format!("{:x}", f.to_bits());
+                for w in Groups::weather().iter() {
+                    let wind = *w.wind_vector();
+                    event(format!("weather {} opacity={} intensity={} life={} effect={} wind={},{}", w.weather().map_or(String::new(), |t| t.name.clone()), hex(w.opacity()), hex(w.intensity()), hex(w.life()), hex(w.effect_timer()), hex(wind.x), hex(wind.y)));
+                }
+                let state = Vars::state();
+                let time = arc_core::util::time::Time::get();
+                event(format!("env light={} solar={} ambient={} lighting={} delta={} time={}", hex(state.env_attrs.get(crate::world::meta::attribute::Attribute::light())), hex(state.rules.solar_multiplier), hex(state.rules.ambient_light.a), state.rules.lighting, hex(time.delta), hex(time.time)));
+                if let Some(s) = state.get_sector() {
+                    let p = s.planet.position.get();
+                    event(format!("universe seconds={} rotation={} light={} position={},{},{}", hex(Vars::universe().secondsf()), hex(s.planet.get_rotation()), hex(s.get_light()), hex(p.x), hex(p.y), hex(p.z)));
+                }
                 self.wait = 0;
             }
             "ai" => {

@@ -310,10 +310,7 @@ impl LaunchLoadoutDialog {
                                     r3();
                                 }),
                             );
-                            b.group(&group).pad(4.0).size(200.0);
-                            if checked {
-                                b.get().set_checked(true);
-                            }
+                            b.group(&group).pad(4.0).checked(checked).size(200.0);
 
                             i.set(i.get() + 1);
                             if i.get() % cols == 0 {
@@ -357,12 +354,7 @@ impl LaunchLoadoutDialog {
                 .row();
         }
 
-        dialog.cont.pane_cons({
-            let items = items.clone();
-            move |t| {
-                t.add(items.clone());
-            }
-        });
+        dialog.cont.pane(items.clone());
         dialog.cont.row();
         {
             let s2 = s.clone();

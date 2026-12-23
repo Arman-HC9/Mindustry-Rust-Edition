@@ -382,7 +382,7 @@ impl ModBrowserDialog {
                     let (inst, s3) = (installed.clone(), s.clone());
 
                     browser_table
-                        .button_cons(
+                        .button_cons_style(
                             move |con| {
                                 con.margin(0.0);
                                 con.left();
@@ -407,6 +407,7 @@ impl ModBrowserDialog {
 
                                 con.add_str(&info_text).width(358.0).wrap().grow().pad4(4.0, 2.0, 4.0, 6.0).top().left().label_align2(Align::topLeft, Align::topLeft);
                             },
+                            Rc::new(Styles::grayt().button.clone()),
                             Rc::new(move || Self::show_details(&mod_)),
                         )
                         .width(438.0)

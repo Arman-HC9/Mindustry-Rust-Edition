@@ -199,7 +199,15 @@ public class UiTour{
         }
     }
 
+    /** The original scales the positions of the sectors in place to draw the planets, then back: they change a little each time. The tour gives them back their values. */
+    static final IdentityHashMap<arc.math.geom.Vec3, arc.math.geom.Vec3> sectorPositions = new IdentityHashMap<>();
+
     static void frame(){
+        if(base == null) for(Planet p : content.planets()) for(Sector s : p.sectors){
+            sectorPositions.putIfAbsent(s.tile.v, s.tile.v.cpy());
+            for(var c : s.tile.corners) sectorPositions.putIfAbsent(c.v, c.v.cpy());
+        }
+        sectorPositions.forEach(arc.math.geom.Vec3::set);
         if(base == null){
             base = Core.scene.root.getChildren().copy();
             // (the background of the menu is made at random)
@@ -210,6 +218,9 @@ public class UiTour{
             ui.research.nodes = new OrderedSet<>();
             ui.research.lastNode = null;
             ui.research.rebuildTree(node);
+            // (and of the loadouts)
+            Reflect.set(schematics, "loadouts", new OrderedMap<>());
+            schematics.load();
             order(Building.class, "tmpTiles");
             order(Tile.class, "tileSet");
             order(mindustry.world.blocks.power.PowerNode.class, "graphs");
@@ -516,6 +527,16 @@ public class UiTour{
             }
             case "paths" -> {
                 paths();
+                wait = 0;
+            }
+            case "weather" -> {
+                // the weather and what it changes, to the last bit
+                for(WeatherState w : Groups.weather) event("weather " + w.weather.name + " opacity=" + hexf(w.opacity) + " intensity=" + hexf(w.intensity) + " life=" + hexf(w.life) + " effect=" + hexf(w.effectTimer) + " wind=" + hexf(w.windVector.x) + "," + hexf(w.windVector.y));
+                event("env light=" + hexf(state.envAttrs.get(mindustry.world.meta.Attribute.light)) + " solar=" + hexf(state.rules.solarMultiplier) + " ambient=" + hexf(state.rules.ambientLight.a) + " lighting=" + state.rules.lighting + " delta=" + hexf(Time.delta) + " time=" + hexf(Time.time));
+                if(state.getSector() != null){
+                    Sector s = state.getSector();
+                    event("universe seconds=" + hexf(universe.secondsf()) + " rotation=" + hexf(s.planet.getRotation()) + " light=" + hexf(s.getLight()) + " position=" + hexf(s.planet.position.x) + "," + hexf(s.planet.position.y) + "," + hexf(s.planet.position.z));
+                }
                 wait = 0;
             }
             case "ai" -> {
@@ -886,6 +907,10 @@ public class UiTour{
         + " player=" + (u == null || player.dead() ? "dead" : u.type.name + "," + num(u.x) + "," + num(u.y) + "," + num(u.rotation) + "," + num(u.health)) + " items=" + items + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0));
     }
 
+    static String hexf(float f){
+        return Integer.toHexString(Float.floatToIntBits(f));
+    }
+
     /** Every unit and building, sorted by place. */
     static String prec(float f){
         return String.format(Locale.ROOT, "%." + digits + "f", f);
@@ -971,7 +996,7 @@ public class UiTour{
         }
         if(e instanceof Image im){
             kv("image", drawable(im.getDrawable()));
-            kv("scaling", ((Scaling)get(im, "scaling")).name());
+            kv("scaling", ((Scaling)get(im, Image.class, "scaling")).name());
             if((int)get(im, "align") != Align.center) kv("align", get(im, "align") + "");
         }
         if(e instanceof Table t){
@@ -1156,6 +1181,17 @@ public class UiTour{
 
     static String target(Object o){
         return o instanceof Unit u ? "unit#" + u.id : o instanceof Building b ? b.block.name + "@" + b.tile.x + "," + b.tile.y : o == null ? "null" : "other";
+    }
+
+    static Object get(Object o, Class<?> type, String field){
+        // (a subclass can have a field of the same name)
+        try{
+            Field f = type.getDeclaredField(field);
+            f.setAccessible(true);
+            return f.get(o);
+        }catch(ReflectiveOperationException e){
+            throw new RuntimeException(e);
+        }
     }
 
     static Object get(Object o, String name){

@@ -82,6 +82,20 @@ impl Control {
             }
         }));
 
+        // show dialog saying that mod loading was skipped.
+        std::mem::forget(Events::on(|_: &crate::game::event_type::ClientLoadEvent| {
+            if Vars::mods().skip_mod_loading() && !Vars::mods().list().is_empty() {
+                Time::run_task(4.0, || Vars::ui().show_info("@mods.initfailed"));
+            }
+            Vars::control().check_auto_unlocks();
+        }));
+
+        std::mem::forget(Events::on(|event: &crate::game::event_type::StateChangeEvent| {
+            if (event.from == State::playing && event.to == State::menu) || (event.from == State::menu && event.to != State::menu) {
+                Time::run_task(5.0, || Vars::platform().update_rpc());
+            }
+        }));
+
         std::mem::forget(Events::on(|_: &PlayEvent| {
             let player = Vars::player();
             if let Some(team) = Vars::net_server().assign_team(&player) {
@@ -200,10 +214,6 @@ impl Control {
                     }
                 });
             }
-        }));
-
-        std::mem::forget(Events::on(|_: &crate::game::event_type::ClientLoadEvent| {
-            Vars::control().check_auto_unlocks();
         }));
 
         // delete save on campaign game over
@@ -326,6 +336,7 @@ impl Control {
             }
             Vars::control().force_place_all();
         }));
+        std::mem::forget(Events::on(|_: &crate::game::event_type::HostEvent| Vars::control().force_place_all()));
         std::mem::forget(Events::on(|_: &crate::game::event_type::HostEvent| {
             Vars::state().set(State::playing);
         }));
@@ -507,7 +518,7 @@ impl Control {
 
     /// `playSector(Sector sector)`
     pub fn play_sector_only(&self, sector: Rc<Sector>) {
-        self.play_sector(None, sector);
+        self.play_sector(Some(sector.clone()), sector);
     }
 
     /// `playSector(@Nullable Sector origin, Sector sector)`

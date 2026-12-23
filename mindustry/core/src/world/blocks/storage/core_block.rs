@@ -1141,7 +1141,7 @@ impl CoreLaunch {
 
         let scl = Scl::scl(4.0) / renderer.get_display_scale();
         let region = this.block().region.borrow().clone();
-        let s = region.width as f32 * region.scale * scl * 3.6 * arc_core::math::interp::pow2Out.apply(fout);
+        let s = region.width as f32 * region.scl() * scl * 3.6 * arc_core::math::interp::pow2Out.apply(fout);
         let rotation = arc_core::math::interp::pow2In.apply(fout) * 135.0;
         // (no shake in this version, but the numbers are drawn)
         let shake = 0.0;
@@ -1383,9 +1383,11 @@ impl crate::world::blocks::launch_animator::LaunchAnimator for CoreLaunch {
             let build = this;
             this.tile().get_linked_tiles(|t| {
                 if Mathf::chance(0.4) {
+                    // (the angle is drawn before the color)
+                    let angle = arc_core::math::angles::Angles::angle(build.x(), build.y(), t.worldx(), t.worldy()) + Mathf::range(30.0);
                     let mut c = t.floor().map_color.get();
                     c.mul_f(1.5 + Mathf::range(0.15));
-                    crate::content::fx::Fx::core_land_dust().at_rot_color(t.worldx(), t.worldy(), arc_core::math::angles::Angles::angle(build.x(), build.y(), t.worldx(), t.worldy()) + Mathf::range(30.0), c);
+                    crate::content::fx::Fx::core_land_dust().at_rot_color(t.worldx(), t.worldy(), angle, c);
                 }
             });
 

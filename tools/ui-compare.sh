@@ -4,6 +4,7 @@
 #   tools/ui-compare.sh <Mindustry.jar> <output folder> <steps file>...
 #   tools/ui-compare.sh <Mindustry.jar> <output folder> --saves <folder of .msav> [<processes> [<ticks>...]]
 #
+# (`Math.sin`, `pow`… of HotSpot can differ from `StrictMath`, that the port follows, by the last bit: `-XX:-UseLibmIntrinsic` gives the same numbers in both.)
 # The jar is a real Mindustry 160.8 build (desktop). The steps are described in mindustry/core/src/ui_tour.rs, examples in oracle/uicheck/*.txt;
 # `--saves` loads every save of the folder and compares each unit, building and bullet after each number of ticks. Everything runs at the same time.
 # The results stay in the output folder: `<name>/{java,rust}/dump.txt`, and screenshots with SHOTS=1 (compare them with tools/shot-diff.py). Other settings: WIDTH, HEIGHT, LIMIT (seconds),
@@ -54,7 +55,7 @@ game(){
   mkdir -p "$2/data"
   [ -n "${SHOTS:-}" ] && mkdir -p "$2/shots"
   if [ "$1" = java ]; then
-    env XDG_DATA_HOME="$2/data" java -Xmx1500m -DSDL2_STATIC=1 -Dnodiscord=true -cp "$OUT/cls:$JAR" UiTour "$2/steps.txt" "$2" "$WIDTH" "$HEIGHT" > "$2/log.txt" 2>&1
+    env XDG_DATA_HOME="$2/data" java -Xmx1500m -XX:+UnlockDiagnosticVMOptions -XX:-UseLibmIntrinsic -DSDL2_STATIC=1 -Dnodiscord=true -cp "$OUT/cls:$JAR" UiTour "$2/steps.txt" "$2" "$WIDTH" "$HEIGHT" > "$2/log.txt" 2>&1
   else
     env MINDUSTRY_DATA_DIR="$2/data/Mindustry" RUST_BACKTRACE=1 MINDUSTRY_NO_DIALOG=1 ARC_NO_VSYNC=1 ARC_FIXED_DELTA=0.016666668 \
       MINDUSTRY_ASSETS="$RS/assets" MINDUSTRY_RESOURCES="$RES" MINDUSTRY_UI_TOUR="$2/steps.txt" MINDUSTRY_UI_TOUR_OUT="$2" \

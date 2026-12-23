@@ -435,9 +435,11 @@ impl Effect {
                         let ox = arc_core::math::angles::Angles::trnsx(angle, radius);
                         let oy = arc_core::math::angles::Angles::trnsy(angle, radius);
                         if let Some(t) = Vars::world().tile_world(x + ox, y + oy) {
+                            // (the angle is drawn before the color)
+                            let angle = angle + Mathf::range(30.0);
                             let mut c = t.get_floor_color();
                             c.mul_f(1.7 + Mathf::range(0.15));
-                            crate::content::fx::Fx::pod_land_dust().at_full(t.worldx(), t.worldy(), angle + Mathf::range(30.0), c, None);
+                            crate::content::fx::Fx::pod_land_dust().at_full(t.worldx(), t.worldy(), angle, c, None);
                         }
                     }
                 }

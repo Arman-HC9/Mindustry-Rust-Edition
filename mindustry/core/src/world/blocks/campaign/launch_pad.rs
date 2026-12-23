@@ -441,7 +441,7 @@ impl LaunchPayloadComp {
             Some(p) => p.pod_region.borrow().clone(),
             None => Core::atlas().find("launchpod"),
         };
-        scale *= region.scale;
+        scale *= region.scl();
         let (rw, rh) = (region.width as f32 * scale, region.height as f32 * scale);
 
         Draw::alpha(alpha);

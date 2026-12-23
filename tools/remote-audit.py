@@ -19,7 +19,7 @@ def camel(name):
 
 remotes = {}
 for p, s in sources.items():
-    for m in re.finditer(r"#\[remote\((.*?)\)\]\s*(?:#\[[^\n]*\]\s*)*pub fn (\w+)", s, re.S):
+    for m in re.finditer(r"#\[(?:mindustry_attrs::)?remote\((.*?)\)\]\s*(?:#\[[^\n]*\]\s*)*pub fn (\w+)", s, re.S):
         owner = re.findall(r"^impl(?:<[^>]*>)? (\w+)", s[: m.start()], re.M)
         remotes[m[2]] = (p, owner[-1] if owner else "")
 count = 0

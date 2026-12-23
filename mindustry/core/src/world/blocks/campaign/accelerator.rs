@@ -481,7 +481,7 @@ impl AcceleratorBuild {
                             let core: &'static CoreBlock = (Self::of(&*build2).outer.launch_block.get() as &dyn ContentT).find_class::<CoreBlock>().expect("CoreBlock");
                             universe.update_loadout(core);
 
-                            Vars::control().play_sector(None, sector.clone());
+                            Vars::control().play_sector_only(sector.clone());
                         });
                     }
                 }),
@@ -561,7 +561,7 @@ impl AcceleratorBuild {
         let scl = if raw_time < o.charge_duration.get() { 1.0 } else { Scl::scl(4.0) / renderer.get_display_scale() };
         let shake = 0.0;
         let region = launch_block.region.borrow().clone();
-        let s = region.width as f32 * region.scale * scl * 3.6 * interp::pow2Out.apply(fout);
+        let s = region.width as f32 * region.scl() * scl * 3.6 * interp::pow2Out.apply(fout);
         let rotation = interp::pow2In.apply(fout) * 135.0;
         x += Mathf::range(shake);
         y += Mathf::range(shake);
@@ -739,9 +739,11 @@ impl LaunchAnimator for AcceleratorLaunch {
                             let angle = r as f32 * 360.0 / rays as f32;
                             let (ox, oy) = (Angles::trnsx(angle, radius), Angles::trnsy(angle, radius));
                             if let Some(t) = Vars::world().tile_world(x + ox, y + oy) {
+                                // (the angle is drawn before the color)
+                                let angle = angle + Mathf::range(30.0);
                                 let mut c = t.floor().map_color.get();
                                 c.mul_f(1.7 + Mathf::range(0.15));
-                                Fx::core_land_dust().at_rot_color(t.worldx(), t.worldy(), angle + Mathf::range(30.0), c);
+                                Fx::core_land_dust().at_rot_color(t.worldx(), t.worldy(), angle, c);
                             }
                         }
                     }

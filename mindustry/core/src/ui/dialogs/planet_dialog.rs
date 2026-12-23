@@ -20,6 +20,7 @@ use arc_core::scene::event::element_gesture_listener::{ElementGestureListener, E
 use arc_core::scene::event::input_event::InputEvent;
 use arc_core::scene::event::touchable::Touchable;
 use arc_core::scene::style::texture_region_drawable::TextureRegionDrawable;
+use arc_core::scene::ui::dialog::{Dialog, DialogVt};
 use arc_core::scene::ui::button_group::ButtonGroup;
 use arc_core::scene::ui::label::Label;
 use arc_core::scene::ui::layout::scl::Scl;
@@ -108,6 +109,13 @@ pub struct PlanetDialog {
 
 impl PlanetDialog {
     pub const VT: ElementVt = ElementVt { class_name: "mindustry.ui.dialogs.PlanetDialog", draw: Self::draw, act: Self::act, ..BaseDialog::VT };
+    const DVT: DialogVt = DialogVt {
+        show: |e: &dyn Element| {
+            let d = e.find_class::<PlanetDialog>().and_then(|d| d.me.borrow().upgrade()).expect("PlanetDialog");
+            d.show();
+        },
+        ..BaseDialog::DVT
+    };
 
     /// `debugSelect`
     pub fn debug_select() -> bool {
@@ -205,6 +213,7 @@ impl PlanetDialog {
         });
         *d.me.borrow_mut() = Rc::downgrade(&d);
         BaseDialog::init(&*d, style);
+        d.set_dialog_vt(&Self::DVT);
 
         {
             let mut st = d.state.borrow_mut();
@@ -517,7 +526,7 @@ impl PlanetDialog {
             self.look_at(&last);
         }
 
-        self.base.dialog.show();
+        Dialog::show_base(&**self);
     }
 
     fn rebuild_buttons(self: &Rc<Self>) {
@@ -2257,14 +2266,14 @@ impl PlanetDialog {
                                         Vars::renderer().show_launch(launch);
                                         // run with less delay, as the loading animation is delayed by several frames
                                         let (from5, sector5) = (from4.clone(), sector4.clone());
-                                        Time::run(dur - 8.0, move || Vars::control().play_sector(Some(from5.clone()), sector5.clone()));
+                                        Time::run_task(dur - 8.0, move || Vars::control().play_sector(Some(from5.clone()), sector5.clone()));
                                     });
 
                                     // load launchFrom sector right before launching so animation is correct
                                     if !from3.is_being_played() {
                                         // run *after* the loading animation is done
                                         let dl = do_launch.clone();
-                                        Time::run(9.0, move || dl());
+                                        Time::run_task(9.0, move || dl());
                                         Vars::control().play_sector_only(from3.clone());
                                     } else {
                                         do_launch();

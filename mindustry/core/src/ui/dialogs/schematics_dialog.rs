@@ -264,6 +264,15 @@ impl SchematicsDialog {
         }
     }
 
+    /// `toggle()`
+    pub fn toggle(&self) {
+        if self.dialog.is_shown() {
+            self.dialog.hide();
+        } else {
+            self.show();
+        }
+    }
+
     /// `showInfo(Schematic schematic)`
     pub fn show_info(&self, schematic: &Rc<Schematic>) {
         Self::show_info_of(&self.s, schematic);

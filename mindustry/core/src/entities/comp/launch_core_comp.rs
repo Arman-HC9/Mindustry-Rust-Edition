@@ -56,7 +56,7 @@ impl LaunchCoreComp {
         Draw::z(Layer::weather - 1.0);
 
         let Some(region) = block.full_icon.borrow().clone() else { return };
-        scale *= region.scale;
+        scale *= region.scl();
         let (rw, rh) = (region.width as f32 * scale, region.height as f32 * scale);
 
         Draw::alpha(alpha);
