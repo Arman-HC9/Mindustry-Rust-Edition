@@ -1,0 +1,9 @@
+# the dialogs of a game and of the editor, then each of their clickable elements
+paused = play:Fortress; tick:30; skipland; tick:300; seed:7; tick:+10; show:paused
++settings-in-game = show:settings
++database-in-game = show:database
++schematics-in-game = show:schematics
++research-in-game = show:research
++admins-in-game = show:admins
+*paused-click = play:Fortress; tick:30; skipland; tick:300; seed:7; tick:+10; show:paused
+*editor = show:editor

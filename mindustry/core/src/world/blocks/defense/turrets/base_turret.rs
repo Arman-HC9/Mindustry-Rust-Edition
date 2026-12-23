@@ -282,6 +282,6 @@ impl BaseTurretBuild {
         use crate::graphics::pal::Pal;
         let me = Self::of(this);
         let (x, y) = (Posc::x(this), Posc::y(this));
-        Drawf::dash_circle(x, y, crate::logic::ranged::Ranged::range(me), Teamc::team(this).color.get());
+        Drawf::dash_circle(x, y, this.as_ranged().map_or(me.outer.range.get(), |r| r.range()), Teamc::team(this).color.get());
     }
 }

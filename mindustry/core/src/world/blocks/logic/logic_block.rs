@@ -310,6 +310,8 @@ pub struct LogicBuild {
     pub load_block: RefCell<Option<Box<dyn FnOnce()>>>,
     /// the executor's variables, readable while the executor is running
     vars_snapshot: RefCell<Vec<LVarRef>>,
+    /// The same for `executor.links`.
+    links_snapshot: RefCell<Vec<Rc<dyn Buildingc>>>,
     var_index: RefCell<Option<HashMap<String, usize>>>,
 }
 
@@ -374,6 +376,7 @@ impl LogicBuild {
             links_var: RefCell::new(None),
             load_block: RefCell::new(None),
             vars_snapshot: RefCell::new(Vec::new()),
+            links_snapshot: RefCell::new(Vec::new()),
             var_index: RefCell::new(None),
         }
     }
@@ -524,6 +527,7 @@ impl LogicBuild {
                 }
             }
             let n_links = self.links.borrow().iter().filter(|l| l.valid).count();
+            *self.links_snapshot.borrow_mut() = links_vec.clone();
             executor.links = links_vec;
 
             *self.links_var.borrow_mut() = Some(asm.put_const_num("@links", n_links as f64));
@@ -615,8 +619,8 @@ impl LogicBuild {
     pub fn remove_from_proximity(this: &dyn Buildingc) {
         (Building::VT.remove_from_proximity)(this);
         let me = Self::of(this);
-        let Ok(exec) = me.executor.try_borrow() else { return };
-        for link in exec.links.iter() {
+        let links = me.links_snapshot.borrow().clone();
+        for link in links.iter() {
             if !link.enabled() && link.last_disabler().is_some_and(|d| std::ptr::addr_eq(Rc::as_ptr(&d), this as *const dyn Buildingc)) {
                 link.set_enabled(true);
             }
@@ -796,6 +800,7 @@ impl LogicBuild {
                 }
             }
         }
+        *self.links_snapshot.borrow_mut() = builds.clone();
         exec.links = builds;
         links_var.borrow_mut().numval = valids as f64;
     }
@@ -1211,8 +1216,9 @@ impl LReadable for LogicBuild {
             output.borrow_mut().set(&r);
         } else {
             let index = pos.numi();
-            let exec_links = self.executor.try_borrow().map(|e| e.links.clone()).unwrap_or_default();
-            output.borrow_mut().setobj(if index >= 0 && (index as usize) < exec_links.len() { Some(LObj::Building(exec_links[index as usize].clone())) } else { None });
+            // (a processor can read its own links)
+            let link = if index >= 0 { self.links_snapshot.borrow().get(index as usize).cloned() } else { None };
+            output.borrow_mut().setobj(link.map(LObj::Building));
         }
     }
 }

@@ -84,6 +84,20 @@ pub fn take_chosen_file() -> Option<String> {
 }
 
 thread_local! {
+    static INPUT: std::cell::RefCell<Vec<Vec<i32>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// A simulated event of the mouse or of the keyboard for the next frame, as SDL sends it (`SdlInput::handle_input`); a key can be `-1 - <ordinal of the KeyCode>`.
+pub fn push_input(event: Vec<i32>) {
+    INPUT.with(|i| i.borrow_mut().push(event));
+}
+
+/// The simulated events since the last call.
+pub fn take_inputs() -> Vec<Vec<i32>> {
+    INPUT.with(|i| std::mem::take(&mut *i.borrow_mut()))
+}
+
+thread_local! {
     static TRACE_RANDOM: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 

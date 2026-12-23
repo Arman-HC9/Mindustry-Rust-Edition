@@ -486,12 +486,21 @@ impl std::ops::Deref for TurretBuild {
 
 crate::gen_::building::impl_building!(TurretBuild, reload_turret_build, TurretBuild::VT);
 
+impl crate::logic::ranged::Ranged for TurretBuild {
+    /// `range()`: with what the current ammo changes
+    fn range(&self) -> f32 {
+        let this = self.building.self_ref.borrow().upgrade().expect("building");
+        TurretBuild::range_of(&*this)
+    }
+}
+
 impl TurretBuild {
     pub const VT: BuildingVt = BuildingVt {
         draw_select: Self::draw_select_vt,
         control: Self::control_vt,
         control_obj: Self::control_obj_vt,
         as_control_block: |this| Some(Self::of(this)),
+        as_ranged: |this| Some(Self::of(this)),
         as_heat_consumer: |this| Some(Self::of(this)),
         remove: Self::remove,
         drawrot: |this| Self::of(this).base_rotation().get() - 90.0,

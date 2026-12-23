@@ -7,7 +7,7 @@ For each step whose state differs (`-a`: for every step, `-1`: only for the firs
 paired by place. The comparison is exact (to the decimals asked by `world:<decimals>`) unless a tolerance is given.
 With `random:true` in the steps: the first random number that is drawn at a different place. The exit code is 1 if a step differs.
 """
-import argparse, collections, re, sys
+import argparse, collections, re, struct, sys, zlib
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("java")
@@ -62,9 +62,39 @@ def close(a, b):
     return True
 
 
+def inflate(d):
+    i = d.find(b"\x78\x9c")
+    if i < 4: return d
+    n = struct.unpack(">i", d[i - 4:i])[0]
+    try: return d[:i - 4] + zlib.decompress(d[i:i + n]) + d[i + n:]
+    except zlib.error: return d
+
+
+def data(a, b):
+    """what differs between two objects written as in a save (`bytes:true`), without the last bit of the floats: Math.sin… of Java is not StrictMath"""
+    # (the code of the processors is compressed: another zlib gives other bytes)
+    a, b = [inflate(bytes.fromhex(x[5:])) for x in (a, b)]
+    if len(a) != len(b): return f"{len(a)} bytes {a.hex()[:160]}", f"{len(b)} bytes {b.hex()[:160]}"
+    i = 0
+    while i < len(a):
+        if a[i] != b[i]:
+            for size, kind in (4, ">f"), (8, ">d"):
+                for k in range(max(0, i - size + 1), min(i, len(a) - size) + 1):
+                    x, y = struct.unpack(kind, a[k:k + size])[0], struct.unpack(kind, b[k:k + size])[0]
+                    if a[k:i] == b[k:i] and 1e-12 < abs(x) < 1e9 and abs(x - y) <= max(args.t, 2e-6 * abs(x)): break
+                else: continue
+                i = k + size - 1
+                break
+            else: return f"data[{i}] {a[max(0, i - 6):i].hex()}[{a[i:i + 10].hex()}", f"{b[i:i + 10].hex()}]"
+        i += 1
+
+
 def fields(a, b):
     """the fields that differ"""
     x, y = [{(p.partition("=")[0] if "=" in p else i): p for i, p in enumerate(l.split(" "))} for l in (a, b)]
+    if "data" in x and "data" in y and x["data"] != y["data"]:
+        d = data(x["data"], y["data"])
+        x["data"], y["data"] = d or ("", "")
     return [(x.get(k, "-"), y.get(k, "-")) for k in list(x) + [k for k in y if k not in x] if x.get(k) != y.get(k) and not (args.t and k in x and k in y and close(x[k], y[k]))]
 
 

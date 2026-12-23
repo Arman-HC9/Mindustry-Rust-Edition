@@ -55,6 +55,8 @@ def read(path):
         if line.startswith("! "):
             if not any(re.search(r, line[2:]) for r in IGNORED_EVENTS): cur["events"].append(line[2:])
             continue
+        # (the state of the game: see tools/sim-diff.py)
+        if line.startswith("# "): continue
         depth = len(line) - len(line.lstrip(" "))
         parts = line.strip(" ").split("\t")
         head, props = parts[0], collections.OrderedDict()

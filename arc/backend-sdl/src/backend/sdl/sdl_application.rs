@@ -293,6 +293,15 @@ impl SdlApplication {
                 }
                 frame += 1;
             }
+            // (the events that the scripted comparisons simulate)
+            for mut event in arc_core::rt::scene_dump::take_inputs() {
+                event.resize(64, 0);
+                if event[0] == SDL_EVENT_KEYBOARD && event[4] < 0 {
+                    let key = -1 - event[4];
+                    event[4] = (0..512).find(|i| crate::backend::sdl::sdl_scanmap::SdlScanmap::get_code(*i).ordinal() == key).unwrap_or(0);
+                }
+                input.handle_input(&event);
+            }
             while SDL::SDL_PollEvent(&mut inputs) {
                 if inputs[0] == SDL_EVENT_QUIT {
                     running.set(false);

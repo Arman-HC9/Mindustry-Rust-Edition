@@ -230,9 +230,6 @@ impl SchematicsDialog {
                 s2.search.borrow_mut().clear();
                 s2.search_field.set_text(Some(""));
                 Self::setup(&s2);
-                if Core::app().is_desktop() {
-                    Core::scene().set_keyboard_focus(Some(s2.search_field.clone()));
-                }
             }));
         }
         {
@@ -261,6 +258,10 @@ impl SchematicsDialog {
     /// `show()`
     pub fn show(&self) {
         self.dialog.show();
+
+        if Core::app().is_desktop() {
+            Core::scene().set_keyboard_focus(Some(self.s.search_field.clone()));
+        }
     }
 
     /// `showInfo(Schematic schematic)`

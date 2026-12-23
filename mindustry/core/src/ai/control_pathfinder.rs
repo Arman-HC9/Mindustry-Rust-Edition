@@ -347,6 +347,34 @@ fn push_unique(list: &mut Vec<Rc<PathRequest>>, r: &Rc<PathRequest>) {
 }
 
 impl ControlPathfinder {
+    /// The state of the pathfinding, for the scripted comparisons (`ui_tour`).
+    pub(crate) fn describe(&self) -> Vec<String> {
+        let mut lines = Vec::new();
+        for f in self.fields.borrow().values() {
+            let mut clusters: Vec<String> = f.fields.borrow().entries().map(|(k, w)| format!("{k}:{:x}", w.iter().fold(0i64, |h, x| h.wrapping_mul(31).wrapping_add(*x as i64)) & 0xffff_ffff)).collect();
+            clusters.sort();
+            lines.push(format!("path field {} goal={} frontier={} clusters={}", f.map_key, f.goal_pos, f.frontier.borrow().size(), clusters.join("|")));
+        }
+        for r in self.unit_requests.borrow().values() {
+            let path: Vec<String> = r.result_path.borrow().iter().map(|x| x.to_string()).collect();
+            lines.push(format!(
+                "path request {} {} to={} path={} tile={} target={} old={} notFound={} invalid={} ray={}",
+                r.unit.type_().mappable.name,
+                r.unit.id(),
+                r.destination,
+                path.join(","),
+                r.last_tile.get(),
+                r.last_target_tile.borrow().as_ref().map_or("null".to_string(), |t| format!("{},{}", t.x.get(), t.y.get())),
+                r.old_cache.borrow().as_ref().map_or("null".to_string(), |c| c.map_key.to_string()),
+                r.not_found.get(),
+                r.invalidated.get(),
+                r.last_raycast_result.get()
+            ));
+        }
+        lines.sort();
+        lines
+    }
+
     /// `ControlPathfinder()`
     pub fn new() -> ControlPathfinder {
         Self::check_events();
@@ -582,6 +610,7 @@ impl ControlPathfinder {
         if Vars::net().client() || self.started.get() {
             return;
         }
+        self.last_invalid_check.set(Time::millis() + INVALIDATE_CHECK_INTERVAL);
         self.started.set(true);
     }
 
@@ -1812,9 +1841,6 @@ impl ControlPathfinder {
             return;
         }
         let now = Time::millis();
-        if self.last_invalid_check.get() == 0 {
-            self.last_invalid_check.set(now + INVALIDATE_CHECK_INTERVAL);
-        }
         // (a scripted run with a fixed clock updates at each frame, like the original with a pause between the frames: see `ui_tour`)
         if now - self.last_run.get() < UPDATE_INTERVAL && Time::fixed_millis().is_none() {
             return;
@@ -1844,8 +1870,9 @@ impl ControlPathfinder {
         self.clusters_to_update.borrow_mut().clear();
 
         // periodically check for invalidated paths
-        if Time::time_since_millis(self.last_invalid_check.get()) > INVALIDATE_CHECK_INTERVAL {
-            self.last_invalid_check.set(Time::millis());
+        let now = crate::ui_tour::pathfinding_millis();
+        if now - self.last_invalid_check.get() > INVALIDATE_CHECK_INTERVAL {
+            self.last_invalid_check.set(now);
 
             let pending: Vec<Rc<PathRequest>> = std::mem::take(&mut *self.invalid_requests.borrow_mut());
             let mut keep: Vec<Rc<PathRequest>> = Vec::new();

@@ -2304,37 +2304,36 @@ impl UnitType {
         self.apply_color(unit);
 
         // draw back items
-        if unit.stack().amount > 0 {
-            let item = unit.item();
-            if unit.item_time() > 0.01 {
-                let sin = Mathf::absin(Time::get().time, 5.0, 1.0);
-                let mut size = (Vars::itemSize + sin) * unit.item_time();
-                let ox = Angles::trnsx(unit.rotation() + 180.0, self.item_offset_y.get());
-                let oy = Angles::trnsy(unit.rotation() + 180.0, self.item_offset_y.get());
+        // (the icon shrinks once the unit has nothing left: only `itemTime` counts)
+        let item = unit.item();
+        if unit.item_time() > 0.01 {
+            let sin = Mathf::absin(Time::get().time, 5.0, 1.0);
+            let mut size = (Vars::itemSize + sin) * unit.item_time();
+            let ox = Angles::trnsx(unit.rotation() + 180.0, self.item_offset_y.get());
+            let oy = Angles::trnsy(unit.rotation() + 180.0, self.item_offset_y.get());
 
-                Draw::mixcol_a(&Pal::accent, sin * 0.1);
-                let icon = item.full_icon.borrow().clone().expect("fullIcon");
-                Draw::rect_rot_wh(&icon, unit.x() + ox, unit.y() + oy, size, size, unit.rotation());
-                Draw::mixcol();
+            Draw::mixcol_a(&Pal::accent, sin * 0.1);
+            let icon = item.full_icon.borrow().clone().expect("fullIcon");
+            Draw::rect_rot_wh(&icon, unit.x() + ox, unit.y() + oy, size, size, unit.rotation());
+            Draw::mixcol();
 
-                size = ((3.0 + sin) * unit.item_time() + 0.5) * 2.0;
-                Draw::color_c(&Pal::accent);
-                Draw::rect_wh(&self.item_circle_region.borrow(), unit.x() + ox, unit.y() + oy, size, size);
+            size = ((3.0 + sin) * unit.item_time() + 0.5) * 2.0;
+            Draw::color_c(&Pal::accent);
+            Draw::rect_wh(&self.item_circle_region.borrow(), unit.x() + ox, unit.y() + oy, size, size);
 
-                if unit.is_local() && !Vars::renderer().pixelate.get() {
-                    crate::ui::fonts::Fonts::outline().draw_scaled(
-                        &unit.stack().amount.to_string(),
-                        unit.x() + ox,
-                        unit.y() + oy - 3.0,
-                        &Pal::accent,
-                        0.25 * unit.item_time() / arc_core::scene::ui::layout::scl::Scl::scl1(),
-                        false,
-                        arc_core::util::align::Align::center,
-                    );
-                }
-
-                Draw::reset();
+            if unit.is_local() && !Vars::renderer().pixelate.get() {
+                crate::ui::fonts::Fonts::outline().draw_scaled(
+                    &unit.stack().amount.to_string(),
+                    unit.x() + ox,
+                    unit.y() + oy - 3.0,
+                    &Pal::accent,
+                    0.25 * unit.item_time() / arc_core::scene::ui::layout::scl::Scl::scl1(),
+                    false,
+                    arc_core::util::align::Align::center,
+                );
             }
+
+            Draw::reset();
         }
     }
 

@@ -3297,18 +3297,20 @@ impl UnitTypes {
         weapon216.cooldown_time.set(60.0);
         weapon216.parts.borrow_mut().push(region_part219 as &'static dyn crate::entities::part::draw_part::DrawPartT);
         let bullet_type220 = crate::entities::bullet::bullet_type::BulletType::new();
+        // (created before the wave: the effects are sent by their number)
+        let spark_effect = Effect::new(9.0, |e: &mut EffectContainer| {
+            Draw::color_lerp(&Color::white, &e.color, e.fin());
+            Lines::stroke(0.7 + e.fout());
+            Lines::square_rot(e.x, e.y, e.fin() * 5.0, e.rotation + 45.0);
+            Drawf::light(e.x, e.y, 23.0, &e.color, e.fout() * 0.7);
+        }).this();
         let wave_effect_big = crate::entities::effect::wave_effect::WaveEffect::new();
         wave_effect_big.color_from.set(Pal::techBlue);
         wave_effect_big.color_to.set(Pal::techBlue);
         wave_effect_big.size_to.set(15.0);
         wave_effect_big.lifetime.set(12.0);
         wave_effect_big.stroke_from.set(3.0);
-        bullet_type220.shoot_effect.set(crate::entities::effect::multi_effect::MultiEffect::new_effects(vec![Fx::shoot_big_color().this(), Effect::new(9.0, |e: &mut EffectContainer| {
-            Draw::color_lerp(&Color::white, &e.color, e.fin());
-            Lines::stroke(0.7 + e.fout());
-            Lines::square_rot(e.x, e.y, e.fin() * 5.0, e.rotation + 45.0);
-            Drawf::light(e.x, e.y, 23.0, &e.color, e.fout() * 0.7);
-        }).this(), wave_effect_big as &'static dyn crate::entities::effect_class::EffectT]));
+        bullet_type220.shoot_effect.set(crate::entities::effect::multi_effect::MultiEffect::new_effects(vec![Fx::shoot_big_color().this(), spark_effect, wave_effect_big as &'static dyn crate::entities::effect_class::EffectT]));
         bullet_type220.smoke_effect.set(crate::content::fx::Fx::shoot_big_smoke2().this());
         weapon216.shake.set(2.0);
         bullet_type220.speed.set(0.0);

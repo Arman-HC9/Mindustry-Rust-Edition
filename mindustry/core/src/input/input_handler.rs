@@ -1922,9 +1922,10 @@ impl InputHandler {
         }
 
         let build = Vars::world().build_world(mw.x, mw.y)?;
-        let cont = build.as_control_block()?;
+        // (`unit()` creates the unit of the block: only asked once the block can be controlled)
+        let cont = build.as_control_block().filter(|c| c.can_control() && std::ptr::eq(build.team(), player.team()))?;
         let cu = cont.unit();
-        if cont.can_control() && std::ptr::eq(build.team(), player.team()) && !player.unit().is_some_and(|pu| Rc::ptr_eq(&pu, &cu)) && cu.is_ai() {
+        if !player.unit().is_some_and(|pu| Rc::ptr_eq(&pu, &cu)) && cu.is_ai() {
             return Some(cu);
         }
         None

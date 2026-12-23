@@ -8,10 +8,10 @@
 //! `+` (only the dialogs are closed); a name that starts with `*` is replaced by one step for each clickable element of the screen (`name/0`, `name/1`…). Actions:
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
-//! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
-//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `rules` (the rules and the markers), `name:<player>`, `fragment:<console|chat|players|minimap>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
-//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `frames:true|false` (writes the camera, the last id and the random numbers at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
-//! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
+//! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `menu:<seed>` (another background of the main menu), `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
+//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `rules` (the rules and the markers), `name:<player>`, `fragment:<console|chat|players|minimap>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `paths`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
+//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `bytes:true|false` (the buildings and the units are also written as in a save), `frames:true|paths|items|false` (writes the camera, the last id and the random numbers at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
+//! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`, `input:move,<x>,<y>|down,<button>|up,<button>|scroll,<n>|keydown,<key>|keyup,<key>` (what the mouse and the keyboard send, for the game itself), `effects:<from>,<n>` (see `test_bench`),
 //! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock), `view:[core,]<x>,<y>,<scale>` (the camera stays there, without the interface: to compare the drawing),
 //! `slow:<ms>` (pause between two frames of the game, so that the pathfinding of the original, which runs in a thread, keeps up).
 
@@ -76,10 +76,18 @@ struct Tour {
     extra: Vec<String>,
     /// writes the camera, the last id and the random numbers at each frame
     each_frame: bool,
+    /// and the pathfinding
+    frame_paths: bool,
+    /// and what the units carry
+    frame_items: bool,
 }
 
 thread_local! {
     static TOUR: RefCell<Option<Tour>> = const { RefCell::new(None) };
+    /// the clock of the next frame
+    static NEXT_CLOCK: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
+    /// the buildings and the units are also written as in a save
+    static WRITE_BYTES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// the position of the camera, chosen by `view`
     static VIEW: std::cell::Cell<Option<(f32, f32)>> = const { std::cell::Cell::new(None) };
 }
@@ -107,7 +115,15 @@ fn start() -> Option<Tour> {
             scene_dump::record(|| format!("log {level} {}", text.split('\n').next().unwrap_or("")));
         }
     });
-    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None, extra: Vec::new(), each_frame: false })
+    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None, extra: Vec::new(), each_frame: false, frame_paths: false, frame_items: false })
+}
+
+/// The clock that the pathfinding must use.
+pub(crate) fn pathfinding_millis() -> i64 {
+    match NEXT_CLOCK.get() {
+        0 => arc_core::util::time::Time::millis(),
+        next => next,
+    }
 }
 
 pub fn event(text: String) {
@@ -119,6 +135,8 @@ impl Tour {
         // `Time.millis()` follows the frames instead of the real time
         self.frames += 1;
         arc_core::util::time::Time::set_fixed_millis(1_700_000_000_000 + self.frames * 1000 / 60);
+        // (the pathfinding of the original runs between two frames, after the clock has moved; that of the port at the end of the update, before)
+        NEXT_CLOCK.set(1_700_000_000_000 + (self.frames + 1) * 1000 / 60);
         if self.slow > 0 && (Vars::state().is_game() || Vars::net().active()) {
             std::thread::sleep(std::time::Duration::from_millis(self.slow));
         }
@@ -129,7 +147,15 @@ impl Tour {
         if self.each_frame {
             use arc_core::rt::scene_dump::num;
             let p = Core::camera().position;
-            event(format!("frame tick={} camera={},{},{} id={} rand={:x}", num(Vars::state().tick as f32), num(p.x), num(p.y), num(Core::camera().width), crate::entities::entity_group::last_id(), Mathf::rand().get_state(0)));
+            event(format!("frame tick={} bullets={} shooting={} camera={},{},{} id={} rand={:x}", num(Vars::state().tick as f32), Groups::bullet().size(), Vars::player().shooting(), num(p.x), num(p.y), num(Core::camera().width), crate::entities::entity_group::last_id(), Mathf::rand().get_state(0)));
+        }
+        if self.frame_paths {
+            Vars::control_path().describe().into_iter().for_each(event);
+        }
+        if self.frame_items {
+            use arc_core::rt::scene_dump::num3;
+            let units: String = Groups::unit().iter().filter(|u| u.stack().amount > 0 || u.item_time() > 0.001).map(|u| format!("{}:{}:{}|", u.id(), u.stack().amount, num3(u.item_time()))).collect();
+            event(format!("items {units}"));
         }
         self.wait -= 1;
         if self.wait >= 0 {
@@ -349,7 +375,7 @@ impl Tour {
                 Vars::ui().hudfrag.borrow().as_ref().unwrap().set_shown(false);
                 self.wait = 1;
             }
-            "empty" | "benches" | "turrets" | "fights" => {
+            "empty" | "benches" | "turrets" | "fights" | "effects" => {
                 // the test bench
                 use crate::test_bench;
                 let (a, b) = arg.split_once(',').unwrap();
@@ -357,6 +383,7 @@ impl Tour {
                     "empty" => test_bench::empty,
                     "benches" => test_bench::benches,
                     "turrets" => test_bench::turrets,
+                    "effects" => test_bench::effects,
                     _ => test_bench::fights,
                 };
                 f(a.parse().unwrap(), b.parse().unwrap());
@@ -443,6 +470,11 @@ impl Tour {
                 crate::test_bench::scene(&std::path::Path::new(&steps).with_file_name("scenes").join(format!("{arg}.txt")));
                 self.wait = 0;
             }
+            "paths" => {
+                // the pathfinding of the commanded units: the fields (with the sum of the weights of each cluster) and the requests
+                Vars::control_path().describe().into_iter().for_each(event);
+                self.wait = 0;
+            }
             "ai" => {
                 self.ai();
                 self.wait = 0;
@@ -479,8 +511,14 @@ impl Tour {
                 self.wait = 0;
             }
             "clock" => self.clock = true,
+            "bytes" => {
+                WRITE_BYTES.set(arg == "true");
+                self.wait = 0;
+            }
             "frames" => {
-                self.each_frame = arg == "true";
+                self.each_frame = arg != "false";
+                self.frame_paths = arg == "paths";
+                self.frame_items = arg == "items";
                 self.wait = 0;
             }
             "world" => {
@@ -594,6 +632,11 @@ impl Tour {
                 self.steps.splice(self.index..self.index, list);
             }
             "unit" => {
+                // (alone: units at the same place are pushed at random)
+                let others: Vec<_> = Groups::unit().iter().filter(|u| !u.is_player()).collect();
+                for u in others {
+                    u.remove();
+                }
                 let ty = Vars::content().get_by_name(ContentType::unit, Some(arg)).expect("NullPointerException: unit");
                 let ty = ty.find_class::<crate::type_::unit_type::UnitType>().unwrap();
                 let core = Vars::player().core().unwrap();
@@ -623,8 +666,33 @@ impl Tour {
                 let (x, y) = arg.split_once(',').unwrap();
                 Core::scene().mouse_moved(x.parse().unwrap(), y.parse().unwrap());
             }
+            "menu" => {
+                // the background of the main menu made with that seed
+                Mathf::rand().set_seed(arg.parse().unwrap());
+                Vars::ui().menufrag.borrow().as_ref().unwrap().new_background();
+                self.wait = 1;
+            }
+            "input" => {
+                Self::input(arg);
+                self.wait = 0;
+            }
             _ => panic!("RuntimeException: unknown action {a}"),
         }
+    }
+
+    /// An event of the mouse or of the keyboard, as SDL sends it (y from the top of the window in SDL, from the bottom here).
+    fn input(arg: &str) {
+        let p: Vec<&str> = arg.split(',').collect();
+        let h = Core::graphics().get_height();
+        let (x, y) = (Core::input().mouse_x(), h - Core::input().mouse_y());
+        let num = |i: usize| p[i].parse::<i32>().unwrap();
+        scene_dump::push_input(match p[0] {
+            "move" => vec![2, num(1), h - num(2)],
+            "down" | "up" => vec![3, (p[0] == "down") as i32, x, y, if p[1] == "right" { 3 } else if p[1] == "middle" { 2 } else { 1 }],
+            "scroll" => vec![4, 0, num(1)],
+            "keydown" | "keyup" => vec![5, (p[0] == "keydown") as i32, 0, 0, -1 - KeyCode::value_of(p[1]).unwrap().ordinal()],
+            _ => panic!("RuntimeException: unknown input {arg}"),
+        });
     }
 
     /// The last visible thing added to the scene, or its root.
@@ -824,6 +892,9 @@ fn world_state(digits: usize) -> String {
             num3(u.floor_speed_multiplier()),
             num3(u.drag())
         ));
+        if WRITE_BYTES.get() {
+            *lines.last_mut().unwrap() += &hex(|w| crate::gen_::Entityc::write(&*u, w));
+        }
     }
     for b in Groups::build().iter() {
         let t = b.tile();
@@ -864,6 +935,9 @@ fn world_state(digits: usize) -> String {
         if let Some(p) = b.power() {
             let _ = write!(s, " power={},links{}", num3(p.status.get()), p.links.size());
         }
+        if WRITE_BYTES.get() {
+            s += &hex(|w| b.write_all(w));
+        }
         lines.push(s);
     }
     for b in Groups::bullet().iter() {
@@ -871,6 +945,12 @@ fn world_state(digits: usize) -> String {
     }
     lines.sort();
     lines.iter().map(|l| format!("# {l}\n")).collect()
+}
+
+fn hex(write: impl FnOnce(&mut arc_core::util::io::writes::Writes)) -> String {
+    let mut out = Vec::new();
+    write(&mut arc_core::util::io::writes::Writes::new(arc_core::rt::jio::DataOutputStream::new(&mut out)));
+    out.iter().fold(" data=".to_string(), |s, b| s + &format!("{b:02x}"))
 }
 
 /// Calls `f` for the visible elements of a tree.

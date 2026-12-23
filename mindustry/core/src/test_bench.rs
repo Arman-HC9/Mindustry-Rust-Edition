@@ -45,6 +45,9 @@ fn is<T: std::any::Any>(b: &'static dyn BlockT) -> bool {
 /// `empty:<width>,<height>`: a map of sand, with a core of each team in two corners.
 pub fn empty(width: i32, height: i32) {
     Vars::logic().reset();
+    // (nothing of the last scene: the entities that wait for their pool would take ids)
+    crate::gen_::Groups::update_pooling();
+    crate::entities::entity_group::reset_last_id();
     Vars::state().rules.attack_mode = true;
     Vars::world().load_generator(width, height, |tiles| {
         for x in 0..width {
@@ -68,6 +71,57 @@ pub fn empty(width: i32, height: i32) {
     }
     renderer.set_scale(4.0);
     arc_core::core::Core::camera().position.set_xy(64.0, 64.0);
+}
+
+/// `effects:<from>,<count>`: every effect, with the data that it draws.
+pub fn effects(from: i32, count: i32) {
+    use crate::content::fx::{Fx, ShieldBreakData};
+    use crate::gen_::{Posc, Unitc};
+    use arc_core::rt::java::AnyObj;
+    use std::rc::Rc;
+    let ts = Vars::tilesize;
+    for (i, e) in crate::entities::effect_class::Effect::all().iter().enumerate().skip(from as usize).take(count as usize) {
+        let k = i as i32 - from;
+        let (x, y) = (((20 + k % 12 * 9) * ts) as f32, ((6 + k / 12 * 8) * ts) as f32);
+        let f = e.effect();
+        crate::ui_tour::event(format!("effect {i} lifetime={} clip={} layer={} delay={} rotation={} follow={}{}", f.lifetime.get(), f.clip.get(), f.layer.get(), f.start_delay.get(), f.base_rotation.get(), f.follow_parent.get(), f.rot_with_parent.get()));
+        let is = |list: &[&'static crate::entities::effect_class::Effect]| list.iter().any(|f| f.id == e.effect().id);
+        let to = Vec2::new(x + 32.0, y + 24.0);
+        let dagger = || UnitTypes::dagger().unit_type();
+        let block = |name: &str| named(name);
+        let data: Option<AnyObj> = if is(&[Fx::unit_control(), Fx::unit_despawn(), Fx::unit_shield_break()]) {
+            let unit: Rc<dyn Unitc> = dagger().create(Team::sharded());
+            Posc::set(&*unit, x, y);
+            Some(Rc::new(unit))
+        } else if is(&[Fx::block_crash(), Fx::core_build_block(), Fx::upgrade_core(), Fx::heal_block_full()]) {
+            Some(Rc::new(block("scatter")))
+        } else if is(&[Fx::unit_spawn(), Fx::unit_assemble()]) {
+            Some(crate::entities::effect_class::content_data(dagger()))
+        } else if is(&[Fx::unit_spirit(), Fx::item_transfer(), Fx::point_beam(), Fx::regen_suppress_seek(), Fx::chain_lightning(), Fx::chain_emp()]) {
+            Some(Rc::new(to))
+        } else if is(&[Fx::lightning()]) {
+            Some(Rc::new(arc_core::struct_::seq::Seq::with([Vec2::new(x, y), Vec2::new(x + 16.0, y + 9.0), Vec2::new(x + 25.0, y - 4.0), Vec2::new(x + 40.0, y + 12.0)])))
+        } else if is(&[Fx::payload_deposit()]) {
+            Some(Rc::new(crate::world::blocks::units::unit_assembler::YeetData::new(to, dagger().this())))
+        } else if is(&[Fx::unit_wreck()]) {
+            Some(Rc::new(dagger().full_icon.borrow().clone().unwrap()))
+        } else if is(&[Fx::drop_item()]) {
+            Some(crate::entities::effect_class::content_data(crate::content::items::Items::copper()))
+        } else if is(&[Fx::lancer_laser_shoot_smoke()]) {
+            Some(Rc::new(40.0f32))
+        } else if is(&[Fx::shield_break()]) {
+            Some(Rc::new(ShieldBreakData { sides: 6, rotation: 15.0 }))
+        } else if is(&[Fx::leg_destroy()]) {
+            Some(Rc::new(crate::entities::leg_destroy_data::LegDestroyData::new(Vec2::new(x, y), to, block("duo").region.borrow().clone())))
+        } else if is(&[Fx::debug_line()]) {
+            Some(Rc::new(vec![Vec2::new(x, y), to]))
+        } else if is(&[Fx::debug_rect()]) {
+            Some(Rc::new(arc_core::math::geom::rect::Rect::new(x, y, 30.0, 20.0)))
+        } else {
+            None
+        };
+        e.effect().at_full(x, y, 25.0, crate::graphics::pal::Pal::accent, data);
+    }
 }
 
 fn blocks() -> Vec<&'static dyn BlockT> {

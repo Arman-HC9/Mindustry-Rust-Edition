@@ -323,6 +323,7 @@ if __name__ == "__main__":
     p.add_argument("-p", type=int, default=6)
     p.add_argument("-t", type=int, nargs="+", default=[30, 270])
     p.add_argument("--write-only", action="store_true")
+    p.add_argument("--bytes", action="store_true", help="also compare every building and unit as written in a save")
     p.add_argument("--shots", action="store_true", help="also compare the pictures of the scenes")
     a = p.parse_args()
     steps = a.out / "fuzz"
@@ -338,13 +339,14 @@ if __name__ == "__main__":
             (steps / "scenes" / f"{name}.txt").write_text(text)
             names.append(name)
     files = []
+    bytes_ = "bytes:true; " if a.bytes else ""
     for i in range(min(a.p, len(names))):
         f = steps / f"sim-fuzz{i}.txt"
         mine = names[i :: a.p]
         # the programs alone, an instruction at a time
         text = "".join(f"{n}-trace = slow:40; empty:110,60; scene:{n}" + "".join(f"; do:trace {30 + k * 4} 16 {TRACE}" for k in range(3)) + "\n" for n in mine if n.startswith(("logic", "wlogic")))
         for n in mine:
-            text += f"{n} = slow:40; empty:110,60; scene:{n}; world:5\n"
+            text += f"{n} = slow:40; {bytes_}empty:110,60; scene:{n}; world:5\n"
             view = "view:46,27,3; " if a.shots else ""
             if n in actions: text += "".join(f"+{n}.{k} = " + "".join(f"do:{x}; " for x in do) + f"tick:+45; {view}world:5; rules\n" for k, do in enumerate(actions[n]))
             else: text += "".join(f"+{n}.{t} = tick:+{t}; {view}world:5; rules\n" for t in a.t)

@@ -103,6 +103,11 @@ impl MenuFragment {
         }
     }
 
+    /// Generates another background (for the scripted comparisons, see `ui_tour`).
+    pub(crate) fn new_background(&self) {
+        *self.s.renderer.borrow_mut() = Some(Rc::new(RefCell::new(MenuRenderer::new())));
+    }
+
     /// `build(Group parent)`
     pub fn build(&self, parent: &dyn Element) {
         let s = self.s.clone();

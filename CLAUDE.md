@@ -296,6 +296,9 @@ Update this section at the end of every session.
   own class, no picture of unit assemblers and payload mass drivers, doors/ducts/conduits/plastanium conveyors were not redrawn when they changed (`recache`), the fog of the minimap was upside down, no marks on the blocks to demolish, wrong glows and rotations.
 - **Other audits**: `tools/shadow-audit.py` (a method that hides the virtual method of its parent: `floor.draw_base()` skipped the ores), `tools/parent-audit.py` (a class with another parent than in Java, fields that the port never uses),
   `tools/override-audit.py` compares exact names now.
+- **State compared as in a save**: with `bytes:true` (`tools/ui-fuzz.py --bytes`) the tours also write every building and unit with `write(Writes)`; `tools/sim-diff.py` compares them byte by byte (last bit of the floats excepted). Bugs found: the range of a turret
+  did not follow its ammo (`Ranged` of `TurretBuild`), a payload is not dropped while it pushes a unit (`Tmp.v1` is shared in Java), a processor could not read its own links, `BlockUnit`s created by the mouse, the number of an effect (they are sent by number).
+  30 real saves, the 427 effects, 1145 screens and hundreds of random scenes are identical, pictures included. The mouse and the keyboard can be simulated (`input:…`), the pathfinding followed (`paths`, `frames:paths`).
 - **Interface**: the actions of the scene get seconds (they were 60 times too fast), the chat and the console are real `Table` subclasses like in Java. Tours can also follow a processor instruction by instruction (`do:trace x y n`) and write each frame (`frames:true`).
 - **Double borrows**: the accessors of the generated entities hand out guards that only borrow when needed (`arc_core::rt::field_ref`), and the item/liquid/power modules are shared
   handles: `unit.mounts()`, `build.power()`… can be read any number of times at once. Only a change made while a list of the same object is being read still fails.

@@ -28,6 +28,9 @@ public class Bench{
     /** `empty:<width>,<height>`: a map of sand, with a core of each team in two corners. */
     static void empty(int width, int height){
         logic.reset();
+        // (nothing of the last scene: the entities that wait for their pool would take ids)
+        Groups.updatePooling();
+        Reflect.set(EntityGroup.class, "lastId", 0);
         state.rules.attackMode = true;
         world.loadGenerator(width, height, tiles -> {
             for(int x = 0; x < width; x++) for(int y = 0; y < height; y++) tiles.set(x, y, new Tile(x, y, content.block("sand-floor"), Blocks.air, Blocks.air));
@@ -46,11 +49,16 @@ public class Bench{
         arc.Core.camera.position.set(64, 64);
     }
 
+    static String num(float f){
+        return f == (long)f ? "" + (long)f : "" + f;
+    }
+
     /** `effects:<from>,<count>`: every effect, with the data that it draws. */
     static void effects(int from, int count){
         for(int i = from; i < Math.min(from + count, Effect.all.size); i++){
             float x = (20 + (i - from) % 12 * 9) * tilesize, y = (6 + (i - from) / 12 * 8) * tilesize;
             Effect e = Effect.all.get(i);
+            UiTour.event("effect " + i + " lifetime=" + num(e.lifetime) + " clip=" + num(e.clip) + " layer=" + num(e.layer) + " delay=" + num(e.startDelay) + " rotation=" + num(e.baseRotation) + " follow=" + e.followParent + e.rotWithParent);
             Object data = null;
             Vec2 to = new Vec2(x + 32, y + 24);
             Unit unit = null;

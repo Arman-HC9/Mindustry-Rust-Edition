@@ -272,6 +272,8 @@ pub fn lobj_to_jobj(o: Option<&LObj>) -> Option<crate::io::type_io::JObj> {
         LObj::Content(c) => JObj::Content(*c),
         LObj::Team(t) => JObj::Team(t),
         LObj::Building(b) => JObj::Building(b.clone()),
+        // (`TypeIO.writeObject` writes bullets as null)
+        LObj::Entity(e) if e.rc_bulletc().is_some() => JObj::WrittenAsNull,
         LObj::Entity(e) => JObj::UnitBox(e.id()),
         LObj::Other(a) => JObj::LAccess(*a.downcast_ref::<crate::logic::l_access::LAccess>()?),
     })

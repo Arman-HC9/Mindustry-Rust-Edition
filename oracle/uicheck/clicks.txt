@@ -1,0 +1,21 @@
+# each clickable element of the dialogs of the menu, clicked (a name that starts with * gives one step for each element)
+*join = show:join
+*custom = show:custom
+*maps = show:maps
+*load = show:load
+*settings = show:settings
+*settings-game = show:settings; click:@settings.game
+*settings-graphics = show:settings; click:@settings.graphics
+*settings-sound = show:settings; click:@settings.sound
+*settings-data = show:settings; click:@settings.data
+*controls = show:controls
+*about = show:about
+*discord = show:discord
+*database = show:database
+*schematics = show:schematics
+*planet = show:planet
+*research = show:research
+*effects = show:effects
+*bans = show:bans
+*admins = show:admins
+*language = show:language

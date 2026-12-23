@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/graphics/MenuRenderer.java
 
-//! Port notes: `UnitType.sample` is not stored on the type: the renderer keeps one unit of the flyer type, never added to the groups.
+//! Port notes: the renderer keeps the `sample` of its flyer type.
 
 use std::rc::Rc;
 
@@ -58,7 +58,7 @@ impl MenuRenderer {
         use crate::content::unit_types::UnitTypes;
         let types: [&'static dyn crate::type_::unit_type::UnitTypeT; 9] = [UnitTypes::flare(), UnitTypes::horizon(), UnitTypes::zenith(), UnitTypes::mono(), UnitTypes::poly(), UnitTypes::mega(), UnitTypes::alpha(), UnitTypes::beta(), UnitTypes::gamma()];
         let flyer_type = *Structs::random(&types).unwrap();
-        let sample = flyer_type.create(Team::sharded());
+        let sample = flyer_type.sample.borrow().clone().expect("NullPointerException: sample");
 
         let mut this = MenuRenderer {
             width,
@@ -294,7 +294,7 @@ impl MenuRenderer {
         s.set_elevation(1.0);
         s.set_team(Team::sharded());
         s.set_rotation(self.flyer_rot);
-        s.set_type_(self.flyer_type);
+        s.set_type(self.flyer_type);
         s.heal();
 
         self.flyers_each(|x, y| {

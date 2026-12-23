@@ -140,8 +140,10 @@ impl PayloadBlock {
     }
 
     /// `pushOutput(Payload payload, float progress)`
-    pub fn push_output(payload: &Rc<dyn Payload>, progress: f32) {
+    /// Returns the last vector that it wrote in `Tmp.v1` (see `moveOutPayload`).
+    pub fn push_output(payload: &Rc<dyn Payload>, progress: f32) -> Option<Vec2> {
         let thresh = 0.55;
+        let mut last = None;
 
         if progress >= thresh {
             let leg_step = payload.as_any().downcast_ref::<UnitPayload>().is_some_and(|u| u.unit.type_().allow_leg_step.get());
@@ -157,9 +159,11 @@ impl PayloadBlock {
                     let mut v = Vec2::new(u.x() - x, u.y() - y);
                     v.set_length((rs - dst).min(1.0)).scl(scl);
                     u.vel().add_xy(v.x, v.y);
+                    last = Some(v);
                 }
             });
         }
+        last
     }
 }
 
@@ -400,7 +404,10 @@ impl PayloadBlockBuild {
 
         if can_dump && !can_move {
             let d = me.pay_vector.borrow().dst_xy(dest.x, dest.y);
-            PayloadBlock::push_output(&payload, 1.0 - (d / (size * ts / 2.0)));
+            // (`dest` is `Tmp.v1` in Java, which `pushOutput` overwrites when it pushes a unit: the payload then waits)
+            if let Some(v) = PayloadBlock::push_output(&payload, 1.0 - (d / (size * ts / 2.0))) {
+                dest = v;
+            }
         }
 
         if me.pay_vector.borrow().dst_xy(dest.x, dest.y) <= 0.001 {

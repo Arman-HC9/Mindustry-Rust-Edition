@@ -123,7 +123,7 @@ def select():
 
 
 def effects():
-    for f in range(0, 300, 60):
+    for f in range(0, 720, 60):
         yield tuple(f"{'+' if t else ''}e{f}.{t} = " + (f"empty:130,46; view:73,23,2; effects:{f},60; " if not t else "") + f"tick:+{5 if not t else 8}; view:73,23,2" for t in range(5))
 
 

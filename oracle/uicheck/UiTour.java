@@ -1,6 +1,7 @@
 import arc.*;
 import arc.backend.sdl.*;
 import arc.files.*;
+import arc.func.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.graphics.g2d.TextureAtlas.*;
@@ -170,6 +171,8 @@ public class UiTour{
         return true;
     }
 
+    static int turns;
+    static final Set<Integer> doneTurns = Collections.synchronizedSet(new HashSet<>());
     static long frames, waitJoin;
     static String waitSignal;
     /** `Time.fixedMillis` of the patched `Time` class: `Time.millis()` follows the frames instead of the real time, like in the port. */
@@ -214,9 +217,18 @@ public class UiTour{
         if(slow > 0 && (state.isGame() || net.active())){
             Threads.sleep(slow);
             // the pathfinding threads finish their work, whatever the speed of the computer
+            // (at least one turn of each thread for each frame, even when the computer is busy)
+            int turn = ++turns;
+            for(Object p : new Object[]{controlPath, pathfinder}) if(state.isPlaying() && get(p, "thread") != null) ((TaskQueue)get(p, "queue")).post(() -> doneTurns.add(turn));
             for(int k = 0; k < 2000 && state.isPlaying() && !(idle(controlPath, "fields") && idle(pathfinder, "threadList")); k++) Threads.sleep(2);
         }
-        if(eachFrame) event("frame tick=" + num((float)state.tick) + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0)));
+        if(eachFrame) event("frame tick=" + num((float)state.tick) + " bullets=" + Groups.bullet.size() + " shooting=" + player.shooting + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0)));
+        if(framePaths) paths();
+        if(frameItems){
+            StringBuilder s = new StringBuilder("items ");
+            for(Unit u : Groups.unit) if(u.stack.amount > 0 || u.itemTime() > 0.001f) s.append(u.id).append(':').append(u.stack.amount).append(':').append(num3(u.itemTime())).append('|');
+            event(s.toString());
+        }
         if(finished || --wait >= 0) return;
         if(waitJoin > 0){
             boolean late = System.currentTimeMillis() > waitJoin;
@@ -476,6 +488,10 @@ public class UiTour{
                 Bench.scene(new Fi(stepsFile).sibling("scenes").child(arg + ".txt"));
                 wait = 0;
             }
+            case "paths" -> {
+                paths();
+                wait = 0;
+            }
             case "ai" -> {
                 // the units in the order of their updates, with what their AI does
                 int k = 0;
@@ -521,8 +537,14 @@ public class UiTour{
                 wait = 0;
             }
             case "clock" -> clock = true;
+            case "bytes" -> {
+                writeBytes = arg.equals("true");
+                wait = 0;
+            }
             case "frames" -> {
-                eachFrame = arg.equals("true");
+                eachFrame = !arg.equals("false");
+                framePaths = arg.equals("paths");
+                frameItems = arg.equals("items");
                 wait = 0;
             }
             case "world" -> {
@@ -611,6 +633,8 @@ public class UiTour{
             }
             case "unit" -> {
                 // a unit of the player's team next to the core, with its panel
+                // (alone: units at the same place are pushed at random)
+                for(Unit u : Groups.unit.copy(new Seq<>())) if(!u.isPlayer()) u.remove();
                 UnitType type = content.unit(arg);
                 Unit unit = type.spawn(player.team(), player.core().x + 80f, player.core().y);
                 Table table = new Table();
@@ -635,12 +659,40 @@ public class UiTour{
                 String[] p = arg.split(",");
                 Core.scene.mouseMoved(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
             }
+            case "menu" -> {
+                // the background of the main menu made with that seed
+                Mathf.rand.setSeed(Integer.parseInt(arg));
+                Reflect.set(ui.menufrag, "renderer", new mindustry.graphics.MenuRenderer());
+                wait = 1;
+            }
             case "input" -> {
                 input(arg);
                 wait = 0;
             }
             default -> throw new RuntimeException("unknown action " + a);
         }
+    }
+
+    static void paths(){
+        // the pathfinding of the commanded units: the fields (with the sum of the weights of each cluster) and the requests
+        Seq<String> lines = new Seq<>();
+        for(Object field : ((LongMap<?>)get(controlPath, "fields")).values()){
+            StringBuilder s = new StringBuilder("path field " + get(field, "mapKey") + " goal=" + get(field, "goalPos") + " frontier=" + ((IntQueue)get(field, "frontier")).size + " clusters=");
+            Seq<String> clusters = new Seq<>();
+            for(IntMap.Entry<?> e : ((IntMap<?>)get(field, "fields")).entries()){
+                long h = 0;
+                for(int w : (int[])e.value) h = h * 31 + w;
+                clusters.add(e.key + ":" + Long.toHexString(h & 0xffffffffL));
+            }
+            lines.add(s + clusters.sort().toString("|"));
+        }
+        for(Object r : ((ObjectMap<?, ?>)get(controlPath, "unitRequests")).values()){
+            Unit u = (Unit)get(r, "unit");
+            Tile target = (Tile)get(r, "lastTargetTile");
+            Object old = get(r, "oldCache");
+            lines.add("path request " + u.type.name + " " + u.id + " to=" + get(r, "destination") + " path=" + ((IntSeq)get(r, "resultPath")).toString(",") + " tile=" + get(r, "lastTile") + " target=" + (target == null ? "null" : target.x + "," + target.y) + " old=" + (old == null ? "null" : get(old, "mapKey")) + " notFound=" + get(r, "notFound") + " invalid=" + get(r, "invalidated") + " ray=" + get(r, "lastRaycastResult"));
+        }
+        for(String l : lines.sort()) event(l);
     }
 
     /** An event of the mouse or of the keyboard, as SDL sends it (y from the top of the window in SDL, from the bottom here). */
@@ -741,7 +793,7 @@ public class UiTour{
 
     // ---- the state of the game
 
-    static boolean writeWorld, clock, recording, eachFrame;
+    static boolean writeWorld, clock, recording, eachFrame, framePaths, frameItems;
     /** the position of the camera, chosen by `view` */
     static float[] view;
     /** decimals of the positions, speeds and angles of `world` */
@@ -787,9 +839,20 @@ public class UiTour{
         return String.format(Locale.ROOT, "%." + digits + "f", f);
     }
 
+    /** `bytes:true`: the buildings and the units are also written as in a save */
+    static boolean writeBytes;
+
+    static String hex(Cons<arc.util.io.Writes> cons){
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        cons.get(new arc.util.io.Writes(new DataOutputStream(out)));
+        StringBuilder s = new StringBuilder();
+        for(byte b : out.toByteArray()) s.append(Character.forDigit((b >> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+        return s.toString();
+    }
+
     static void writeWorld() throws IOException{
         Seq<String> lines = new Seq<>();
-        for(Unit u : Groups.unit) lines.add("U " + u.type.name + " " + u.team.id + " " + prec(u.x) + "," + prec(u.y) + " rot=" + prec(u.rotation) + " hp=" + num(u.health) + " shield=" + num(u.shield) + " item=" + u.stack.item.name + ":" + u.stack.amount + " vel=" + (digits > 3 ? prec(u.vel.x) + "," + prec(u.vel.y) : num3(u.vel.x) + "," + num3(u.vel.y)) + " plans=" + u.plans.size + " elev=" + num3(u.elevation) + " speed=" + num3(u.speed()) + " floor=" + num3(u.floorSpeedMultiplier()) + " drag=" + num3(u.drag));
+        for(Unit u : Groups.unit) lines.add("U " + u.type.name + " " + u.team.id + " " + prec(u.x) + "," + prec(u.y) + " rot=" + prec(u.rotation) + " hp=" + num(u.health) + " shield=" + num(u.shield) + " item=" + u.stack.item.name + ":" + u.stack.amount + " vel=" + (digits > 3 ? prec(u.vel.x) + "," + prec(u.vel.y) : num3(u.vel.x) + "," + num3(u.vel.y)) + " plans=" + u.plans.size + " elev=" + num3(u.elevation) + " speed=" + num3(u.speed()) + " floor=" + num3(u.floorSpeedMultiplier()) + " drag=" + num3(u.drag) + (writeBytes ? " data=" + hex(u::write) : ""));
         for(Building b : Groups.build){
             StringBuilder s = new StringBuilder("B " + b.block.name + " " + b.tile.x + "," + b.tile.y + " " + b.team.id + " rot=" + b.rotation + " hp=" + num(b.health) + " eff=" + num3(b.efficiency) + " warmup=" + num3(b.warmup()) + " progress=" + num3(b.progress()) + (b instanceof mindustry.world.blocks.defense.turrets.BaseTurret.BaseTurretBuild t ? " aim=" + prec(t.rotation) : ""));
             if(b instanceof mindustry.world.blocks.logic.LogicBlock.LogicBuild l){
@@ -811,6 +874,7 @@ public class UiTour{
             }
             if(b.liquids != null && b.liquids.currentAmount() > 0) s.append(" liquid=").append(b.liquids.current().name).append(':').append(num3(b.liquids.currentAmount()));
             if(b.power != null) s.append(" power=").append(num3(b.power.status)).append(",links").append(b.power.links.size);
+            if(writeBytes) s.append(" data=").append(hex(b::writeAll));
             lines.add(s.toString());
         }
         for(Bullet b : Groups.bullet) lines.add("b " + b.team.id + " " + prec(b.x) + "," + prec(b.y) + " damage=" + num(b.damage) + " time=" + num(b.time));
