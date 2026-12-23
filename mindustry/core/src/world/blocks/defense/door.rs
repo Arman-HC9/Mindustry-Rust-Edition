@@ -11,7 +11,6 @@ use crate::world::block::BlockT;
 use arc_core::util::io::reads::Reads;
 use arc_core::util::io::writes::Writes;
 use crate::logic::l_access::LAccess;
-use crate::world::blocks::defense::wall::WallBuild;
 use std::collections::VecDeque;
 use crate::entities::units_class::Units;
 use crate::io::type_io::JObj;
@@ -109,6 +108,7 @@ impl Door {
                 e.effect(&*entity);
             }
             e.open.set(open);
+            entity.recache();
             if !Vars::world().is_generating() {
                 Vars::pathfinder().update_tile(&tile);
             }
@@ -118,7 +118,7 @@ impl Door {
 
 /// `Door.DoorBuild`
 pub struct DoorBuild {
-    pub wall_build: WallBuild,
+    pub building: Building,
     /// the outer block (`Door.this`)
     pub outer: &'static Door,
     pub open: Cell<bool>,
@@ -126,14 +126,14 @@ pub struct DoorBuild {
 }
 
 impl std::ops::Deref for DoorBuild {
-    type Target = WallBuild;
+    type Target = Building;
 
-    fn deref(&self) -> &WallBuild {
-        &self.wall_build
+    fn deref(&self) -> &Building {
+        &self.building
     }
 }
 
-crate::gen_::building::impl_building!(DoorBuild, wall_build, DoorBuild::VT);
+crate::gen_::building::impl_building!(DoorBuild, building, DoorBuild::VT);
 
 impl DoorBuild {
     pub const VT: BuildingVt = BuildingVt {
@@ -149,7 +149,7 @@ impl DoorBuild {
         write: Self::write,
         read_revision: Self::read_revision,
         simple_class_name: |_| "DoorBuild".to_string(),
-        ..WallBuild::VT
+        ..Building::VT
     };
 
     /// `control(LAccess type, double p1, double p2, double p3, double p4)`
@@ -181,7 +181,7 @@ impl DoorBuild {
     pub fn new_part(outer: &'static dyn BlockT) -> DoorBuild {
         let c: &'static dyn ContentT = outer;
         DoorBuild {
-            wall_build: WallBuild::new_part(outer),
+            building: Building::new_part(),
             outer: c.find_class::<Door>().expect("ClassCastException: not a Door"),
             open: Cell::new(false),
             chained: RefCell::new(Rc::new(RefCell::new(Vec::new()))),
@@ -216,13 +216,13 @@ impl DoorBuild {
 
     /// `onProximityAdded()`
     pub fn on_proximity_added(this: &dyn Buildingc) {
-        (WallBuild::VT.on_proximity_added)(this);
+        (Building::VT.on_proximity_added)(this);
         Self::of(this).update_chained(this);
     }
 
     /// `onProximityRemoved()`
     pub fn on_proximity_removed(this: &dyn Buildingc) {
-        (WallBuild::VT.on_proximity_removed)(this);
+        (Building::VT.on_proximity_removed)(this);
         let prox: Vec<Rc<dyn Buildingc>> = this.proximity().iter().cloned().collect();
         for b in prox {
             if let Some(d) = b.find_class::<DoorBuild>() {
@@ -236,7 +236,7 @@ impl DoorBuild {
         if sensor == LAccess::enabled {
             return if Self::of(this).open.get() { 1.0 } else { 0.0 };
         }
-        (WallBuild::VT.sense)(this, sensor)
+        (Building::VT.sense)(this, sensor)
     }
 
     /// `updateChained()`
@@ -273,13 +273,13 @@ impl DoorBuild {
 
     /// `write(Writes write)`
     pub fn write(this: &dyn Buildingc, write: &mut Writes) {
-        (WallBuild::VT.write)(this, write);
+        (Building::VT.write)(this, write);
         write.bool(Self::of(this).open.get());
     }
 
     /// `read(Reads read, byte revision)`
     pub fn read_revision(this: &dyn Buildingc, read: &mut Reads, revision: i8) {
-        (WallBuild::VT.read_revision)(this, read, revision);
+        (Building::VT.read_revision)(this, read, revision);
         Self::of(this).open.set(read.bool());
     }
 }

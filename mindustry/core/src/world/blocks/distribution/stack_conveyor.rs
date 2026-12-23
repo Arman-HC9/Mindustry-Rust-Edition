@@ -347,6 +347,8 @@ impl StackConveyorBuild {
     /// `onProximityUpdate()`
     pub fn on_proximity_update(this: &dyn Buildingc) {
         (Building::VT.on_proximity_update)(this);
+        this.recache();
+
         let me = Self::of(this);
         let tile = this.tile();
         let rotation = this.rotation();

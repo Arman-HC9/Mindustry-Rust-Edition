@@ -1124,7 +1124,7 @@ impl PlanetDialog {
         main_view.add_listener(Rc::new_cyclic(|w: &std::rc::Weak<MainViewGestures>| MainViewGestures { gesture: ElementGestureListener::new(w.clone() as std::rc::Weak<dyn ElementGestureListenerT>), dialog: dw.clone() }));
         {
             let dw = dw.clone();
-            main_view.update(Rc::new(move || {
+            *main_view.on_act.borrow_mut() = Some(Box::new(move |_, _| {
                 let Some(d) = dw.upgrade() else { return };
                 let scene = Core::scene();
                 let is_top = scene.get_dialog().is_some_and(|t| std::ptr::addr_eq(&*t as *const dyn Element, &*d as *const PlanetDialog as *const dyn Element));
@@ -1387,7 +1387,7 @@ impl PlanetDialog {
 
                                             let ic = sec.icon_char().map(|c| format!("{c} ")).unwrap_or_default();
 
-                                            head.add_str(&format!("{}{}", ic, sec.name())).grow_x().wrap_label(true);
+                                            head.add_str(&format!("{}{}", ic, sec.name())).grow_x().wrap_fit(true);
                                         })
                                         .grow_x()
                                         .row();

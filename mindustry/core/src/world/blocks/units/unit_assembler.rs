@@ -345,6 +345,7 @@ crate::gen_::building::impl_building!(UnitAssemblerBuild, payload_block_build, U
 
 impl UnitAssemblerBuild {
     pub const VT: BuildingVt = BuildingVt {
+        draw: Self::draw,
         draw_select: Self::draw_select_vt,
         display: Self::display,
         should_consume: Self::should_consume,
@@ -984,6 +985,150 @@ impl UnitAssemblerBuild {
             .pad_left(0.0)
             .fill_x()
             .left();
+    }
+
+    /// `draw()`
+    pub fn draw(this: &dyn Buildingc) {
+        use crate::ctype::unlockable_content::UnlockableExt;
+        use crate::gen_::{Healthc, Hitboxc, Posc, Rotc};
+        use crate::graphics::drawf::Drawf;
+        use crate::graphics::layer::Layer;
+        use crate::graphics::pal::Pal;
+        use crate::graphics::shaders::Shaders;
+        use arc_core::graphics::color::Color;
+        use arc_core::graphics::g2d::draw::Draw;
+        use arc_core::graphics::g2d::fill::Fill;
+        use arc_core::graphics::g2d::lines::Lines;
+        use arc_core::math::angles::Angles;
+        use arc_core::util::time::Time;
+        let me = Self::of(this);
+        let o = me.outer;
+        let pb = &o.payload_block;
+        let (x, y, rotation, rotdeg) = (Posc::x(this), Posc::y(this), this.rotation(), this.rotdeg());
+
+        Draw::rect_region(&this.block().region.borrow(), x, y);
+
+        // draw input conveyors
+        for i in 0..4 {
+            if PayloadBlockBuild::blends(this, i) && i != rotation {
+                Draw::rect_rot(&pb.in_region.borrow(), x, y, (i * 90 - 180) as f32);
+            }
+        }
+
+        Draw::rect_rot(&if rotation >= 2 { &o.side_region2 } else { &o.side_region1 }.borrow(), x, y, rotdeg);
+
+        Draw::z(Layer::blockOver);
+
+        PayloadBlockBuild::of(this).pay_rotation.set(rotdeg);
+        PayloadBlockBuild::draw_payload(this);
+
+        Draw::z(Layer::blockOver + 0.1);
+
+        Draw::rect_region(&pb.top_region.borrow(), x, y);
+
+        if this.is_payload() {
+            return;
+        }
+
+        // draw drone construction
+        if me.drone_warmup.get() > 0.001 {
+            let build = this.rc_buildingc().expect("ClassCastException: not a Building");
+            Draw::draw(
+                Layer::blockOver + 0.2,
+                Rc::new(move || {
+                    let me = Self::of(&*build);
+                    let icon = me.outer.drone_type.get().expect("NullPointerException: droneType").unlockable_part().full_icon.borrow().clone().expect("NullPointerException: fullIcon");
+                    Drawf::construct_building_size(&*build, &icon, Pal::accent, 0.0, me.drone_progress.get(), me.drone_warmup.get(), me.total_drone_progress.get(), 14.0);
+                }),
+            );
+        }
+
+        let spawn = me.get_unit_spawn(this);
+        let plan = me.plan();
+        let unit = plan.unit.expect("NullPointerException: unit");
+        let icon = unit.unlockable_part().full_icon.borrow().clone().expect("NullPointerException: fullIcon");
+        let hit_size = unit.hit_size.get();
+        let warmup = me.warmup.get();
+
+        // draw the unit construction as outline
+        {
+            let (icon, progress) = (icon.clone(), me.progress.get());
+            Draw::draw(
+                Layer::blockBuilding,
+                Rc::new(move || {
+                    Draw::color_ca(&Pal::accent, warmup);
+
+                    let shader = Shaders::blockbuild();
+                    *shader.region.borrow_mut() = icon.clone();
+                    shader.time.set(Time::get().time);
+                    shader.alpha.set(warmup);
+                    // margin due to units not taking up whole region
+                    shader.progress.set(Mathf::clamp01(progress + 0.05));
+
+                    Draw::rect_rot(&icon, spawn.x, spawn.y, rotdeg - 90.0);
+                    Draw::flush();
+                    Draw::color();
+                    shader.alpha.set(1.0);
+                }),
+            );
+        }
+
+        Draw::reset();
+
+        Draw::z(Layer::buildBeam);
+
+        // draw unit silhouette
+        let invalid_warmup = me.invalid_warmup.get();
+        let mut c: Color = Pal::accent;
+        c.lerp(&Pal::remove, invalid_warmup);
+        Draw::mixcol_a(&c, 1.0);
+        Draw::alpha(me.power_warmup.get().min(me.same_type_warmup.get()));
+        Draw::rect_rot(&icon, spawn.x, spawn.y, rotdeg - 90.0);
+
+        // build beams do not draw when invalid
+        Draw::alpha((1.0 - invalid_warmup).min(warmup));
+
+        // draw build beams
+        for unit in me.units.borrow().iter() {
+            let controller = unit.controller();
+            if !(*controller).controller_any().downcast_ref::<AssemblerAI>().expect("ClassCastException: not an AssemblerAI").in_position() {
+                continue;
+            }
+
+            let offset = unit.type_().build_beam_offset.get();
+            let (px, py) = (unit.x() + Angles::trnsx(unit.rotation(), offset), unit.y() + Angles::trnsy(unit.rotation(), offset));
+
+            Drawf::build_beam(px, py, spawn.x, spawn.y, hit_size / 2.0);
+        }
+
+        // fill square in middle
+        Fill::square(spawn.x, spawn.y, hit_size / 2.0);
+
+        Draw::reset();
+
+        Draw::z(Layer::buildBeam);
+
+        let fulls = (o.area_size.get() * Vars::tilesize) as f32 / 2.0;
+
+        // draw full area
+        Lines::stroke_color(2.0, &Pal::accent);
+        Draw::alpha(me.power_warmup.get());
+        Drawf::dash_rect_basic(spawn.x - fulls, spawn.y - fulls, fulls * 2.0, fulls * 2.0);
+
+        Draw::reset();
+
+        let out_size = hit_size + 9.0;
+
+        if invalid_warmup > 0.0 {
+            // draw small square for area
+            let mut c: Color = Pal::accent;
+            c.lerp(&Pal::remove, invalid_warmup);
+            c.a = invalid_warmup;
+            Lines::stroke_color(2.0, &c);
+            Drawf::dash_square_basic(spawn.x, spawn.y, out_size);
+        }
+
+        Draw::reset();
     }
 
     /// `drawSelect()`

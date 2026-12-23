@@ -1,0 +1,29 @@
+items 8 8 copper 2000
+items 8 8 lead 1500
+items 8 8 graphite 500
+items 8 8 silicon 300
+overlay ore-copper 18 14 23 18
+container 20 24
+items 20 24 copper 100
+duo 30 24
+items 30 24 graphite 4
+hail 32 24
+fill conveyor 20 30 32 30 0
+item-source 19 30 0 item:copper
+router 33 30
+sorter 34 30 0 item:lead
+battery 30 34
+power-node 32 34
+config 32 34 points:-2,0
+solar-panel 34 34
+door 40 24 0 bool:true
+message 42 24 0 text:hello_world
+switch 44 24 0 bool:false
+liquid-source 46 24 0 liquid:water
+fill conduit 47 24 52 24 0
+unit dagger 30 20
+unit mono 14 20
+unit poly 16 22
+unit mega 18 26
+unit flare 24 22
+unit atrax 36 20

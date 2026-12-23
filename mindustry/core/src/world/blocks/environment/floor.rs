@@ -199,8 +199,8 @@ impl Floor {
             let name = &this.block().name;
             vec![atlas.find(&if atlas.has(name) { name.clone() } else { format!("{name}1") })]
         },
-        draw_base: |this, tile| Floor::of(this).draw_base(tile),
-        draw_non_layer: |this, tile, layer| Floor::of(this).draw_non_layer(tile, layer),
+        draw_base: |this, tile| Floor::of(this).draw_base_floor(tile),
+        draw_non_layer: |this, tile, layer| Floor::of(this).draw_non_layer_floor(tile, layer),
         get_display_icon: |this, tile| match Floor::of(this).liquid_drop.get() {
             None => (Block::BVT.get_display_icon)(this, tile),
             Some(l) => l.ui_icon.borrow().clone(),
@@ -425,8 +425,8 @@ impl Floor {
         }
     }
 
-    /// `drawBase(Tile tile)`
-    pub fn draw_base(&self, tile: &Rc<Tile>) {
+    /// `Floor.drawBase(Tile tile)` (`draw_base` is the virtual method of `Block`)
+    pub fn draw_base_floor(&self, tile: &Rc<Tile>) {
         self.draw_main(tile);
 
         if self.draw_edge_in.get() {
@@ -536,8 +536,8 @@ impl Floor {
         (self.fvt.get().render_update)(self, state)
     }
 
-    /// `drawNonLayer(Tile tile, CacheLayer layer)`
-    pub fn draw_non_layer(&self, tile: &Rc<Tile>, layer: &'static dyn CacheLayerT) {
+    /// `Floor.drawNonLayer(Tile tile, CacheLayer layer)`
+    pub fn draw_non_layer_floor(&self, tile: &Rc<Tile>, layer: &'static dyn CacheLayerT) {
         *self.dirs.borrow_mut() = [0; 8];
         self.blenders.borrow_mut().clear();
         self.blended.borrow_mut().clear();

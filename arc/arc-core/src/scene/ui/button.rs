@@ -95,8 +95,18 @@ impl ClickListenerT for ButtonClickListener {
     }
 }
 
+/// The methods of `Button` that a subclass may override.
+pub struct ButtonVt {
+    /// `isPressed()`
+    pub is_pressed: fn(&dyn Element) -> bool,
+    /// `isOver()`
+    pub is_over: fn(&dyn Element) -> bool,
+}
+
 pub struct Button {
     pub table: Table,
+    /// The class table of the methods that a subclass may override.
+    pub bvt: Cell<&'static ButtonVt>,
     pub(crate) is_checked: Cell<bool>,
     pub(crate) is_disabled: Cell<bool>,
     pub(crate) button_group: RefCell<Option<Weak<dyn ButtonGroupT>>>,
@@ -120,10 +130,13 @@ impl Button {
         ..Table::VT
     };
 
+    pub const BVT: ButtonVt = ButtonVt { is_pressed: |this| Self::b(this).click().click.is_visual_pressed(), is_over: |this| Self::b(this).click().click.is_over() };
+
     /// The fields of a new button.
     pub fn new_part() -> Button {
         Button {
             table: Table::new(),
+            bvt: Cell::new(&Self::BVT),
             is_checked: Cell::new(false),
             is_disabled: Cell::new(false),
             button_group: RefCell::new(None),
@@ -249,11 +262,11 @@ impl Button {
     }
 
     pub fn is_pressed(&self) -> bool {
-        self.click().click.is_visual_pressed()
+        (self.bvt.get().is_pressed)(&*self.self_ref())
     }
 
     pub fn is_over(&self) -> bool {
-        self.click().click.is_over()
+        (self.bvt.get().is_over)(&*self.self_ref())
     }
 
     pub fn get_click_listener(&self) -> Rc<ButtonClickListener> {

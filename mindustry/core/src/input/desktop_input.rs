@@ -249,10 +249,12 @@ impl DesktopInput {
             t.table_background_cons(Some(crate::ui::styles::Styles::black6()), move |b| {
                 b.defaults().left();
                 let iw4 = iw3.clone();
+                // (the text stays while the table fades out)
+                let last = RefCell::new(String::new());
                 b.label(Rc::new(move || {
                     let Some(i) = iw4.upgrade() else { return String::new() };
                     if !Self::show_hint(&i) {
-                        return String::new();
+                        return last.borrow().clone();
                     }
                     let player = Vars::player();
                     let key = |k: &Rc<arc_core::input::key_bind::KeyBind>| k.value.get().key.map(|code| code.get_name()).unwrap_or_default();
@@ -274,6 +276,7 @@ impl DesktopInput {
                         }
                         s.push_str(&fmt("respawn", key(&Binding::respawn())));
                     }
+                    last.borrow_mut().clone_from(&s);
                     s
                 }))
                 .style_label(&crate::ui::styles::Styles::outline_label());

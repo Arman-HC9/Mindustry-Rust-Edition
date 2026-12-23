@@ -67,6 +67,13 @@ pub struct MapEditorDialog {
     s: Rc<State>,
 }
 
+impl arc_core::util::disposable::Disposable for MapEditorDialog {
+    /// `dispose()`
+    fn dispose(&mut self) {
+        Vars::editor().renderer.dispose();
+    }
+}
+
 impl MapEditorDialog {
     /// `show()` and `hide()` are immediate
     const DVT: DialogVt = DialogVt {

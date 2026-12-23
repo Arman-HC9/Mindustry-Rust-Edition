@@ -1525,12 +1525,13 @@ fn gen_entity(model: &Model, d: &EntityDefinition, groups: &[GroupDef], declared
             quote!(
                 /// `create()`: `Pools.obtain(Class, Prov)`, from the pool of this type.
                 pub fn create() -> std::rc::Rc<#name> {
-                    POOL.get().pop().unwrap_or_else(Self::new_rc)
+                    POOL.get().get_or_insert_with(Vec::new).pop().unwrap_or_else(Self::new_rc)
                 }
 
-                /// `Pools.free(obj)`: pooled (at most 5000 free objects) and reset.
+                /// `Pools.free(obj)`: pooled (at most 5000 free objects) and reset, unless no object of this type was ever obtained from the pool
+                /// (an entity of a save does not come from it).
                 pub fn free(this: std::rc::Rc<#name>) {
-                    let pool = POOL.get();
+                    let Some(pool) = POOL.get().as_mut() else { return };
                     if pool.len() < 5000 {
                         pool.push(this.clone());
                     }
@@ -1538,7 +1539,7 @@ fn gen_entity(model: &Model, d: &EntityDefinition, groups: &[GroupDef], declared
                 }
             ),
             quote!(
-                static POOL: arc_core::rt::global::Global<Vec<std::rc::Rc<#name>>> = arc_core::rt::global::Global::lazy(Vec::new);
+                static POOL: arc_core::rt::global::Global<Option<Vec<std::rc::Rc<#name>>>> = arc_core::rt::global::Global::lazy(|| None);
 
                 impl #name {
                     /// `reset()`
@@ -1573,7 +1574,8 @@ fn gen_entity(model: &Model, d: &EntityDefinition, groups: &[GroupDef], declared
         }
 
         impl #name {
-            fn new_rc() -> std::rc::Rc<#name> {
+            /// `new X()`
+            pub fn new_rc() -> std::rc::Rc<#name> {
                 #(#field_lets)*
                 std::rc::Rc::new_cyclic(|w| #name {
                     self_ref: w.clone(),
@@ -1701,7 +1703,8 @@ fn gen_groups(model: &Model, groups: &[GroupDef], uses: &TokenStream) -> TokenSt
 fn gen_mapping(defs: &[EntityDefinition], uses: &TokenStream) -> TokenStream {
     let mut stores = Vec::new();
     for d in defs {
-        let create = if d.attr.is_final { format_ident!("create") } else { format_ident!("create_new") };
+        // (`X::new` in Java: these objects do not come from a pool)
+        let create = if d.attr.is_final { format_ident!("new_rc") } else { format_ident!("create_new") };
         let name = format_ident!("{}", d.name);
         let id = d.class_id as usize;
         stores.push(quote!(m.id_map[#id] = Some(|| #name::#create() as std::rc::Rc<dyn Entityc>);));

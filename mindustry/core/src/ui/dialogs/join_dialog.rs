@@ -1045,7 +1045,7 @@ impl JoinDialog {
             s.local.add_str("@hosts.none").pad(10.0);
             s.local.add_empty().grow_x();
             let s2 = s.clone();
-            s.local.button_icon_style(Icon::refresh(), Styles::emptyi(), Rc::new(move || Self::refresh_local(&s2))).pad(-12.0).pad_left(0.0).size(70.0);
+            s.local.button_icon(Some(Icon::refresh()), Some(Rc::new(move || Self::refresh_local(&s2)))).pad(-12.0).pad_left(0.0).size(70.0);
         } else {
             s.local.background(None);
         }

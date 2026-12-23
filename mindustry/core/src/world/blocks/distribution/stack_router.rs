@@ -103,7 +103,7 @@ impl StackRouterBuild {
 
     /// `drawCached()`
     pub fn draw_cached(this: &dyn Buildingc) {
-        (Building::VT.draw)(this);
+        (DuctRouterBuild::VT.draw)(this);
     }
 
     /// `draw()`

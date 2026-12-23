@@ -499,6 +499,12 @@ impl MobileInput {
             .name("confirmplace");
     }
 
+    /// `input instanceof MobileInput`
+    pub fn is(this: &InputHandler) -> bool {
+        this.sub.borrow().as_ref().is_some_and(|s| s.is::<MobileInput>())
+    }
+
+    /// `showCancel()`
     pub fn show_cancel(this: &InputHandler) -> bool {
         let m = Self::of(this);
         let player = Vars::player();
@@ -508,6 +514,7 @@ impl MobileInput {
             && !Vars::ui().console_shown()
     }
 
+    /// `hasSchematic()`
     pub fn has_schematic(this: &InputHandler) -> bool {
         this.last_schematic.borrow().is_some() && !this.select_plans.borrow().is_empty()
     }

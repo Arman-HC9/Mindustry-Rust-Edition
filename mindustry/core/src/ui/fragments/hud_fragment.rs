@@ -16,7 +16,7 @@ use arc_core::math::interp;
 use arc_core::math::mathf::Mathf;
 use arc_core::rt::reflect::{self, FromValue, ToValue};
 use arc_core::scene::actions::actions::Actions;
-use arc_core::scene::element::{Element, ElementExt, ElementRef, FnElement};
+use arc_core::scene::element::{BaseElement, Element, ElementExt, ElementRef, ElementVt, FnElement, new_element};
 use arc_core::scene::event::touchable::Touchable;
 use arc_core::scene::style::drawable::DrawableRef;
 use arc_core::scene::style::texture_region_drawable::TextureRegionDrawable;
@@ -43,6 +43,7 @@ use crate::gen_::{Icon, Playerc, Sounds, Tex};
 use crate::graphics::drawf::Drawf;
 use crate::graphics::pal::Pal;
 use crate::input::binding::Binding;
+use crate::input::mobile_input::MobileInput;
 use crate::input::input_handler::InputHandler;
 use crate::net::packets::AdminAction;
 use crate::ctype::unlockable_content::UnlockableExt;
@@ -77,6 +78,17 @@ struct HudState {
     pause_disable_dur: Cell<f32>,
     hud_label: RefCell<Option<Rc<Table>>>,
     core_attack_time: Cell<f32>,
+}
+
+/// this may seem insane, but adding an empty element of a specific height to the stack of the waves fixes layout issues
+struct Spacer {
+    element: BaseElement,
+}
+
+arc_core::impl_element!(Spacer, element, Spacer::VT);
+
+impl Spacer {
+    const VT: ElementVt = ElementVt { class_name: "mindustry.ui.fragments.HudFragment$2", get_pref_height: |_| Scl::scl(123.0), ..BaseElement::VT };
 }
 
 /// `HudFragment`
@@ -119,6 +131,11 @@ impl HudFragment {
 
     fn shown_of(s: &HudState) -> bool {
         s.shown.get() && !Vars::control().input().logic_hide_hud.get()
+    }
+
+    /// `shown` (the field: true even while a cutscene hides the interface)
+    pub fn shown_field(&self) -> bool {
+        self.s.shown.get()
     }
 
     /// `shown` (the field)
@@ -484,11 +501,9 @@ impl HudFragment {
 
                 let waves_main = Table::create();
                 let editor_main = Table::create();
-                let spacer = Table::create();
-                // this may seem insane, but adding an empty element of a specific height to this stack fixes layout issues on mobile.
+                let spacer = new_element(Spacer { element: BaseElement::new() });
                 spacer.base().visible.set(false);
                 spacer.set_touchable(Touchable::disabled);
-                spacer.add_empty().height(Scl::scl(123.0));
                 cont.stack(vec![waves_main.clone() as ElementRef, editor_main.clone() as ElementRef, spacer as ElementRef]).name("waves/editor");
 
                 let s3 = s2.clone();
@@ -578,7 +593,24 @@ impl HudFragment {
                     })
                     .width(DSIZE * 5.0 + 4.0)
                     .top();
-                // (`if(mobile)`: a spacer above the buttons of `MobileInput`, deferred)
+                if Vars::mobile() {
+                    editor_main.row().spacer_y(Rc::new(|| {
+                        let input = Vars::control().input();
+                        if MobileInput::is(&input) && Core::settings().get_bool("editor-blocks-shown") {
+                            if Core::graphics().is_portrait() {
+                                return Core::graphics().get_height() as f32 / 2.0 / Scl::scl(1.0);
+                            }
+                            if MobileInput::has_schematic(&input) {
+                                return 156.0;
+                            }
+                            if MobileInput::show_cancel(&input) {
+                                return 50.0;
+                            }
+                        }
+                        0.0
+                    }));
+                }
+
                 editor_main.row().add_empty().grow_y();
                 let s3 = s2.clone();
                 editor_main.visible_by(Rc::new(move || Self::shown_of(&s3) && Vars::state().is_editor()));

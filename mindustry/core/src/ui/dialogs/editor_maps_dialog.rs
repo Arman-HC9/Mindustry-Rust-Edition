@@ -230,7 +230,7 @@ impl EditorMapsDialog {
                     if map.tags.borrow().get(&"description".to_string()).is_some_and(|d| !d.is_empty()) {
                         t.add_str("@editor.description").pad_right(10.0).color(&Color::gray).top();
                         t.row();
-                        t.add_str(&map.description()).grow_x().wrap().pad_top(2.0);
+                        t.add_str(&map.description()).grow_x().wrap_fit(true).pad_top(2.0);
                     }
                 })
                 .height(mapsize)

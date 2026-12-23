@@ -156,12 +156,12 @@ impl UnitTransportSourceBuild {
         let o = me.outer;
         Draw::rect_region(&this.block().region.borrow(), this.x(), this.y());
         if me.unit.borrow().is_none() {
-            let (build_progress, warmup, total_progress) = (me.build_progress.get(), me.warmup.get(), me.total_progress.get());
-            let icon = o.unit_type.get().expect("NullPointerException: unitType").full_icon.borrow().clone().expect("NullPointerException: fullIcon");
-            let (x, y) = (this.x(), this.y());
+            let build = this.rc_buildingc().expect("ClassCastException: not a Building");
             Draw::draw(Layer::blockOver, std::rc::Rc::new(move || {
+                let me = Self::of(&*build);
+                let icon = me.outer.unit_type.get().expect("NullPointerException: unitType").full_icon.borrow().clone().expect("NullPointerException: fullIcon");
                 // TODO make sure it looks proper
-                Drawf::construct_region(x, y, &icon, 0.0, build_progress, warmup, total_progress);
+                Drawf::construct_building(&*build, &icon, 0.0, me.build_progress.get(), me.warmup.get(), me.total_progress.get());
             }));
         } else {
             Draw::z(Layer::bullet - 0.01);

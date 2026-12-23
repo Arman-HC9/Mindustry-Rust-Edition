@@ -2,13 +2,16 @@
 """Lists the `@Override` methods of the Java classes that the port does not override: tools/override-audit.py [filter]
 
 A class of the port overrides a method when one of its class tables has the entry, or when one of its trait implementations has the function. The names are
-compared without their suffix (`read_revision` = `read`). False positives: methods that need no override in the port (an inherited one already does it).
+compared without the suffixes of the port (`read_revision` = `read`, but `draw_select` is not `draw`). False positives: methods that need no override in the port
+(an inherited one already does it), or that are functions of a trait.
 """
 import glob, os, re, sys
 
 RS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = os.path.join(os.path.dirname(RS), "Mindustry-160.8/core/src/mindustry")
 want = sys.argv[1] if len(sys.argv) > 1 else ""
+# the suffixes that the port adds to an overloaded method
+SUFFIXES = {"", "revision", "bullet", "content", "vt", "power", "diagonal", "dest", "camera", "base", "driver", "opt", "int", "f"}
 KEYWORDS = {"type", "move", "match", "loop", "self", "use", "box", "ref", "in", "gen", "async"}
 
 
@@ -76,10 +79,11 @@ for f in sorted(glob.glob(JAVA + "/**/*.java", recursive=True)):
         depth = s.count("{", cls[0], m.start()) - s.count("}", cls[0], m.start())
         if depth != 1: continue
         name = snake(m.group(1))
-        if cls[2] not in have:
+        # (the components are checked by the entity generator; the text of an object, a pooled reset and an iterator have other forms in Rust)
+        if cls[2] not in have or cls[2].endswith("Comp") or m.group(1) in ("toString", "reset", "iterator"):
             continue
         got = have[cls[2]]
-        if any(g == name or g.startswith(name + "_") or g == "get_" + name or g == name + "_" for g in got): continue
+        if any(g == "get_" + name or g == name or (g.startswith(name + "_") and g[len(name) + 1:] in SUFFIXES) for g in got): continue
         if (want and want not in rel and want not in cls[2]): continue
         # a plain method of the class: written, but maybe not reachable through the object
         note = "  (a method of the struct)" if re.search(r"fn " + name + r"(?:_\w+)?\(", bodies.get(cls[2], "")) else ""

@@ -184,7 +184,7 @@ impl OverlayRenderer {
         let camera = Core::camera();
         let mut rect = Rect::default();
 
-        if !player.dead() {
+        if !player.dead() && Vars::ui().hudfrag.borrow().as_ref().is_some_and(|h| h.shown()) {
             if Core::settings().get_bool("playerindicators") {
                 for p in Groups::player().iter() {
                     if !Rc::ptr_eq(&(p.clone() as Rc<dyn crate::gen_::Playerc>), &player) && std::ptr::eq(player.team(), p.team()) {

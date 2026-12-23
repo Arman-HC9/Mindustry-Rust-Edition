@@ -14,7 +14,7 @@ use arc_core::scene::event::hand_cursor_listener::HandCursorListener;
 use arc_core::scene::ui::label::Label;
 use arc_core::scene::ui::tooltip::Tooltips;
 use arc_core::input::key_code::KeyCode;
-use arc_core::scene::element::{Element, ElementExt, ElementRef};
+use arc_core::scene::element::{Element, ElementExt, ElementRef, ElementVt, new_element};
 use arc_core::scene::event::touchable::Touchable;
 use arc_core::scene::style::texture_region_drawable::TextureRegionDrawable;
 use arc_core::scene::ui::button_group::ButtonGroup;
@@ -76,6 +76,34 @@ struct PState {
     was_command_mode: Cell<bool>,
     block_select_seq: Cell<i32>,
     block_select_seq_millis: Cell<i64>,
+}
+
+/// the background above the categories (an anonymous `Image` a bit lower than its cell)
+struct CategoryBackground {
+    image: Image,
+}
+
+arc_core::impl_element!(CategoryBackground, image, CategoryBackground::VT);
+
+impl CategoryBackground {
+    const VT: ElementVt = ElementVt { class_name: "mindustry.ui.fragments.PlacementFragment$2", draw: Self::draw, ..Image::VT };
+
+    /// `new Image(Styles.black6)`
+    fn create() -> Rc<CategoryBackground> {
+        let this = new_element(CategoryBackground { image: Image::new_part() });
+        Image::init(&*this, Some(Styles::black6()), Scaling::stretch, Align::center);
+        this
+    }
+
+    fn draw(this: &dyn Element) {
+        let (b, height) = (this.base(), this.get_height());
+        if height <= Scl::scl(3.0) {
+            return;
+        }
+        if let Some(drawable) = this.find_class::<Image>().unwrap().get_drawable() {
+            drawable.draw(b.x.get(), b.y.get(), this.get_width(), height - Scl::scl(3.0));
+        }
+    }
 }
 
 /// `PlacementFragment`
@@ -690,15 +718,7 @@ impl PlacementFragment {
                     block_cat_table
                         .table_cons(move |categories| {
                             categories.bottom();
-                            let bg = arc_core::scene::element::FnElement::new(|this| {
-                                let b = this.base();
-                                let h = this.get_height();
-                                if h <= Scl::scl(3.0) {
-                                    return;
-                                }
-                                Styles::black6().draw(b.x.get(), b.y.get(), this.get_width(), h - Scl::scl(3.0));
-                            });
-                            categories.add(bg).colspan(2).grow_x().grow_y().pad_top(-3.0).row();
+                            categories.add(CategoryBackground::create()).colspan(2).grow_x().grow_y().pad_top(-3.0).row();
                             categories.defaults().size(50.0);
 
                             let group = ButtonGroup::<ImageButton>::new();
@@ -884,7 +904,7 @@ impl PlacementFragment {
                                 format!("{}{}[white]/{}", color, UI::format_amount(amount as i64), stackamount)
                             }))
                             .pad_left(5.0)
-                            .wrap_label(true); // TODO: in practice wrapping does nothing and items will go offscreen, is this fine?
+                            .wrap_fit(true); // TODO: in practice wrapping does nothing and items will go offscreen, is this fine?
                         })
                         .left();
                         req.row();

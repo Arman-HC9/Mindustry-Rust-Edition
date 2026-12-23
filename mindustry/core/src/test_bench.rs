@@ -60,6 +60,14 @@ pub fn empty(width: i32, height: i32) {
     arc_core::math::mathf::Mathf::rand().set_seed(7);
     crate::logic::global_vars::GlobalVars::with_rand(|r| r.set_seed(7));
     arc_core::util::time::Time::set_internal_time(1000.0);
+    // (the effects out of the view are not created: the view must be the same)
+    let renderer = Vars::renderer();
+    renderer.camerascale.set(4.0);
+    for f in [&renderer.shake_intensity, &renderer.shake_time, &renderer.shake_reduction] {
+        f.set(0.0);
+    }
+    renderer.set_scale(4.0);
+    arc_core::core::Core::camera().position.set_xy(64.0, 64.0);
 }
 
 fn blocks() -> Vec<&'static dyn BlockT> {
@@ -184,6 +192,23 @@ pub fn line(line: &str, file: &std::path::Path) {
             }
         }
         "tap" => Call::tile_tap(player, world.tile(x1, y1)),
+        "trace" => {
+            // the program of a processor, an instruction at a time
+            let at = at.unwrap();
+            let l = at.find_class::<crate::world::blocks::logic::logic_block::LogicBuild>().expect("ClassCastException: trace");
+            let mut before = String::new();
+            for k in 0..num(w[3]) {
+                let line = l.executor.borrow().counter.as_ref().unwrap().borrow().numval as i32;
+                {
+                    let mut e = l.executor.borrow_mut();
+                    e.run_once();
+                    e.yield_ = false;
+                }
+                let after = crate::ui_tour::logic_vars(l);
+                crate::ui_tour::event(format!("trace {x1},{y1} {k} line {line}{}", if after == before { String::new() } else { format!(" {after}") }));
+                before = after;
+            }
+        }
         "rotate" => Call::rotate_block(player, at, w[3] == "true"),
         "control" => Call::building_control_select(player, at),
         "leave" => Call::unit_clear(player),

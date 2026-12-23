@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/ui/fragments/ChatFragment.java
 
-//! Port notes: the text dialog of Android/iOS (`TextInput`) is deferred. `ChatFragment extends Table` and overrides `draw()`; here the fragment is a fill-parent group made of three parts in draw order:
-//! the shadow behind the field, the input row (`Table`), then the messages — each a child of one group that carries the visibility and the update.
-
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -10,13 +7,14 @@ use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::graphics::color::Color;
 use arc_core::graphics::g2d::draw::Draw;
+use arc_core::graphics::g2d::font::Font;
 use arc_core::graphics::g2d::glyph_layout::GlyphLayout;
+use arc_core::input_class::TextInput;
 use arc_core::math::mathf::Mathf;
-use arc_core::scene::element::{Element, ElementExt, FnElement};
+use arc_core::scene::element::{Element, ElementExt, ElementVt, new_element};
 use arc_core::scene::ui::label::{Label, LabelStyle};
 use arc_core::scene::ui::layout::scl::Scl;
 use arc_core::scene::ui::layout::table::Table;
-use arc_core::scene::ui::layout::widget_group::WidgetGroup;
 use arc_core::scene::ui::text_field::{TextField, TextFieldStyle};
 use arc_core::util::align::Align;
 use arc_core::util::strings::Strings;
@@ -65,250 +63,164 @@ impl ChatMode {
     }
 }
 
-struct State {
+/// `ChatFragment`
+pub struct ChatFragment {
+    table: Table,
     messages: RefCell<Vec<String>>,
     fadetime: Cell<f32>,
     shown: Cell<bool>,
-    chatfield: RefCell<Option<Rc<TextField>>>,
-    fieldlabel: RefCell<Option<Rc<Label>>>,
+    chatfield: Rc<TextField>,
+    fieldlabel: Rc<Label>,
     mode: Cell<ChatMode>,
+    font: Rc<Font>,
+    layout: RefCell<GlyphLayout>,
+    offsetx: f32,
+    offsety: f32,
+    fontoffsetx: f32,
+    chatspace: f32,
+    shadow_color: Color,
+    textspacing: f32,
     history: RefCell<Vec<String>>,
     history_pos: Cell<i32>,
     scroll_pos: Cell<i32>,
     last_frame_had_focus: Cell<bool>,
-    root: RefCell<Option<Rc<WidgetGroup>>>,
-    input_table: RefCell<Option<Rc<Table>>>,
 }
 
-/// `ChatFragment`
-pub struct ChatFragment {
-    s: Rc<State>,
-}
+impl std::ops::Deref for ChatFragment {
+    type Target = Table;
 
-impl Default for ChatFragment {
-    fn default() -> Self {
-        Self::new()
+    fn deref(&self) -> &Table {
+        &self.table
     }
 }
 
+arc_core::impl_element!(ChatFragment, table, ChatFragment::VT);
+
 impl ChatFragment {
+    const VT: ElementVt = ElementVt { class_name: "mindustry.ui.fragments.ChatFragment", draw: Self::draw, ..Table::VT };
+
     /// `new ChatFragment()`
-    pub fn new() -> ChatFragment {
-        let s = Rc::new(State {
+    #[allow(clippy::new_ret_no_self)]
+    pub fn new() -> Rc<ChatFragment> {
+        let font = Fonts::def();
+
+        let fieldlabel = Label::new(">");
+        let mut style = LabelStyle::copy(&fieldlabel.get_style().expect("label style"));
+        style.font = Some(font.clone());
+        fieldlabel.set_style(Rc::new(style));
+
+        let mut style = TextFieldStyle::copy(&Core::scene().get_style::<TextFieldStyle>());
+        style.background = None;
+        style.font_color = Some(Color::white);
+        let chatfield = TextField::new_style(Some(""), Rc::new(style));
+
+        let this = new_element(ChatFragment {
+            table: Table::new(),
             messages: RefCell::new(Vec::new()),
             fadetime: Cell::new(0.0),
             shown: Cell::new(false),
-            chatfield: RefCell::new(None),
-            fieldlabel: RefCell::new(None),
+            chatfield,
+            fieldlabel,
             mode: Cell::new(ChatMode::Normal),
-            history: RefCell::new(vec![String::new()]),
+            font,
+            layout: RefCell::new(GlyphLayout::new()),
+            offsetx: Scl::scl(4.0),
+            offsety: Scl::scl(4.0),
+            fontoffsetx: Scl::scl(2.0),
+            chatspace: Scl::scl(50.0),
+            shadow_color: Color::rgbaf(0.0, 0.0, 0.0, 0.5),
+            textspacing: Scl::scl(10.0),
+            history: RefCell::new(Vec::new()),
             history_pos: Cell::new(0),
             scroll_pos: Cell::new(0),
             last_frame_had_focus: Cell::new(false),
-            root: RefCell::new(None),
-            input_table: RefCell::new(None),
         });
-        ChatFragment { s }
+        Table::init(&*this);
+
+        this.set_fill_parent(true);
+
+        let t = Rc::downgrade(&this);
+        this.visible_by(Rc::new(move || {
+            let Some(this) = t.upgrade() else { return false };
+            if !Vars::net().active() && !this.messages.borrow().is_empty() {
+                this.clear_messages();
+
+                if this.shown.get() {
+                    this.hide();
+                }
+            }
+
+            Vars::net().active() && Vars::ui().hudfrag.borrow().as_ref().is_some_and(|h| h.shown())
+        }));
+
+        let t = Rc::downgrade(&this);
+        this.update(Rc::new(move || {
+            let Some(this) = t.upgrade() else { return };
+            let scene = Core::scene();
+            let input = Core::input();
+            let has_other_focus =
+                (scene.get_keyboard_focus().is_some() && !this.chatfield.has_keyboard()) && !(Vars::ui().minimapfrag.borrow().as_ref().is_some_and(|m| m.shown()) && !scene.has_field());
+
+            if Vars::net().active() && input.key_tap_bind(&Binding::chat()) && !has_other_focus && !this.last_frame_had_focus.get() && !Vars::ui().console_shown() {
+                this.toggle();
+            }
+
+            if this.shown.get() {
+                if input.key_tap_bind(&Binding::chat_history_prev()) && this.history_pos.get() < this.history.borrow().len() as i32 - 1 {
+                    if this.history_pos.get() == 0 {
+                        this.history.borrow_mut()[0] = this.chatfield.get_text();
+                    }
+                    this.history_pos.set(this.history_pos.get() + 1);
+                    this.update_chat();
+                }
+                if input.key_tap_bind(&Binding::chat_history_next()) && this.history_pos.get() > 0 {
+                    this.history_pos.set(this.history_pos.get() - 1);
+                    this.update_chat();
+                }
+                if input.key_tap_bind(&Binding::chat_mode()) {
+                    this.next_mode();
+                }
+                let max = 0.max(this.messages.borrow().len() as i32 - MESSAGES_SHOWN);
+                this.scroll_pos.set(Mathf::clamp(this.scroll_pos.get() as f32 + input.axis_bind(&Binding::chat_scroll()), 0.0, max as f32) as i32);
+            }
+
+            this.last_frame_had_focus.set(has_other_focus);
+        }));
+
+        this.history.borrow_mut().insert(0, String::new());
+        this.setup();
+        this
     }
 
-    /// `build(Group parent)`: `scene.add(this)`
+    /// `build(Group parent)`
     pub fn build(&self, _parent: &dyn Element) {
-        let s = self.s.clone();
-        let root = WidgetGroup::create(vec![]);
-        root.set_fill_parent(true);
-        *s.root.borrow_mut() = Some(root.clone());
-
-        let input_table = Table::create();
-        input_table.set_fill_parent(true);
-        *s.input_table.borrow_mut() = Some(input_table.clone());
-        Self::setup(&s, &input_table);
-
-        let offsetx = Scl::scl(4.0);
-        let offsety = Scl::scl(4.0);
-        let fontoffsetx = Scl::scl(2.0);
-        let chatspace = Scl::scl(50.0);
-        let text_spacing = Scl::scl(10.0);
-        let shadow_color = Color::rgbaf(0.0, 0.0, 0.0, 0.5);
-
-        // the shadow behind the field
-        {
-            let s2 = s.clone();
-            let shadow = FnElement::new(move |_this| {
-                let Some(field) = s2.chatfield.borrow().clone() else { return };
-                Draw::color_c(&shadow_color);
-                if s2.shown.get() {
-                    Self::rect(offsetx, field.base().y.get() + Core::scene().margin_bottom.get(), field.get_width() + 15.0, field.get_height() - 1.0);
-                }
-            });
-            root.add_child(shadow);
-        }
-
-        root.add_child(input_table.clone());
-
-        // the messages
-        {
-            let (s2, it) = (s.clone(), input_table.clone());
-            let messages = FnElement::new(move |_this| {
-                let opacity = Core::settings().get_int("chatopacity") as f32 / 100.0;
-                let text_width = (Core::graphics().get_width() as f32 / 1.5).min(Scl::scl(700.0));
-                let font = Fonts::def();
-
-                if let Some(f) = s2.chatfield.borrow().as_ref() {
-                    f.base().visible.set(s2.shown.get());
-                }
-                if let Some(l) = s2.fieldlabel.borrow().as_ref() {
-                    l.base().visible.set(s2.shown.get());
-                }
-
-                Draw::color_c(&shadow_color);
-                Draw::alpha(shadow_color.a * opacity);
-
-                let mut theight = offsety + chatspace + it.get_margin_bottom() + Core::scene().margin_bottom.get();
-                let msgs = s2.messages.borrow().clone();
-                let (mut i, scroll_pos) = (s2.scroll_pos.get(), s2.scroll_pos.get());
-                while (i as usize) < msgs.len() && i < MESSAGES_SHOWN + scroll_pos && ((i as f32) < s2.fadetime.get() || s2.shown.get()) {
-                    let message = &msgs[i as usize];
-
-                    let mut layout = GlyphLayout::new();
-                    layout.set_text_wrap(&font, message, &Color::white, text_width, Align::bottomLeft, true);
-                    theight += layout.height + text_spacing;
-                    if i - scroll_pos == 0 {
-                        theight -= text_spacing + 1.0;
-                    }
-
-                    {
-                        let mut cache = font.get_cache();
-                        cache.clear();
-                        cache.set_color(&Color::white);
-                        cache.add_text_wrap(message, fontoffsetx + offsetx, offsety + theight, text_width, Align::bottomLeft, true);
-
-                        if !s2.shown.get() && s2.fadetime.get() - (i as f32) < 1.0 && s2.fadetime.get() - (i as f32) >= 0.0 {
-                            cache.set_alphas((s2.fadetime.get() - i as f32) * opacity);
-                            Draw::color_rgba(0.0, 0.0, 0.0, shadow_color.a * (s2.fadetime.get() - i as f32) * opacity);
-                        } else {
-                            cache.set_alphas(opacity);
-                        }
-                    }
-
-                    Self::rect(offsetx, theight - layout.height - 2.0, text_width + Scl::scl(4.0), layout.height + text_spacing);
-                    Draw::color_c(&shadow_color);
-                    Draw::alpha(opacity * shadow_color.a);
-
-                    font.get_cache().draw();
-                    i += 1;
-                }
-
-                Draw::color();
-
-                if s2.fadetime.get() > 0.0 && !s2.shown.get() {
-                    s2.fadetime.set(s2.fadetime.get() - Time::get().delta / 180.0);
-                }
-            });
-            messages.set_touchable(arc_core::scene::event::touchable::Touchable::disabled);
-            root.add_child(messages);
-        }
-
-        {
-            let s2 = s.clone();
-            root.visible_by(Rc::new(move || {
-                if !Vars::net().active() && !s2.messages.borrow().is_empty() {
-                    Self::clear_messages(&s2);
-
-                    if s2.shown.get() {
-                        Self::hide_of(&s2);
-                    }
-                }
-
-                Vars::net().active() && Vars::ui().hudfrag.borrow().as_ref().is_some_and(|h| h.shown())
-            }));
-        }
-
-        {
-            let s2 = s.clone();
-            root.update(Rc::new(move || {
-                let scene = Core::scene();
-                let input = Core::input();
-                let has_other_focus = scene.get_keyboard_focus().is_some_and(|_| !s2.chatfield.borrow().as_ref().is_some_and(|c| c.has_keyboard()))
-                    && !(Vars::ui().minimapfrag.borrow().as_ref().is_some_and(|m| m.shown()) && !scene.has_field());
-
-                if Vars::net().active() && input.key_tap_bind(&Binding::chat()) && !has_other_focus && !s2.last_frame_had_focus.get() && !Vars::ui().console_shown() {
-                    Self::toggle_of(&s2);
-                }
-
-                if s2.shown.get() {
-                    if input.key_tap_bind(&Binding::chat_history_prev()) && s2.history_pos.get() < s2.history.borrow().len() as i32 - 1 {
-                        if s2.history_pos.get() == 0 {
-                            let t = s2.chatfield.borrow().as_ref().map(|c| c.get_text()).unwrap_or_default();
-                            s2.history.borrow_mut()[0] = t;
-                        }
-                        s2.history_pos.set(s2.history_pos.get() + 1);
-                        Self::update_chat(&s2);
-                    }
-                    if input.key_tap_bind(&Binding::chat_history_next()) && s2.history_pos.get() > 0 {
-                        s2.history_pos.set(s2.history_pos.get() - 1);
-                        Self::update_chat(&s2);
-                    }
-                    if input.key_tap_bind(&Binding::chat_mode()) {
-                        Self::next_mode(&s2);
-                    }
-                    s2.scroll_pos.set(Mathf::clamp(s2.scroll_pos.get() as f32 + input.axis_bind(&Binding::chat_scroll()), 0.0, 0.0_f32.max(s2.messages.borrow().len() as f32 - MESSAGES_SHOWN as f32)) as i32);
-                }
-
-                s2.last_frame_had_focus.set(has_other_focus);
-            }));
-        }
-
-        Core::scene().add(root);
-    }
-
-    fn rect(x: f32, y: f32, w: f32, h: f32) {
-        // prevents texture bindings; the string lookup is irrelevant as it is only called <10 times per frame, and maps are very fast anyway
-        Draw::rect_name_wh("whiteui", x + w / 2.0, y + h / 2.0, w, h);
+        Core::scene().add((self as &dyn Element).self_ref());
     }
 
     /// `clearMessages()`
-    fn clear_messages(s: &Rc<State>) {
-        s.messages.borrow_mut().clear();
-        *s.history.borrow_mut() = vec![String::new()];
-    }
-
-    /// `clearMessages()`
-    pub fn clear_messages_pub(&self) {
-        Self::clear_messages(&self.s);
+    pub fn clear_messages(&self) {
+        self.messages.borrow_mut().clear();
+        *self.history.borrow_mut() = vec![String::new()];
     }
 
     /// `setup()`
-    fn setup(s: &Rc<State>, table: &Rc<Table>) {
-        let font = Fonts::def();
-        let fieldlabel = Label::new(">");
-        let mut style = LabelStyle::copy(&fieldlabel.get_style().expect("label style"));
-        style.font = Some(font);
-        fieldlabel.set_style(Rc::new(style));
-        *s.fieldlabel.borrow_mut() = Some(fieldlabel.clone());
+    fn setup(&self) {
+        let (offsetx, offsety) = (self.offsetx, self.offsety);
+        self.chatfield.set_max_length(Vars::maxTextLength);
+        self.chatfield.typed(Rc::new(Self::handle_type(Rc::downgrade(&self.chatfield))));
 
-        let mut fstyle = TextFieldStyle::copy(&Core::scene().get_style::<TextFieldStyle>());
-        fstyle.background = None;
-        fstyle.font_color = Some(Color::white);
-        let chatfield = TextField::new_style(Some(""), Rc::new(fstyle));
-        chatfield.set_max_length(Vars::maxTextLength);
-        *s.chatfield.borrow_mut() = Some(chatfield.clone());
+        self.table.bottom().left().margin_bottom(offsety).margin_left(offsetx * 2.0).add(self.fieldlabel.clone()).pad_bottom(6.0);
 
-        chatfield.typed(Rc::new(Self::handle_type_fn(Rc::downgrade(&chatfield))));
-
-        let offsetx = Scl::scl(4.0);
-        let offsety = Scl::scl(4.0);
-        table.bottom().left().margin_bottom(offsety).margin_left(offsetx * 2.0).add(fieldlabel).pad_bottom(6.0);
-
-        table.add(chatfield).pad_bottom(offsety).pad_left(offsetx).grow_x().pad_right(offsetx).height(28.0);
+        self.table.add(self.chatfield.clone()).pad_bottom(offsety).pad_left(offsetx).grow_x().pad_right(offsetx).height(28.0);
 
         if Vars::mobile() {
-            table.margin_bottom(105.0);
-            table.margin_right(240.0);
+            self.table.margin_bottom(105.0);
+            self.table.margin_right(240.0);
         }
     }
 
     /// `handleType(char c)` (no mobile support)
-    fn handle_type_fn(field: std::rc::Weak<TextField>) -> impl Fn(u16) {
+    fn handle_type(field: std::rc::Weak<TextField>) -> impl Fn(u16) {
         move |c: u16| {
             let Some(chatfield) = field.upgrade() else { return };
             let cursor = chatfield.get_cursor_position();
@@ -329,6 +241,78 @@ impl ChatFragment {
                     }
                 }
             }
+        }
+    }
+    fn rect(x: f32, y: f32, w: f32, h: f32) {
+        // prevents texture bindings; the string lookup is irrelevant as it is only called <10 times per frame, and maps are very fast anyway
+        Draw::rect_name_wh("whiteui", x + w / 2.0, y + h / 2.0, w, h);
+    }
+
+    /// `draw()`
+    fn draw(this: &dyn Element) {
+        let c = this.find_class::<ChatFragment>().unwrap();
+        let scene = Core::scene();
+        let opacity = Core::settings().get_int("chatopacity") as f32 / 100.0;
+        let text_width = (Core::graphics().get_width() as f32 / 1.5).min(Scl::scl(700.0));
+        let (offsetx, offsety, shadow_color) = (c.offsetx, c.offsety, c.shadow_color);
+
+        Draw::color_c(&shadow_color);
+
+        if c.shown.get() {
+            Self::rect(offsetx, c.chatfield.base().y.get() + scene.margin_bottom.get(), c.chatfield.get_width() + 15.0, c.chatfield.get_height() - 1.0);
+        }
+
+        (Table::VT.draw)(this);
+
+        let spacing = c.chatspace;
+
+        c.chatfield.base().visible.set(c.shown.get());
+        c.fieldlabel.base().visible.set(c.shown.get());
+
+        Draw::color_c(&shadow_color);
+        Draw::alpha(shadow_color.a * opacity);
+
+        let mut theight = offsety + spacing + c.table.get_margin_bottom() + scene.margin_bottom.get();
+        let messages = c.messages.borrow();
+        let mut layout = c.layout.borrow_mut();
+        let scroll_pos = c.scroll_pos.get();
+        let fadetime = c.fadetime.get();
+        let mut i = scroll_pos;
+        while i < messages.len() as i32 && i < MESSAGES_SHOWN + scroll_pos && ((i as f32) < fadetime || c.shown.get()) {
+            let message = &messages[i as usize];
+
+            layout.set_text_wrap(&c.font, message, &Color::white, text_width, Align::bottomLeft, true);
+            theight += layout.height + c.textspacing;
+            if i - scroll_pos == 0 {
+                theight -= c.textspacing + 1.0;
+            }
+
+            {
+                let mut cache = c.font.get_cache();
+                cache.clear();
+                cache.set_color(&Color::white);
+                cache.add_text_wrap(message, c.fontoffsetx + offsetx, offsety + theight, text_width, Align::bottomLeft, true);
+
+                if !c.shown.get() && fadetime - (i as f32) < 1.0 && fadetime - i as f32 >= 0.0 {
+                    cache.set_alphas((fadetime - i as f32) * opacity);
+                    Draw::color_rgba(0.0, 0.0, 0.0, shadow_color.a * (fadetime - i as f32) * opacity);
+                } else {
+                    cache.set_alphas(opacity);
+                }
+            }
+
+            Self::rect(offsetx, theight - layout.height - 2.0, text_width + Scl::scl(4.0), layout.height + c.textspacing);
+            Draw::color_c(&shadow_color);
+            Draw::alpha(opacity * shadow_color.a);
+
+            c.font.get_cache().draw();
+            i += 1;
+        }
+
+        Draw::color();
+
+        if fadetime > 0.0 && !c.shown.get() {
+            c.fadetime.set(fadetime - Time::get().delta / 180.0);
         }
     }
 
@@ -353,20 +337,20 @@ impl ChatFragment {
     }
 
     /// `sendMessage()`
-    fn send_message(s: &Rc<State>) {
-        let message = s.chatfield.borrow().as_ref().map(|c| c.get_text()).unwrap_or_default().trim().to_string();
-        Self::clear_chat_input(s);
+    fn send_message(&self) {
+        let message = self.chatfield.get_text().trim().to_string();
+        self.clear_chat_input();
 
         // avoid sending prefix-empty messages
-        let prefix = s.mode.get().prefix();
+        let prefix = self.mode.get().prefix();
         if message.is_empty() || (message.starts_with(prefix) && message[prefix.len()..].is_empty()) {
             return;
         }
 
         {
-            let mut h = s.history.borrow_mut();
-            if h.len() < 2 || h[1] != message {
-                h.insert(1, message.clone());
+            let mut history = self.history.borrow_mut();
+            if history.len() < 2 || history[1] != message {
+                history.insert(1, message.clone());
             }
         }
 
@@ -379,105 +363,112 @@ impl ChatFragment {
         Call::send_chat_message(Some(message));
     }
 
-    fn toggle_of(s: &Rc<State>) {
-        let scene = Core::scene();
-        if !s.shown.get() {
-            if let Some(f) = s.chatfield.borrow().clone() {
-                scene.set_keyboard_focus(Some(f.clone()));
-                s.shown.set(true);
-                f.fire_click();
-            }
-        } else {
-            // sending chat has a delay; workaround for issue #1943
-            let s2 = s.clone();
-            Time::run_task(2.0, move || {
-                Core::scene().set_keyboard_focus(None);
-                s2.shown.set(false);
-                s2.scroll_pos.set(0);
-                Self::send_message(&s2);
-            });
-        }
+    fn weak(&self) -> std::rc::Weak<ChatFragment> {
+        let this: Rc<dyn std::any::Any> = (self as &dyn Element).self_ref();
+        Rc::downgrade(&this.downcast::<ChatFragment>().unwrap_or_else(|_| panic!("ClassCastException: ChatFragment")))
     }
 
     /// `toggle()`
     pub fn toggle(&self) {
-        Self::toggle_of(&self.s);
-    }
-
-    fn hide_of(s: &Rc<State>) {
-        Core::scene().set_keyboard_focus(None);
-        s.shown.set(false);
-        Self::clear_chat_input(s);
+        let this = self.weak();
+        if !self.shown.get() {
+            Core::scene().set_keyboard_focus(Some(self.chatfield.clone()));
+            self.shown.set(true);
+            if Vars::mobile() {
+                let (accepted, canceled) = (this.clone(), this);
+                Core::input().get_text_input(TextInput {
+                    max_length: Vars::maxTextLength,
+                    accepted: Rc::new(move |text: String| {
+                        let Some(this) = accepted.upgrade() else { return };
+                        this.chatfield.set_text(Some(&text));
+                        this.send_message();
+                        this.hide();
+                        Core::input().set_onscreen_keyboard_visible(false);
+                    }),
+                    canceled: Rc::new(move || {
+                        if let Some(this) = canceled.upgrade() {
+                            this.hide();
+                        }
+                    }),
+                    ..TextInput::default()
+                });
+            } else {
+                self.chatfield.fire_click();
+            }
+        } else {
+            // sending chat has a delay; workaround for issue #1943
+            Time::run_task(2.0, move || {
+                let Some(this) = this.upgrade() else { return };
+                Core::scene().set_keyboard_focus(None);
+                this.shown.set(false);
+                this.scroll_pos.set(0);
+                this.send_message();
+            });
+        }
     }
 
     /// `hide()`
     pub fn hide(&self) {
-        Self::hide_of(&self.s);
+        Core::scene().set_keyboard_focus(None);
+        self.shown.set(false);
+        self.clear_chat_input();
     }
 
-    fn update_chat(s: &Rc<State>) {
-        let text = format!("{}{}", s.mode.get().normalized_prefix(), s.history.borrow()[s.history_pos.get() as usize]);
-        if let Some(f) = s.chatfield.borrow().as_ref() {
-            f.set_text(Some(&text));
-        }
-        Self::update_cursor(s);
+    /// `updateChat()`
+    pub fn update_chat(&self) {
+        let text = format!("{}{}", self.mode.get().normalized_prefix(), self.history.borrow()[self.history_pos.get() as usize]);
+        self.chatfield.set_text(Some(&text));
+        self.update_cursor();
     }
 
-    fn next_mode(s: &Rc<State>) {
-        let prev = s.mode.get();
+    /// `nextMode()`
+    pub fn next_mode(&self) {
+        let prev = self.mode.get();
 
-        let mut mode = prev;
         loop {
-            mode = mode.next();
-            if mode.is_valid() {
+            self.mode.set(self.mode.get().next());
+            if self.mode.get().is_valid() {
                 break;
             }
         }
-        s.mode.set(mode);
 
-        if let Some(f) = s.chatfield.borrow().clone() {
-            let text = f.get_text();
-            if text.starts_with(&prev.normalized_prefix()) {
-                f.set_text(Some(&format!("{}{}", mode.normalized_prefix(), &text[prev.normalized_prefix().len()..])));
-            } else {
-                f.set_text(Some(&mode.normalized_prefix()));
-            }
-        }
+        let (text, prefix) = (self.chatfield.get_text(), self.mode.get().normalized_prefix());
+        match text.strip_prefix(&prev.normalized_prefix()) {
+            Some(rest) => self.chatfield.set_text(Some(&format!("{prefix}{rest}"))),
+            None => self.chatfield.set_text(Some(&prefix)),
+        };
 
-        Self::update_cursor(s);
+        self.update_cursor();
     }
 
-    fn clear_chat_input(s: &Rc<State>) {
-        s.history_pos.set(0);
-        s.history.borrow_mut()[0] = String::new();
-        if let Some(f) = s.chatfield.borrow().as_ref() {
-            f.set_text(Some(&s.mode.get().normalized_prefix()));
-        }
-        Self::update_cursor(s);
+    /// `clearChatInput()`
+    pub fn clear_chat_input(&self) {
+        self.history_pos.set(0);
+        self.history.borrow_mut()[0] = String::new();
+        self.chatfield.set_text(Some(&self.mode.get().normalized_prefix()));
+        self.update_cursor();
     }
 
-    fn update_cursor(s: &Rc<State>) {
-        if let Some(f) = s.chatfield.borrow().as_ref() {
-            f.set_cursor_position(f.get_text().encode_utf16().count() as i32);
-        }
+    /// `updateCursor()`
+    pub fn update_cursor(&self) {
+        self.chatfield.set_cursor_position(self.chatfield.get_text().encode_utf16().count() as i32);
     }
 
     /// `shown()`
     pub fn shown(&self) -> bool {
-        self.s.shown.get()
+        self.shown.get()
     }
 
     /// `addMessage(String message)`
     pub fn add_message(&self, message: Option<&str>) {
         let Some(message) = message else { return };
-        let s = &self.s;
-        s.messages.borrow_mut().insert(0, message.to_string());
+        self.messages.borrow_mut().insert(0, message.to_string());
 
-        s.fadetime.set(s.fadetime.get() + 1.0);
-        s.fadetime.set(s.fadetime.get().min(MESSAGES_SHOWN as f32) + 1.0);
+        self.fadetime.set(self.fadetime.get() + 1.0);
+        self.fadetime.set(self.fadetime.get().min(MESSAGES_SHOWN as f32) + 1.0);
 
-        if s.scroll_pos.get() > 0 {
-            s.scroll_pos.set(s.scroll_pos.get() + 1);
+        if self.scroll_pos.get() > 0 {
+            self.scroll_pos.set(self.scroll_pos.get() + 1);
         }
     }
 }

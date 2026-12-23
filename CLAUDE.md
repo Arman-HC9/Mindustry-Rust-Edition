@@ -290,5 +290,12 @@ Update this section at the end of every session.
   no hosting without a network card, two servers on one computer.
 - **Audits against the Java classes**: `tools/super-audit.py` (a `super.method()` call that skips a class, a method missing from its class table) and `tools/override-audit.py` (a Java
   `@Override` that the port does not have), `tools/remote-audit.py` (a remote function called without `Call`: the other players would not see it). They found real bugs: the variable reactor did not save its generator fields, heat producers had no bars, hidden units were listed.
+- **Pictures compared with the original**: with `SHOTS=1` `tools/ui-compare.sh` writes a picture of each step in both games and `tools/shot-diff.py` compares them pixel by pixel (the action `view:[core,]x,y,scale`
+  fixes the camera and hides the interface; the port then uses the atlas of the jar, whose scorch marks are random). `tools/ui-fuzz.py --shots` does it for the random scenes, `tools/draw-compare.py` for every block, turret, unit, floor,
+  placement preview, selection and effect (`--saves` for saves). Bugs found that way, invisible in the simulation: lightning was never drawn (its data was a `Vec`, not a `Seq`), ores and special floors were drawn by `Floor` instead of their
+  own class, no picture of unit assemblers and payload mass drivers, doors/ducts/conduits/plastanium conveyors were not redrawn when they changed (`recache`), the fog of the minimap was upside down, no marks on the blocks to demolish, wrong glows and rotations.
+- **Other audits**: `tools/shadow-audit.py` (a method that hides the virtual method of its parent: `floor.draw_base()` skipped the ores), `tools/parent-audit.py` (a class with another parent than in Java, fields that the port never uses),
+  `tools/override-audit.py` compares exact names now.
+- **Interface**: the actions of the scene get seconds (they were 60 times too fast), the chat and the console are real `Table` subclasses like in Java. Tours can also follow a processor instruction by instruction (`do:trace x y n`) and write each frame (`frames:true`).
 - **Double borrows**: the accessors of the generated entities hand out guards that only borrow when needed (`arc_core::rt::field_ref`), and the item/liquid/power modules are shared
   handles: `unit.mounts()`, `build.power()`… can be read any number of times at once. Only a change made while a list of the same object is being read still fails.

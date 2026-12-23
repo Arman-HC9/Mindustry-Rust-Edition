@@ -55,6 +55,10 @@ impl UnitSpawnAbility {
     /// The class table of the ability behavior.
     pub const AVT: AbilityVt = AbilityVt {
         add_stats: Self::add_stats_vt,
+        localized: |this| {
+            let unit = this.part::<UnitSpawnAbility>().unit.get().expect("NullPointerException: unit");
+            arc_core::core::Core::bundle().format("ability.unitspawn", &[arc_core::rt::message_format::FmtArg::Str(unit.localized_name.borrow().clone())])
+        },
  update: Self::update, draw: Self::draw, ..Ability::AVT };
 
     /// `draw(Unit unit)`

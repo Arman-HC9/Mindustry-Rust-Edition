@@ -4,10 +4,10 @@
     tools/ui-fuzz.py <Mindustry.jar> <output folder> [-k <kind>...] [-s <first seed>] [-n <scenes of each kind>] [-p <processes>] [-t <ticks>...]
 
 Fills an area with random blocks of a kind (items, ducts, liquids, power, payloads, units, crafting, defense), random rotations and random configurations,
-with sources and voids in between; the kind `player` plays random actions of the player in a base (builds, mines, carries, commands units…), `world` changes the weather, the rules and the status of the units, and `logic` runs random programs in processors. Then runs `tools/ui-compare.sh` on the scenes: every unit, building and bullet is compared after each number of ticks.
-A scene that differs can be run again with its kind and its seed. `--write-only` only writes the files.
+with sources and voids in between; the kind `player` plays random actions of the player in a base (builds, mines, carries, commands units…), `world` changes the weather, the rules and the status of the units, `logic` runs random programs in processors and `wlogic` in world processors. Then runs `tools/ui-compare.sh` on the scenes: every unit, building and bullet is compared after each number of ticks.
+A scene that differs can be run again with its kind and its seed. `--write-only` only writes the files, `--shots` also compares the pictures (`tools/shot-diff.py`).
 """
-import argparse, pathlib, random, re, subprocess, sys
+import argparse, os, pathlib, random, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 # the sizes of the blocks, from the sources of the original game (the constructor of the class or the definition of the block)
@@ -179,7 +179,55 @@ PROPS = ("totalItems firstItem totalLiquids totalPower itemCapacity liquidCapaci
 CONDS = "equal notEqual lessThan lessThanEq greaterThan greaterThanEq strictEqual always".split()
 
 
-def program(rnd, world):
+EFFECTS = ("warn cross blockFall placeBlock placeBlockSpark breakBlock spawn trail breakProp smokeCloud vapor hit hitSquare shootSmall shootBig smokeSmall smokeBig smokeColor smokeSquare smokeSquareBig spark sparkBig sparkShoot sparkShootBig drill drillBig "
+           "lightBlock explosion smokePuff sparkExplosion crossExplosion wave bubble").split()
+MARKERS = "shapeText point shape text line texture quad light minimap".split()
+CONTROLS = {"remove": 0, "world": "b", "minimap": "b", "light": "b", "autoscale": "b", "pos": "pp", "endPos": "pp", "drawLayer": "n", "color": "c", "radius": "n", "stroke": "n", "outline": "b", "rotation": "n", "shape": "nbb", "arc": "nn", "flushText": "b", "fontSize": "f", "textHeight": "n",
+            "textAlign": "a", "lineAlign": "a", "labelFlags": "bb", "texture": "bt", "textureSize": "nn", "posi": "ipp", "uvi": "iff", "colori": "ic"}
+TEAM_RULES = "buildSpeed unitHealth unitBuildSpeed unitMineSpeed unitCost unitDamage blockHealth blockDamage rtsMinWeight rtsMinSquad".split()
+WORLD_RULES = {"currentWaveTime": (5, 60), "waveTimer": None, "waves": None, "wave": (1, 20), "waveSpacing": (5, 60), "waveSending": None, "attackMode": None, "enemyCoreBuildRadius": (0, 50), "dropZoneRadius": (0, 50), "unitCap": (0, 20), "lighting": None, "canGameOver": None, "unitLight": None,
+               "solarMultiplier": (-1, 5), "dragMultiplier": (-1, 3), "pauseDisabled": None, "musicVolume": (-1, 2)}
+
+
+def world_instruction(rnd, v, num):
+    """an instruction that only world processors have"""
+    r, out = rnd.randint, rnd.choice
+    x, y, team = r(14, 60), r(10, 40), out(["@sharded", "@crux", "@sharded", "@derelict", "null"])
+    k = out("query query readq bullet bullet spawnwave cutscene playsound playmusic makemarker makemarker makemarker setmarker setmarker setmarker setmarker localeprint clientdata message effect effect rule rule rule area ban spawn block status explosion fetch prop".split())
+    if k == "query": return f"query {out(['circle', 'rect'])} {out(['unit', 'building', 'bullet'])} {team} {x} {y} {r(1, 20)} {r(1, 20)}"
+    if k == "readq": return out([f"read {out(v)} @queries {r(0, 4)}", f"sensor {out(v)} @queries @size"])
+    if k == "bullet": return f"bullet {out(v)} {out(['@duo', '@dagger', '@lancer', '@ripple', '@zenith', '@router', '@copper', num()])} {out(['0', '1', '-1', num()])} {x} {y} {r(0, 360)} {out(['@sharded', '@crux'])} {out(['null', 'u', 'duo1'])} {out(['-1', str(r(1, 80))])} {out(['1', '0.5', '2'])} {out(['1', '0.5', '2'])} {r(10, 60)} {r(10, 40)}"
+    if k == "spawnwave": return f"spawnwave {r(60, 90)} {r(20, 40)} {out(['true', 'false'])}"
+    if k == "cutscene": return "cutscene " + out([f"pan {x} {y} {out(['0.06', '0.5', '1'])} 0", f"zoom {out(['0.2', '0.9', num()])} 0 0 0", "stop 0 0 0 0", "stop 0 0 0 0", f"shake {r(0, 5)} 1 0 0", f"active {out(v)} 0 0 0", f"getHud {out(v)} 0 0 0", f"setHud {out(['true', 'false'])} 0 0 0"])
+    if k == "playsound": return f"playsound {out(['true', 'false'])} {out(['@sfx-shoot', '@sfx-explosion', '@sfx-click', num()])} {num()} 1 0 {x} {y} {out(['true', 'false'])}"
+    if k == "playmusic": return f"playmusic {out([chr(34) + 'game1' + chr(34), 'null', chr(34) + 'nothing' + chr(34)])} {out(['true', 'false'])}"
+    if k == "makemarker": return f"makemarker {out(MARKERS)} {r(0, 5)} {x} {y} {out(['true', 'false'])}"
+    if k == "setmarker":
+        c = out(list(CONTROLS))
+        p = [{"b": out(["true", "false"]), "p": str(r(10, 60)), "n": str(round(rnd.uniform(-2, 40), 2)), "c": out(["%ff0000", "%00ff0080", out(v)]), "f": str(round(rnd.uniform(0, 3), 2)), "a": str(out([1, 2, 4, 8, 16, 10, 20])), "t": out(['"router"', '"block-duo-full"', "@router", '"nope"']), "i": str(r(-1, 5))}[q] for q in CONTROLS[c] or ""]
+        return f"setmarker {c} {r(0, 5)} {' '.join((p + ['null', 'null', 'null'])[:3])}"
+    if k == "localeprint": return f"localeprint {out([chr(34) + 'name' + chr(34), num()])}"
+    if k == "clientdata": return f"clientdata {chr(34)}frog{chr(34)} {num()} {out(['0', '1'])}"
+    if k == "message": return f"message {out(['notify', 'announce', 'toast', 'mission'])} {out(['0.1', '1', num()])} {out(['@wait', out(v)])}"
+    if k == "effect": return f"effect {out(EFFECTS)} {x} {y} {out(['2', '90', num()])} {out(['%ffaaff', out(v)])} {out(['@duo', '@copper', 'null', num()])}"
+    if k == "rule":
+        if rnd.random() < 0.5: return f"setrule {out(TEAM_RULES)} {round(rnd.uniform(-1, 4), 2)} {team} 0 0 0"
+        name = out(list(WORLD_RULES))
+        return f"setrule {name} {out(['true', 'false']) if WORLD_RULES[name] is None else round(rnd.uniform(*WORLD_RULES[name]), 2)} 0 0 0 0"
+    if k == "area": return out([f"setrule mapArea 0 {r(0, 5)} {r(0, 5)} {r(95, 110)} {r(50, 60)}", "setrule ambientLight %00000080 0 0 0 0", "setrule mapArea 0 0 0 110 60"])
+    if k == "ban": return f"setrule {out(['ban', 'unban'])} {out(['@duo', '@router', '@dagger', '@copper'])} 0 0 0 0"
+    if k == "spawn": return f"spawn @{out(['dagger', 'mono', 'risso', 'stell', 'merui', 'elude', 'nova', 'crawler', 'quell'])} {x} {y} {out(['0', num()])} {team} {out(v)} {out(['true', 'false'])}"
+    if k == "block": return out([f"setblock block @{out(['router', 'air', 'duo', 'mender', 'stone-wall', 'copper-wall-large', 'conveyor'])} {r(50, 60)} {r(28, 40)} {team} {r(-1, 5)}", f"setblock floor @{out(['deep-water', 'grass', 'air', 'ice', 'router'])} {r(50, 60)} {r(28, 40)} {team} 0", f"setblock ore @{out(['ore-copper', 'air', 'ore-coal', 'router'])} {r(50, 60)} {r(28, 40)} {team} 0"])
+    if k == "status": return f"status {out(['false', 'true'])} {out(['wet', 'burning', 'freezing', 'overdrive', 'boss', 'shocked', 'melting', 'tarred', 'fast'])} {out(['u', 'u2'] + v[:2])} {num()}"
+    if k == "explosion": return f"explosion {team} {x} {y} {r(0, 8)} {num()} {out(['true', 'false'])} {out(['true', 'false'])} {out(['true', 'false'])} {out(['true', 'false'])}"
+    if k == "fetch": return f"fetch {out(['unit', 'unitCount', 'player', 'playerCount', 'core', 'coreCount', 'build', 'buildCount'])} {out(v)} {team} {num()} {out(['@conveyor', '@duo', '@dagger', '@mono', 'null'])}"
+    return f"setprop @{out(['health', 'x', 'y', 'rotation', 'team', 'flag', 'velocityX', 'velocityY', 'speed', 'totalPower', 'copper', 'water', 'shield', 'armor', 'payloadType', 'ammo'])} {out(['u', 'u2', 'b', 'duo1', 'container1', 'battery1', 'unloader1'] + v[:2])} {out([num(), '@crux', '@sharded', '@dagger', '@router'])}"
+
+
+TRACE = 400  # instructions
+
+
+def program(rnd, world, worlds=0.0):
     """a random processor program; `world`: with the instructions of a world processor"""
     v = [f"v{i}" for i in range(10)]
     links = ["cell1", "cell2", "duo1", "container1", "switch1", "sorter1", "message1", "conveyor1", "unloader1", "battery1", "ripple1", "door1", "display1"]
@@ -190,7 +238,7 @@ def program(rnd, world):
     lines = ["set v0 1", "set v1 2.5", "set v2 -7", "getlink b 3", "ulocate building core false @copper v8 v9 v7 core", "ubind @mono", "set u @unit", "ubind @dagger", "set u2 @unit"]
     for _ in range(rnd.randint(25, 60)):
         k = rnd.choice("set op op op op op op op1 op1 sensor sensor sensor sensor read write write control control getlink radar lookup pack unpack select jump jump ubind ucontrol ucontrol ucontrol uradar ulocate print print printflush format draw drawflush printchar wait noop".split()
-                       + ("getblock setblock setblock spawn status weathersense weatherset setrule setflag getflag setprop explosion fetch fetch sync effect setrate message bullet".split() if world else []))
+                       + (["wi"] * int(80 * worlds)) + ("getblock setblock setblock spawn status weathersense weatherset setrule setflag getflag setprop explosion fetch fetch sync effect setrate message bullet".split() if world else []))
         if k == "set": l = f"set {out(v)} {any_()}"
         elif k == "op": l = f"op {rnd.choice(OPS2)} {out(v)} {any_()} {any_()}"
         elif k == "op1": l = f"op {rnd.choice(OPS1)} {out(v)} {any_()} 0"
@@ -221,6 +269,7 @@ def program(rnd, world):
         elif k == "drawflush": l = "drawflush display1"
         elif k == "printchar": l = f"printchar {rnd.randint(33, 120)}"
         elif k == "wait": l = f"wait {rnd.choice(['0.05', '0.2', num()])}"
+        elif k == "wi": l = world_instruction(rnd, v, num)
         elif k == "getblock": l = f"getblock {rnd.choice(['floor', 'ore', 'block', 'building'])} {out(v)} {rnd.randint(14, 60)} {rnd.randint(10, 40)}"
         elif k == "setblock": l = rnd.choice([f"setblock block {rnd.choice(['@router', '@copper-wall', '@air', '@conveyor'])} {rnd.randint(50, 60)} {rnd.randint(30, 40)} @sharded {rnd.randint(0, 3)}", f"setblock floor @stone {rnd.randint(50, 60)} {rnd.randint(30, 40)} @derelict 0", f"setblock ore @ore-lead {rnd.randint(50, 60)} {rnd.randint(30, 40)} @derelict 0"])
         elif k == "spawn": l = f"spawn {rnd.choice(['@dagger', '@flare', '@mono'])} {rnd.randint(20, 60)} {rnd.randint(14, 40)} {rnd.choice(['0', '90', num()])} {rnd.choice(['@sharded', '@crux'])} {out(v)}"
@@ -243,21 +292,24 @@ def program(rnd, world):
     return "\n".join(lines) + "\n"
 
 
-def logic(seed, folder, name):
-    rnd = random.Random(f"logic-{seed}")
-    lines = [f"items 8 8 {i} 900" for i in ("copper", "lead", "graphite", "silicon")]
+def logic(seed, folder, name, worlds=False):
+    """`worlds`: mostly the instructions of the world processors"""
+    rnd = random.Random(f"{'wlogic' if worlds else 'logic'}-{seed}")
+    # (without this rule, the world processors do not take their program)
+    lines = ["rule allowEditWorldProcessors true"] + [f"items 8 8 {i} 900" for i in ("copper", "lead", "graphite", "silicon")]
     lines += ["overlay ore-copper 18 14 23 18", "memory-cell 26 20", "memory-bank 28 20", "duo 31 20", "items 31 20 graphite 5"][:4] + ["container 34 20", "items 34 20 copper 120", "items 34 20 lead 30", "switch 37 20 0 bool:true", "sorter 39 20 0 item:lead", "message 41 20",
               "fill conveyor 26 24 34 24 0", "item-source 25 24 0 item:copper", "unloader 36 24 0 item:copper", "battery 38 24", "ripple 41 26", "item-source 43 26 0 item:graphite", "door 45 20 0 bool:false", "logic-display 48 22"]
     lines += [f"unit {u} {x} {y}" for u, x, y in (("mono", 20, 24), ("dagger", 30, 28), ("poly", 24, 28), ("flare", 36, 30), ("mega", 42, 32), ("dagger", 33, 31))]
     lines += ["team crux", "unit dagger 70 30", "unit flare 74 34", "duo 66 30", "team sharded"]
     links = ";".join(f"{n},{x},{y}" for n, x, y in (("cell1", 26, 20), ("cell2", 28, 20), ("duo1", 31, 20), ("container1", 34, 20), ("switch1", 37, 20), ("sorter1", 39, 20), ("message1", 41, 20), ("conveyor1", 28, 24), ("unloader1", 36, 24), ("battery1", 38, 24), ("ripple1", 41, 26), ("door1", 45, 20), ("display1", 48, 22)))
     for i in range(3):
-        world = i == 2
-        (folder / f"{name}-{i}.mlog").write_text(program(rnd, world))
+        world = i == 2 or worlds
+        (folder / f"{name}-{i}.mlog").write_text(program(rnd, world, float(worlds)))
         x, y = 30 + i * 4, 16
         rel = ";".join(f"{n},{int(a) - x},{int(b) - y}" for n, a, b in (l.split(",") for l in links.split(";")))
         lines.append(f"{'world-processor' if world else 'logic-processor'} {x} {y} 0")
         lines.append(f"config {x} {y} code:{name}-{i}.mlog;{rel}")
+    if worlds: lines += ["team crux", "rule waves true", "overlay spawn 80 30 80 30"]
     return f"# logic, seed {seed}\n" + "\n".join(lines) + "\n"
 
 
@@ -265,12 +317,13 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("jar")
     p.add_argument("out", type=pathlib.Path)
-    p.add_argument("-k", nargs="+", default=[*KINDS, "player", "world", "logic"])
+    p.add_argument("-k", nargs="+", default=[*KINDS, "player", "world", "logic", "wlogic"])
     p.add_argument("-s", type=int, default=1)
     p.add_argument("-n", type=int, default=2)
     p.add_argument("-p", type=int, default=6)
     p.add_argument("-t", type=int, nargs="+", default=[30, 270])
     p.add_argument("--write-only", action="store_true")
+    p.add_argument("--shots", action="store_true", help="also compare the pictures of the scenes")
     a = p.parse_args()
     steps = a.out / "fuzz"
     (steps / "scenes").mkdir(parents=True, exist_ok=True)
@@ -280,14 +333,25 @@ if __name__ == "__main__":
             name = f"{kind}-{seed}"
             if kind in ("player", "world"):
                 text, actions[name] = (player if kind == "player" else world)(seed)
-            elif kind == "logic": text = logic(seed, steps / "scenes", name)
+            elif kind in ("logic", "wlogic"): text = logic(seed, steps / "scenes", name, kind == "wlogic")
             else: text = scene(kind, seed)
             (steps / "scenes" / f"{name}.txt").write_text(text)
             names.append(name)
     files = []
     for i in range(min(a.p, len(names))):
         f = steps / f"sim-fuzz{i}.txt"
-        f.write_text("".join(f"{n} = slow:40; empty:110,60; scene:{n}; world:5\n" + ("".join(f"+{n}.{k} = " + "".join(f"do:{x}; " for x in do) + "tick:+45; world:5\n" for k, do in enumerate(actions[n])) if n in actions else "".join(f"+{n}.{t} = tick:+{t}; world:5\n" for t in a.t))
-                             for n in names[i :: a.p]))
+        mine = names[i :: a.p]
+        # the programs alone, an instruction at a time
+        text = "".join(f"{n}-trace = slow:40; empty:110,60; scene:{n}" + "".join(f"; do:trace {30 + k * 4} 16 {TRACE}" for k in range(3)) + "\n" for n in mine if n.startswith(("logic", "wlogic")))
+        for n in mine:
+            text += f"{n} = slow:40; empty:110,60; scene:{n}; world:5\n"
+            view = "view:46,27,3; " if a.shots else ""
+            if n in actions: text += "".join(f"+{n}.{k} = " + "".join(f"do:{x}; " for x in do) + f"tick:+45; {view}world:5; rules\n" for k, do in enumerate(actions[n]))
+            else: text += "".join(f"+{n}.{t} = tick:+{t}; {view}world:5; rules\n" for t in a.t)
+        f.write_text(text)
         files.append(str(f))
-    if not a.write_only: sys.exit(subprocess.call([str(root / "tools/ui-compare.sh"), a.jar, str(a.out), *files]))
+    if not a.write_only:
+        env = {**os.environ, "SHOTS": "1", "WIDTH": "1152", "HEIGHT": "816"} if a.shots else None
+        code = subprocess.call([str(root / "tools/ui-compare.sh"), a.jar, str(a.out), *files], env=env)
+        if a.shots: code |= subprocess.call([str(root / "tools/shot-diff.py"), *(str(a.out / pathlib.Path(f).stem) for f in files), "-t", "12", "-o", str(a.out / "shots.png")])
+        sys.exit(code)

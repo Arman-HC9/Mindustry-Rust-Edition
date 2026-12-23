@@ -396,7 +396,7 @@ impl InputHandler {
         };
         let target_as_vec = match &team_target {
             Some(t) => Vec2::new(t.x(), t.y()),
-            None => pos_target.unwrap_or_default(),
+            None => pos_target.expect("NullPointerException: posTarget"),
         };
         let mut any_commanded_target = false;
         let mut to_add: Vec<Rc<dyn Unitc>> = Vec::new();
@@ -1228,7 +1228,7 @@ impl InputHandler {
     /// A quad tree of build plans (`BuildPlan implements QuadTreeObject`).
     fn plan_tree(bounds: arc_core::math::geom::rect::Rect) -> arc_core::math::geom::quad_tree::QuadTree<Rc<crate::entities::units::build_plan::BuildPlan>> {
         arc_core::math::geom::quad_tree::QuadTree::with_hitbox(bounds, Rc::new(|p: &Rc<crate::entities::units::build_plan::BuildPlan>, out: &mut arc_core::math::geom::rect::Rect| {
-            p.bounds(out);
+            arc_core::math::geom::quad_tree::QuadTreeObject::hitbox(&**p, out);
         }))
     }
 

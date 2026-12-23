@@ -1092,6 +1092,20 @@ impl Block {
         self.generated_icons.borrow().clone().unwrap()
     }
 
+    /// `variantRegions()`
+    pub fn get_variant_regions(&self) -> Vec<TextureRegion> {
+        if self.variant_regions.borrow().is_empty() {
+            // (`AirBlock.variantRegions()`)
+            let region = if (self.this() as &dyn ContentT).find_class::<crate::world::blocks::environment::air_block::AirBlock>().is_some() {
+                arc_core::core::Core::atlas().find("clear")
+            } else {
+                self.full_icon.borrow().clone().expect("NullPointerException: fullIcon")
+            };
+            *self.variant_regions.borrow_mut() = vec![region];
+        }
+        self.variant_regions.borrow().clone()
+    }
+
     /// `resetGeneratedIcons()`
     pub fn reset_generated_icons(&self) {
         *self.generated_icons.borrow_mut() = None;

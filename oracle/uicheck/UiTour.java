@@ -14,6 +14,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.Log.*;
+import arc.util.serialization.*;
 import mindustry.*;
 import mindustry.core.*;
 import mindustry.ctype.*;
@@ -22,6 +23,7 @@ import mindustry.entities.*;
 import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.input.*;
+import mindustry.io.*;
 import mindustry.maps.Map;
 import mindustry.type.*;
 import mindustry.ui.*;
@@ -58,6 +60,7 @@ public class UiTour{
     static Seq<Element> base;
 
     public static void main(String[] args) throws Exception{
+        if(System.getenv("TOUR_DEBUG") != null) Log.level = Log.LogLevel.debug;
         stepsFile = args[0];
         out = new Fi(args[1]);
         out.mkdirs();
@@ -208,11 +211,12 @@ public class UiTour{
                 throw new RuntimeException(e);
             }
         }
-        if(slow > 0 && state.isGame()){
+        if(slow > 0 && (state.isGame() || net.active())){
             Threads.sleep(slow);
             // the pathfinding threads finish their work, whatever the speed of the computer
             for(int k = 0; k < 2000 && state.isPlaying() && !(idle(controlPath, "fields") && idle(pathfinder, "threadList")); k++) Threads.sleep(2);
         }
+        if(eachFrame) event("frame tick=" + num((float)state.tick) + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0)));
         if(finished || --wait >= 0) return;
         if(waitJoin > 0){
             boolean late = System.currentTimeMillis() > waitJoin;
@@ -289,11 +293,16 @@ public class UiTour{
         if(!state.isMenu()) logic.reset();
         ui.loadfrag.hide();
         ui.hudfrag.shown = true;
+        view = null;
         if(control.input != null) control.input.block = null;
         Core.scene.unfocusAll();
         clipboard = null;
         Mathf.rand.setSeed(7);
         Reflect.set(EntityGroup.class, "lastId", 0);
+        // (the animations of the screens)
+        Time.setInternalTime(1000);
+        Time.globalTime = 1000;
+        Reflect.set(Time.class, "globalTimeRaw", 1000.0);
     }
 
     static void closePopups(){
@@ -372,7 +381,19 @@ public class UiTour{
                 slow = Integer.parseInt(arg);
                 wait = 0;
             }
-            case "empty", "benches", "turrets", "fights" -> {
+            case "view" -> {
+                // (`core`: from the first core of the team of the player)
+                boolean relative = arg.startsWith("core,");
+                String[] p = arg.replace("core,", "").split(",");
+                if(view == null) Events.run(EventType.Trigger.preDraw, () -> { if(view != null) Core.camera.position.set(view[0], view[1]); });
+                CoreBuild core = relative ? state.rules.defaultTeam.core() : null;
+                view = new float[]{Float.parseFloat(p[0]) * tilesize + (core == null ? 0 : core.x), Float.parseFloat(p[1]) * tilesize + (core == null ? 0 : core.y)};
+                Reflect.set(mindustry.core.Renderer.class, renderer, "camerascale", Float.parseFloat(p[2]));
+                renderer.setScale(Float.parseFloat(p[2]));
+                ui.hudfrag.shown = false;
+                wait = 1;
+            }
+            case "empty", "benches", "turrets", "fights", "effects" -> {
                 // the test bench (see Bench)
                 String[] p = arg.split(",");
                 int from = Integer.parseInt(p[0]), count = Integer.parseInt(p[1]);
@@ -380,6 +401,7 @@ public class UiTour{
                     case "empty" -> Bench.empty(from, count);
                     case "benches" -> Bench.benches(from, count);
                     case "turrets" -> Bench.turrets(from, count);
+                    case "effects" -> Bench.effects(from, count);
                     default -> Bench.fights(from, count);
                 }
                 wait = 0;
@@ -390,6 +412,25 @@ public class UiTour{
                 for(int k = Integer.parseInt(p[1]); k < planet.sectors.size; k += Integer.parseInt(p[2])) event(Bench.generate(planet.sectors.get(k), p.length > 3 ? p[3] : ""));
                 logic.reset();
                 wait = 0;
+            }
+            case "rules" -> {
+                // the rules and the markers, a value per word
+                event2("rules" + flat(JsonIO.write(state.rules)));
+                IntMap<mindustry.game.MapObjectives.ObjectiveMarker> markers = Reflect.get(state.markers, "map");
+                for(var e : markers.entries()) event2("marker" + e.key + flat(JsonIO.write(e.value)));
+                wait = 0;
+            }
+            // the parts of the screen that are not dialogs
+            case "fragment" -> {
+                switch(arg){
+                    case "console" -> {
+                        ui.consolefrag.toggleMobile();
+                        ui.consolefrag.toggle();
+                    }
+                    case "chat" -> ui.chatfrag.toggle();
+                    case "players" -> ui.listfrag.toggle();
+                    case "minimap" -> ui.minimapfrag.toggle();
+                }
             }
             case "name" -> {
                 player.name = arg;
@@ -480,6 +521,10 @@ public class UiTour{
                 wait = 0;
             }
             case "clock" -> clock = true;
+            case "frames" -> {
+                eachFrame = arg.equals("true");
+                wait = 0;
+            }
             case "world" -> {
                 writeWorld = true;
                 digits = arg.isEmpty() ? 1 : Integer.parseInt(arg);
@@ -590,7 +635,37 @@ public class UiTour{
                 String[] p = arg.split(",");
                 Core.scene.mouseMoved(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
             }
+            case "input" -> {
+                input(arg);
+                wait = 0;
+            }
             default -> throw new RuntimeException("unknown action " + a);
+        }
+    }
+
+    /** An event of the mouse or of the keyboard, as SDL sends it (y from the top of the window in SDL, from the bottom here). */
+    static void input(String arg){
+        String[] p = arg.split(",");
+        int h = Core.graphics.getHeight(), x = Core.input.mouseX(), y = h - Core.input.mouseY();
+        int[] event = new int[64];
+        switch(p[0]){
+            case "move" -> { event[0] = 2; event[1] = Integer.parseInt(p[1]); event[2] = h - Integer.parseInt(p[2]); }
+            case "down", "up" -> { event[0] = 3; event[1] = p[0].equals("down") ? 1 : 0; event[2] = x; event[3] = y; event[4] = p[1].equals("right") ? 3 : p[1].equals("middle") ? 2 : 1; }
+            case "scroll" -> { event[0] = 4; event[2] = Integer.parseInt(p[1]); }
+            case "keydown", "keyup" -> {
+                event[0] = 5;
+                event[1] = p[0].equals("keydown") ? 1 : 0;
+                KeyCode key = KeyCode.valueOf(p[1]);
+                for(int i = 0; i < 512; i++) if(SdlScanmap.getCode(i) == key){ event[4] = i; break; }
+            }
+            default -> throw new RuntimeException("unknown input " + arg);
+        }
+        try{
+            Method m = SdlInput.class.getDeclaredMethod("handleInput", int[].class);
+            m.setAccessible(true);
+            m.invoke(Core.input, (Object)event);
+        }catch(ReflectiveOperationException e){
+            throw new RuntimeException(e);
         }
     }
 
@@ -652,6 +727,8 @@ public class UiTour{
         }
         if(clock) dump.write("! clock frame=" + Core.graphics.getFrameId() + " time=" + num3(Time.time) + " global=" + num3(Time.globalTime) + " delta=" + num3(Time.delta) + "\n");
         if(state.isGame()) dump.write("! game " + game() + "\n");
+        for(String l : extra) dump.write("# " + l + "\n");
+        extra.clear();
         if(writeWorld){
             writeWorld = false;
             writeWorld();
@@ -664,13 +741,36 @@ public class UiTour{
 
     // ---- the state of the game
 
-    static boolean writeWorld, clock, recording;
+    static boolean writeWorld, clock, recording, eachFrame;
+    /** the position of the camera, chosen by `view` */
+    static float[] view;
     /** decimals of the positions, speeds and angles of `world` */
     static int digits = 1;
     /** the step goes on when the game reaches this tick */
     static int waitTick = -1;
     /** milliseconds between two frames of the game: the pathfinding of the original runs in a thread, 30 times per second */
     static int slow;
+
+    /** the variables of a processor */
+    static String logicVars(mindustry.world.blocks.logic.LogicBlock.LogicBuild l){
+        StringBuilder s = new StringBuilder("vars=");
+        for(mindustry.logic.LVar v : l.executor.vars){
+            if(!v.constant) s.append(v.name).append(':').append(v.isobj ? mindustry.logic.LExecutor.PrintI.toString(v.objval).replace(' ', '_') : Double.toString(v.numval)).append('|');
+        }
+        return s.append(" text=").append(l.executor.textBuffer.toString().replace(' ', '_').replace('\n', '/')).append(" graphics=").append(l.executor.graphicsBuffer.size).toString();
+    }
+
+    static Seq<String> extra = new Seq<>();
+
+    static void event2(String line){
+        extra.add(line);
+    }
+
+    static String flat(String json){
+        StringBuilder b = new StringBuilder();
+        for(JsonValue v = new JsonReader().parse(json).child; v != null; v = v.next) b.append(' ').append(v.name).append('=').append(v.toJson(JsonWriter.OutputType.minimal).replace(' ', '_').replace('\n', '/'));
+        return b.toString();
+    }
 
     static String game(){
         Unit u = player.unit();
@@ -693,11 +793,7 @@ public class UiTour{
         for(Building b : Groups.build){
             StringBuilder s = new StringBuilder("B " + b.block.name + " " + b.tile.x + "," + b.tile.y + " " + b.team.id + " rot=" + b.rotation + " hp=" + num(b.health) + " eff=" + num3(b.efficiency) + " warmup=" + num3(b.warmup()) + " progress=" + num3(b.progress()) + (b instanceof mindustry.world.blocks.defense.turrets.BaseTurret.BaseTurretBuild t ? " aim=" + prec(t.rotation) : ""));
             if(b instanceof mindustry.world.blocks.logic.LogicBlock.LogicBuild l){
-                s.append(" vars=");
-                for(mindustry.logic.LVar v : l.executor.vars){
-                    if(!v.constant) s.append(v.name).append(':').append(v.isobj ? mindustry.logic.LExecutor.PrintI.toString(v.objval).replace(' ', '_') : Double.toString(v.numval)).append('|');
-                }
-                s.append(" text=").append(l.executor.textBuffer.toString().replace(' ', '_').replace('\n', '/')).append(" graphics=").append(l.executor.graphicsBuffer.size);
+                s.append(' ').append(logicVars(l));
             }
             if(b instanceof mindustry.world.blocks.logic.MemoryBlock.MemoryBuild m){
                 s.append(" memory=");

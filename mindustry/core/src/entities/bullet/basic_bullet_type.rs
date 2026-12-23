@@ -129,7 +129,7 @@ impl BasicBulletType {
         let shrink = me.shrink_interp.get().apply(b.fout());
         let height = me.height.get() * ((1.0 - me.shrink_y.get()) + me.shrink_y.get() * shrink);
         let width = me.width.get() * ((1.0 - me.shrink_x.get()) + me.shrink_x.get() * shrink);
-        let offset = -90.0 + (if me.spin.get() != 0.0 { Mathf::random_seed_range(b.id() as i64, 0.0, 360.0) + b.time() * me.spin.get() } else { 0.0 }) + me.rotation_offset.get();
+        let offset = -90.0 + (if me.spin.get() != 0.0 { Mathf::random_seed_max(b.id() as i64, 360.0) + b.time() * me.spin.get() } else { 0.0 }) + me.rotation_offset.get();
 
         let mut mix = me.mix_color_from.get();
         mix.lerp(&me.mix_color_to.get(), b.fin());

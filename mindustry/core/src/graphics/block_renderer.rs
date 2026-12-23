@@ -1,8 +1,5 @@
 // port of: Mindustry-160.8/core/src/mindustry/graphics/BlockRenderer.java
 
-// Port notes: the `blockDrawCountDebug`/`drawQuadtreeDebug` debug code (both compile-time false in Java), the extra-cached `PowerNode` link rendering
-// uses `getPowerConnections` as Java.
-
 //! Port notes: the Java quadtrees (`BlockQuadtree`, `BlockLightQuadtree`, `OverlayQuadtree`, `FloorQuadtree`) are
 //! `QuadTree<Rc<Tile>>` with a hitbox function (`with_hitbox`), compared by tile identity. A `SpriteCache` is shared between
 //! the chunk records and the `CacheBatch` in Java; here the cache of a layer list is swapped into the batch while a chunk is
@@ -14,10 +11,14 @@ use std::rc::Rc;
 use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::graphics::color::Color;
+use arc_core::util::log::Log;
+use arc_core::util::strings::Strings;
 use arc_core::util::time::Time;
 use arc_core::graphics::g2d::cache_batch::CacheBatch;
 use arc_core::graphics::g2d::draw::Draw;
 use arc_core::graphics::g2d::fill::Fill;
+use arc_core::graphics::g2d::lines::Lines;
+use arc_core::graphics::g2d::sprite_batch::SpriteBatch;
 use arc_core::graphics::g2d::sprite_cache::SpriteCache;
 use arc_core::graphics::g2d::texture_region::TextureRegion;
 use arc_core::graphics::gl::frame_buffer::FrameBuffer;
@@ -40,6 +41,7 @@ use crate::graphics::layer::Layer;
 use crate::graphics::shaders::Shaders;
 use crate::vars::Vars;
 use crate::world::blocks::environment::floor::UpdateRenderState;
+use crate::world::block::BlockT;
 use crate::world::tile::Tile;
 
 // TODO cracks take up far to much space, so I had to limit it to 7. this means larger blocks won't have cracks - draw tiling mirrored stuff instead?
@@ -47,6 +49,10 @@ pub const CRACK_REGIONS: i32 = 8;
 pub const MAX_CRACK_SIZE: i32 = 7;
 pub const CHUNK_SIZE: i32 = 30;
 pub const MAX_SPRITES_PER_CACHE_TILE: i32 = 6;
+/// `drawQuadtreeDebug`
+pub const DRAW_QUADTREE_DEBUG: bool = false;
+/// `blockDrawCountDebug`
+pub const BLOCK_DRAW_COUNT_DEBUG: bool = false;
 
 const INITIAL_REQUESTS: usize = 32 * 32;
 
@@ -1007,7 +1013,6 @@ impl BlockRenderer {
     /// `drawBlocks()`
     pub fn draw_blocks(&self) {
         let pteam = Vars::player().team();
-        let ts = Vars::tilesize as f32;
 
         self.draw_destroyed();
 
@@ -1061,6 +1066,14 @@ impl BlockRenderer {
             }
         }
 
+        // only used when `BLOCK_DRAW_COUNT_DEBUG` = true
+        let mut block_draw_sprites: Vec<(&'static dyn BlockT, i32)> = Vec::new();
+        let mut block_draw_total: Vec<(&'static dyn BlockT, i32)> = Vec::new();
+        let increment = |map: &mut Vec<(&'static dyn BlockT, i32)>, block: &'static dyn BlockT, amount: i32| match map.iter_mut().find(|(b, _)| b.id.get() == block.id.get()) {
+            Some(e) => e.1 += amount,
+            None => map.push((block, amount)),
+        };
+
         // draw most tile stuff
         let tileview: Vec<Rc<Tile>> = self.st.borrow().tileview.clone();
         for tile in tileview {
@@ -1072,6 +1085,7 @@ impl BlockRenderer {
             let visible = build.as_ref().is_none_or(|b| !b.in_fog_to(pteam));
 
             if !block.is_air() && (visible || build.as_ref().is_some_and(|b| b.was_visible())) {
+                SpriteBatch::set_total_draw_calls(0);
                 block.draw_base(&tile);
                 Draw::reset();
                 Draw::z(Layer::block);
@@ -1108,7 +1122,27 @@ impl BlockRenderer {
                 }
 
                 Draw::reset();
+
+                if BLOCK_DRAW_COUNT_DEBUG {
+                    increment(&mut block_draw_total, block, 1);
+                    if SpriteBatch::total_draw_calls() > 0 {
+                        increment(&mut block_draw_sprites, block, SpriteBatch::total_draw_calls() as i32);
+                    }
+                }
             }
+        }
+
+        if BLOCK_DRAW_COUNT_DEBUG && Core::graphics().get_frame_id() % 30 == 0 {
+            let total: i32 = block_draw_sprites.iter().map(|e| e.1).sum();
+            block_draw_sprites.sort_by_key(|e| std::cmp::Reverse(e.1));
+            let entries: Vec<String> = block_draw_sprites
+                .iter()
+                .map(|(block, amount)| {
+                    let count = block_draw_total.iter().find(|(b, _)| b.id.get() == block.id.get()).map_or(0, |e| e.1);
+                    format!("{}: {amount} (average: {})", block.name, Strings::auto_fixed(*amount as f32 / count as f32, 1))
+                })
+                .collect();
+            Log::info(&format!("Draw calls:\n{}\nTOTAL: {total}\n", entries.join("\n")), &[]);
         }
 
         // draw overlay of extra cached tiles (they otherwise wouldn't draw cracks / status overlays)
@@ -1169,7 +1203,43 @@ impl BlockRenderer {
                 }
             }
         }
-        let _ = ts;
+
+        if DRAW_QUADTREE_DEBUG {
+            Draw::z(Layer::overlayUI);
+            Lines::stroke_color(1.0, &Color::green);
+
+            let mut bounds = Rect::default();
+            Core::camera().bounds(&mut bounds);
+            for tile in intersect_tiles(&self.st.borrow().block_tree, &bounds) {
+                let mut hitbox = Rect::default();
+                tile.get_hitbox(&mut hitbox);
+                Lines::rect_r(&hitbox);
+            }
+
+            Draw::reset();
+        }
+    }
+
+    /// `drawTree(QuadTree<Tile> tree)`: debug method for drawing block bounds
+    #[allow(dead_code)]
+    fn draw_tree(tree: &TileTree) {
+        Draw::color_c(&Color::blue);
+        Lines::rect_r(&tree.bounds);
+
+        Draw::color_c(&Color::green);
+        for tile in tree.objects.iter() {
+            let block = tile.block();
+            let mut r1 = Rect::default();
+            r1.set_centered_wh(tile.worldx() + block.offset.get(), tile.worldy() + block.offset.get(), block.clip_size.get(), block.clip_size.get());
+            Lines::rect_r(&r1);
+        }
+
+        if !tree.leaf {
+            for child in [&tree.bot_left, &tree.bot_right, &tree.top_left, &tree.top_right].into_iter().flatten() {
+                Self::draw_tree(child);
+            }
+        }
+        Draw::reset();
     }
 
     /// `updateShadow(Building build)`

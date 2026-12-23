@@ -139,8 +139,8 @@ impl UI {
         *self.menufrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::menu_fragment::MenuFragment::new()));
         *self.custom.borrow_mut() = Some(Rc::new(crate::ui::dialogs::custom_game_dialog::CustomGameDialog::new()));
         *self.hudfrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::hud_fragment::HudFragment::new()));
-        *self.chatfrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::chat_fragment::ChatFragment::new()));
-        *self.consolefrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::console_fragment::ConsoleFragment::new()));
+        *self.chatfrag.borrow_mut() = Some(crate::ui::fragments::chat_fragment::ChatFragment::new());
+        *self.consolefrag.borrow_mut() = Some(crate::ui::fragments::console_fragment::ConsoleFragment::new());
         *self.minimapfrag.borrow_mut() = Some(Rc::new(crate::ui::fragments::minimap_fragment::MinimapFragment::new()));
         *self.content.borrow_mut() = Some(Rc::new(crate::ui::dialogs::content_info_dialog::ContentInfoDialog::new()));
         *self.database.borrow_mut() = Some(Rc::new(crate::ui::dialogs::database_dialog::DatabaseDialog::new()));
@@ -172,12 +172,12 @@ impl UI {
         Core::scene().add(menu_group.clone());
         Core::scene().add(hud_group.clone());
 
-        self.consolefrag.borrow().as_ref().unwrap().build(&*hud_group);
         self.hudfrag.borrow().as_ref().unwrap().build(&*hud_group);
         self.menufrag.borrow().as_ref().unwrap().build(&*menu_group);
-        self.minimapfrag.borrow().as_ref().unwrap().build(&*hud_group);
         self.chatfrag.borrow().as_ref().unwrap().build(&*hud_group);
+        self.minimapfrag.borrow().as_ref().unwrap().build(&*hud_group);
         self.listfrag.borrow().as_ref().unwrap().build(&*hud_group);
+        self.consolefrag.borrow().as_ref().unwrap().build(&*hud_group);
         self.loadfrag.borrow().as_ref().unwrap().build(&*group);
         self.perffrag.borrow().as_ref().unwrap().build(&*group);
         crate::ui::fragments::fade_in_fragment::FadeInFragment::new().build(&*group);
@@ -258,7 +258,7 @@ impl UI {
         arc_core::events::Events::fire_enum(crate::game::event_type::Trigger::uiDrawBegin);
 
         let scene = Core::scene();
-        scene.act(arc_core::util::time::Time::get().delta);
+        scene.act0();
         scene.draw();
 
         if Core::input().key_tap(KeyCode::mouseLeft) && scene.has_field() {
@@ -500,7 +500,7 @@ impl UI {
                     t.remove();
                 }
             }
-            Vars::ui().hudfrag.borrow().as_ref().is_none_or(|h| h.shown())
+            Vars::ui().hudfrag.borrow().as_ref().is_none_or(|h| h.shown_field())
         }));
         table.actions(vec![Actions::delay(duration * 0.9) as _, Actions::fade_out_interp(duration * 0.1, Some(&arc_core::math::interp::fade)) as _, Actions::remove() as _]);
         let info = info.to_string();
@@ -544,7 +544,7 @@ impl UI {
                     Vars::ui().popups.borrow_mut().remove(id);
                 }
             }
-            Vars::ui().hudfrag.borrow().as_ref().is_none_or(|h| h.shown())
+            Vars::ui().hudfrag.borrow().as_ref().is_none_or(|h| h.shown_field())
         }));
         let id_s = id.map(|s| s.to_string());
         table.actions(vec![
@@ -859,7 +859,7 @@ impl UI {
             t.set_position_align(Core::graphics().get_width() as f32 / 2.0, Core::graphics().get_height() as f32 / 2.0, Align::center);
             t.to_front();
 
-            if Vars::state().is_menu() || !Vars::ui().hudfrag.borrow().as_ref().is_none_or(|h| h.shown()) {
+            if Vars::state().is_menu() || !Vars::ui().hudfrag.borrow().as_ref().is_none_or(|h| h.shown_field()) {
                 t.remove();
             }
         }));

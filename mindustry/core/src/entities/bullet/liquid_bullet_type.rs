@@ -163,7 +163,7 @@ impl LiquidBulletType {
         if liquid.will_boil() {
             let mut c3 = liquid.gas_color.get();
             c3.a = 0.4;
-            Draw::color_lerp(&liquid.color.get(), &c3, b.time() / Mathf::random_seed_range(b.id() as i64, 0.0, me.boil_time.get()));
+            Draw::color_lerp(&liquid.color.get(), &c3, b.time() / Mathf::random_seed_max(b.id() as i64, me.boil_time.get()));
             Fill::circle(b.x(), b.y(), me.orb_size.get() * (b.fin() * 1.1 + 1.0));
         } else {
             Draw::color_lerp(&liquid.color.get(), &arc_core::graphics::color::Color::white, b.fout() / 100.0);

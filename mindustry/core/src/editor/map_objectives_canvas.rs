@@ -20,7 +20,7 @@ use arc_core::scene::event::element_gesture_listener::{ElementGestureListener, E
 use arc_core::scene::event::input_event::InputEvent;
 use arc_core::scene::event::input_listener::InputListener;
 use arc_core::scene::event::touchable::Touchable;
-use arc_core::scene::ui::button::{Button, ButtonStyle};
+use arc_core::scene::ui::button::{Button, ButtonStyle, ButtonVt};
 use arc_core::scene::ui::layout::scl::Scl;
 use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::layout::widget_group::WidgetGroup;
@@ -743,6 +743,7 @@ pub struct Connector {
     pub point_y: Cell<f32>,
     pub find_parent: bool,
     tile: Weak<ObjectiveTile>,
+    tilemap: Weak<ObjectiveTilemap>,
     me: RefCell<Weak<Connector>>,
 }
 
@@ -836,21 +837,42 @@ impl InputListener for ConnectorListener {
 impl Connector {
     pub const VT: ElementVt = ElementVt { class_name: "mindustry.editor.MapObjectivesCanvas$ObjectiveTilemap$ObjectiveTile$Connector", draw: Self::draw_connector, ..Button::VT };
 
+    const BVT: ButtonVt = ButtonVt {
+        is_pressed: |this| {
+            (Button::BVT.is_pressed)(this) || {
+                let s = this.find_class::<Connector>().expect("Connector");
+                s.connecting().is_some_and(|c| std::ptr::eq(&*c, s))
+            }
+        },
+        is_over: |this| {
+            (Button::BVT.is_over)(this) && {
+                let s = this.find_class::<Connector>().expect("Connector");
+                s.connecting().is_none_or(|c| c.can_connect_to(s))
+            }
+        },
+    };
+
+    /// the connector that the user is dragging (`ObjectiveTilemap.this.connecting`)
+    fn connecting(&self) -> Option<Rc<Connector>> {
+        self.tilemap.upgrade().and_then(|tm| tm.connecting.borrow().clone())
+    }
+
     /// the connector behind an element reference
     pub fn from_ref(e: &ElementRef) -> Option<Rc<Connector>> {
         e.find_class::<Connector>().and_then(|x| x.me.borrow().upgrade())
     }
 
     fn new(find_parent: bool, tile: &Rc<ObjectiveTile>, tilemap: Option<Rc<ObjectiveTilemap>>) -> Rc<Connector> {
-        let this = new_element(Connector { button: Button::new_part(), point_x: Cell::new(0.0), point_y: Cell::new(0.0), find_parent, tile: Rc::downgrade(tile), me: RefCell::new(Weak::new()) });
+        let this = new_element(Connector { button: Button::new_part(), point_x: Cell::new(0.0), point_y: Cell::new(0.0), find_parent, tile: Rc::downgrade(tile), tilemap: tilemap.as_ref().map_or_else(Weak::new, Rc::downgrade), me: RefCell::new(Weak::new()) });
         let style = ButtonStyle {
             down: Some(if find_parent { Tex::buttonSideLeftDown() } else { Tex::buttonSideRightDown() }),
             up: Some(if find_parent { Tex::buttonSideLeft() } else { Tex::buttonSideRight() }),
             over: Some(if find_parent { Tex::buttonSideLeftOver() } else { Tex::buttonSideRightOver() }),
             ..Default::default()
         };
-        Button::init_style(&*this, Rc::new(style));
+        this.button.bvt.set(&Self::BVT);
         *this.me.borrow_mut() = Rc::downgrade(&this);
+        Button::init_style(&*this, Rc::new(style));
 
         this.clear_children();
 

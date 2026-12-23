@@ -942,9 +942,8 @@ impl LStatement for RadarStatement {
 
         table.add_str(" = ");
 
-        if true {
-            fields_desc("radar", table, "from", &self.radar, set_str!(ctx, RadarStatement, radar));
-        }
+        // (`buildFrom()` is true)
+        fields_desc("radar", table, "from", &self.radar, set_str!(ctx, RadarStatement, radar));
 
         let inner = Table::create();
         inner.set_color(&table.color());
@@ -1046,9 +1045,7 @@ impl LStatement for UnitRadarStatement {
 
         table.add_str(" = ");
 
-        if false {
-            fields_desc("radar", table, "from", &self.radar, set_str!(ctx, UnitRadarStatement, radar));
-        }
+        // (`buildFrom()` is false: do not build the "from" section)
 
         let inner = Table::create();
         inner.set_color(&table.color());

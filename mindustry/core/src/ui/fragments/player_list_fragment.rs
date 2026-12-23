@@ -8,14 +8,13 @@ use arc_core::graphics::color::Color;
 use arc_core::graphics::g2d::draw::Draw;
 use arc_core::graphics::g2d::lines::Lines;
 use arc_core::rt::message_format::FmtArg;
-use arc_core::scene::element::{Element, ElementExt, FnElement};
+use arc_core::scene::element::{Element, ElementExt, ElementVt, new_element};
 use arc_core::scene::event::click_listener::ClickListener;
 use arc_core::scene::event::hand_cursor_listener::HandCursorListener;
 use arc_core::scene::event::touchable::Touchable;
 use arc_core::scene::ui::image::Image;
 use arc_core::scene::ui::image_button::ImageButtonStyle;
 use arc_core::scene::ui::layout::scl::Scl;
-use arc_core::scene::ui::layout::stack::Stack;
 use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::text_field::TextField;
 use arc_core::util::interval::Interval;
@@ -35,6 +34,37 @@ struct State {
     visible: Cell<bool>,
     timer: RefCell<Interval>,
     search: RefCell<Option<Rc<TextField>>>,
+}
+
+/// the icon of a player, with an outline of the color of the team (an anonymous `Table`)
+struct IconTable {
+    table: Table,
+    user: Rc<dyn Playerc>,
+    listener: Rc<ClickListener>,
+}
+
+impl std::ops::Deref for IconTable {
+    type Target = Table;
+
+    fn deref(&self) -> &Table {
+        &self.table
+    }
+}
+
+arc_core::impl_element!(IconTable, table, IconTable::VT);
+
+impl IconTable {
+    const VT: ElementVt = ElementVt { class_name: "mindustry.ui.fragments.PlayerListFragment$1", draw: Self::draw, ..Table::VT };
+
+    fn draw(this: &dyn Element) {
+        let (t, b) = (this.find_class::<IconTable>().unwrap(), this.base());
+        (Table::VT.draw)(this);
+        Draw::color_mul(&t.user.team().color.get(), if t.listener.is_over() { 1.3 } else { 1.0 });
+        Draw::alpha(this.parent_alpha());
+        Lines::stroke(Scl::scl(4.0));
+        Lines::rect(b.x.get(), b.y.get(), this.get_width(), this.get_height());
+        Draw::reset();
+    }
 }
 
 /// `PlayerListFragment`
@@ -158,8 +188,8 @@ impl PlayerListFragment {
 
             let listener = Rc::new(ClickListener::new());
 
-            // the icon table draws a team colored outline over its content
-            let icon_table = Table::create();
+            let icon_table = new_element(IconTable { table: Table::new(), user: user.clone(), listener: listener.clone() });
+            Table::init(&*icon_table);
 
             let clickable = !(state.rules.fog && state.rules.pvp && !std::ptr::eq(user.team(), Vars::player().team()));
 
@@ -167,26 +197,13 @@ impl PlayerListFragment {
                 icon_table.add_listener(listener.clone());
                 icon_table.add_listener(Rc::new(HandCursorListener::new()));
             }
-            icon_table.margin(0.0);
-            let inner = Table::create();
-            inner.margin(8.0);
+            icon_table.margin(8.0);
             let icon_image = match user.icon() {
                 Some(r) => Image::new_region(&r),
                 None => Image::new(),
             };
             icon_image.set_scaling(Scaling::bounded);
-            inner.add(icon_image).grow();
-            let (u2, l2) = (user.clone(), listener.clone());
-            let outline = FnElement::new(move |this: &dyn Element| {
-                Draw::color_mul(&u2.team().color.get(), if l2.is_over() { 1.3 } else { 1.0 });
-                Draw::alpha(this.parent_alpha());
-                Lines::stroke(Scl::scl(4.0));
-                Lines::rect(this.base().x.get(), this.base().y.get(), this.get_width(), this.get_height());
-                Draw::reset();
-            });
-            outline.set_touchable(Touchable::disabled);
-            let stack = Stack::new(vec![inner, outline]);
-            icon_table.add(stack).grow();
+            icon_table.add(icon_image).grow();
             icon_table.set_name(Some(&user.name()));
             icon_table.set_touchable(Touchable::enabled);
 
@@ -205,7 +222,7 @@ impl PlayerListFragment {
                 .add_str(&format!("[#{}]{}", user.color().to_string().to_uppercase(), user.name()))
                 .style_label(&Styles::outline_label())
                 .grow_x()
-                .wrap_label(true)
+                .wrap_fit(true)
                 .pad(10.0);
 
             button.background(Some(Tex::underline()));

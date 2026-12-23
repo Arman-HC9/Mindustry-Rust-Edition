@@ -168,6 +168,8 @@ impl PayloadBlock {
 pub struct PayloadBlockBuildVt {
     pub accept_unit_payload: fn(&dyn Buildingc, &Rc<dyn Unitc>) -> bool,
     pub dump_payload: fn(&dyn Buildingc),
+    /// `updatePayload()`
+    pub update_payload: fn(&dyn Buildingc),
 }
 
 pub struct PayloadBlockBuild {
@@ -198,7 +200,7 @@ impl PayloadBlockBuild {
         let me = Self::of(this);
         let payload = me.payload.borrow().clone();
         if let Some(payload) = payload {
-            me.update_payload(this);
+            Self::update_payload(this);
             Draw::z(crate::graphics::layer::Layer::blockOver);
             payload.draw();
         }
@@ -247,7 +249,7 @@ impl PayloadBlockBuild {
         this.find_class::<PayloadBlockBuild>().expect("ClassCastException: not a PayloadBlockBuild")
     }
 
-    pub const PVT: PayloadBlockBuildVt = PayloadBlockBuildVt { accept_unit_payload: |_, _| false, dump_payload: |this| Self::of(this).dump_payload_here(this) };
+    pub const PVT: PayloadBlockBuildVt = PayloadBlockBuildVt { accept_unit_payload: |_, _| false, update_payload: Self::update_payload_base, dump_payload: |this| Self::of(this).dump_payload_here(this) };
 
     /// `acceptUnitPayload(Unit unit)`
     pub fn accept_unit_payload(this: &dyn Buildingc, unit: &Rc<dyn Unitc>) -> bool {
@@ -298,7 +300,7 @@ impl PayloadBlockBuild {
         *me.payload.borrow_mut() = Some(payload.clone());
         me.pay_rotation.set(payload.rotation());
 
-        me.update_payload(this);
+        Self::update_payload(this);
     }
 
     /// `onRemoved()`
@@ -340,10 +342,16 @@ impl PayloadBlockBuild {
     }
 
     /// `updatePayload()`
-    pub fn update_payload(&self, this: &dyn Buildingc) {
-        if let Some(p) = self.payload.borrow().as_ref() {
-            let v = *self.pay_vector.borrow();
-            p.set(this.x() + v.x, this.y() + v.y, self.pay_rotation.get());
+    pub fn update_payload(this: &dyn Buildingc) {
+        (Self::of(this).pvt.get().update_payload)(this)
+    }
+
+    /// `updatePayload()` of `PayloadBlockBuild` (`super`)
+    pub fn update_payload_base(this: &dyn Buildingc) {
+        let me = Self::of(this);
+        if let Some(p) = me.payload.borrow().as_ref() {
+            let v = *me.pay_vector.borrow();
+            p.set(this.x() + v.x, this.y() + v.y, me.pay_rotation.get());
         }
     }
 
@@ -361,7 +369,7 @@ impl PayloadBlockBuild {
             return false;
         }
 
-        me.update_payload(this);
+        Self::update_payload(this);
 
         if rotate {
             me.pay_rotation.set(Angles::move_toward(me.pay_rotation.get(), if this.block().rotate.get() { this.rotdeg() } else { 90.0 }, me.outer.payload_rotate_speed.get() * this.delta()));
@@ -376,7 +384,7 @@ impl PayloadBlockBuild {
         let me = Self::of(this);
         let Some(payload) = me.payload.borrow().clone() else { return };
 
-        me.update_payload(this);
+        Self::update_payload(this);
 
         let ts = Vars::tilesize as f32;
         let size = this.block().size.get() as f32;

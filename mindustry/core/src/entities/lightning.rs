@@ -165,7 +165,7 @@ impl Lightning {
             }
         }
 
-        let data: AnyObj = Rc::new(lines);
+        let data: AnyObj = Rc::new(arc_core::struct_::seq::Seq::from(lines));
         Fx::lightning().at_full(x, y, rotation, color, Some(data));
     }
 }

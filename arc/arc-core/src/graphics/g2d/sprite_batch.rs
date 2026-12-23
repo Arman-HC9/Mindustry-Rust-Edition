@@ -162,6 +162,11 @@ impl SpriteBatch {
         TOTAL_DRAW_CALLS.load(Ordering::Relaxed)
     }
 
+    /// `SpriteBatch.totalDrawCalls = value`
+    pub fn set_total_draw_calls(value: i64) {
+        TOTAL_DRAW_CALLS.store(value, Ordering::Relaxed);
+    }
+
     /// The capacity of the mesh's vertex buffer, in floats.
     fn buffer_capacity(&self) -> i32 {
         self.mesh.borrow_mut().as_mut().map_or(0, |m| m.vertices.buffer_field().capacity())

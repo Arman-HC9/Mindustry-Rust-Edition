@@ -129,6 +129,11 @@ impl MapMarkers {
         self.map.size()
     }
 
+    /// every marker with its id (no Java equivalent: for the tests)
+    pub fn entries(&self) -> Vec<(i32, Obj)> {
+        self.map.entries().map(|(k, v)| (k, v.clone())).collect()
+    }
+
     /// `write(DataOutput stream)`
     pub fn write(&self, stream: &mut dyn DataOutput) -> io::Result<()> {
         let mut m = DynMap::new(&INT_MAP);

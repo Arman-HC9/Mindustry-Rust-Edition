@@ -113,6 +113,7 @@ crate::gen_::building::impl_building!(UnitAssemblerModuleBuild, payload_block_bu
 
 impl UnitAssemblerModuleBuild {
     pub const VT: BuildingVt = BuildingVt {
+        draw: Self::draw,
         draw_select: Self::draw_select_vt,
         accept_payload: Self::accept_payload,
         on_removed: Self::on_removed,
@@ -247,6 +248,31 @@ impl UnitAssemblerModule {
 
 #[allow(unused_variables, unused_imports)]
 impl UnitAssemblerModuleBuild {
+    /// `draw()`
+    pub fn draw(this: &dyn Buildingc) {
+        use crate::gen_::Posc;
+        use crate::graphics::layer::Layer;
+        use arc_core::graphics::g2d::draw::Draw;
+        let o = Self::of(this).outer;
+        let (x, y, rotation) = (Posc::x(this), Posc::y(this), this.rotation());
+        Draw::rect_region(&this.block().region.borrow(), x, y);
+
+        // draw input conveyors
+        for i in 0..4 {
+            if PayloadBlockBuild::blends(this, i) && i != rotation {
+                this.block().draw_side_region(&o.payload_block.in_region.borrow(), x, y, i - 2);
+            }
+        }
+
+        this.block().draw_side_region(&if rotation >= 2 { &o.side_region2 } else { &o.side_region1 }.borrow(), x, y, rotation);
+
+        Draw::z(Layer::blockOver);
+        PayloadBlockBuild::of(this).pay_rotation.set(this.rotdeg());
+        PayloadBlockBuild::draw_payload(this);
+        Draw::z(Layer::blockOver + 0.1);
+        Draw::rect_region(&o.payload_block.top_region.borrow(), x, y);
+    }
+
     /// `drawSelect()`
     pub fn draw_select_vt(this: &dyn Buildingc) {
         use crate::gen_::{Posc, Teamc};

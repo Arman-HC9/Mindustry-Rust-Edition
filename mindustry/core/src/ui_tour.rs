@@ -9,10 +9,10 @@
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
 //! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
-//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `name:<player>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
-//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
+//! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `rules` (the rules and the markers), `name:<player>`, `fragment:<console|chat|players|minimap>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
+//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `frames:true|false` (writes the camera, the last id and the random numbers at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
 //! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`,
-//! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock),
+//! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock), `view:[core,]<x>,<y>,<scale>` (the camera stays there, without the interface: to compare the drawing),
 //! `slow:<ms>` (pause between two frames of the game, so that the pathfinding of the original, which runs in a thread, keeps up).
 
 use std::cell::RefCell;
@@ -72,10 +72,16 @@ struct Tour {
     wait_join: Option<std::time::Instant>,
     /// the step goes on when the other game writes this signal
     wait_signal: Option<String>,
+    /// lines of `rules`
+    extra: Vec<String>,
+    /// writes the camera, the last id and the random numbers at each frame
+    each_frame: bool,
 }
 
 thread_local! {
     static TOUR: RefCell<Option<Tour>> = const { RefCell::new(None) };
+    /// the position of the camera, chosen by `view`
+    static VIEW: std::cell::Cell<Option<(f32, f32)>> = const { std::cell::Cell::new(None) };
 }
 
 /// Called after each frame of the game.
@@ -101,10 +107,10 @@ fn start() -> Option<Tour> {
             scene_dump::record(|| format!("log {level} {}", text.split('\n').next().unwrap_or("")));
         }
     });
-    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None })
+    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None, extra: Vec::new(), each_frame: false })
 }
 
-fn event(text: String) {
+pub fn event(text: String) {
     scene_dump::record(|| text);
 }
 
@@ -113,13 +119,18 @@ impl Tour {
         // `Time.millis()` follows the frames instead of the real time
         self.frames += 1;
         arc_core::util::time::Time::set_fixed_millis(1_700_000_000_000 + self.frames * 1000 / 60);
-        if self.slow > 0 && Vars::state().is_game() {
+        if self.slow > 0 && (Vars::state().is_game() || Vars::net().active()) {
             std::thread::sleep(std::time::Duration::from_millis(self.slow));
         }
         self.advance();
     }
 
     fn advance(&mut self) {
+        if self.each_frame {
+            use arc_core::rt::scene_dump::num;
+            let p = Core::camera().position;
+            event(format!("frame tick={} camera={},{},{} id={} rand={:x}", num(Vars::state().tick as f32), num(p.x), num(p.y), num(Core::camera().width), crate::entities::entity_group::last_id(), Mathf::rand().get_state(0)));
+        }
         self.wait -= 1;
         if self.wait >= 0 {
             return;
@@ -156,7 +167,7 @@ impl Tour {
             self.index += 1;
             let (name, actions) = line.split_once('=').expect("name = actions");
             self.name = name.trim().to_string();
-            self.actions = Some(actions.trim().split(';').map(|a| a.trim().to_string()).collect());
+            self.actions = Some(actions.trim().trim_end_matches(';').split(';').map(|a| a.trim().to_string()).collect());
             self.action = 0;
             if !self.name.starts_with('+') {
                 self.clean();
@@ -201,11 +212,15 @@ impl Tour {
         let ui = Vars::ui();
         ui.loadfrag.borrow().as_ref().unwrap().hide();
         ui.hudfrag.borrow().as_ref().unwrap().set_shown(true);
+        VIEW.set(None);
         InputHandler::set_block(None);
         Core::scene().unfocus_all();
         scene_dump::set_clipboard(None);
         Mathf::rand().set_seed(7);
         crate::entities::entity_group::reset_last_id();
+        // (the animations of the screens)
+        arc_core::util::time::Time::set_internal_time(1000.0);
+        arc_core::util::time::Time::set_internal_global_time(1000.0);
     }
 
     fn close_popups(&self) {
@@ -317,6 +332,23 @@ impl Tour {
                 self.slow = arg.parse().unwrap();
                 self.wait = 0;
             }
+            "view" => {
+                // (`core`: from the first core of the team of the player)
+                let core = if arg.starts_with("core,") { Vars::state().rules.default_team.core().map_or((0.0, 0.0), |c| (c.x(), c.y())) } else { (0.0, 0.0) };
+                let p: Vec<f32> = arg.trim_start_matches("core,").split(',').map(|x| x.parse().unwrap()).collect();
+                if VIEW.get().is_none() {
+                    arc_core::events::Events::run(crate::game::event_type::Trigger::preDraw, || {
+                        if let Some((x, y)) = VIEW.get() {
+                            Core::camera().position.set_xy(x, y);
+                        }
+                    });
+                }
+                VIEW.set(Some((p[0] * Vars::tilesize as f32 + core.0, p[1] * Vars::tilesize as f32 + core.1)));
+                Vars::renderer().camerascale.set(p[2]);
+                Vars::renderer().set_scale(p[2]);
+                Vars::ui().hudfrag.borrow().as_ref().unwrap().set_shown(false);
+                self.wait = 1;
+            }
             "empty" | "benches" | "turrets" | "fights" => {
                 // the test bench
                 use crate::test_bench;
@@ -339,6 +371,38 @@ impl Tour {
                 }
                 Vars::logic().reset();
                 self.wait = 0;
+            }
+            "rules" => {
+                // the rules and the markers, a value per word
+                use crate::io::json_io::JsonIO;
+                use arc_core::rt::reflect::{ToValue, Value};
+                let flat = |json: String| -> String {
+                    use arc_core::util::serialization::json_reader::JsonReader;
+                    use arc_core::util::serialization::json_writer::OutputType;
+                    let root = JsonReader::new().parse(&json);
+                    let value = |v: &arc_core::util::serialization::json_value::JsonValue| v.to_json(OutputType::minimal).unwrap_or_default().replace(' ', "_").replace('\n', "/");
+                    root.iter().map(|v| format!(" {}={}", v.name().unwrap_or_default(), value(&v))).collect()
+                };
+                self.extra.push(format!("rules{}", flat(JsonIO::write(&Vars::state().rules.to_value()))));
+                for (id, marker) in Vars::state().markers.entries() {
+                    self.extra.push(format!("marker{id}{}", flat(JsonIO::write(&Value::Obj(marker)))));
+                }
+                self.wait = 0;
+            }
+            // the parts of the screen that are not dialogs
+            "fragment" => {
+                let ui = Vars::ui();
+                match arg {
+                    "console" => {
+                        let console = ui.consolefrag.borrow().clone().unwrap();
+                        console.toggle_mobile();
+                        console.toggle();
+                    }
+                    "chat" => ui.chatfrag.borrow().clone().unwrap().toggle(),
+                    "players" => ui.listfrag.borrow().clone().unwrap().toggle(),
+                    "minimap" => ui.minimapfrag.borrow().clone().unwrap().toggle(),
+                    _ => {}
+                }
             }
             "name" => {
                 Vars::player().set_name(arg.to_string());
@@ -415,6 +479,10 @@ impl Tour {
                 self.wait = 0;
             }
             "clock" => self.clock = true,
+            "frames" => {
+                self.each_frame = arg == "true";
+                self.wait = 0;
+            }
             "world" => {
                 self.world = Some(if arg.is_empty() { 1 } else { arg.parse().unwrap() });
                 self.wait = 0;
@@ -653,6 +721,9 @@ impl Tour {
         if Vars::state().is_game() {
             events += &format!("! game {}\n", game());
         }
+        for l in self.extra.drain(..) {
+            events += &format!("# {l}\n");
+        }
         if let Some(digits) = self.world.take() {
             events += &world_state(digits);
         }
@@ -708,6 +779,19 @@ fn target(t: &Option<Rc<dyn crate::gen_::Teamc>>) -> String {
     }
 }
 
+/// the variables of a processor
+pub fn logic_vars(l: &crate::world::blocks::logic::logic_block::LogicBuild) -> String {
+    use std::fmt::Write;
+    let mut s = String::from("vars=");
+    let e = l.executor.borrow();
+    for v in e.vars.iter().map(|v| v.borrow()).filter(|v| !v.constant) {
+        let value = if v.isobj { crate::logic::l_executor::PrintI::to_string(v.objval.as_ref()).replace(' ', "_") } else { arc_core::rt::java::double_to_string(v.numval) };
+        let _ = write!(s, "{}:{value}|", v.name);
+    }
+    let _ = write!(s, " text={} graphics={}", String::from_utf16_lossy(&e.text_buffer).replace(' ', "_").replace('\n', "/"), e.graphics_buffer.len());
+    s
+}
+
 /// Every unit and building, sorted by place.
 fn world_state(digits: usize) -> String {
     use arc_core::rt::scene_dump::{num, num3};
@@ -759,13 +843,7 @@ fn world_state(digits: usize) -> String {
             let _ = write!(s, " aim={}", prec(t.turret_rotation.get()));
         }
         if let Some(l) = b.find_class::<crate::world::blocks::logic::logic_block::LogicBuild>() {
-            let e = l.executor.borrow();
-            s += " vars=";
-            for v in e.vars.iter().map(|v| v.borrow()).filter(|v| !v.constant) {
-                let value = if v.isobj { crate::logic::l_executor::PrintI::to_string(v.objval.as_ref()).replace(' ', "_") } else { arc_core::rt::java::double_to_string(v.numval) };
-                let _ = write!(s, "{}:{value}|", v.name);
-            }
-            let _ = write!(s, " text={} graphics={}", String::from_utf16_lossy(&e.text_buffer).replace(' ', "_").replace('\n', "/"), e.graphics_buffer.len());
+            let _ = write!(s, " {}", logic_vars(l));
         }
         if let Some(m) = b.find_class::<crate::world::blocks::logic::memory_block::MemoryBuild>() {
             s += " memory=";

@@ -3,8 +3,10 @@ import arc.math.geom.*;
 import arc.struct.*;
 import arc.util.*;
 import mindustry.content.*;
+import mindustry.entities.*;
 import mindustry.game.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.maps.Map;
 import mindustry.type.*;
 import mindustry.world.*;
@@ -37,6 +39,39 @@ public class Bench{
         Mathf.rand.setSeed(7);
         mindustry.logic.GlobalVars.rand.setSeed(7);
         Time.setInternalTime(1000);
+        // (the effects out of the view are not created: the view must be the same)
+        Reflect.set(mindustry.core.Renderer.class, renderer, "camerascale", 4f);
+        for(String f : new String[]{"shakeIntensity", "shakeTime", "shakeReduction"}) Reflect.set(mindustry.core.Renderer.class, renderer, f, 0f);
+        renderer.setScale(4f);
+        arc.Core.camera.position.set(64, 64);
+    }
+
+    /** `effects:<from>,<count>`: every effect, with the data that it draws. */
+    static void effects(int from, int count){
+        for(int i = from; i < Math.min(from + count, Effect.all.size); i++){
+            float x = (20 + (i - from) % 12 * 9) * tilesize, y = (6 + (i - from) / 12 * 8) * tilesize;
+            Effect e = Effect.all.get(i);
+            Object data = null;
+            Vec2 to = new Vec2(x + 32, y + 24);
+            Unit unit = null;
+            if(e == Fx.unitControl || e == Fx.unitDespawn || e == Fx.unitShieldBreak){
+                unit = UnitTypes.dagger.create(Team.sharded);
+                unit.set(x, y);
+                data = unit;
+            }else if(e == Fx.blockCrash || e == Fx.coreBuildBlock || e == Fx.upgradeCore || e == Fx.healBlockFull) data = Blocks.scatter;
+            else if(e == Fx.unitSpawn || e == Fx.unitAssemble) data = UnitTypes.dagger;
+            else if(e == Fx.unitSpirit || e == Fx.itemTransfer || e == Fx.pointBeam || e == Fx.regenSuppressSeek || e == Fx.chainLightning || e == Fx.chainEmp) data = to;
+            else if(e == Fx.lightning) data = Seq.with(new Vec2(x, y), new Vec2(x + 16, y + 9), new Vec2(x + 25, y - 4), new Vec2(x + 40, y + 12));
+            else if(e == Fx.payloadDeposit) data = new mindustry.world.blocks.units.UnitAssembler.YeetData(to, UnitTypes.dagger);
+            else if(e == Fx.unitWreck) data = UnitTypes.dagger.fullIcon;
+            else if(e == Fx.dropItem) data = Items.copper;
+            else if(e == Fx.lancerLaserShootSmoke) data = 40f;
+            else if(e == Fx.shieldBreak) data = new mindustry.entities.abilities.ForceFieldAbility(20f, 1f, 1f, 1f, 6, 15f);
+            else if(e == Fx.legDestroy) data = new mindustry.entities.LegDestroyData(new Vec2(x, y), to, Blocks.duo.region);
+            else if(e == Fx.debugLine) data = new Vec2[]{new Vec2(x, y), to};
+            else if(e == Fx.debugRect) data = new Rect(x, y, 30, 20);
+            e.at(x, y, 25f, Pal.accent, data);
+        }
     }
 
     static Seq<Block> blocks(){
@@ -127,6 +162,19 @@ public class Bench{
                     if(player.unit() instanceof Payloadc) Call.requestDropPayload(player, player.x, player.y);
                 }
                 case "tap" -> Call.tileTap(player, world.tile(x1, y1));
+                case "trace" -> {
+                    // the program of a processor, an instruction at a time
+                    var l = (mindustry.world.blocks.logic.LogicBlock.LogicBuild)at;
+                    String before = "";
+                    for(int k = 0; k < num(w[3]); k++){
+                        int at1 = (int)l.executor.counter.numval;
+                        l.executor.runOnce();
+                        l.executor.yield = false;
+                        String after = UiTour.logicVars(l);
+                        UiTour.event("trace " + x1 + "," + y1 + " " + k + " line " + at1 + (after.equals(before) ? "" : " " + after));
+                        before = after;
+                    }
+                }
                 case "rotate" -> Call.rotateBlock(player, at, w[3].equals("true"));
                 case "control" -> Call.buildingControlSelect(player, at);
                 case "leave" -> Call.unitClear(player);

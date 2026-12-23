@@ -2046,6 +2046,9 @@ impl UnitType {
         } else if unit.elevation() > 0.5 || (self.flying.get() && unit.dead()) {
             // dead flying units are assumed to be falling, and to prevent weird clipping issue with the dark "fog", they always draw above it
             self.flying_layer.get()
+        } else if let Some(seg) = unit.as_segmentc() {
+            let order = self.segment_layer_order.get();
+            self.ground_layer.get() + seg.segment_index() as f32 / 4000.0 * Mathf::sign_bool(order) as f32 + if order { 0.0 } else { 0.01 }
         } else {
             self.ground_layer.get() + Mathf::clamp(self.hit_size.get() / 4000.0, 0.0, 0.01)
         };
@@ -2151,7 +2154,10 @@ impl UnitType {
                             params.set(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, unit.x(), unit.y(), unit.rotation());
                         }
                     }
-                    if let Some(s) = unit.as_timedc() {
+                    // (`unit instanceof Scaled s`)
+                    if let Some(s) = unit.as_timed_killc() {
+                        params.life = arc_core::math::scaled::Scaled::fin(s);
+                    } else if let Some(s) = unit.as_timedc() {
                         params.life = arc_core::math::scaled::Scaled::fin(s);
                     }
                     self.apply_color(unit);

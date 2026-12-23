@@ -2339,7 +2339,8 @@ impl LInstruction for QueryI {
 
         match self.type_ {
             QueryType::unit => {
-                let mut found: Seq<Rc<dyn crate::gen_::Unitc>> = Seq::new();
+                // (without order, like the list of the results: a removed element is replaced by the last one)
+                let mut found: Seq<Rc<dyn crate::gen_::Unitc>> = Seq::with_ordered(false);
                 match team {
                     Some(t) => t.data().tree().intersect(x, y, w, h, &mut found),
                     None => {
@@ -2349,17 +2350,13 @@ impl LInstruction for QueryI {
                         }
                     }
                 }
-                let mut out = results.0.borrow_mut();
-                for u in found.items.iter() {
-                    if !circle || u.within_xy(circle_x, circle_y, radius + u.hit_size() / 2.0) {
-                        if let Some(e) = u.rc_entityc() {
-                            out.push(LObj::Entity(e));
-                        }
-                    }
+                if circle {
+                    found.remove_all_by(|u| !u.within_xy(circle_x, circle_y, radius + u.hit_size() / 2.0));
                 }
+                results.0.borrow_mut().extend(found.iter().filter_map(|u| u.rc_entityc()).map(LObj::Entity));
             }
             QueryType::building => {
-                let mut found: Seq<Rc<dyn Buildingc>> = Seq::new();
+                let mut found: Seq<Rc<dyn Buildingc>> = Seq::with_ordered(false);
                 match team {
                     Some(t) => {
                         let data = t.data();
@@ -2376,12 +2373,10 @@ impl LInstruction for QueryI {
                         }
                     }
                 }
-                let mut out = results.0.borrow_mut();
-                for b in found.items.iter() {
-                    if !circle || b.within_xy(circle_x, circle_y, radius + b.hit_size() / 2.0) {
-                        out.push(LObj::Building(b.clone()));
-                    }
+                if circle {
+                    found.remove_all_by(|b| !b.within_xy(circle_x, circle_y, radius + b.hit_size() / 2.0));
                 }
+                results.0.borrow_mut().extend(found.iter().cloned().map(LObj::Building));
             }
             QueryType::bullet => {}
         }

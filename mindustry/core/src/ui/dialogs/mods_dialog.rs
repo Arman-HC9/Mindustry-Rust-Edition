@@ -897,7 +897,7 @@ impl ModsDialog {
                 if let Some(description) = &m.meta.description {
                     desc.add_str("@editor.description").pad_right(10.0).color(&Color::gray).top();
                     desc.row();
-                    desc.add_str(description).grow_x().wrap().pad_top(2.0);
+                    desc.add_str(description).grow_x().wrap_fit(true).pad_top(2.0);
                     desc.row();
                 }
 

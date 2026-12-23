@@ -289,7 +289,7 @@ impl ResearchDialog {
                         *view.hover_node.borrow_mut() = None;
                         Self::tree_layout(&s3);
                         View::rebuild(&view, None);
-                        Core::scene().act(Core::graphics().get_delta_time());
+                        Core::scene().act0();
                     });
                 }
             }));
@@ -418,19 +418,7 @@ impl ResearchDialog {
         }
 
         // scaling/drag input
-        {
-            let s2 = s.clone();
-            dialog.scrolled(move |amount_y| {
-                let view = s2.view.borrow().clone().expect("view");
-                view.set_scale(Mathf::clamp(view.base().scale_x.get() - amount_y / 10.0 * view.base().scale_x.get(), 0.25, 1.0), Mathf::clamp(view.base().scale_x.get() - amount_y / 10.0 * view.base().scale_x.get(), 0.25, 1.0));
-                view.set_origin_align(Align::center);
-                view.set_transform(true);
-            });
-        }
-        {
-            let s2 = s.clone();
-            dialog.add_listener(Rc::new(ResearchMouse { s: s2 }));
-        }
+        dialog.add_listener(Rc::new(ResearchMouse { s: s.clone() }));
 
         dialog.set_touchable(Touchable::enabled);
 
@@ -867,7 +855,7 @@ impl View {
 
                     if node.selectable.get() {
                         icon.set_region(&node.node.content.ui_icon.borrow().clone().expect("uiIcon"));
-                    } else if let Some(r) = Icon::lock().as_any().downcast_ref::<TextureRegionDrawable>().and_then(|d| d.get_region()) {
+                    } else if let Some(r) = Icon::lock().as_texture_region_drawable().and_then(|d| d.get_region()) {
                         icon.set_region(&r);
                     }
                     button.get_image().set_color(&if !ResearchDialog::locked(node.node) {
@@ -977,7 +965,7 @@ impl View {
         node.save();
 
         // ??????
-        Core::scene().act(Core::graphics().get_delta_time());
+        Core::scene().act0();
         if let Some(me) = self.group_rc() {
             Self::rebuild(&me, Some(&shine));
         }
@@ -1007,7 +995,7 @@ impl View {
         if let Some(me) = self.group_rc() {
             Self::rebuild(&me, None);
         }
-        Core::scene().act(Core::graphics().get_delta_time());
+        Core::scene().act0();
         Sounds::uiUnlock().play();
         Events::fire(&ResearchEvent { content: node.content });
     }
@@ -1335,6 +1323,15 @@ struct ResearchMouse {
 }
 
 impl arc_core::scene::event::input_listener::InputListener for ResearchMouse {
+    fn scrolled(&self, _event: &InputEvent, _x: f32, _y: f32, _amount_x: f32, amount_y: f32) -> bool {
+        let view = self.s.view.borrow().clone().expect("view");
+        let scale = Mathf::clamp(view.base().scale_x.get() - amount_y / 10.0 * view.base().scale_x.get(), 0.25, 1.0);
+        view.set_scale(scale, scale);
+        view.set_origin_align(Align::center);
+        view.set_transform(true);
+        true
+    }
+
     fn mouse_moved(&self, _event: &InputEvent, _x: f32, _y: f32) -> bool {
         if let Some(v) = self.s.view.borrow().clone() {
             v.request_scroll();

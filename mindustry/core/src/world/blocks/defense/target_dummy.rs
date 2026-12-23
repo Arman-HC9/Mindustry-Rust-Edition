@@ -383,8 +383,6 @@ impl TargetDummy {
 
 #[allow(unused_variables, unused_imports)]
 impl TargetDummyBuild {
-    const EMPTY_STR: &'static str = "---";
-
     /// `draw()`
     pub fn draw_vt(this: &dyn Buildingc) {
         use crate::gen_::{Posc, Teamc};
@@ -418,13 +416,13 @@ impl TargetDummyBuild {
         let bundle = arc_core::core::Core::bundle();
         if self.time.get() > 0.0 {
             let v = if round {
-                if self.dps.get() > 0.0 { Mathf::round(self.dps.get()).to_string() } else { Self::EMPTY_STR.to_string() }
+                if self.dps.get() > 0.0 { Mathf::round(self.dps.get()).to_string() } else { self.outer.empty_str.borrow().clone() }
             } else {
                 arc_core::util::strings::Strings::auto_fixed(self.total.get() / self.time.get() * 60.0, 2)
             };
             bundle.format("bar.dps", &[FmtArg::Str(v)])
         } else {
-            bundle.format("bar.dps", &[FmtArg::Str(Self::EMPTY_STR.to_string())])
+            bundle.format("bar.dps", &[FmtArg::Str(self.outer.empty_str.borrow().clone())])
         }
     }
 
@@ -435,7 +433,7 @@ impl TargetDummyBuild {
         if self.time.get() > 0.0 {
             bundle.format("bar.damagetimetotal", &[FmtArg::Long(Mathf::round(self.total_display.get()) as i64), FmtArg::Str(arc_core::util::strings::Strings::auto_fixed(self.time_display.get(), 2))])
         } else {
-            bundle.format("bar.damagetimetotal", &[FmtArg::Str(Self::EMPTY_STR.to_string()), FmtArg::Str(Self::EMPTY_STR.to_string())])
+            bundle.format("bar.damagetimetotal", &[FmtArg::Str(self.outer.empty_str.borrow().clone()), FmtArg::Str(self.outer.empty_str.borrow().clone())])
         }
     }
 
@@ -446,7 +444,7 @@ impl TargetDummyBuild {
         if self.time.get() > 0.0 {
             bundle.format("bar.hits", &[FmtArg::Long(self.hits_display.get() as i64)])
         } else {
-            bundle.format("bar.hits", &[FmtArg::Str(Self::EMPTY_STR.to_string())])
+            bundle.format("bar.hits", &[FmtArg::Str(self.outer.empty_str.borrow().clone())])
         }
     }
 

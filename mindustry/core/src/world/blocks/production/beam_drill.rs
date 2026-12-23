@@ -349,7 +349,7 @@ impl BeamDrillBuild {
             Draw::blend(Blending::additive);
             let mut c = o.heat_color.get();
             c.lerp(&o.boost_heat_color.get(), me.boost_warmup.get());
-            Draw::color_ca(&c, me.warmup.get() * (o.heat_color.get().a * (1.0 - o.heat_pulse.get() + Mathf::absin_time(o.glow_scl.get(), o.heat_pulse.get()))));
+            Draw::color_ca(&c, me.warmup.get() * (o.heat_color.get().a * (1.0 - o.heat_pulse.get() + Mathf::absin_time(o.heat_pulse_scl.get(), o.heat_pulse.get()))));
             Draw::rect_rot(&o.glow_region.borrow(), this.x(), this.y(), this.rotdeg());
             Draw::blend_reset();
             Draw::color();

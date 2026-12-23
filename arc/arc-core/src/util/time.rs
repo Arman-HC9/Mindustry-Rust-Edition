@@ -173,6 +173,13 @@ impl Time {
         Self::get().time_raw
     }
 
+    /// Sets `globalTime` (only for the tests: the private `globalTimeRaw` in Java).
+    pub fn set_internal_global_time(time_internal: f64) {
+        let t = Self::get();
+        t.global_time_raw = time_internal;
+        t.global_time = time_internal as f32;
+    }
+
     pub fn set_internal_time(time_internal: f64) {
         let t = Self::get();
         t.time_raw = time_internal;

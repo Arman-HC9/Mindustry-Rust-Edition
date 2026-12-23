@@ -542,18 +542,38 @@ impl EffectContainer {
 
     /// `data()`: the data as `T` (`None` when it is null or another type; Java would throw on the cast).
     pub fn data<T: Any>(&self) -> Option<&T> {
-        self.data.as_ref().and_then(|d| d.downcast_ref::<T>())
+        let data = self.data.as_ref()?;
+        let found = data.downcast_ref::<T>();
+        if found.is_none() {
+            self.wrong_data(std::any::type_name::<T>());
+        }
+        found
     }
 
     /// `data instanceof Position p`: a vector, an entity or a tile.
     pub fn data_position(&self) -> Option<Vec2> {
-        if let Some(v) = self.data::<Vec2>() {
+        let data = self.data.as_ref()?;
+        if let Some(v) = data.downcast_ref::<Vec2>() {
             return Some(*v);
         }
         if let Some(p) = self.data_entity().and_then(|e| e.rc_posc()) {
             return Some(Vec2::new(p.x(), p.y()));
         }
-        self.data::<Rc<crate::world::tile::Tile>>().map(|t| Vec2::new(t.drawx(), t.drawy()))
+        let tile = data.downcast_ref::<Rc<crate::world::tile::Tile>>();
+        if tile.is_none() {
+            self.wrong_data("a position");
+        }
+        tile.map(|t| Vec2::new(t.drawx(), t.drawy()))
+    }
+
+    /// Tells the scripted comparisons (`ui_tour`) that an effect got data that its renderer does not know: it would not be drawn.
+    fn wrong_data(&self, wanted: &str) {
+        thread_local! {
+            static SEEN: RefCell<std::collections::BTreeSet<String>> = const { RefCell::new(std::collections::BTreeSet::new()) };
+        }
+        if cfg!(debug_assertions) && SEEN.with(|s| s.borrow_mut().insert(wanted.to_string())) {
+            crate::ui_tour::event(format!("effect data is not {wanted}"));
+        }
     }
 
     /// `data instanceof Entityc e`

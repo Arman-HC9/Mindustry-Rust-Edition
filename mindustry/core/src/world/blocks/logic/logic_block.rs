@@ -13,7 +13,6 @@ use arc_core::rt::zip::{DeflaterOutputStream, InflaterInputStream};
 use arc_core::struct_::int_set::IntSet;
 use arc_core::util::io::reads::Reads;
 use arc_core::util::io::writes::Writes;
-use arc_core::util::time::Time;
 
 use crate::core::world::World;
 use crate::ctype::content::{leak, ContentT, ContentVt};
@@ -775,10 +774,9 @@ impl LogicBuild {
             }
 
             // Do not move in front of the loop, otherwise the curTime accumulated in WaitI
-            // may get out of sync with the accumulator increase.
-            me.accumulator.set(me.accumulator.get() + this.edelta() * ipt as f32);
+            // may get out of sync with the accumulator increase. (`ipt` is read again: `setrate` can have changed it)
+            me.accumulator.set(me.accumulator.get() + this.edelta() * me.ipt.get() as f32);
         }
-        let _ = Time::get();
     }
 
     /// `updateLinks()`

@@ -238,7 +238,7 @@ impl MinimapRenderer {
             }
 
             let scale = Scl::scl1() * ts * 3.0;
-            let Some(region) = crate::ctype::unlockable_content::UnlockableExt::unlockable_part(unit.type_()).full_icon.borrow().clone() else { continue };
+            let region = unit.icon().expect("NullPointerException: icon");
 
             Draw::mixcol_a(&unit.team().color.get(), 1.0);
             Draw::rect_rot_wh(&region, unit.x(), unit.y(), scale, scale * region.height as f32 / region.width as f32, unit.rotation() - 90.0);
@@ -312,7 +312,8 @@ impl MinimapRenderer {
             if state.rules.static_fog {
                 static_tex.set_filter(TextureFilter::nearest);
 
-                tr1.set_texture(&static_tex);
+                // (only the texture: the region stays flipped)
+                tr1.texture = Some(static_tex.clone());
                 // must be black to fit with borders
                 Draw::color_rgba(0.0, 0.0, 0.0, 1.0);
                 Draw::rect_wh(&tr1, wf / 2.0, hf / 2.0, wf, hf);

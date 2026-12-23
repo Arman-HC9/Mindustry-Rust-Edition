@@ -1,0 +1,26 @@
+# the screens of a multiplayer game: chat, player list, trace, menus of the host
+client fragment:chat
+wait 5
+screen
+client chat:first message
+client chat:a longer message with a :copper: icon and [accent]colors[]
+wait 20
+screen
+client fragment:chat
+wait 5
+client fragment:players
+host fragment:players
+wait 10
+screen
+host chat:/help
+wait 10
+client fragment:players
+host fragment:players
+client show:paused
+host show:paused
+wait 10
+screen
+client fragment:minimap
+host fragment:minimap
+wait 10
+screen

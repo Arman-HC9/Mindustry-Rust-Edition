@@ -34,12 +34,7 @@ impl ShallowLiquid {
             let s = this.find_class::<ShallowLiquid>().expect("ClassCastException: not a ShallowLiquid");
             if let (Some(liquid_base), Some(floor_base)) = (s.liquid_base.get(), s.floor_base.get()) {
                 let overlay = packer.get_region(&liquid_base.block().region.borrow());
-                let fb = floor_base.block();
-                let mut variants = fb.variant_regions.borrow().clone();
-                if variants.is_empty() {
-                    variants = vec![fb.full_icon.borrow().clone().expect("fullIcon")];
-                }
-                for (index, region) in variants.iter().enumerate() {
+                for (index, region) in floor_base.block().get_variant_regions().iter().enumerate() {
                     let mut res = packer.get_region(region).crop();
                     for x in 0..res.width {
                         for y in 0..res.height {

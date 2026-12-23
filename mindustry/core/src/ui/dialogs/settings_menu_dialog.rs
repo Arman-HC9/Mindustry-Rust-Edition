@@ -24,6 +24,7 @@ use arc_core::scene::ui::text_area::TextArea;
 use arc_core::scene::ui::text_field::TextField;
 use arc_core::settings::SettingValue;
 use arc_core::util::os::OS;
+use arc_core::util::scaling::Scaling;
 
 use crate::content::planets::Planets;
 use crate::content::tech_tree::TechTree;
@@ -771,6 +772,11 @@ impl SettingsMenuDialog {
                 Some(icon) => {
                     s.menu
                         .button_image_style_size(&cat.name, icon.clone(), style.clone(), isize, Rc::new(move || Self::visible(&s2, index)))
+                        .with(|b| {
+                            if let Some(image) = b.get_children()[1].find_class::<Image>() {
+                                image.set_scaling(Scaling::fit);
+                            }
+                        })
                         .margin_left(marg)
                         .row();
                 }

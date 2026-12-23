@@ -10,7 +10,6 @@ use crate::world::block::BlockT;
 use arc_core::util::io::reads::Reads;
 use arc_core::util::io::writes::Writes;
 use crate::logic::l_access::LAccess;
-use crate::world::blocks::defense::wall::WallBuild;
 use arc_core::math::geom::rect::Rect;
 use arc_core::math::mathf::Mathf;
 use arc_core::struct_::seq::Seq;
@@ -94,21 +93,21 @@ impl AutoDoor {
 
 /// `AutoDoor.AutoDoorBuild`
 pub struct AutoDoorBuild {
-    pub wall_build: WallBuild,
+    pub building: Building,
     /// the outer block (`AutoDoor.this`)
     pub outer: &'static AutoDoor,
     pub open: Cell<bool>,
 }
 
 impl std::ops::Deref for AutoDoorBuild {
-    type Target = WallBuild;
+    type Target = Building;
 
-    fn deref(&self) -> &WallBuild {
-        &self.wall_build
+    fn deref(&self) -> &Building {
+        &self.building
     }
 }
 
-crate::gen_::building::impl_building!(AutoDoorBuild, wall_build, AutoDoorBuild::VT);
+crate::gen_::building::impl_building!(AutoDoorBuild, building, AutoDoorBuild::VT);
 
 impl AutoDoorBuild {
     pub const VT: BuildingVt = BuildingVt {
@@ -119,7 +118,7 @@ impl AutoDoorBuild {
         write: Self::write,
         read_revision: Self::read_revision,
         simple_class_name: |_| "AutoDoorBuild".to_string(),
-        ..WallBuild::VT
+        ..Building::VT
     };
 
     /// `draw()`
@@ -136,7 +135,7 @@ impl AutoDoorBuild {
     pub fn new_part(outer: &'static dyn BlockT) -> AutoDoorBuild {
         let c: &'static dyn ContentT = outer;
         AutoDoorBuild {
-            wall_build: WallBuild::new_part(outer),
+            building: Building::new_part(),
             outer: c.find_class::<AutoDoor>().expect("ClassCastException: not a AutoDoor"),
             open: Cell::new(false),
         }
@@ -189,7 +188,7 @@ impl AutoDoorBuild {
         if sensor == LAccess::enabled {
             return if Self::of(this).open.get() { 1.0 } else { 0.0 };
         }
-        (WallBuild::VT.sense)(this, sensor)
+        (Building::VT.sense)(this, sensor)
     }
 
     /// `setOpen(boolean open)`
@@ -202,17 +201,18 @@ impl AutoDoorBuild {
             (if !open { o.closefx.get() } else { o.openfx.get() }).at_pos_rot(this, o.size.get() as f32);
             o.door_sound.borrow().at_pos(this);
         }
+        this.recache();
     }
 
     /// `write(Writes write)`
     pub fn write(this: &dyn Buildingc, write: &mut Writes) {
-        (WallBuild::VT.write)(this, write);
+        (Building::VT.write)(this, write);
         write.bool(Self::of(this).open.get());
     }
 
     /// `read(Reads read, byte revision)`
     pub fn read_revision(this: &dyn Buildingc, read: &mut Reads, revision: i8) {
-        (WallBuild::VT.read_revision)(this, read, revision);
+        (Building::VT.read_revision)(this, read, revision);
         Self::of(this).open.set(read.bool());
     }
 }

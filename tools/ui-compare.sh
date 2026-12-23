@@ -6,7 +6,7 @@
 #
 # The jar is a real Mindustry 160.8 build (desktop). The steps are described in mindustry/core/src/ui_tour.rs, examples in oracle/uicheck/*.txt;
 # `--saves` loads every save of the folder and compares each unit, building and bullet after each number of ticks. Everything runs at the same time.
-# The results stay in the output folder: `<name>/{java,rust}/dump.txt`, and screenshots with SHOTS=1. Other settings: WIDTH, HEIGHT, LIMIT (seconds),
+# The results stay in the output folder: `<name>/{java,rust}/dump.txt`, and screenshots with SHOTS=1 (compare them with tools/shot-diff.py). Other settings: WIDTH, HEIGHT, LIMIT (seconds),
 # SIMDIFF (the options of tools/sim-diff.py).
 #
 # Both games get the same clock and the same random numbers, no network, no sound, and an empty data folder. Two classes of the original are patched for
@@ -27,6 +27,12 @@ sed -e 's/return System.currentTimeMillis();/return fixedMillis > 0 ? fixedMilli
   -e 's/^    public static float time, globalTime;/&\n    public static volatile long fixedMillis;/' "$ARC/arc-core/src/arc/util/Time.java" > "$OUT/src/Time.java"
 javac -nowarn -XDignore.symbol.file -cp "$JAR" -d "$OUT/cls" "$OUT"/src/*.java "$RS"/oracle/uicheck/*.java 2>&1 | grep -A3 "error:" && exit 1
 cargo build -q -p mindustry-desktop --manifest-path "$RS/Cargo.toml"
+# for the pictures the port uses the atlas of the jar: the scorch marks are drawn at random each time an atlas is made
+RES="$RS/resources"
+if [ -n "${SHOTS:-}" ]; then
+  RES="$OUT/resources"
+  [ -d "$RES" ] || { cp -r "$RS/resources" "$RES"; unzip -qo "$JAR" 'sprites/sprites*.png' sprites/sprites.aatls sprites/block_colors.png -d "$RES"; }
+fi
 
 sandbox(){
   local box=()
@@ -47,13 +53,15 @@ game(){
     env XDG_DATA_HOME="$2/data" java -Xmx1500m -DSDL2_STATIC=1 -Dnodiscord=true -cp "$OUT/cls:$JAR" UiTour "$2/steps.txt" "$2" "$WIDTH" "$HEIGHT" > "$2/log.txt" 2>&1
   else
     env MINDUSTRY_DATA_DIR="$2/data/Mindustry" RUST_BACKTRACE=1 MINDUSTRY_NO_DIALOG=1 ARC_NO_VSYNC=1 ARC_FIXED_DELTA=0.016666668 \
-      MINDUSTRY_ASSETS="$RS/assets" MINDUSTRY_RESOURCES="$RS/resources" MINDUSTRY_UI_TOUR="$2/steps.txt" MINDUSTRY_UI_TOUR_OUT="$2" \
+      MINDUSTRY_ASSETS="$RS/assets" MINDUSTRY_RESOURCES="$RES" MINDUSTRY_UI_TOUR="$2/steps.txt" MINDUSTRY_UI_TOUR_OUT="$2" \
       "$RS/target/debug/mindustry-desktop" -width "$WIDTH" -height "$HEIGHT" > "$2/log.txt" 2>&1
   fi
   local code=$?
+  # (the music that the game copied there)
+  rm -rf "$2/data/Mindustry/cache"
   [ $code = 0 ] || echo "$(basename "$(dirname "$2")")/$(basename "$2") ($1) stopped with code $code"
 }
-export OUT JAR RS WIDTH HEIGHT
+export OUT JAR RS RES WIDTH HEIGHT
 export SHOTS="${SHOTS:-}"
 export -f game
 

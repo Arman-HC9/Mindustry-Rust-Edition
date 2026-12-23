@@ -127,7 +127,7 @@ impl BlockInventoryFragment {
             Actions::run(Rc::new(move || {
                 t.clear_children();
                 t.clear_listeners();
-                t.update(Rc::new(|| {}));
+                t.update_none();
             })) as _,
             Actions::visible(false) as _,
         ]);

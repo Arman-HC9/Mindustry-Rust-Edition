@@ -233,6 +233,7 @@ impl PayloadDriverBuild {
         sense: Self::sense,
         accept_payload: Self::accept_payload,
         config: Self::config,
+        draw: Self::draw,
         draw_configure: Self::draw_configure,
         on_configure_build_tapped: Self::on_configure_build_tapped,
         version: |_| 1,
@@ -275,11 +276,98 @@ impl PayloadDriverBuild {
         this.find_class::<PayloadDriverBuild>().expect("ClassCastException: not a PayloadDriverBuild")
     }
 
-    pub const PVT: PayloadBlockBuildVt = PayloadBlockBuildVt { accept_unit_payload: |this, unit| unit.hit_size() <= Self::of(this).outer.max_payload_size.get() * Vars::tilesize as f32, ..PayloadBlockBuild::PVT };
+    pub const PVT: PayloadBlockBuildVt = PayloadBlockBuildVt { accept_unit_payload: |this, unit| unit.hit_size() <= Self::of(this).outer.max_payload_size.get() * Vars::tilesize as f32, update_payload: Self::update_payload_driver, ..PayloadBlockBuild::PVT };
 
     /// `currentShooter()`
     pub fn current_shooter(&self) -> Option<Rc<dyn Buildingc>> {
         self.waiting_shooters.borrow().first().cloned()
+    }
+
+    /// `draw()`
+    pub fn draw(this: &dyn Buildingc) {
+        use crate::graphics::drawf::Drawf;
+        use crate::graphics::layer::Layer;
+        use crate::graphics::pal::Pal;
+        use arc_core::graphics::g2d::draw::Draw;
+        use arc_core::graphics::g2d::lines::Lines;
+        use arc_core::math::geom::vec2::Vec2;
+        use arc_core::math::interp::Interp;
+        let me = Self::of(this);
+        let o = me.outer;
+        let pb = &o.payload_block;
+        let (x, y, size) = (this.x(), this.y(), this.block().size.get() as f32);
+        let turret_rotation = me.turret_rotation.get();
+        let recoil = me.reload_counter.get() * o.knockback.get();
+        let (tx, ty, r) = (x + Angles::trnsx(turret_rotation + 180.0, recoil), y + Angles::trnsy(turret_rotation + 180.0, recoil), turret_rotation - 90.0);
+
+        Draw::rect_region(&o.base_region.borrow(), x, y);
+
+        // draw input
+        for i in 0..4 {
+            if PayloadBlockBuild::blends(this, i) && i != this.rotation() {
+                Draw::rect_rot(&pb.in_region.borrow(), x, y, (i * 90 - 180) as f32);
+            }
+        }
+
+        Draw::rect_rot(&pb.out_region.borrow(), x, y, this.rotdeg());
+
+        let payload = PayloadBlockBuild::of(this).payload.borrow().clone();
+        if let Some(payload) = payload {
+            PayloadBlockBuild::update_payload(this);
+
+            if me.effect_delay_timer.get() <= 0.0 {
+                Draw::z(if me.loaded.get() { Layer::blockOver + 0.2 } else { Layer::blockOver });
+                payload.draw();
+            }
+        }
+
+        Draw::z(Layer::blockOver + 0.1);
+        Draw::rect_region(&pb.top_region.borrow(), x, y);
+
+        Draw::z(Layer::turret);
+        Drawf::shadow_region_rotation(&this.block().region.borrow(), tx - (size / 2.0), ty - (size / 2.0), r);
+
+        let (cur_size, length) = (me.cur_size.get(), o.length.get());
+        let (mut v1, mut v2) = (Vec2::default(), Vec2::default());
+        v1.trns_xy(turret_rotation, 0.0, -(cur_size / 2.0 - o.grab_width.get()));
+        v2.trns_xy(turret_rotation, -(cur_size / 2.0 - o.grab_height.get() - length).max(0.0), 0.0);
+        let (rx, ry) = (tx + v1.x + v2.x, ty + v1.y + v2.y);
+        let (lx, ly) = (tx - v1.x + v2.x, ty - v1.y + v2.y);
+
+        Draw::rect_rot(&o.cap_outline_region.borrow(), tx, ty, r);
+        Draw::rect_rot(&o.left_outline_region.borrow(), lx, ly, r);
+        Draw::rect_rot(&o.right_outline_region.borrow(), rx, ry, r);
+
+        Draw::rect_rot(&o.left_region.borrow(), lx, ly, r);
+        Draw::rect_rot(&o.right_region.borrow(), rx, ry, r);
+        Draw::rect_rot(&o.cap_region.borrow(), tx, ty, r);
+
+        Draw::z(Layer::effect);
+
+        if me.charge.get() > 0.0 && Self::link_valid(this) {
+            let link = Vars::world().build_pos(me.link.get()).expect("NullPointerException: link");
+
+            let fin = arc_core::math::interp::pow2Out.apply(me.charge.get() / o.charge_time.get());
+            let (fout, len) = (1.0 - fin, length * 1.8);
+            let w = cur_size / 2.0 + 7.0 * fout;
+            let (mut right, mut left) = (Vec2::default(), Vec2::default());
+            right.trns_xy(turret_rotation, len, w);
+            left.trns_xy(turret_rotation, len, -w);
+
+            Lines::stroke_color(fin * 1.2, &Pal::accent);
+            Lines::line(x + left.x, y + left.y, link.x() - right.x, link.y() - right.y);
+            Lines::line(x + right.x, y + right.y, link.x() - left.x, link.y() - left.y);
+
+            for i in 0..4 {
+                let mut v3 = Vec2::new(x, y);
+                v3.lerp_xy(link.x(), link.y(), 0.5 + (i - 2) as f32 * 0.1);
+                Draw::scl_f(fin * 1.1);
+                Draw::rect_rot(&o.arrow.borrow(), v3.x, v3.y, turret_rotation);
+                Draw::scl_reset();
+            }
+
+            Draw::reset();
+        }
     }
 
     /// `drawConfigure()`

@@ -52,7 +52,7 @@ impl GameOverDialog {
             dialog.shown(Rc::new(move || {
                 if let Some(d) = dw.upgrade() {
                     if let Some(h) = Vars::ui().hudfrag.borrow().as_ref() {
-                        s2.hud_shown.set(h.shown());
+                        s2.hud_shown.set(h.shown_field());
                         h.set_shown(false);
                     }
                     Self::rebuild(&d, &s2);

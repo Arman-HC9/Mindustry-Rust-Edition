@@ -27,6 +27,8 @@ pub struct AbilityVt {
     pub display_bars: fn(&dyn AbilityT, &Rc<dyn Unitc>, &Rc<arc_core::scene::ui::layout::table::Table>),
     /// `addStats(Table t)`
     pub add_stats: fn(&dyn AbilityT, &Rc<arc_core::scene::ui::layout::table::Table>),
+    /// `localized()`
+    pub localized: fn(&dyn AbilityT) -> String,
 }
 
 /// An ability of any class.
@@ -44,11 +46,6 @@ pub trait AbilityT: Any {
 
     /// `getClass().getSimpleName()` (a Rust class is never anonymous)
     fn simple_name(&self) -> &'static str;
-
-    /// localized ability name; mods should override this.
-    fn localized(&self) -> String {
-        arc_core::core::Core::bundle().get(&self.get_bundle())
-    }
 
     /// `getBundle()`
     fn get_bundle(&self) -> String {
@@ -115,6 +112,11 @@ impl dyn AbilityT {
     /// `draw(Unit unit)`
     pub fn draw(&self, unit: &Rc<dyn Unitc>) {
         (self.avt().draw)(self, unit)
+    }
+
+    /// localized ability name; mods should override this.
+    pub fn localized(&self) -> String {
+        (self.avt().localized)(self)
     }
 
     /// `death(Unit unit)`
@@ -185,6 +187,7 @@ impl Ability {
                 t.row();
             }
         },
+        localized: |this| arc_core::core::Core::bundle().get(&this.get_bundle()),
     };
 
 

@@ -376,6 +376,8 @@ impl DuctBuild {
     /// `onProximityUpdate()`
     pub fn on_proximity_update(this: &dyn Buildingc) {
         (Building::VT.on_proximity_update)(this);
+        this.recache();
+
         let me = Self::of(this);
         let bits = BlockAutotiler(me.outer.this()).build_blending(Some(&this.tile()), this.rotation(), None, true);
         me.blendbits.set(bits[0]);

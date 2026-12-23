@@ -151,7 +151,7 @@ impl ShockwaveTowerBuild {
         let me = Self::of(this);
         let o = me.outer;
         (Building::VT.draw)(this);
-        Drawf::additive_rotation_layer(&o.heat_region.borrow(), o.heat_color.get(), this.x(), this.y(), 0.0, Layer::blockAdditive);
+        Drawf::additive_alpha_rotation_layer(&o.heat_region.borrow(), o.heat_color.get(), me.heat.get(), this.x(), this.y(), 0.0, Layer::blockAdditive);
 
         Draw::z(Layer::effect);
         Draw::color_lerp(&o.shape_color.get(), &o.wave_color.get(), Mathf::pow(me.heat.get(), 2.0));

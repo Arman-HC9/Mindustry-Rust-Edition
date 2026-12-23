@@ -30,12 +30,14 @@ def read(path):
         elif line.startswith("# "): state.append(line[2:])
         elif line.startswith("! game "): state.append(line[2:])
         elif line.startswith("! random "): random.append(line[9:])
+        elif line.startswith("! trace "): state.append(line[2:])
     return steps
 
 
 def key(line):
     """what identifies an object: the block and the place of a building, the type of a unit or bullet"""
     w = line.split(" ")
+    if w[0] == "trace": return " ".join(w[:3])
     return " ".join(w[:3] if w[0] == "B" else w[:2] if w[0] in "Ub" else w[:1])
 
 
@@ -93,6 +95,18 @@ for name, (state, random) in java.items():
         continue
     state2, random2 = rust[name]
     lines = []
+    # (the banned blocks and units have no order)
+    order = lambda l: [re.sub(r"\{values:\[([^\]]*)\]\}", lambda m: "{" + ",".join(sorted(m[1].split(","))) + "}", x) if x.startswith("rules") else x for x in l]
+    state, state2 = order(state), order(state2)
+    # (`trace`: only the first instruction that gives another result)
+    traces = [[x for x in l if x.startswith("trace ")] for l in (state, state2)]
+    state, state2 = [[x for x in l if not x.startswith("trace ")] for l in (state, state2)]
+    done = set()
+    for a, b in zip(*traces):
+        if a != b and a.split(" ")[1] not in done:
+            done.add(a.split(" ")[1])
+            d = fields(a, b)
+            lines.append(f"{' '.join(a.split(' ')[:5])} | " + ", ".join(f"{x} -> {y}" for x, y in d)[:900])
     for a, b in pairs(state, state2):
         if a is None: lines.append(f"only in the port: {b[:200]}")
         elif b is None: lines.append(f"only in the original: {a[:200]}")

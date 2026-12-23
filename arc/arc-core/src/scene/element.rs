@@ -1654,6 +1654,12 @@ pub trait ElementExt: Element {
         self
     }
 
+    /// `update(null)`
+    fn update_none(&self) -> &Self {
+        *self.base().update.borrow_mut() = None;
+        self
+    }
+
     fn visible_by(&self, vis: Boolp) -> &Self {
         *self.base().visibility.borrow_mut() = Some(vis);
         self

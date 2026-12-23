@@ -815,7 +815,7 @@ impl NetClient {
         Groups::clear();
         if let Some(ui) = Vars::ui_opt() {
             if let Some(c) = ui.chatfrag.borrow().as_ref() {
-                c.clear_messages_pub();
+                c.clear_messages();
             }
         }
     }

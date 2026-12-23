@@ -22,7 +22,7 @@ use crate::type_::sector::Sector;
 use crate::ui::dialogs::base_dialog::BaseDialog;
 use crate::ui::dialogs::loadout_dialog::LoadoutDialog;
 use crate::ui::dialogs::planet_dialog::PlanetDialog;
-use crate::ui::dialogs::schematics_dialog::SchematicsDialog;
+use crate::ui::dialogs::schematics_dialog::SchematicImage;
 use crate::ui::styles::Styles;
 use crate::vars::Vars;
 use crate::world::blocks::storage::core_block::CoreBlock;
@@ -298,7 +298,7 @@ impl LaunchLoadoutDialog {
 
                             let (s3, u3, r3, sc2) = (s2.clone(), update2.clone(), rebuild2.clone(), sc.clone());
                             let checked = s2.selected.borrow().as_ref().is_some_and(|x| Rc::ptr_eq(x, sc));
-                            let img = SchematicsDialog::schematic_image(sc, None);
+                            let img = SchematicImage::new(sc);
                             let b = t.button_cons_style(
                                 move |b| {
                                     b.add(img.clone());

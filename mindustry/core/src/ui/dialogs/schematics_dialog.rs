@@ -2,7 +2,6 @@
 
 //! Port notes: the workshop buttons are deferred with the Steam integration. Composition. A `Schematic` is shared immutably (`Rc`), so the edits Java does in place (`labels`, `tags`, `s.save()`) go through
 //! `Schematics::modify`, which swaps the shared schematic in the list; the info/edit dialogs track the current one in a cell.
-//! `SchematicImage` is a stack (background, image, border) instead of an `Image` subclass.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -17,12 +16,13 @@ use arc_core::input::key_code::KeyCode;
 use arc_core::math::mathf::Mathf;
 use arc_core::rt::message_format::FmtArg;
 use arc_core::rt::reflect::{self, DynList, Value};
-use arc_core::scene::element::{Element, ElementExt, ElementRef, FnElement};
+use arc_core::graphics::texture::Texture;
+use arc_core::scene::element::{new_element, Element, ElementExt, ElementRef, ElementVt};
 use arc_core::scene::style::texture_region_drawable::TextureRegionDrawable;
+use arc_core::scene::ui::button::Button;
 use arc_core::scene::ui::dialog::Dialog;
 use arc_core::scene::ui::image::Image;
 use arc_core::scene::ui::layout::scl::Scl;
-use arc_core::scene::ui::layout::stack::Stack;
 use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::text_field::TextField;
 use arc_core::util::align::Align;
@@ -45,6 +45,98 @@ const TAGH: f32 = 42.0;
 /// `ignoreSymbols` (`[`~!@#$%^&*()\-_=+{}|;:'",<.>/?]`)
 fn strip_symbols(s: &str) -> String {
     s.chars().filter(|c| !"`~!@#$%^&*()-_=+{}|;:'\",<.>/?".contains(*c)).collect()
+}
+
+/// `SchematicImage`: the schematic preview over its tiled background, with a border.
+pub struct SchematicImage {
+    pub image: Image,
+    pub scaling: Cell<f32>,
+    pub thickness: Cell<f32>,
+    pub border_color: Cell<Color>,
+    schematic: Rc<Schematic>,
+    last_texture: RefCell<Option<Rc<Texture>>>,
+    set: Cell<bool>,
+}
+
+arc_core::impl_element!(SchematicImage, image, SchematicImage::VT);
+
+impl SchematicImage {
+    pub const VT: ElementVt = ElementVt { class_name: "mindustry.ui.dialogs.SchematicsDialog$SchematicImage", draw: Self::draw, ..Image::VT };
+
+    /// `new SchematicImage(Schematic s)`
+    pub fn new(s: &Rc<Schematic>) -> Rc<SchematicImage> {
+        let i = new_element(SchematicImage {
+            image: Image::new_part(),
+            scaling: Cell::new(16.0),
+            thickness: Cell::new(4.0),
+            border_color: Cell::new(Pal::gray),
+            schematic: s.clone(),
+            last_texture: RefCell::new(None),
+            set: Cell::new(false),
+        });
+        Image::init(&*i, Some(Tex::clear()), Scaling::stretch, Align::center);
+        i.image.set_scaling(Scaling::fit);
+
+        if Vars::schematics().has_preview(s) {
+            i.set_preview();
+            i.set.set(true);
+        }
+        i
+    }
+
+    /// `draw()`
+    fn draw(this: &dyn Element) {
+        let me = this.find_class::<SchematicImage>().expect("SchematicImage");
+        let b = this.base();
+        let checked = this.parent().and_then(|p| p.parent()).is_some_and(|p| p.find_class::<Button>().is_some_and(|b| b.is_over()));
+
+        let mut was_set = me.set.get();
+        if !me.set.get() {
+            let weak = this.self_ref();
+            arc_core::rt::main_post::post(move || {
+                if let Some(me) = weak.find_class::<SchematicImage>() {
+                    me.set_preview();
+                }
+            });
+            me.set.set(true);
+        } else if me.last_texture.borrow().as_ref().is_some_and(|t| t.is_disposed()) {
+            was_set = false;
+            me.set.set(false);
+        }
+
+        let (x, y, width, height) = (b.x.get(), b.y.get(), this.get_width(), this.get_height());
+        let background = Core::assets().get_typed::<Texture>("sprites/schematic-background.png");
+        let mut region = Draw::wrap(&background);
+        let xr = width / me.scaling.get();
+        let yr = height / me.scaling.get();
+        region.set_u2(xr);
+        region.set_v2(yr);
+        Draw::color();
+        Draw::alpha(b.parent_alpha.get());
+        Draw::rect_wh(&region, x + width / 2.0, y + height / 2.0, width, height);
+
+        if was_set {
+            Image::draw(this);
+        } else {
+            let icon = Icon::refresh();
+            let icon = icon.as_texture_region_drawable().and_then(|t| t.get_region()).expect("NullPointerException: region");
+            Draw::rect_wh(&icon, x + width / 2.0, y + height / 2.0, width / 4.0, height / 4.0);
+        }
+
+        Draw::color_c(&if checked { Pal::accent } else { me.border_color.get() });
+        Draw::alpha(b.parent_alpha.get());
+        Lines::stroke(Scl::scl(me.thickness.get()));
+        Lines::rect(x, y, width, height);
+        Draw::reset();
+    }
+
+    /// `setPreview()`
+    fn set_preview(&self) {
+        let texture = Vars::schematics().get_preview(&self.schematic);
+        *self.last_texture.borrow_mut() = Some(texture.clone());
+        self.image.set_drawable(Some(Rc::new(TextureRegionDrawable::new_region(&TextureRegion::new_texture(&texture)))));
+        self.image.set_scaling(Scaling::fit);
+    }
 }
 
 struct State {
@@ -367,8 +459,8 @@ impl SchematicsDialog {
                                     .grow_x()
                                     .height(50.0);
                                     b.row();
-                                    let over = bw.clone();
-                                    let img = Self::schematic_image(&sc4c, Some(Rc::new(move || over.borrow().as_ref().and_then(|w| w.upgrade()).is_some_and(|b| b.is_over()))));
+                                    let img = SchematicImage::new(&sc4c);
+                                    img.image.set_scaling(Scaling::fit);
                                     let sc5 = sc4c.clone();
                                     let name_table = Table::create_cons(move |n| {
                                         n.top();
@@ -423,68 +515,6 @@ impl SchematicsDialog {
             })
             .grow()
             .scroll_x(false);
-    }
-
-    /// `SchematicImage(Schematic s)`: the schematic preview over its tiled background, with a border.
-    pub(crate) fn schematic_image(s: &Rc<Schematic>, over: Option<Rc<dyn Fn() -> bool>>) -> Rc<Stack> {
-        let (scaling, thickness) = (16.0f32, 4.0f32);
-        let image = Image::new_drawable(Some(Tex::clear()));
-        image.set_scaling(Scaling::fit);
-        let ready = Rc::new(Cell::new(false));
-        let set = Rc::new(Cell::new(false));
-
-        let set_preview = {
-            let (iw, s) = (Rc::downgrade(&image), s.clone());
-            let ready = ready.clone();
-            Rc::new(move || {
-                let Some(i) = iw.upgrade() else { return };
-                let tex = Vars::schematics().get_preview(&s);
-                i.set_drawable(Some(Rc::new(TextureRegionDrawable::new_region(&TextureRegion::new_texture(&tex)))));
-                i.set_scaling(Scaling::fit);
-                ready.set(true);
-            })
-        };
-        if Vars::schematics().has_preview(s) {
-            set_preview();
-            set.set(true);
-        }
-
-        let (st, sp) = (set.clone(), set_preview.clone());
-        image.update(Rc::new(move || {
-            if !st.get() {
-                st.set(true);
-                let sp = sp.clone();
-                arc_core::rt::main_post::post(move || sp());
-            }
-        }));
-
-        let background = FnElement::new(move |this: &dyn Element| {
-            let bg = Core::assets().get_typed::<arc_core::graphics::texture::Texture>("sprites/schematic-background.png");
-            let mut region = Draw::wrap(&bg);
-            let (w, h) = (this.get_width(), this.get_height());
-            region.set_u2(w / scaling);
-            region.set_v2(h / scaling);
-            Draw::color();
-            Draw::alpha(this.parent_alpha());
-            Draw::rect_wh(&region, this.base().x.get() + w / 2.0, this.base().y.get() + h / 2.0, w, h);
-        });
-        let (rd, over2) = (ready.clone(), over.clone());
-        let border = FnElement::new(move |this: &dyn Element| {
-            let (w, h) = (this.get_width(), this.get_height());
-            let (x, y) = (this.base().x.get(), this.base().y.get());
-            if !rd.get() {
-                Icon::refresh().draw(x + w * 3.0 / 8.0, y + h * 3.0 / 8.0, w / 4.0, h / 4.0);
-            }
-            let checked = over2.as_ref().is_some_and(|o| o());
-            Draw::color_c(&if checked { Pal::accent } else { Pal::gray });
-            Draw::alpha(this.parent_alpha());
-            Lines::stroke(Scl::scl(thickness));
-            Lines::rect(x, y, w, h);
-            Draw::reset();
-        });
-        background.set_touchable(arc_core::scene::event::touchable::Touchable::disabled);
-        border.set_touchable(arc_core::scene::event::touchable::Touchable::disabled);
-        Stack::new(vec![background as ElementRef, image as ElementRef, border as ElementRef])
     }
 
     /// `showImport()`
@@ -1187,7 +1217,7 @@ impl SchematicsDialog {
             let (s2, cur2) = (s.clone(), cur.clone());
             inner.table_cons(move |tags| Self::build_tags(&s2, &cur2, tags, true)).fill_x().pad(6.0).row();
         }
-        inner.add(Self::schematic_image(schem, None)).max_size(800.0).row();
+        inner.add(SchematicImage::new(schem)).max_size(800.0).row();
 
         let arr = schem.requirements();
         inner
