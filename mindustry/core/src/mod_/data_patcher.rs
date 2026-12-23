@@ -18,6 +18,7 @@ use arc_core::util::strings::Strings;
 use crate::core::content_loader::ContentLoader;
 use crate::ctype::content::{ContentExt, ContentT};
 use crate::ctype::content_type::ContentType;
+use crate::io::type_io::JObj;
 use crate::logic::l_var::LVarRef;
 use crate::mod_::class_tables::fields_of;
 use crate::mod_::content_parser::{ContentParser, ParseEvent};
@@ -28,6 +29,7 @@ use crate::mod_::mods::{LoadedMod, ModMeta};
 use crate::mod_::parse_fields::ParseCx;
 use crate::mod_::patch_fields::{patch_object, split_path, Created, PatchCx, Visited};
 use crate::vars::Vars;
+use crate::world::block::BlockT;
 
 thread_local! {
     static DP_MOD: Rc<LoadedMod> = {
@@ -436,11 +438,62 @@ impl DataPatcher {
             if !block.synthetic() {
                 continue;
             }
+            if block.last_config.borrow().as_ref().is_some_and(|c| matches!(c, JObj::Content(c) if c.content().removed.get())) {
+                *block.last_config.borrow_mut() = None;
+            }
+
             block.check_content_array_capacity(items, liquids);
+        }
+
+        // resize capacities in the world (editor). this SHOULD be the only time when fixing arrays is necessary
+        if !Vars::headless() && crate::core::control::editor_shown() {
+            let world = Vars::world();
+            for i in 0..world.width() * world.height() {
+                let Some(tile) = world.tiles().geti(i) else { continue };
+
+                // stale checks for floor/overlay
+                if tile.floor().content().removed.get() {
+                    tile.set_floor(Self::get_replacement_block(tile.floor().this()));
+                }
+                if tile.overlay().content().removed.get() {
+                    tile.set_overlay(Self::get_replacement_block(tile.overlay().this()));
+                }
+
+                if tile.block().content().removed.get() {
+                    let mapped = Self::get_replacement_block(tile.block());
+                    // tile refers to stale content; get rid of it.
+                    if same(mapped, crate::content::blocks::Blocks::air()) {
+                        tile.remove();
+                    } else {
+                        // update internal reference of block to point to the new one with correct ID
+                        tile.update_block_reference(mapped);
+                    }
+                }
+
+                let Some(b) = tile.build().filter(|_| tile.is_center()) else { continue };
+                if let Some(i) = b.items() {
+                    i.check_array_capacity(items);
+                }
+                if let Some(l) = b.liquids() {
+                    // (the number of items, like in Java)
+                    l.check_array_capacity(items);
+                }
+            }
         }
 
         // TODO (as in Java): extensive ItemSeq usage across the codebase and sectors are not updated
         NEEDS_ARRAY_FIX.with(|n| n.set(false));
+    }
+
+    /// `getReplacementBlock(Block existing)`
+    fn get_replacement_block(existing: &'static dyn BlockT) -> &'static dyn BlockT {
+        let air = crate::content::blocks::Blocks::air();
+        let name = &crate::world::block::Block::of(existing).name;
+        // make sure they are type compatible; if there is no equivalent, clear it
+        match Vars::content().block_by_name(name) {
+            Some(other) if other.vt().class_name == existing.vt().class_name => other,
+            _ => air,
+        }
     }
 
     fn visit(&self, object: &'static dyn ContentT) {
