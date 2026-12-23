@@ -611,21 +611,23 @@ impl CustomRulesDialog {
                 move |c| {
                     c.left().defaults().fill_x().left().pad(5.0);
                     *s2.current.borrow_mut() = c.clone();
+                    // (`TeamRule teams = rules.teams.get(team)`: created if it does not exist)
+                    s2.rules.borrow().borrow_mut().teams.get(team);
 
                     macro_rules! tn {
                         ($t:expr, $f:ident) => {
-                            Self::number(&s2, $t, false, Rc::new(move |r, f| r.teams.get(team).$f = f), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).$f }), always(), 0.0, f32::MAX)
+                            Self::number(&s2, $t, false, Rc::new(move |r, f| r.teams.get(team).$f = f), Rc::new(move |r| r.teams.of(team).$f), always(), 0.0, f32::MAX)
                         };
                         ($t:expr, $f:ident, $min:expr, $max:expr) => {
-                            Self::number(&s2, $t, false, Rc::new(move |r, f| r.teams.get(team).$f = f), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).$f }), always(), $min, $max)
+                            Self::number(&s2, $t, false, Rc::new(move |r, f| r.teams.get(team).$f = f), Rc::new(move |r| r.teams.of(team).$f), always(), $min, $max)
                         };
                     }
                     macro_rules! tc {
                         ($t:expr, $f:ident) => {
-                            Self::check(&s2, $t, Rc::new(move |r, b| r.teams.get(team).$f = b), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).$f }), always())
+                            Self::check(&s2, $t, Rc::new(move |r, b| r.teams.get(team).$f = b), Rc::new(move |r| r.teams.of(team).$f), always())
                         };
                         ($t:expr, $f:ident, $c:expr) => {
-                            Self::check(&s2, $t, Rc::new(move |r, b| r.teams.get(team).$f = b), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).$f }), Rc::new($c))
+                            Self::check(&s2, $t, Rc::new(move |r, b| r.teams.get(team).$f = b), Rc::new(move |r| r.teams.of(team).$f), Rc::new($c))
                         };
                     }
 
@@ -633,9 +635,9 @@ impl CustomRulesDialog {
                     tn!("@rules.blockdamagemultiplier", block_damage_multiplier);
 
                     tc!("@rules.rtsai", rts_ai, move |r: &Rules| !std::ptr::eq(team, r.default_team));
-                    Self::numberi(&s2, "@rules.rtsminsquadsize", Rc::new(move |r, f| r.teams.get(team).rts_min_squad = f), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).rts_min_squad }), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).rts_ai }), 0, 100);
-                    Self::numberi(&s2, "@rules.rtsmaxsquadsize", Rc::new(move |r, f| r.teams.get(team).rts_max_squad = f), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).rts_max_squad }), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).rts_ai }), 1, 1000);
-                    Self::number(&s2, "@rules.rtsminattackweight", false, Rc::new(move |r, f| r.teams.get(team).rts_min_weight = f), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).rts_min_weight }), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).rts_ai }), 0.0, f32::MAX);
+                    Self::numberi(&s2, "@rules.rtsminsquadsize", Rc::new(move |r, f| r.teams.get(team).rts_min_squad = f), Rc::new(move |r| r.teams.of(team).rts_min_squad), Rc::new(move |r| r.teams.of(team).rts_ai), 0, 100);
+                    Self::numberi(&s2, "@rules.rtsmaxsquadsize", Rc::new(move |r, f| r.teams.get(team).rts_max_squad = f), Rc::new(move |r| r.teams.of(team).rts_max_squad), Rc::new(move |r| r.teams.of(team).rts_ai), 1, 1000);
+                    Self::number(&s2, "@rules.rtsminattackweight", false, Rc::new(move |r, f| r.teams.get(team).rts_min_weight = f), Rc::new(move |r| r.teams.of(team).rts_min_weight), Rc::new(move |r| r.teams.of(team).rts_ai), 0.0, f32::MAX);
 
                     // disallow on Erekir (this is broken for mods I'm sure, but whatever)
                     let erekir_env = crate::content::planets::Planets::erekir().default_env.get();
@@ -645,8 +647,8 @@ impl CustomRulesDialog {
                         "@rules.buildaitier",
                         false,
                         Rc::new(move |r, f| r.teams.get(team).build_ai_tier = f),
-                        Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).build_ai_tier }),
-                        Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).build_ai } && r.env != erekir_env && !r.pvp),
+                        Rc::new(move |r| r.teams.of(team).build_ai_tier),
+                        Rc::new(move |r| r.teams.of(team).build_ai && r.env != erekir_env && !r.pvp),
                         0.0,
                         1.0,
                     );
@@ -657,8 +659,8 @@ impl CustomRulesDialog {
                         "@rules.extracorebuildradius",
                         false,
                         Rc::new(move |r, f| r.teams.get(team).extra_core_build_radius = f * Vars::tilesize as f32),
-                        Rc::new(move |r| { let mut r = r.clone(); (r.teams.get(team).extra_core_build_radius / Vars::tilesize as f32).min(200.0) }),
-                        Rc::new(move |r| { let mut r2 = r.clone(); !r.polygon_core_protection && r2.teams.get(team).protect_cores }),
+                        Rc::new(move |r| (r.teams.of(team).extra_core_build_radius / Vars::tilesize as f32).min(200.0)),
+                        Rc::new(move |r| !r.polygon_core_protection && r.teams.of(team).protect_cores),
                         0.0,
                         f32::MAX,
                     );
@@ -668,7 +670,7 @@ impl CustomRulesDialog {
                     tc!("@rules.fillitems", fill_items);
                     tn!("@rules.buildspeedmultiplier", build_speed_multiplier, 0.001, 50.0);
 
-                    Self::number(&s2, "@rules.unitfactoryactivation", false, Rc::new(move |r, f| r.teams.get(team).unit_factory_activation_delay = f * 60.0), Rc::new(move |r| { let mut r = r.clone(); r.teams.get(team).unit_factory_activation_delay / 60.0 }), always(), 0.0, f32::MAX);
+                    Self::number(&s2, "@rules.unitfactoryactivation", false, Rc::new(move |r, f| r.teams.get(team).unit_factory_activation_delay = f * 60.0), Rc::new(move |r| r.teams.of(team).unit_factory_activation_delay / 60.0), always(), 0.0, f32::MAX);
                     tn!("@rules.unitdamagemultiplier", unit_damage_multiplier);
                     tn!("@rules.unitcrashdamagemultiplier", unit_crash_damage_multiplier);
                     tn!("@rules.unitminespeedmultiplier", unit_mine_speed_multiplier);
@@ -718,7 +720,7 @@ impl CustomRulesDialog {
     fn add_to_main(s: &Rc<State>, category: &Rc<Table>, title: &str) {
         let main = s.main.borrow().clone().unwrap();
         if category.has_children() {
-            main.add_str_color(title, Pal::accent).pad_top(20.0).pad_right(100.0).pad_bottom(-3.0).fill_x().left().pad(5.0).row();
+            main.add_str(title).color(&Pal::accent).pad_top(20.0).pad_right(100.0).pad_bottom(-3.0).fill_x().left().pad(5.0).row();
             main.image_empty().color(&Pal::accent).height(3.0).pad_right(100.0).pad_bottom(20.0).fill_x().left().pad(5.0).row();
             main.add(category.clone()).row();
         }
@@ -876,7 +878,7 @@ impl CustomRulesDialog {
                 }
                 cell.clear_element();
                 let info = text.to_string();
-                table.button_icon_style(Icon::infoSmall(), Styles::emptyi(), Rc::new(move || Vars::ui().show_info(&format!("{info}.info")))).size(32.0).right();
+                table.button_icon(Some(Icon::infoSmall()), Some(Rc::new(move || Vars::ui().show_info(&format!("{info}.info"))))).size(32.0).right();
                 cell.set_element(Some(table)).left().expand_x().fill_x();
             } else {
                 cell.tooltip(&format!("{text}.info"));

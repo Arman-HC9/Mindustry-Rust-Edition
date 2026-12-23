@@ -17,6 +17,7 @@ use arc_core::math::mathf::Mathf;
 use arc_core::rt::reflect::{self, FromValue, ToValue};
 use arc_core::scene::actions::actions::Actions;
 use arc_core::scene::element::{BaseElement, Element, ElementExt, ElementRef, ElementVt, FnElement, new_element};
+use arc_core::scene::event::click_listener::ClickListener;
 use arc_core::scene::event::touchable::Touchable;
 use arc_core::scene::style::drawable::DrawableRef;
 use arc_core::scene::style::texture_region_drawable::TextureRegionDrawable;
@@ -28,6 +29,7 @@ use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::scroll_pane::ScrollPane;
 use arc_core::scene::ui::tooltip::Tooltip;
 use arc_core::struct_::object_set::ObjectSet;
+use arc_core::struct_::sort::Sort;
 use arc_core::util::align::Align;
 use arc_core::util::scaling::Scaling;
 use arc_core::util::time::Time;
@@ -1473,8 +1475,21 @@ impl HudFragment {
         let is_ore = |b: &dyn BlockT| (b as &dyn ContentT).is::<OverlayFloor>() && !same(b, Blocks::remove_ore());
 
         // Favorites first
-        let mut blocks_out = Vars::content().blocks();
-        blocks_out.sort_by_key(|b| (!is_top(*b), !Self::is_favorite(*b), b.synthetic(), is_ore(*b), b.id.get()));
+        let (mut blocks_out, others): (Vec<_>, Vec<_>) = Vars::content().blocks().into_iter().partition(|b| Self::is_favorite(*b));
+        blocks_out.extend(others);
+        Sort::instance(|sort| {
+            sort.sort_by(&mut blocks_out, |b1, b2| {
+                // (this order depends on the algorithm: the two blocks at the top are before each other)
+                if is_top(*b1) {
+                    return -1;
+                }
+                if is_top(*b2) {
+                    return 1;
+                }
+                let key = |b: &dyn BlockT| (!Self::is_favorite(b), b.synthetic(), is_ore(b), b.id.get());
+                key(*b1).cmp(&key(*b2)) as i32
+            })
+        });
 
         let mut i = 0;
         let search = search_text.trim().split(' ').filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ").to_lowercase();
@@ -1513,7 +1528,23 @@ impl HudFragment {
                     }),
                 );
             }
-            // (the double tap of `mobile` for favorites: deferred)
+            // Mobile double-click for favorites
+            {
+                let (bs, text) = (Rc::downgrade(block_selection), search_text.to_string());
+                button.add_listener(Rc::new(DoubleTap {
+                    click: ClickListener::new(),
+                    run: Box::new(move || {
+                        if is_top(block) {
+                            return;
+                        }
+                        Self::toggle_favorite(block);
+                        if let Some(bs) = bs.upgrade() {
+                            Self::rebuild_block_selection(&bs, &text);
+                        }
+                        InputHandler::set_block(Some(block));
+                    }),
+                }));
+            }
             button.resize_image(8.0 * 4.0);
             {
                 let bw = Rc::downgrade(&button);
@@ -1576,6 +1607,28 @@ impl HudFragment {
             crate::gen_::Call::admin_request(Some(Vars::player()), AdminAction::wave, None);
         } else {
             Vars::logic().skip_wave();
+        }
+    }
+}
+
+/// `new ClickListener(){ clicked(...) }`: two taps on a block of the editor (mobile)
+struct DoubleTap {
+    click: ClickListener,
+    run: Box<dyn Fn()>,
+}
+
+impl arc_core::scene::event::input_listener::InputListener for DoubleTap {
+    arc_core::click_listener_input!(all);
+}
+
+impl arc_core::scene::event::click_listener::ClickListenerT for DoubleTap {
+    fn click(&self) -> &ClickListener {
+        &self.click
+    }
+
+    fn clicked(&self, _event: &arc_core::scene::event::input_event::InputEvent, _x: f32, _y: f32) {
+        if Vars::mobile() && self.click.get_tap_count() == 2 {
+            (self.run)();
         }
     }
 }

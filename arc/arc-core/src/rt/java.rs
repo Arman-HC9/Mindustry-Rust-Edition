@@ -134,6 +134,18 @@ pub fn long_bits_to_double(l: i64) -> f64 {
     f64::from_bits(l as u64)
 }
 
+/// `String.split` with a single character: the empty strings at the end are removed.
+pub fn split_char(s: &str, separator: char) -> Vec<&str> {
+    if s.is_empty() {
+        return vec![""];
+    }
+    let mut parts: Vec<&str> = s.split(separator).collect();
+    while parts.last().is_some_and(|p| p.is_empty()) {
+        parts.pop();
+    }
+    parts
+}
+
 /// `String.hashCode()` (UTF-16 based).
 pub fn string_hash(s: &str) -> i32 {
     let mut h: i32 = 0;

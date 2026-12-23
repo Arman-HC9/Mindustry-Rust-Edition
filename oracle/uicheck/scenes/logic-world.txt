@@ -1,0 +1,137 @@
+query circle unit @sharded 0 1 2 3
+query circle building @sharded 0 1 2 3
+query circle bullet @sharded 0 1 2 3
+query rect unit @sharded 0 1 2 3
+query rect building @sharded 0 1 2 3
+query rect bullet @sharded 0 1 2 3
+getblock floor result 0 1
+getblock ore result 0 1
+getblock block result 0 1
+getblock building result 0 1
+setblock floor @air 0 1 @derelict 0
+setblock ore @air 0 1 @derelict 0
+setblock block @air 0 1 @derelict 0
+setblock building @air 0 1 @derelict 0
+spawn @dagger 10 10 90 @sharded result true
+bullet result @dagger 0 x y angle null null -1 1 1 -1 -1
+status false @status-wet unit 10
+status true @status-wet unit 10
+weathersense result @rain
+weatherset @rain true
+spawnwave 10 10 false
+spawnwave 10 10 true
+setrule currentWaveTime 10 0 1 2 3
+setrule waveTimer 10 0 1 2 3
+setrule waves 10 0 1 2 3
+setrule wave 10 0 1 2 3
+setrule waveSpacing 10 0 1 2 3
+setrule waveSending 10 0 1 2 3
+setrule attackMode 10 0 1 2 3
+setrule enemyCoreBuildRadius 10 0 1 2 3
+setrule dropZoneRadius 10 0 1 2 3
+setrule unitCap 10 0 1 2 3
+setrule mapArea 10 0 1 2 3
+setrule lighting 10 0 1 2 3
+setrule canGameOver 10 0 1 2 3
+setrule ambientLight 10 0 1 2 3
+setrule unitLight 10 0 1 2 3
+setrule solarMultiplier 10 0 1 2 3
+setrule dragMultiplier 10 0 1 2 3
+setrule ban 10 0 1 2 3
+setrule unban 10 0 1 2 3
+setrule pauseDisabled 10 0 1 2 3
+setrule musicVolume 10 0 1 2 3
+setrule buildSpeed 10 0 1 2 3
+setrule unitHealth 10 0 1 2 3
+setrule unitBuildSpeed 10 0 1 2 3
+setrule unitMineSpeed 10 0 1 2 3
+setrule unitCost 10 0 1 2 3
+setrule unitDamage 10 0 1 2 3
+setrule blockHealth 10 0 1 2 3
+setrule blockDamage 10 0 1 2 3
+setrule rtsMinWeight 10 0 1 2 3
+setrule rtsMinSquad 10 0 1 2 3
+message notify 3 @wait
+message announce 3 @wait
+message toast 3 @wait
+message mission 3 @wait
+cutscene active 100 100 0.06 0
+cutscene pan 100 100 0.06 0
+cutscene zoom 100 100 0.06 0
+cutscene stop 100 100 0.06 0
+cutscene shake 100 100 0.06 0
+cutscene getHud 100 100 0.06 0
+cutscene setHud 100 100 0.06 0
+effect warn 0 1 2 %ffaaff @copper
+effect cross 0 1 2 %ffaaff @copper
+effect blockFall 0 1 2 %ffaaff @copper
+effect placeBlock 0 1 2 %ffaaff @copper
+effect trail 0 1 2 %ffaaff @copper
+effect breakProp 0 1 2 %ffaaff @copper
+effect smokeCloud 0 1 2 %ffaaff @copper
+effect vapor 0 1 2 %ffaaff @copper
+effect hit 0 1 2 %ffaaff @copper
+effect hitSquare 0 1 2 %ffaaff @copper
+effect shootSmall 0 1 2 %ffaaff @copper
+effect lightBlock 0 1 2 %ffaaff @copper
+effect explosion 0 1 2 %ffaaff @copper
+effect pickup 0 1 2 %ffaaff @copper
+effect spark 0 1 2 %ffaaff @copper
+effect sparkFire 0 1 2 %ffaaff @copper
+effect sparkShoot 0 1 2 %ffaaff @copper
+effect drill 0 1 2 %ffaaff @copper
+effect wave 0 1 2 %ffaaff @copper
+effect bubble 0 1 2 %ffaaff @copper
+explosion @crux 0 0 5 50 true true false true
+setrate 10
+fetch unit result @sharded 0 @conveyor
+fetch unitCount result @sharded 0 @conveyor
+fetch player result @sharded 0 @conveyor
+fetch playerCount result @sharded 0 @conveyor
+fetch core result @sharded 0 @conveyor
+fetch coreCount result @sharded 0 @conveyor
+fetch build result @sharded 0 @conveyor
+fetch buildCount result @sharded 0 @conveyor
+sync var
+clientdata "frog" 0 0
+getflag result "flag"
+setflag "flag" true
+setprop @copper block1 0
+playsound false @sfx-shoot 1 1 0 @thisx @thisy true
+playsound true @sfx-shoot 1 1 0 @thisx @thisy true
+playmusic "game1" true
+setmarker remove 0 1 2 3
+setmarker world 0 1 2 3
+setmarker minimap 0 1 2 3
+setmarker light 0 1 2 3
+setmarker autoscale 0 1 2 3
+setmarker pos 0 1 2 3
+setmarker endPos 0 1 2 3
+setmarker drawLayer 0 1 2 3
+setmarker color 0 1 2 3
+setmarker radius 0 1 2 3
+setmarker stroke 0 1 2 3
+setmarker outline 0 1 2 3
+setmarker rotation 0 1 2 3
+setmarker shape 0 1 2 3
+setmarker arc 0 1 2 3
+setmarker flushText 0 1 2 3
+setmarker fontSize 0 1 2 3
+setmarker textHeight 0 1 2 3
+setmarker textAlign 0 1 2 3
+setmarker lineAlign 0 1 2 3
+setmarker labelFlags 0 1 2 3
+setmarker texture 0 1 2 3
+setmarker textureSize 0 1 2 3
+setmarker posi 0 1 2 3
+setmarker uvi 0 1 2 3
+setmarker colori 0 1 2 3
+makemarker shapeText 0 1 2 true
+makemarker point 0 1 2 true
+makemarker shape 0 1 2 true
+makemarker text 0 1 2 true
+makemarker line 0 1 2 true
+makemarker texture 0 1 2 true
+makemarker quad 0 1 2 true
+makemarker light 0 1 2 true
+localeprint "name"

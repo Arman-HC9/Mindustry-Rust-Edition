@@ -1,0 +1,9 @@
+# the logic dialog: every instruction with all its variants, each of their clickable elements
+setup = top:true; wait:60
+logic-empty = logic:none
+*logic-dialog = logic:none
+*logic-add = logic:none; click:@add
+*logic-add-world = logic:none,world; click:@add
+*logic-edit = logic:logic-all; click:@edit
+*logic-all = logic:logic-all
+*logic-world = logic:logic-world,world

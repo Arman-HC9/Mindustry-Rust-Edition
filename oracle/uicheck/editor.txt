@@ -1,0 +1,49 @@
+# the dialogs of the map editor, then each of their clickable elements
+# (only the last dialog: the editor behind has hundreds of blocks)
+setup = top:true; wait:60
+*ed-menu = show:editor; click:~menu
+*ed-info = show:editor; click:~menu; click:@editor.mapinfo
+*ed-rules = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.rules
+*ed-rules-edit = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.rules; click:@edit
+*ed-rules-weather = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.rules; click:@rules.weather
+*ed-rules-blocks:0-12 = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.rules; click:@bannedblocks
+*ed-rules-units:0-12 = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.rules; click:@bannedunits
+*ed-rules-loadout = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.rules; click:@configure
+*ed-waves:0-60 = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves
+*ed-waves-edit = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; click:@edit.menu
+*ed-objectives = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.objectives
+*ed-objectives-add = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.objectives; click:@add
+*ed-objectives-edit = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.objectives; click:@edit.menu
+*ed-generation:0-40 = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.generation
+*ed-generation-add = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.generation; click:@add
+*ed-generation-edit = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.generation; click:@edit
+*ed-locales = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.locales
+*ed-processors = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.worldprocessors
+*ed-assets = show:editor; click:~menu; click:@editor.mapinfo; click:@asset.title
+*ed-generate = show:editor; click:~menu; click:@editor.generate
+*ed-generate-add = show:editor; click:~menu; click:@editor.generate; click:@add
+*ed-resize = show:editor; click:~menu; click:@editor.resize
+*ed-import = show:editor; click:~menu; click:@editor.import
+*ed-load:0-8 = show:editor; click:~menu; click:@editor.import; click:@editor.importmap
+*ed-export = show:editor; click:~menu; click:@editor.export
+*ed-sector = show:editor; click:~menu; click:@editor.sectorgenerate
+# the locales of a map: two languages, some properties
+*ed-locales-props = clip:en:\nfirst = a text\nsecond = b\nfr:\nfirst = un texte\n; show:editor; click:~menu; click:@editor.mapinfo; click:@editor.locales; click:@edit; click:@load.clipboard
+*ed-locales-prop-edit = clip:en:\nfirst = a text\nsecond = b\nfr:\nfirst = un texte\n; show:editor; click:~menu; click:@editor.mapinfo; click:@editor.locales; click:@edit; click:@load.clipboard; nth:12
+*ed-locales-view = clip:en:\nfirst = a text\nsecond = b\nfr:\nfirst = un texte\n; show:editor; click:~menu; click:@editor.mapinfo; click:@editor.locales; click:@edit; click:@load.clipboard; nth:12; click:@locales.viewproperty
+*ed-locales-filter = clip:en:\nfirst = a text\nsecond = b\nfr:\nfirst = un texte\n; show:editor; click:~menu; click:@editor.mapinfo; click:@editor.locales; click:@edit; click:@load.clipboard; click:~filter
+*ed-locales-icons:0-3 = clip:en:\nfirst = a text\nsecond = b\nfr:\nfirst = un texte\n; show:editor; click:~menu; click:@editor.mapinfo; click:@editor.locales; click:@edit; click:@load.clipboard; nth:12; click:@locales.addicon
+ed-locales-icons-search = clip:en:\nfirst = a text\nsecond = b\nfr:\nfirst = un texte\n; show:editor; click:~menu; click:@editor.mapinfo; click:@editor.locales; click:@edit; click:@load.clipboard; nth:12; click:@locales.addicon; type:0=duo
+# the waves: a group, its units, its effects, its team, its place
+*ed-wave-group = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; nth:4
+*ed-wave-units:0-6 = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; click:~unitsSmall
+*ed-wave-effects:0-6 = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; click:~logicSmall
+*ed-wave-add:0-6 = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; click:@add
+*ed-wave-sort = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; click:~filter
+ed-wave-search = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; type:0=12
+ed-wave-totals = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; click:@wavemode.totals
+ed-wave-health = show:editor; click:~menu; click:@editor.mapinfo; click:@editor.waves; click:@wavemode.health
+# the map in the game, its list of blocks
+ed-ingame = show:editor; click:~menu; click:@editor.ingame; wait:20
+ed-ingame-select = show:editor; click:~menu; click:@editor.ingame; wait:20; select:sand-boulder
+ed-ingame-favorite = show:editor; click:~menu; click:@editor.ingame; wait:20; input:move,1050,560; input:down,right; input:up,right; wait:30

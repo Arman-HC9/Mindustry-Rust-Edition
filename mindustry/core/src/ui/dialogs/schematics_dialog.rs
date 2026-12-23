@@ -1072,7 +1072,8 @@ impl SchematicsDialog {
                 });
             });
             *rebuild_cell.borrow_mut() = rebuild.clone();
-            dialog2.resized_invoke(true, rebuild);
+            // (`resized` of the schematics dialog itself, as in Java)
+            dlg(&s2).resized_invoke(true, rebuild);
         })
         .scroll_x(false);
         dialog.show();
@@ -1129,7 +1130,7 @@ impl SchematicsDialog {
             let (s3, cur3, t3, dialog2) = (s2.clone(), cur2.clone(), t2.clone(), dialog.clone());
             dialog.cont.pane_cons(move |p| {
                 let (pw, s4, cur4, t4, dw) = (Rc::downgrade(p), s3.clone(), cur3.clone(), t3.clone(), Rc::downgrade(&dialog2));
-                dialog2.resized_invoke(
+                dlg(&s3).resized_invoke(
                     true,
                     Rc::new(move || {
                         let Some(p) = pw.upgrade() else { return };

@@ -85,11 +85,17 @@ def compare(j, r, path, out):
     if j.cls == "View":
         for n in (j, r): n.kids.sort(key=lambda k: (k.props.get("imageStyle", ""), k.props.get("name", "")))
     # (a class of the port may wrap the element instead of extending it)
-    if j.cls != r.cls and (j.cls, r.cls) not in WRAPPED and not (j.cls.endswith("Dialog") and r.cls in ("BaseDialog", "Dialog")): out.append(("class", path, f"{j.cls} -> {r.cls}", j, r))
+    if j.cls != r.cls and (j.cls, r.cls) not in WRAPPED and not (j.cls.endswith(("Dialog", "ColorPicker")) and r.cls in ("BaseDialog", "Dialog")): out.append(("class", path, f"{j.cls} -> {r.cls}", j, r))
     for k in list(j.props) + [k for k in r.props if k not in j.props]:
         a, b = j.props.get(k), r.props.get(k)
         if a == b: continue
         if a is not None and b is not None and k in ("pos", "size", "scroll", "scale") and close(a, b): continue
+        # (the space before AM/PM depends on the version of the JVM)
+        if k == "text" and a is not None and b is not None and a.replace("\u202f", " ") == b.replace("\u202f", " "): continue
+        # the text of the frame rate
+        if k == "size" and j.props.get("name") == "fps/ping": continue
+        # the rules of the editor are written back when the dialog is hidden (they are not shared with the game like in Java)
+        if k == "listeners" and j.cls == "CustomRulesDialog" and int(b) == int(a) + 1: continue
         # the image of a button is set from its style when it is drawn
         if k == "image" and "whiteui" in (a, b) and path and path[-1].startswith("ImageButton"): continue
         out.append((k, path, f"{'(none)' if a is None else a or 'yes'} -> {'(none)' if b is None else b or 'yes'}", j, r))

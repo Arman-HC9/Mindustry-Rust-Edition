@@ -1034,7 +1034,10 @@ impl MapObjectivesDialog {
                                 d3.hide();
                             }),
                         )
-                        .disabled(t3.canvas.objectives.borrow().is_empty())
+                        .disabled_by({
+                            let t3 = t3.clone();
+                            move |_| t3.canvas.objectives.borrow().is_empty()
+                        })
                         .margin_left(12.0);
                         t.row();
 

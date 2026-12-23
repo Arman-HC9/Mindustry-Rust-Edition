@@ -1,0 +1,9 @@
+# the screens of a campaign: give the data of a player (DATA=<folder>), or an empty one
+setup = top:true; wait:60
+planet = show:planet; wait:120
+*planet-click = show:planet; wait:60
+serpulo = sectors:serpulo
+erekir = sectors:erekir
+research = show:research
+*load = show:load
+schematics = show:schematics

@@ -71,7 +71,7 @@ impl ItemsDisplay {
                                 if let Some(icon) = item.ui_icon.borrow().clone() {
                                     t.image_region(&icon).size(8.0 * 3.0).pad_left(4.0).pad_right(4.0);
                                 }
-                                t.add_str_color(&item.localized_name.borrow().clone(), Color::lightGray).left();
+                                t.add_str(&item.localized_name.borrow()).color(&Color::lightGray).left();
                                 t.row();
 
                                 if shine.as_ref().is_some_and(|s| s.get(item.id.get() as usize).copied().unwrap_or(false)) {

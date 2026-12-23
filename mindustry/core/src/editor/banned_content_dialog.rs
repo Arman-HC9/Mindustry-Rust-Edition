@@ -287,10 +287,9 @@ impl BannedContentDialog {
                         }),
                     )
                     .disabled_by(move |_| {
-                        // every filtered content is banned already
+                        // every filtered content is allowed already
                         let set = s4.set();
-                        s4.all().iter().filter(|c| !set.contains(id_of(**c))).all(|c| !s4.filtered_content.borrow().iter().any(|f| id_of(*f) == id_of(*c)))
-                            && s4.filtered_content.borrow().iter().all(|f| set.contains(id_of(*f)))
+                        s4.filtered_content.borrow().iter().all(|f| !set.contains(id_of(*f)))
                     })
                     .pad_top(10.0)
                     .bottom()
@@ -365,9 +364,8 @@ impl BannedContentDialog {
             for content in array {
                 let region = content.find_class::<crate::ctype::unlockable_content::UnlockableContent>().and_then(|u| u.ui_icon.borrow().clone());
 
-                let mut style = (*Styles::clear_nonei()).clone();
-                style.image_up = region.as_ref().map(|r| Rc::new(TextureRegionDrawable::new_region(r)) as DrawableRef);
-                let button = ImageButton::new_icon_style(Some(Tex::whiteui()), Rc::new(style));
+                let button = ImageButton::new_icon_style(Some(Tex::whiteui()), Styles::clear_nonei());
+                button.change_style(|style| style.image_up = region.as_ref().map(|r| Rc::new(TextureRegionDrawable::new_region(r)) as DrawableRef));
                 button.resize_image(8.0 * 4.0);
                 let s2 = s.clone();
                 let id = id_of(content);

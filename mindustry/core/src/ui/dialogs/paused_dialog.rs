@@ -184,7 +184,10 @@ impl PausedDialog {
             )
             .disabled_by(|_| !(!Vars::net().active()))
             .colspan(if is_editor { 1 } else { 2 })
-            .width(if is_editor { dwid } else { dwid * 2.0 + 10.0 });
+            .width(if is_editor { dwid } else { dwid * 2.0 + 10.0 })
+            .update(|e| {
+                e.set_text(if Vars::state().is_editor() { "@hostserver.mobile" } else { "@hostserver" });
+            });
 
             if is_editor {
                 let (h, ch) = (hide.clone(), children.clone());

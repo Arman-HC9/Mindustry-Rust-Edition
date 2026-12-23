@@ -73,7 +73,7 @@ impl BaseRegistry {
         }
 
         let text = Core::files().internal("basepartnames").read_string();
-        let names: Vec<&str> = text.split('\n').collect();
+        let names = arc_core::rt::java::split_char(&text, '\n');
 
         for name in names {
             let schem = Schematics::read_file(&Core::files().internal(&format!("baseparts/{name}"))).expect("IOException: baseparts");

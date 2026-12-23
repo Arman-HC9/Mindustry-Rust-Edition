@@ -1075,13 +1075,13 @@ impl LStatement for UnitRadarStatement {
             .left();
         }
 
-        fields_desc("radar", table, "order", &self.sort_order, set_str!(ctx, UnitRadarStatement, sort_order));
+        fields_desc("unitradar", table, "order", &self.sort_order, set_str!(ctx, UnitRadarStatement, sort_order));
 
         let (ctx, tcolor, sort0) = (ctx.clone(), table.color(), self.sort);
         table.table_cons(move |t| {
             t.set_color(&tcolor);
             if !LCanvas::is_compact() {
-                param("radar", &t.add_str(&bundle("sort")).pad_right(4.0));
+                param("unitradar", &t.add_str(&bundle("sort")).pad_right(4.0));
             }
 
             let (c1, c2) = (ctx.clone(), ctx.clone());
@@ -1101,7 +1101,7 @@ impl LStatement for UnitRadarStatement {
             .color(&tcolor);
 
             if LCanvas::is_compact() {
-                param("radar", &t.add_str(&bundle("sort")).pad_left(4.0));
+                param("unitradar", &t.add_str(&bundle("sort")).pad_left(4.0));
             }
         });
     }
@@ -1270,7 +1270,7 @@ impl LStatement for UnitControlStatement {
                     _ => s.p5 = v,
                 });
             });
-            fields_desc("ucontrol", table, p, value, setter);
+            fields_desc("unitcontrol", table, p, value, setter);
         }
     }
 
@@ -1316,7 +1316,7 @@ impl LStatement for UnitLocateStatement {
     fn build_ui(&self, ctx: &StatementCtx, table: &Table) {
         table.clear_children();
         let th = TableHandle::of(table);
-        param("ulocate", &table.add_str(&bundle("find")).left());
+        param("unitlocate", &table.add_str(&bundle("find")).left());
 
         let locate0 = self.locate;
         {
@@ -1345,7 +1345,7 @@ impl LStatement for UnitLocateStatement {
 
         match self.locate {
             LLocate::building => {
-                param("ulocate", &table.add_str(&bundle("group")).left());
+                param("unitlocate", &table.add_str(&bundle("group")).left());
 
                 let (c1, c2) = (ctx.clone(), ctx.clone());
                 let flag0 = self.flag;
@@ -1366,13 +1366,13 @@ impl LStatement for UnitLocateStatement {
                 .left()
                 .pad_left(2.0);
 
-                fields_desc("ulocate", table, "enemy", &self.enemy, set_str!(ctx, UnitLocateStatement, enemy));
+                fields_desc("unitlocate", table, "enemy", &self.enemy, set_str!(ctx, UnitLocateStatement, enemy));
             }
             LLocate::ore => {
                 let (ctx2, th2, ore, tcolor) = (ctx.clone(), th.clone(), self.ore.clone(), table.color());
                 table.table_cons(move |ts| {
                     ts.set_color(&tcolor);
-                    fields_desc("ulocate", ts, "ore", &ore, set_str!(ctx2, UnitLocateStatement, ore));
+                    fields_desc("unitlocate", ts, "ore", &ore, set_str!(ctx2, UnitLocateStatement, ore));
                     let (ctx3, th3) = (ctx2.clone(), th2.clone());
                     ts.button_cons_style(
                         move |b| {
@@ -1389,7 +1389,7 @@ impl LStatement for UnitLocateStatement {
                                         t.table_cons(move |i| {
                                             i.left();
                                             let mut c = 0;
-                                            let entries = crate::logic::l_statement::unlocked_entries(Vars::content().items(), |_| true);
+                                            let entries = crate::logic::l_statement::content_entries(Vars::content().items(), |item| crate::ctype::unlockable_content::UnlockableExt::unlocked_now(item));
                                             let (ctx7, th7) = (ctx6.clone(), th6.clone());
                                             crate::logic::l_statement::icon_grid(
                                                 i,
@@ -1423,11 +1423,11 @@ impl LStatement for UnitLocateStatement {
             _ => {}
         }
 
-        fields_desc("ulocate", table, "outX", &self.out_x, set_str!(ctx, UnitLocateStatement, out_x));
-        fields_desc("ulocate", table, "outY", &self.out_y, set_str!(ctx, UnitLocateStatement, out_y));
-        fields_desc("ulocate", table, "found", &self.out_found, set_str!(ctx, UnitLocateStatement, out_found));
+        fields_desc("unitlocate", table, "outX", &self.out_x, set_str!(ctx, UnitLocateStatement, out_x));
+        fields_desc("unitlocate", table, "outY", &self.out_y, set_str!(ctx, UnitLocateStatement, out_y));
+        fields_desc("unitlocate", table, "found", &self.out_found, set_str!(ctx, UnitLocateStatement, out_found));
         if self.locate != LLocate::ore {
-            fields_desc("ulocate", table, "building", &self.out_build, set_str!(ctx, UnitLocateStatement, out_build));
+            fields_desc("unitlocate", table, "building", &self.out_build, set_str!(ctx, UnitLocateStatement, out_build));
         }
     }
 
@@ -1556,13 +1556,13 @@ impl LStatement for SpawnUnitStatement {
     stmt_io!("spawn", type_, x, y, rotation, team, result, effect);
 
     fn build_ui(&self, ctx: &StatementCtx, table: &Table) {
-        fields_desc_after("spawn", table, "-spawn", true, &self.result, set_str!(ctx, SpawnUnitStatement, result));
-        fields_desc("spawn", table, "type", &self.type_, set_str!(ctx, SpawnUnitStatement, type_));
-        fields_desc("spawn", table, "x", &self.x, set_str!(ctx, SpawnUnitStatement, x));
-        fields_desc("spawn", table, "y", &self.y, set_str!(ctx, SpawnUnitStatement, y));
-        fields_desc("spawn", table, "team", &self.team, set_str!(ctx, SpawnUnitStatement, team));
-        fields_desc("spawn", table, "angle", &self.rotation, set_str!(ctx, SpawnUnitStatement, rotation));
-        fields_desc("spawn", table, "effect", &self.effect, set_str!(ctx, SpawnUnitStatement, effect));
+        fields_desc_after("spawnunit", table, "-spawn", true, &self.result, set_str!(ctx, SpawnUnitStatement, result));
+        fields_desc("spawnunit", table, "type", &self.type_, set_str!(ctx, SpawnUnitStatement, type_));
+        fields_desc("spawnunit", table, "x", &self.x, set_str!(ctx, SpawnUnitStatement, x));
+        fields_desc("spawnunit", table, "y", &self.y, set_str!(ctx, SpawnUnitStatement, y));
+        fields_desc("spawnunit", table, "team", &self.team, set_str!(ctx, SpawnUnitStatement, team));
+        fields_desc("spawnunit", table, "angle", &self.rotation, set_str!(ctx, SpawnUnitStatement, rotation));
+        fields_desc("spawnunit", table, "effect", &self.effect, set_str!(ctx, SpawnUnitStatement, effect));
     }
 
     fn privileged(&self) -> bool {
@@ -1727,10 +1727,10 @@ impl LStatement for ApplyStatusStatement {
                 .color(&table.color());
         }
 
-        fields_desc("status", table, "target", &self.unit, set_str!(ctx, ApplyStatusStatement, unit)).left();
+        fields_desc("applystatus", table, "target", &self.unit, set_str!(ctx, ApplyStatusStatement, unit)).left();
 
         if !self.clear && !self.is_permanent() {
-            fields_desc("status", table, "seconds", &self.duration, set_str!(ctx, ApplyStatusStatement, duration)).left();
+            fields_desc("applystatus", table, "seconds", &self.duration, set_str!(ctx, ApplyStatusStatement, duration)).left();
         }
     }
 
@@ -2143,19 +2143,19 @@ impl LStatement for SpawnBulletStatement {
     stmt_io!("bullet", result, from, index, x, y, rotation, team, owner, damage, velocity_scl, life_scl, aim_x, aim_y);
 
     fn build_ui(&self, ctx: &StatementCtx, table: &Table) {
-        fields_desc_after("bullet", table, "-bullet", true, &self.result, set_str!(ctx, SpawnBulletStatement, result));
-        fields_desc("bullet", table, "from", &self.from, set_str!(ctx, SpawnBulletStatement, from));
-        fields_desc("bullet", table, "index", &self.index, set_str!(ctx, SpawnBulletStatement, index));
-        fields_desc("bullet", table, "x", &self.x, set_str!(ctx, SpawnBulletStatement, x));
-        fields_desc("bullet", table, "y", &self.y, set_str!(ctx, SpawnBulletStatement, y));
-        fields_desc("bullet", table, "rotation", &self.rotation, set_str!(ctx, SpawnBulletStatement, rotation));
-        fields_desc("bullet", table, "team", &self.team, set_str!(ctx, SpawnBulletStatement, team));
-        fields_desc("bullet", table, "owner", &self.owner, set_str!(ctx, SpawnBulletStatement, owner));
-        fields_desc("bullet", table, "damage", &self.damage, set_str!(ctx, SpawnBulletStatement, damage));
-        fields_desc("bullet", table, "velocityScl", &self.velocity_scl, set_str!(ctx, SpawnBulletStatement, velocity_scl));
-        fields_desc("bullet", table, "lifeScl", &self.life_scl, set_str!(ctx, SpawnBulletStatement, life_scl));
-        fields_desc("bullet", table, "aimX", &self.aim_x, set_str!(ctx, SpawnBulletStatement, aim_x));
-        fields_desc("bullet", table, "aimY", &self.aim_y, set_str!(ctx, SpawnBulletStatement, aim_y));
+        fields_desc_after("spawnbullet", table, "-bullet", true, &self.result, set_str!(ctx, SpawnBulletStatement, result));
+        fields_desc("spawnbullet", table, "from", &self.from, set_str!(ctx, SpawnBulletStatement, from));
+        fields_desc("spawnbullet", table, "index", &self.index, set_str!(ctx, SpawnBulletStatement, index));
+        fields_desc("spawnbullet", table, "x", &self.x, set_str!(ctx, SpawnBulletStatement, x));
+        fields_desc("spawnbullet", table, "y", &self.y, set_str!(ctx, SpawnBulletStatement, y));
+        fields_desc("spawnbullet", table, "rotation", &self.rotation, set_str!(ctx, SpawnBulletStatement, rotation));
+        fields_desc("spawnbullet", table, "team", &self.team, set_str!(ctx, SpawnBulletStatement, team));
+        fields_desc("spawnbullet", table, "owner", &self.owner, set_str!(ctx, SpawnBulletStatement, owner));
+        fields_desc("spawnbullet", table, "damage", &self.damage, set_str!(ctx, SpawnBulletStatement, damage));
+        fields_desc("spawnbullet", table, "velocityScl", &self.velocity_scl, set_str!(ctx, SpawnBulletStatement, velocity_scl));
+        fields_desc("spawnbullet", table, "lifeScl", &self.life_scl, set_str!(ctx, SpawnBulletStatement, life_scl));
+        fields_desc("spawnbullet", table, "aimX", &self.aim_x, set_str!(ctx, SpawnBulletStatement, aim_x));
+        fields_desc("spawnbullet", table, "aimY", &self.aim_y, set_str!(ctx, SpawnBulletStatement, aim_y));
     }
 
     fn privileged(&self) -> bool {
@@ -2279,10 +2279,10 @@ impl LStatement for FlushMessageStatement {
         }
 
         if matches!(self.type_, MessageType::announce | MessageType::toast) {
-            fields_desc("message", table, "duration", &self.duration, set_str!(ctx, FlushMessageStatement, duration));
+            fields_desc("flushmessage", table, "duration", &self.duration, set_str!(ctx, FlushMessageStatement, duration));
         }
 
-        fields_desc("message", table, "success", &self.out_success, set_str!(ctx, FlushMessageStatement, out_success));
+        fields_desc("flushmessage", table, "success", &self.out_success, set_str!(ctx, FlushMessageStatement, out_success));
     }
 
     fn privileged(&self) -> bool {
@@ -2375,7 +2375,7 @@ impl LStatement for SetPropStatement {
                                         ctx6.with::<SetPropStatement, _>(|s| s.type_ = text);
                                     })
                                 };
-                                let entries_i = crate::logic::l_statement::unlocked_entries_all(Vars::content().items());
+                                let entries_i = crate::logic::l_statement::content_entries(Vars::content().items(), |item| !crate::ctype::unlockable_content::UnlockableExt::is_hidden(item));
                                 let entries_l = crate::logic::l_statement::unlocked_entries(Vars::content().liquids(), |_| true);
 
                                 let grid = |entries: Vec<(arc_core::graphics::g2d::texture_region::TextureRegion, String)>| {

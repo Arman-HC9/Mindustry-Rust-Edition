@@ -333,12 +333,12 @@ impl ServerControl {
             let mut commands: Vec<String> = Vec::new();
 
             if !args_owned.is_empty() {
-                commands.extend(args_owned.join(" ").split(',').map(str::to_string));
+                commands.extend(arc_core::rt::java::split_char(&args_owned.join(" "), ',').into_iter().map(str::to_string));
                 Log::info("Found @ command-line arguments to parse.", &[&commands.len()]);
             }
 
             if !Config::start_commands().string().is_empty() {
-                let startup: Vec<String> = Config::start_commands().string().split(',').map(str::to_string).collect();
+                let startup: Vec<String> = arc_core::rt::java::split_char(&Config::start_commands().string(), ',').into_iter().map(str::to_string).collect();
                 Log::info("Found @ startup commands.", &[&startup.len()]);
                 commands.extend(startup);
             }

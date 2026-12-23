@@ -71,7 +71,7 @@ impl UiHotReload {
                     let text = file.read_string();
                     let actual_line = Strings::parse_int(&message[message.find("line ").unwrap() + 5..]);
                     if actual_line > 0 {
-                        let lines: Vec<&str> = text.split('\n').collect();
+                        let lines = arc_core::rt::java::split_char(&text, '\n');
                         if (actual_line as usize) < lines.len() {
                             dialog.cont.add_str(&format!("[red]Error:[] {}\n\nLine: [red]{}", message, lines[actual_line as usize - 1].trim()));
                         }

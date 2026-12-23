@@ -403,9 +403,10 @@ impl<T: ?Sized + 'static> Cell<T> {
 
     /// `disabled(boolean disabled)`
     pub fn disabled(&self, disabled: bool) -> Self {
-        let e = self.elem();
-        if let Some(f) = e.vt().set_disabled {
-            f(&*e, disabled);
+        if let Some(e) = self.element() {
+            if let Some(f) = e.vt().set_disabled {
+                f(&*e, disabled);
+            }
         }
         self.clone()
     }
@@ -763,6 +764,9 @@ impl<T: Element> Cell<T> {
 
     /// `disabled(Boolf<T> vis)`
     pub fn disabled_by(&self, vis: impl Fn(&T) -> bool + 'static) -> Self {
+        if !self.has_element() {
+            return self.clone();
+        }
         let t = self.get();
         let e: ElementRef = t.clone();
         if let Some(button) = e.find_class::<crate::scene::ui::button::Button>() {
@@ -785,10 +789,12 @@ impl<T: Element> Cell<T> {
 /// The widget-specific `Cell` methods (they act only when the element has the right class, like the Java `instanceof`
 /// checks).
 impl<T: ?Sized + 'static> Cell<T> {
+    /// (a cell without element, such as `table.defaults()`, is accepted: `null instanceof C` is false)
     fn with_class<C: std::any::Any>(&self, f: impl FnOnce(&C)) -> Self {
-        let e = self.elem();
-        if let Some(c) = e.find_class::<C>() {
-            f(c);
+        if let Some(e) = self.element() {
+            if let Some(c) = e.find_class::<C>() {
+                f(c);
+            }
         }
         self.clone()
     }
@@ -800,7 +806,7 @@ impl<T: ?Sized + 'static> Cell<T> {
 
     /// `wrap(boolean wrapFit)`
     pub fn wrap_fit(&self, wrap_fit: bool) -> Self {
-        let e = self.elem();
+        let Some(e) = self.element() else { return self.clone() };
         if let Some(label) = e.find_class::<crate::scene::ui::label::Label>() {
             label.set_wrap_fit(true, wrap_fit);
         } else if let Some(tb) = e.find_class::<crate::scene::ui::text_button::TextButton>() {
@@ -810,7 +816,7 @@ impl<T: ?Sized + 'static> Cell<T> {
     }
 
     pub fn ellipsis(&self, ellipsis: bool) -> Self {
-        let e = self.elem();
+        let Some(e) = self.element() else { return self.clone() };
         if let Some(label) = e.find_class::<crate::scene::ui::label::Label>() {
             label.set_ellipsis(ellipsis);
         } else if let Some(tb) = e.find_class::<crate::scene::ui::text_button::TextButton>() {
@@ -830,13 +836,10 @@ impl<T: ?Sized + 'static> Cell<T> {
     }
 
     /// `group(ButtonGroup<N> group)`
-    pub fn group<N: Element>(&self, group: &Rc<crate::scene::ui::button_group::ButtonGroup<N>>) -> Self {
-        let e = self.elem();
+    pub fn group<N: Element + ?Sized>(&self, group: &Rc<crate::scene::ui::button_group::ButtonGroup<N>>) -> Self {
+        let Some(e) = self.element() else { return self.clone() };
         if e.is::<crate::scene::ui::button::Button>() {
-            let any: Rc<dyn Any> = e;
-            if let Ok(n) = any.downcast::<N>() {
-                group.add(n);
-            }
+            group.add_element(e);
         }
         self.clone()
     }
@@ -910,8 +913,7 @@ impl<T: ?Sized + 'static> Cell<T> {
     /// `style(Style style)`: dispatches on the element class like Java (`Label`, `Button`, `ScrollPane`); the style must
     /// be of the matching class (Java `ClassCastException` otherwise). Null does nothing.
     pub fn style(&self, style: Option<&dyn std::any::Any>) -> Self {
-        let Some(style) = style else { return self.clone() };
-        let e = self.elem();
+        let (Some(style), Some(e)) = (style, self.element()) else { return self.clone() };
         let cce = || -> ! { panic!("ClassCastException: style does not match the element class") };
         if e.find_class::<crate::scene::ui::label::Label>().is_some() {
             self.style_label(style.downcast_ref().unwrap_or_else(|| cce()))
@@ -974,6 +976,9 @@ impl<T: ?Sized + 'static> Cell<T> {
 impl<T: Element> Cell<T> {
     /// `checked(Boolf<T> toggle)`
     pub fn checked_by(&self, toggle: impl Fn(&T) -> bool + 'static) -> Self {
+        if !self.has_element() {
+            return self.clone();
+        }
         let t = self.get();
         if t.find_class::<crate::scene::ui::button::Button>().is_some() {
             let weak = Rc::downgrade(&t);

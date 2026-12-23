@@ -6,45 +6,59 @@
 //! The `canCheck(Button, boolean)` method can be overridden to control if a button check or uncheck is allowed.
 //! @author Nathan Sweet
 //!
-//! Port notes: a group is shared (`Rc<ButtonGroup<T>>`, create it with [`ButtonGroup::new`]); buttons reference it weakly
-//! through [`ButtonGroupT`].
+//! Port notes: a group is shared (`Rc<ButtonGroup<T>>`, create it with [`ButtonGroup::new`]) and lives as long as one of its buttons, which own it through
+//! [`ButtonGroupT`]; the group only references them weakly. `T` is erased like in Java: a `ButtonGroup<Button>` accepts a `TextButton` ([`ButtonGroup::add_element`]).
 
 use std::cell::{Cell, RefCell};
+use std::marker::PhantomData;
 use std::rc::{Rc, Weak};
 
 use super::button::Button;
-use crate::scene::element::{same, Element, ElementExt};
-use crate::struct_::seq::Seq;
+use crate::scene::element::{Element, ElementExt, ElementRef};
 
 /// The part of a `ButtonGroup` a button calls (`canCheck`).
 pub trait ButtonGroupT {
     fn can_check(&self, button: &dyn Element, new_state: bool) -> bool;
 }
 
+type WeakButton = Weak<dyn Element>;
+
 pub struct ButtonGroup<T: Element + ?Sized> {
     self_ref: RefCell<Weak<ButtonGroup<T>>>,
-    buttons: RefCell<Seq<Rc<T>>>,
-    checked_buttons: RefCell<Seq<Rc<T>>>,
+    buttons: RefCell<Vec<WeakButton>>,
+    checked_buttons: RefCell<Vec<WeakButton>>,
     min_check_count: Cell<i32>,
     max_check_count: Cell<i32>,
     uncheck_last: Cell<bool>,
-    last_checked: RefCell<Option<Rc<T>>>,
+    last_checked: RefCell<Option<WeakButton>>,
+    _t: PhantomData<fn() -> Rc<T>>,
 }
 
 fn button(e: &dyn Element) -> &Button {
     e.find_class::<Button>().unwrap_or_else(|| panic!("ClassCastException: {} is not a Button", e.vt().class_name))
 }
 
-impl<T: Element + ?Sized> ButtonGroup<T> {
+fn is(b: &WeakButton, e: &dyn Element) -> bool {
+    std::ptr::addr_eq(b.as_ptr(), std::ptr::from_ref(e))
+}
+
+fn remove_identity(list: &mut Vec<WeakButton>, e: &dyn Element) {
+    if let Some(i) = list.iter().position(|b| is(b, e)) {
+        list.remove(i);
+    }
+}
+
+impl<T: Element + ?Sized + 'static> ButtonGroup<T> {
     fn make(min_check_count: i32) -> Rc<ButtonGroup<T>> {
         let g = Rc::new(ButtonGroup {
             self_ref: RefCell::new(Weak::new()),
-            buttons: RefCell::new(Seq::new()),
-            checked_buttons: RefCell::new(Seq::with_capacity(1)),
+            buttons: RefCell::new(Vec::new()),
+            checked_buttons: RefCell::new(Vec::with_capacity(1)),
             min_check_count: Cell::new(min_check_count),
             max_check_count: Cell::new(1),
             uncheck_last: Cell::new(true),
             last_checked: RefCell::new(None),
+            _t: PhantomData,
         });
         *g.self_ref.borrow_mut() = Rc::downgrade(&g);
         g
@@ -63,17 +77,18 @@ impl<T: Element + ?Sized> ButtonGroup<T> {
         g
     }
 
-    fn weak_dyn(&self) -> Weak<dyn ButtonGroupT> {
-        self.self_ref.borrow().clone() as Weak<dyn ButtonGroupT>
+    pub fn add(&self, b: Rc<T>) {
+        self.add_element(b.as_dyn().self_ref());
     }
 
-    pub fn add(&self, b: Rc<T>) {
-        let bt = button(b.as_dyn());
+    /// `add(T button)` for any class of button (generics are erased).
+    pub fn add_element(&self, b: ElementRef) {
+        let bt = button(&*b);
         *bt.button_group.borrow_mut() = None;
-        let should_check = bt.is_checked() || self.buttons.borrow().size() < self.min_check_count.get();
+        let should_check = bt.is_checked() || (self.buttons.borrow().len() as i32) < self.min_check_count.get();
         bt.set_checked(false);
-        *bt.button_group.borrow_mut() = Some(self.weak_dyn());
-        self.buttons.borrow_mut().add(b.clone());
+        *bt.button_group.borrow_mut() = self.self_ref.borrow().upgrade().map(|g| g as Rc<dyn ButtonGroupT>);
+        self.buttons.borrow_mut().push(Rc::downgrade(&b));
         bt.set_checked(should_check);
     }
 
@@ -105,11 +120,10 @@ impl<T: Element + ?Sized> ButtonGroup<T> {
 
     /// Sets the first `TextButton` with the specified text to checked.
     pub fn set_checked(&self, text: &str) {
-        let buttons: Vec<Rc<T>> = self.buttons.borrow().iter().cloned().collect();
-        for b in buttons {
+        for b in self.get_buttons() {
             if let Some(tb) = b.find_class::<super::text_button::TextButton>() {
                 if tb.get_text() == text {
-                    button(b.as_dyn()).set_checked(true);
+                    button(&*b).set_checked(true);
                     return;
                 }
             }
@@ -120,39 +134,29 @@ impl<T: Element + ?Sized> ButtonGroup<T> {
     pub fn uncheck_all(&self) {
         let old = self.min_check_count.get();
         self.min_check_count.set(0);
-        let buttons: Vec<Rc<T>> = self.buttons.borrow().iter().cloned().collect();
-        for b in buttons {
-            button(b.as_dyn()).set_checked(false);
+        for b in self.get_buttons() {
+            button(&*b).set_checked(false);
         }
         self.min_check_count.set(old);
     }
 
     /// @return The first checked button, or null.
-    pub fn get_checked(&self) -> Option<Rc<T>> {
-        let checked = self.checked_buttons.borrow();
-        if checked.size() > 0 {
-            Some(checked.get(0).clone())
-        } else {
-            None
-        }
+    pub fn get_checked(&self) -> Option<ElementRef> {
+        self.checked_buttons.borrow().first().and_then(Weak::upgrade)
     }
 
     /// @return The first checked button index, or -1.
     pub fn get_checked_index(&self) -> i32 {
         let checked = self.checked_buttons.borrow();
-        if checked.size() > 0 {
-            let first = checked.get(0);
-            return self.buttons.borrow().iter().position(|b| Rc::ptr_eq(b, first)).map_or(-1, |i| i as i32);
-        }
-        -1
+        checked.first().and_then(|first| self.buttons.borrow().iter().position(|b| Weak::ptr_eq(b, first))).map_or(-1, |i| i as i32)
     }
 
-    pub fn get_all_checked(&self) -> std::cell::Ref<'_, Seq<Rc<T>>> {
-        self.checked_buttons.borrow()
+    pub fn get_all_checked(&self) -> Vec<ElementRef> {
+        self.checked_buttons.borrow().iter().filter_map(Weak::upgrade).collect()
     }
 
-    pub fn get_buttons(&self) -> std::cell::Ref<'_, Seq<Rc<T>>> {
-        self.buttons.borrow()
+    pub fn get_buttons(&self) -> Vec<ElementRef> {
+        self.buttons.borrow().iter().filter_map(Weak::upgrade).collect()
     }
 
     /// Sets the minimum number of buttons that must be checked. Default is 1.
@@ -174,17 +178,6 @@ impl<T: Element + ?Sized> ButtonGroup<T> {
     pub fn set_uncheck_last(&self, uncheck_last: bool) {
         self.uncheck_last.set(uncheck_last);
     }
-
-    fn find_button(&self, e: &dyn Element) -> Option<Rc<T>> {
-        // (the Java `(T)` cast of a button that is in this group: group members are always found by identity)
-        self.buttons.borrow().iter().find(|b| same(b.as_dyn(), e)).cloned()
-    }
-}
-
-fn remove_identity<T: Element + ?Sized>(seq: &mut Seq<Rc<T>>, e: &dyn Element) {
-    if let Some(i) = seq.iter().position(|b| same(b.as_dyn(), e)) {
-        seq.remove(i as i32);
-    }
 }
 
 impl<T: Element + ?Sized> ButtonGroupT for ButtonGroup<T> {
@@ -198,26 +191,30 @@ impl<T: Element + ?Sized> ButtonGroupT for ButtonGroup<T> {
 
         if !new_state {
             // Keep button checked to enforce minCheckCount.
-            if self.checked_buttons.borrow().size() <= self.min_check_count.get() {
+            if self.checked_buttons.borrow().len() as i32 <= self.min_check_count.get() {
                 return false;
             }
             remove_identity(&mut self.checked_buttons.borrow_mut(), b);
         } else {
             // Keep button unchecked to enforce maxCheckCount.
-            if self.max_check_count.get() != -1 && self.checked_buttons.borrow().size() >= self.max_check_count.get() {
+            if self.max_check_count.get() != -1 && self.checked_buttons.borrow().len() as i32 >= self.max_check_count.get() {
                 if self.uncheck_last.get() {
                     let old = self.min_check_count.get();
                     self.min_check_count.set(0);
                     let last = self.last_checked.borrow().clone().unwrap_or_else(|| panic!("NullPointerException: lastChecked is null"));
-                    button(last.as_dyn()).set_checked(false);
+                    match last.upgrade() {
+                        Some(last) => button(&*last).set_checked(false),
+                        // (nobody else has this button any more)
+                        None => self.checked_buttons.borrow_mut().retain(|b| !Weak::ptr_eq(b, &last)),
+                    }
                     self.min_check_count.set(old);
                 } else {
                     return false;
                 }
             }
-            let tb = self.find_button(b).unwrap_or_else(|| panic!("ClassCastException: button type"));
-            self.checked_buttons.borrow_mut().add(tb.clone());
-            *self.last_checked.borrow_mut() = Some(tb);
+            let this = Rc::downgrade(&b.self_ref());
+            self.checked_buttons.borrow_mut().push(this.clone());
+            *self.last_checked.borrow_mut() = Some(this);
         }
 
         true

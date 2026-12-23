@@ -1,0 +1,138 @@
+read result cell1 0
+write result cell1 0
+print "frog"
+printchar 65
+format "frog"
+drawflush display1
+printflush message1
+getlink result 0
+set result 0
+wait 0.5
+stop
+packcolor result 1 0 0 1
+unpackcolor r g b a color
+end
+ubind @poly
+draw clear 0 1 2 3 4 5
+draw color 0 1 2 3 4 5
+draw col 0 1 2 3 4 5
+draw stroke 0 1 2 3 4 5
+draw line 0 1 2 3 4 5
+draw rect 0 1 2 3 4 5
+draw lineRect 0 1 2 3 4 5
+draw poly 0 1 2 3 4 5
+draw linePoly 0 1 2 3 4 5
+draw triangle 0 1 2 3 4 5
+draw image 0 1 2 3 4 5
+draw print 0 1 2 3 4 5
+draw translate 0 1 2 3 4 5
+draw scale 0 1 2 3 4 5
+draw rotate 0 1 2 3 4 5
+draw reset 0 1 2 3 4 5
+control enabled block1 0 1 2 3
+control shoot block1 0 1 2 3
+control shootp block1 0 1 2 3
+control config block1 0 1 2 3
+control color block1 0 1 2 3
+radar any enemy any distance turret1 1 result
+radar enemy ally any health turret1 1 result
+radar ally player any shield turret1 1 result
+radar player attacker any armor turret1 1 result
+radar attacker flying any maxHealth turret1 1 result
+radar flying boss any distance turret1 1 result
+radar boss ground any health turret1 1 result
+radar ground any any shield turret1 1 result
+uradar enemy any any distance 0 1 result
+sensor result block1 @copper
+sensor result @unit @x
+op add result a b
+op sub result a b
+op mul result a b
+op div result a b
+op idiv result a b
+op mod result a b
+op emod result a b
+op pow result a b
+op equal result a b
+op notEqual result a b
+op land result a b
+op lessThan result a b
+op lessThanEq result a b
+op greaterThan result a b
+op greaterThanEq result a b
+op strictEqual result a b
+op shl result a b
+op shr result a b
+op ushr result a b
+op or result a b
+op and result a b
+op xor result a b
+op not result a b
+op max result a b
+op min result a b
+op angle result a b
+op angleDiff result a b
+op len result a b
+op noise result a b
+op abs result a b
+op sign result a b
+op log result a b
+op logn result a b
+op log10 result a b
+op floor result a b
+op ceil result a b
+op round result a b
+op sqrt result a b
+op rand result a b
+op sin result a b
+op cos result a b
+op tan result a b
+op asin result a b
+op acos result a b
+op atan result a b
+select result equal x y a b
+select result notEqual x y a b
+select result lessThan x y a b
+select result lessThanEq x y a b
+select result greaterThan x y a b
+select result greaterThanEq x y a b
+select result strictEqual x y a b
+select result always x y a b
+lookup block result 0
+lookup unit result 0
+lookup item result 0
+lookup liquid result 0
+lookup team result 0
+jump 0 equal x y
+jump 3 notEqual x y
+jump 6 lessThan x y
+jump 9 lessThanEq x y
+jump 12 greaterThan x y
+jump 15 greaterThanEq x y
+jump 18 strictEqual x y
+jump 21 always x y
+ucontrol idle 0 1 2 3 4
+ucontrol stop 0 1 2 3 4
+ucontrol move 0 1 2 3 4
+ucontrol approach 0 1 2 3 4
+ucontrol pathfind 0 1 2 3 4
+ucontrol autoPathfind 0 1 2 3 4
+ucontrol boost 0 1 2 3 4
+ucontrol target 0 1 2 3 4
+ucontrol targetp 0 1 2 3 4
+ucontrol itemDrop 0 1 2 3 4
+ucontrol itemTake 0 1 2 3 4
+ucontrol payDrop 0 1 2 3 4
+ucontrol payTake 0 1 2 3 4
+ucontrol payEnter 0 1 2 3 4
+ucontrol mine 0 1 2 3 4
+ucontrol flag 0 1 2 3 4
+ucontrol build 0 1 2 3 4
+ucontrol deconstruct 0 1 2 3 4
+ucontrol getBlock 0 1 2 3 4
+ucontrol within 0 1 2 3 4
+ucontrol unbind 0 1 2 3 4
+ulocate ore core true @copper outx outy found building
+ulocate building core true @copper outx outy found building
+ulocate spawn core true @copper outx outy found building
+ulocate damaged core true @copper outx outy found building

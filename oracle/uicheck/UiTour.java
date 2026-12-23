@@ -202,6 +202,14 @@ public class UiTour{
     static void frame(){
         if(base == null){
             base = Core.scene.root.getChildren().copy();
+            // (the background of the menu is made at random)
+            Mathf.rand.setSeed(7);
+            Reflect.set(ui.menufrag, "renderer", new mindustry.graphics.MenuRenderer());
+            // (the order of the nodes of the research tree too)
+            mindustry.content.TechTree.TechNode node = ui.research.lastNode;
+            ui.research.nodes = new OrderedSet<>();
+            ui.research.lastNode = null;
+            ui.research.rebuildTree(node);
             order(Building.class, "tmpTiles");
             order(Tile.class, "tileSet");
             order(mindustry.world.blocks.power.PowerNode.class, "graphs");
@@ -210,7 +218,8 @@ public class UiTour{
         if(clockField != null){
             try{
                 clockField.setLong(null, 1700000000000L + frames * 1000 / 60);
-            }catch(IllegalAccessException e){
+                arc.util.Timer.class.getMethod("step").invoke(null);
+            }catch(ReflectiveOperationException e){
                 throw new RuntimeException(e);
             }
         }
@@ -222,12 +231,17 @@ public class UiTour{
             for(Object p : new Object[]{controlPath, pathfinder}) if(state.isPlaying() && get(p, "thread") != null) ((TaskQueue)get(p, "queue")).post(() -> doneTurns.add(turn));
             for(int k = 0; k < 2000 && state.isPlaying() && !(idle(controlPath, "fields") && idle(pathfinder, "threadList")); k++) Threads.sleep(2);
         }
-        if(eachFrame) event("frame tick=" + num((float)state.tick) + " bullets=" + Groups.bullet.size() + " shooting=" + player.shooting + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0)));
+        if(eachFrame) event("frame tick=" + num((float)state.tick) + " time=" + num3(Time.time) + " bullets=" + Groups.bullet.size() + " shooting=" + player.shooting + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0)));
         if(framePaths) paths();
         if(frameItems){
             StringBuilder s = new StringBuilder("items ");
             for(Unit u : Groups.unit) if(u.stack.amount > 0 || u.itemTime() > 0.001f) s.append(u.id).append(':').append(u.stack.amount).append(':').append(num3(u.itemTime())).append('|');
             event(s.toString());
+        }
+        // (the preview of the generation dialog is made by a thread)
+        if(top() instanceof mindustry.editor.MapGenerateDialog d && (boolean)get(d, "generating")){
+            Threads.sleep(2);
+            return;
         }
         if(finished || --wait >= 0) return;
         if(waitJoin > 0){
@@ -281,12 +295,19 @@ public class UiTour{
             }
             if(explore){
                 // the same screen again for each clickable element of its top dialog
-                int n = clickable().size;
+                // (`*name:from-to`: only some of them)
+                int n = clickable().size, from = 0;
                 Seq<String> more = new Seq<>();
                 String base = stepName.substring(1);
-                for(int i = 0; i < n; i++) more.add(base + "/" + i + " = " + String.join("; ", actions) + "; nth:" + i);
+                if(base.contains(":")){
+                    String[] range = base.substring(base.indexOf(':') + 1).split("-");
+                    base = base.substring(0, base.indexOf(':'));
+                    from = Integer.parseInt(range[0]);
+                    n = Math.min(n, Integer.parseInt(range[1]) + 1);
+                }
+                for(int i = from; i < n; i++) more.add(base + "/" + i + " = " + String.join("; ", actions) + "; nth:" + i);
                 steps.remove(stepIndex);
-                for(int i = 0; i < n; i++) steps.insert(stepIndex + i, more.get(i));
+                for(int i = 0; i < more.size; i++) steps.insert(stepIndex + i, more.get(i));
                 stepIndex--;
                 actions = null;
                 wait = 0;
@@ -349,7 +370,12 @@ public class UiTour{
                 e.fireClick();
             }
             case "nth" -> {
-                Element e = clickable().get(Integer.parseInt(arg));
+                Seq<Element> all = clickable();
+                if(Integer.parseInt(arg) >= all.size){
+                    event("nothing to click " + arg);
+                    return;
+                }
+                Element e = all.get(Integer.parseInt(arg));
                 event("clicked " + describe(e));
                 e.fireClick();
             }
@@ -362,7 +388,7 @@ public class UiTour{
                 field.paste(p[1], true);
             }
             case "choose" -> chosen = arg;
-            case "clip" -> clipboard = arg;
+            case "clip" -> clipboard = arg.replace("\\n", "\n");
             case "tick" -> {
                 waitTick = arg.startsWith("+") ? (int)state.tick + Integer.parseInt(arg.substring(1)) : Integer.parseInt(arg);
                 wait = 0;
@@ -537,6 +563,16 @@ public class UiTour{
                 wait = 0;
             }
             case "clock" -> clock = true;
+            case "logic" -> {
+                // the logic dialog with the program of a file of `scenes`, or an empty one: `logic:<name>[,world]`
+                String[] p = arg.split(",");
+                Fi file = new Fi(stepsFile).sibling("scenes").child(p[0] + ".txt");
+                ui.logic.show(file.exists() ? file.readString() : "", null, p.length > 1, text -> event("program " + text.length() + " " + text.hashCode()));
+            }
+            case "top" -> {
+                topOnly = arg.equals("true");
+                wait = 0;
+            }
             case "bytes" -> {
                 writeBytes = arg.equals("true");
                 wait = 0;
@@ -562,6 +598,21 @@ public class UiTour{
             case "content" -> {
                 String[] p = arg.split("/");
                 ui.content.show(content.getByName(ContentType.valueOf(p[0]), p[1]));
+            }
+            case "planet" -> {
+                // the planet map with a selected sector: `planet:<planet>-<id>`
+                String[] p = arg.split("-");
+                Planet planet = content.planets().find(x -> x.name.equals(p[0]));
+                ui.planet.show();
+                ui.planet.viewPlanet(planet, false);
+                ui.planet.lookAt(planet.sectors.get(Integer.parseInt(p[1])));
+                ui.planet.selectSector(planet.sectors.get(Integer.parseInt(p[1])));
+            }
+            case "sectors" -> {
+                // one step for each sector of the planet that has a base, a save or a preset
+                Seq<String> more = new Seq<>();
+                for(Sector s : content.planets().find(x -> x.name.equals(arg)).sectors) if(s.hasBase() || s.hasSave() || s.preset != null) more.add("sector/" + arg + "/" + s.id + " = planet:" + arg + "-" + s.id + "; wait:40");
+                for(int k = 0; k < more.size; k++) steps.insert(stepIndex + 1 + k, more.get(k));
             }
             case "contents" -> {
                 // one step for each content of the type
@@ -786,6 +837,7 @@ public class UiTour{
             writeWorld();
         }
         Seq<Element> popups = Core.scene.root.getChildren().copy().select(e -> e.visible && !base.contains(e, true));
+        if(topOnly && popups.size > 1) popups.removeRange(0, popups.size - 2);
         for(Element e : popups.isEmpty() ? Seq.with(Core.scene.root) : popups) element(e, 0, null, "");
         dump.flush();
         if(new Fi(out.path() + "/shots").exists()) ScreenUtils.saveScreenshot(out.child("shots").child(name.replace('/', '_') + ".png"));
@@ -839,6 +891,8 @@ public class UiTour{
         return String.format(Locale.ROOT, "%." + digits + "f", f);
     }
 
+    /** `top:true`: only the last dialog of the screen is written */
+    static boolean topOnly;
     /** `bytes:true`: the buildings and the units are also written as in a save */
     static boolean writeBytes;
 

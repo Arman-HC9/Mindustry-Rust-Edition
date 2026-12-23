@@ -1,7 +1,7 @@
 // port of: Mindustry-160.8/core/src/mindustry/editor/MapGenerateDialog.java
 
-// Port notes: the preview is generated synchronously on the main thread (Java submits it to `mainExecutor` and posts the result back:
-// same pixels, no race), so `generating`/`updateQueued` never stay set.
+// Port notes: the content belongs to the main thread, so the preview is generated there, a few columns at each frame (Java submits it to `mainExecutor` and posts
+// the result back: same pixels, no race).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -13,7 +13,7 @@ use arc_core::input::key_code::KeyCode;
 use arc_core::math::geom::rect::Rect;
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::mathf::Mathf;
-use arc_core::scene::element::{new_element, Element, ElementExt, ElementVt};
+use arc_core::scene::element::{new_element, same, Element, ElementExt, ElementVt};
 use arc_core::scene::event::input_event::InputEvent;
 use arc_core::scene::event::input_listener::InputListener;
 use arc_core::scene::ui::image::Image;
@@ -74,6 +74,13 @@ impl PreviewImage {
 
 arc_core::impl_element!(PreviewImage, border, PreviewImage::VT);
 
+/// The preview being made: the filters, the one that works (0: reads the editor, after the last one: writes the picture) and its next column.
+struct Job {
+    copy: Vec<Rc<dyn GenerateFilterT>>,
+    stage: usize,
+    px: i32,
+}
+
 struct State {
     applied: bool,
 
@@ -87,6 +94,7 @@ struct State {
 
     generating: Cell<bool>,
     update_queued: Cell<bool>,
+    result: RefCell<Option<Job>>,
     dragging: RefCell<Option<Rc<dyn GenerateFilterT>>>,
     drag_rect: RefCell<Rect>,
     last_drag: Cell<i64>,
@@ -118,6 +126,7 @@ impl MapGenerateDialog {
             preview: RefCell::new(None),
             generating: Cell::new(false),
             update_queued: Cell::new(false),
+            result: RefCell::new(None),
             dragging: RefCell::new(None),
             drag_rect: RefCell::new(Rect::default()),
             last_drag: Cell::new(0),
@@ -128,6 +137,7 @@ impl MapGenerateDialog {
             ctile: CachedTile::new_with_set_block(Some(Rc::new(|t: &Rc<Tile>, b| t.block.set(b)))),
         });
         let this = Rc::new(MapGenerateDialog { dialog: dialog.clone(), s: s.clone() });
+        GENERATING.with_borrow_mut(|g| g.push((Rc::downgrade(&dialog), Rc::downgrade(&s))));
 
         {
             let (d, s2) = (dialog.clone(), s.clone());
@@ -221,6 +231,7 @@ impl MapGenerateDialog {
                                     }),
                                 )
                                 .margin_left(12.0)
+                                .disabled_by(|_| Core::app().get_clipboard_text().is_none())
                                 .row();
                             }
                             {
@@ -438,7 +449,7 @@ impl MapGenerateDialog {
         *s.texture.borrow_mut() = Some(texture.clone());
 
         dialog.cont.clear();
-        let (s2, tex2) = (s.clone(), texture);
+        let (s2, tex2, dw) = (s.clone(), texture, Rc::downgrade(dialog));
         dialog
             .cont
             .table_cons(move |t| {
@@ -463,9 +474,10 @@ impl MapGenerateDialog {
                     *s3.filter_table.borrow_mut() = Some(p.clone());
                 })
                 .update(move |pane| {
-                    if Core::scene().get_keyboard_focus().is_some_and(|f| f.find_class::<arc_core::scene::ui::dialog::Dialog>().is_some()) {
-                        // (Java: `getKeyboardFocus() != this` is checked too; the dialog itself is the focus owner while open)
+                    if Core::scene().get_keyboard_focus().is_some_and(|f| f.is::<arc_core::scene::ui::dialog::Dialog>() && dw.upgrade().is_none_or(|d| !same(&*f, &*d.self_ref()))) {
+                        return;
                     }
+
                     let mut mouse = Core::input().mouse();
                     let v = pane.stage_to_local_coordinates(&mut mouse);
                     if v.x >= 0.0 && v.y >= 0.0 && v.x <= pane.get_width() && v.y <= pane.get_height() {
@@ -685,7 +697,9 @@ impl MapGenerateDialog {
                                 sel3.hide();
                             })),
                         )
-                        .left()
+                        .with(|t| {
+                            t.left();
+                        })
                         .get();
                     b.get_label_cell().unwrap().grow_x().left().pad_left(5.0).label_align(Align::left);
                     i += 1;
@@ -706,7 +720,9 @@ impl MapGenerateDialog {
                             sel3.hide();
                         })),
                     )
-                    .left()
+                    .with(|t| {
+                        t.left();
+                    })
                     .get();
                 b.get_label_cell().unwrap().grow_x().left().pad_left(5.0).label_align(Align::left);
             })
@@ -733,6 +749,9 @@ impl MapGenerateDialog {
 
     /// `apply()`
     fn apply(s: &Rc<State>) {
+        // (nobody needs the end of the preview)
+        *s.result.borrow_mut() = None;
+
         s.buffer1.borrow_mut().clear();
         s.buffer2.borrow_mut().clear();
         s.generating.set(false);
@@ -764,86 +783,120 @@ impl MapGenerateDialog {
 
         s.generating.set(true);
         s.update_queued.set(false);
+        *s.result.borrow_mut() = Some(Job { copy, stage: 0, px: 0 });
+        Self::work(s);
+    }
 
-        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let editor = Vars::editor();
-            let (pw, ph) = match s.pixmap.borrow().as_ref() {
-                Some(p) => (p.width, p.height),
-                None => return,
-            };
-            let w = pw;
-            let scaling = s.scaling;
-            Vars::world().set_generating(true);
+    /// The preview is made by the main thread, some columns at each frame.
+    fn work(s: &Rc<State>) {
+        let Some(mut job) = s.result.borrow_mut().take() else { return };
+        let since = std::time::Instant::now();
 
-            if !copy.is_empty() {
-                // write to buffer1 for reading
-                let mut b1 = s.buffer1.borrow_mut();
-                for px in 0..pw {
-                    for py in 0..ph {
-                        b1[(px + py * w) as usize] = Self::pack(&editor.tile(px * scaling, py * scaling));
-                    }
+        Vars::world().set_generating(true);
+        let r = arc_core::rt::throwable::try_catch(|| {
+            while since.elapsed().as_millis() < 8 {
+                if Self::column(s, &mut job) {
+                    return true;
                 }
             }
-
-            for filter in &copy {
-                {
-                    let (s2, b1v) = (s.clone(), s.buffer1.borrow().clone());
-                    s.input.borrow_mut().begin(
-                        editor.width(),
-                        editor.height(),
-                        Rc::new(move |x, y| Self::unpack(&s2, b1v[(Mathf::clamp_int(x / scaling, 0, pw - 1) + w * Mathf::clamp_int(y / scaling, 0, ph - 1)) as usize])),
-                    );
-                }
-
-                // read from buffer1 and write to buffer2
-                for px in 0..pw {
-                    for py in 0..ph {
-                        let (x, y) = (px * scaling, py * scaling);
-                        let tile = s.buffer1.borrow()[(px + py * w) as usize];
-                        let c = Vars::content();
-                        let mut input = s.input.borrow_mut();
-                        input.set(x, y, c.block(PackTile::block(tile) as i32), c.block(PackTile::floor(tile) as i32), c.block(PackTile::overlay(tile) as i32), 0);
-                        filter.apply_input(&mut input);
-                        s.buffer2.borrow_mut()[(px + py * w) as usize] = PackTile::get(input.block.id.get(), input.floor.id.get(), input.overlay.id.get());
-                    }
-                }
-
-                let b2 = s.buffer2.borrow().clone();
-                s.buffer1.borrow_mut().copy_from_slice(&b2);
-            }
-
-            for px in 0..pw {
-                for py in 0..ph {
-                    // get result from buffer1 if there's filters left, otherwise get from editor directly
-                    let color = if copy.is_empty() {
-                        let tile = editor.tile(px * scaling, py * scaling);
-                        MapIO::color_for(tile.block(), tile.floor(), tile.overlay(), Team::derelict())
-                    } else {
-                        let tile = s.buffer1.borrow()[(px + py * w) as usize];
-                        let c = Vars::content();
-                        MapIO::color_for(c.block(PackTile::block(tile) as i32), c.block(PackTile::floor(tile) as i32), c.block(PackTile::overlay(tile) as i32), Team::derelict())
-                    };
-                    if let Some(p) = s.pixmap.borrow_mut().as_mut() {
-                        p.set(px, ph - 1 - py, color);
-                    }
-                }
-            }
-
-            if let (Some(p), Some(t)) = (s.pixmap.borrow().as_ref(), s.texture.borrow().as_ref()) {
-                t.draw(p);
-            }
-        }));
+            false
+        });
         Vars::world().set_generating(false);
-        s.generating.set(false);
-        if let Err(e) = r {
-            let msg = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|m| m.to_string())).unwrap_or_default();
-            arc_core::util::log::Log::err(&msg, &[]);
+
+        match r {
+            Ok(false) => {
+                *s.result.borrow_mut() = Some(job);
+                let s2 = s.clone();
+                arc_core::rt::main_post::post(move || Self::work(&s2));
+                return;
+            }
+            Ok(true) => {
+                if let (Some(p), Some(t)) = (s.pixmap.borrow().as_ref(), s.texture.borrow().as_ref()) {
+                    t.draw(p);
+                }
+            }
+            Err(e) => arc_core::util::log::Log::err_throwable(&e),
         }
+        s.generating.set(false);
         if s.update_queued.get() {
             // run one more pass if changes came in while generating
             Self::update(s);
         }
     }
+
+    /// One column of the current stage of the preview: reads the editor, applies each filter, then writes the picture. True at the end.
+    fn column(s: &Rc<State>, job: &mut Job) -> bool {
+        let editor = Vars::editor();
+        let Some((pw, ph)) = s.pixmap.borrow().as_ref().map(|p| (p.width, p.height)) else { return true };
+        let (w, scaling, px) = (pw, s.scaling, job.px);
+        let content = Vars::content();
+        let last = job.copy.len() + 1;
+
+        if job.stage == 0 {
+            if !job.copy.is_empty() {
+                // write to buffer1 for reading
+                let mut b1 = s.buffer1.borrow_mut();
+                for py in 0..ph {
+                    b1[(px + py * w) as usize] = Self::pack(&editor.tile(px * scaling, py * scaling));
+                }
+            }
+        } else if job.stage < last {
+            let filter = &job.copy[job.stage - 1];
+            if px == 0 {
+                let (s2, b1v) = (s.clone(), s.buffer1.borrow().clone());
+                s.input.borrow_mut().begin(
+                    editor.width(),
+                    editor.height(),
+                    Rc::new(move |x, y| Self::unpack(&s2, b1v[(Mathf::clamp_int(x / scaling, 0, pw - 1) + w * Mathf::clamp_int(y / scaling, 0, ph - 1)) as usize])),
+                );
+            }
+
+            // read from buffer1 and write to buffer2
+            for py in 0..ph {
+                let (x, y) = (px * scaling, py * scaling);
+                let tile = s.buffer1.borrow()[(px + py * w) as usize];
+                let mut input = s.input.borrow_mut();
+                input.set(x, y, content.block(PackTile::block(tile) as i32), content.block(PackTile::floor(tile) as i32), content.block(PackTile::overlay(tile) as i32), 0);
+                filter.apply_input(&mut input);
+                s.buffer2.borrow_mut()[(px + py * w) as usize] = PackTile::get(input.block.id.get(), input.floor.id.get(), input.overlay.id.get());
+            }
+
+            if px == pw - 1 {
+                s.buffer1.borrow_mut().copy_from_slice(&s.buffer2.borrow());
+            }
+        } else {
+            for py in 0..ph {
+                // get result from buffer1 if there's filters left, otherwise get from editor directly
+                let color = if job.copy.is_empty() {
+                    let tile = editor.tile(px * scaling, py * scaling);
+                    MapIO::color_for(tile.block(), tile.floor(), tile.overlay(), Team::derelict())
+                } else {
+                    let tile = s.buffer1.borrow()[(px + py * w) as usize];
+                    MapIO::color_for(content.block(PackTile::block(tile) as i32), content.block(PackTile::floor(tile) as i32), content.block(PackTile::overlay(tile) as i32), Team::derelict())
+                };
+                if let Some(p) = s.pixmap.borrow_mut().as_mut() {
+                    p.set(px, ph - 1 - py, color);
+                }
+            }
+        }
+
+        job.px += 1;
+        if job.px >= pw {
+            job.px = 0;
+            job.stage += 1;
+        }
+        job.stage > last
+    }
+
+    /// Whether the dialog `e` still makes its preview.
+    pub fn is_generating(dialog: &dyn Element) -> bool {
+        GENERATING.with_borrow(|g| g.iter().any(|(d, s)| d.upgrade().is_some_and(|d| std::ptr::addr_eq(Rc::as_ptr(&d.self_ref()), dialog)) && s.upgrade().is_some_and(|s| s.generating.get())))
+    }
+}
+
+thread_local! {
+    /// the dialogs of the game, for the tours (`ui_tour`)
+    static GENERATING: RefCell<Vec<(std::rc::Weak<BaseDialog>, std::rc::Weak<State>)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// `preview.addListener(new InputListener(){ ... })`

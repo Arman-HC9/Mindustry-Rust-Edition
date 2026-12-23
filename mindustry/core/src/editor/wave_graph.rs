@@ -1,6 +1,6 @@
 // port of: Mindustry-160.8/core/src/mindustry/editor/WaveGraph.java
 
-//! Port notes: `WaveGraph extends Table` is composition: [`WaveGraph::table`] is the element to add; the Java fields are in a shared state.
+//! Port notes: the Java fields are in a shared state.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -15,7 +15,7 @@ use arc_core::input::key_code::KeyCode;
 use arc_core::math::geom::rect::Rect;
 use arc_core::math::geom::vec2::Vec2;
 use arc_core::math::mathf::Mathf;
-use arc_core::scene::element::{Element, ElementExt};
+use arc_core::scene::element::{new_element, Element, ElementExt, ElementVt};
 use arc_core::scene::event::element_gesture_listener::{ElementGestureListener, ElementGestureListenerT};
 use arc_core::scene::event::input_event::InputEvent;
 use arc_core::scene::event::input_listener::InputListener;
@@ -89,14 +89,18 @@ fn contains(list: &[&'static dyn UnitTypeT], t: &dyn UnitTypeT) -> bool {
 
 /// `WaveGraph`
 pub struct WaveGraph {
-    pub table: Rc<Table>,
+    table: Table,
     s: Rc<State>,
 }
 
+arc_core::impl_element!(WaveGraph, table, WaveGraph::VT);
+
 impl WaveGraph {
+    const VT: ElementVt = ElementVt { class_name: "mindustry.editor.WaveGraph", ..Table::VT };
+
     /// `new WaveGraph()`
+    #[allow(clippy::new_ret_no_self)]
     pub fn new() -> Rc<WaveGraph> {
-        let table = Table::create();
         let s = Rc::new(State {
             groups: RefCell::new(Vec::new()),
             mode: Cell::new(Mode::Counts),
@@ -117,7 +121,9 @@ impl WaveGraph {
             default_space: Scl::scl(40.0),
             points: RefCell::new(Vec::with_capacity(40)),
         });
-        let this = Rc::new(WaveGraph { table: table.clone(), s: s.clone() });
+        let this = new_element(WaveGraph { table: Table::new(), s: s.clone() });
+        Table::init(&*this);
+        let table = &this.table;
 
         table.set_background(Some(Tex::pane()));
 
@@ -138,12 +144,13 @@ impl WaveGraph {
         }));
 
         {
-            let (s, tw) = (s.clone(), Rc::downgrade(&table));
+            let s = s.clone();
             let this_w = Rc::downgrade(&this);
             table
                 .rect(Rc::new(move |x, y, width, height| {
-                    let (Some(table), Some(this)) = (tw.upgrade(), this_w.upgrade()) else { return };
-                    Self::draw_graph(&this, &s, &table, x, y, width, height);
+                    if let Some(this) = this_w.upgrade() {
+                        Self::draw_graph(&this, &s, x, y, width, height);
+                    }
                 }))
                 .pad(4.0)
                 .pad_bottom(10.0)
@@ -221,8 +228,8 @@ impl WaveGraph {
         s.points.borrow_mut().clear();
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn draw_graph(this: &Rc<WaveGraph>, s: &Rc<State>, table: &Rc<Table>, x: f32, y: f32, width: f32, height: f32) {
+    fn draw_graph(this: &Rc<WaveGraph>, s: &Rc<State>, x: f32, y: f32, width: f32, height: f32) {
+        let table = this;
         Lines::stroke(Scl::scl(3.0));
         let mut count_str = String::new();
 
@@ -435,8 +442,9 @@ impl WaveGraph {
         {
             let (s1, s2, uc) = (s.clone(), s.clone(), used_copy.clone());
             colors
-                .button(
+                .button_style(
                     "@waves.units.hide",
+                    Styles::flatt(),
                     Some(Rc::new(move || {
                         if s1.hidden.borrow().len() == uc.len() {
                             s1.hidden.borrow_mut().clear();

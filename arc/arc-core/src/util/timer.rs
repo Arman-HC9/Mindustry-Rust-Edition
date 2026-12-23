@@ -34,7 +34,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn now_millis() -> i64 {
-    Time::nanos() / 1000000
+    Time::fixed_millis().unwrap_or_else(|| Time::nanos() / 1000000)
 }
 
 /// `Core.app.isDesktop()`
@@ -219,7 +219,7 @@ fn timer_thread_run(id: u64) {
 
         let mut wait_millis: i64 = 5000;
         let state = slot.thread.as_ref().unwrap();
-        if state.pause_millis == 0 {
+        if state.pause_millis == 0 && Time::fixed_millis().is_none() {
             let time_millis = now_millis();
             for t in &state.instances {
                 wait_millis = t.update(time_millis, wait_millis);
@@ -463,6 +463,14 @@ impl Timer {
             app(Box::new(move || task.run()));
         }
         wait_millis
+    }
+
+    /// With the clock of [`Time::set_fixed_millis`] the thread does nothing: this posts the due tasks, once for each frame (scripted runs, no Java equivalent).
+    pub fn step() {
+        let slot = lock(&THREAD_LOCK.0);
+        for t in slot.thread.iter().flat_map(|t| &t.instances) {
+            t.update(now_millis(), 5000);
+        }
     }
 
     /// Adds the specified delay to all tasks.

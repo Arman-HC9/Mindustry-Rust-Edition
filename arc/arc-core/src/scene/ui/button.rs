@@ -109,7 +109,7 @@ pub struct Button {
     pub bvt: Cell<&'static ButtonVt>,
     pub(crate) is_checked: Cell<bool>,
     pub(crate) is_disabled: Cell<bool>,
-    pub(crate) button_group: RefCell<Option<Weak<dyn ButtonGroupT>>>,
+    pub(crate) button_group: RefCell<Option<Rc<dyn ButtonGroupT>>>,
     pub(crate) disabled_provider: RefCell<Option<Boolp>>,
     style: RefCell<Option<Rc<ButtonStyle>>>,
     click_listener: RefCell<Option<Rc<ButtonClickListener>>>,
@@ -227,7 +227,7 @@ impl Button {
             return;
         }
         let this = self.self_ref();
-        let group = self.button_group.borrow().as_ref().and_then(Weak::upgrade);
+        let group = self.button_group.borrow().clone();
         if let Some(group) = group {
             if !group.can_check(&*this, is_checked) {
                 return;
@@ -352,7 +352,7 @@ impl Button {
 
     /// @return May be null.
     pub fn get_button_group(&self) -> Option<Rc<dyn ButtonGroupT>> {
-        self.button_group.borrow().as_ref().and_then(Weak::upgrade)
+        self.button_group.borrow().clone()
     }
 
     pub fn draw(this: &dyn Element) {

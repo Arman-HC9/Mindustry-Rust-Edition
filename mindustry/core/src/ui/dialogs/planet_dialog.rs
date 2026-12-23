@@ -1280,7 +1280,9 @@ impl PlanetDialog {
                 .height(60.0)
                 .checked_by(move |b| {
                     let shown = dw2.upgrade().is_some_and(|d| d.sectors_shown.get());
-                    if let Some(img) = b.get_children().first().and_then(|e| e.find_class::<arc_core::scene::ui::image::Image>()) {
+                    // (the cells of a button with an image are reversed, not its children)
+                    let image = b.get_cells().first().element();
+                    if let Some(img) = image.as_ref().and_then(|e| e.find_class::<arc_core::scene::ui::image::Image>()) {
                         img.set_drawable(Some(if shown { Icon::upOpen() } else { Icon::downOpen() }));
                     }
                     shown
@@ -2038,7 +2040,7 @@ impl PlanetDialog {
             };
             let dw = dw.clone();
             stable
-                .button_image_style(text, if locked { Icon::lock() } else { Icon::play() }, Styles::cleart(), Rc::new(move || {
+                .button_image(text, if locked { Icon::lock() } else { Icon::play() }, Rc::new(move || {
                     if let Some(d) = dw.upgrade() {
                         d.play_selected();
                     }
@@ -2047,7 +2049,7 @@ impl PlanetDialog {
                 .height(54.0)
                 .min_width(170.0)
                 .pad_top(4.0)
-                .disabled_by(move |_| locked || no_candidate);
+                .disabled(locked || no_candidate);
         }
 
         Table::pack(&*stable);

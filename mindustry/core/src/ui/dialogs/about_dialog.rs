@@ -37,7 +37,7 @@ impl AboutDialog {
             let (w, c) = (Rc::downgrade(&dialog), contributors.clone());
             dialog.shown(Rc::new(move || {
                 let text = Core::files().internal("contributors").read_string();
-                *c.borrow_mut() = text.split('\n').map(|s| s.to_string()).collect();
+                *c.borrow_mut() = arc_core::rt::java::split_char(&text, '\n').into_iter().map(|s| s.to_string()).collect();
                 let (w, c) = (w.clone(), c.clone());
                 arc_core::rt::main_post::post(move || {
                     if let Some(d) = w.upgrade() {

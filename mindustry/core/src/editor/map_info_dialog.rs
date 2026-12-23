@@ -174,8 +174,6 @@ impl MapInfoDialog {
                         .margin_left(10.0);
                     }
 
-                    r.row();
-
                     {
                         let this = this.clone();
                         r.button_image_style(
@@ -205,6 +203,8 @@ impl MapInfoDialog {
                         )
                         .margin_left(10.0);
                     }
+
+                    r.row();
 
                     {
                         let this = this.clone();

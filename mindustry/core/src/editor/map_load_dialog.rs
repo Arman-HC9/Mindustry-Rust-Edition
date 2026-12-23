@@ -66,9 +66,9 @@ impl MapLoadDialog {
                         }
                     }),
                 )
-                .update({
+                .disabled_by({
                     let s = selected.clone();
-                    move |b| b.set_disabled(s.borrow().is_none())
+                    move |_| s.borrow().is_none()
                 });
         }
         dialog.add_close_listener();
@@ -110,7 +110,7 @@ impl MapLoadDialog {
                 )
                 .group(&group)
                 .margin(8.0)
-                .update(move |b| b.set_checked(s2.borrow().as_ref().is_some_and(|s| Rc::ptr_eq(s, &m3))));
+                .checked_by(move |_| s2.borrow().as_ref().is_some_and(|s| Rc::ptr_eq(s, &m3)));
 
             i += 1;
             if i % cols == 0 {

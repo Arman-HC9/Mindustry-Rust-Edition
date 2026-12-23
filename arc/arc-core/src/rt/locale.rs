@@ -97,6 +97,20 @@ impl Locale {
         }
     }
 
+    /// `Locale.getDisplayName(Locale inLocale)` for the languages of the game (the names of the JDK, written by `oracle/java/LocaleNames.java`); another language
+    /// uses the names in English, like the root locale.
+    pub fn get_display_name(&self, in_locale: &Locale) -> String {
+        const NAMES: &str = include_str!("locale_names.txt");
+        let (this, in_locale) = (self.to_string(), in_locale.to_string());
+        let mut lines = NAMES.lines();
+        let column = lines.next().and_then(|l| l.split('\t').position(|c| c == this));
+        let line = |l: &str| NAMES.lines().skip(1).find(|n| n.split('\t').next() == Some(l));
+        match (column, line(&in_locale).or_else(|| line("en"))) {
+            (Some(c), Some(names)) => names.split('\t').nth(c).unwrap_or(&this).to_string(),
+            _ => this,
+        }
+    }
+
     /// `DecimalFormatSymbols.getInstance(this)` (the subset used by number formatting).
     pub fn number_symbols(&self) -> NumberSymbols {
         number_symbols(&self.language, &self.country)

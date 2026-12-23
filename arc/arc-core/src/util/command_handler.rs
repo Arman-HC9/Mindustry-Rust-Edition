@@ -21,18 +21,6 @@ pub struct CommandHandler<P: 'static = ()> {
     ordered_commands: Seq<Rc<Command<P>>>,
 }
 
-/// Java `String.split(" ")` on a literal single-character separator: trailing empty strings are removed.
-fn java_split_space(s: &str) -> Vec<&str> {
-    if s.is_empty() {
-        return vec![""];
-    }
-    let mut parts: Vec<&str> = s.split(' ').collect();
-    while parts.last().is_some_and(|p| p.is_empty()) {
-        parts.pop();
-    }
-    parts
-}
-
 impl<P: 'static> CommandHandler<P> {
     /// Creates a command handler with a specific command prefix.
     pub fn new(prefix: &str) -> Self {
@@ -206,7 +194,7 @@ pub struct Command<P: 'static = ()> {
 impl<P: 'static> Command<P> {
     /// Panics with `IllegalArgumentException` on malformed parameter text, like the Java constructor.
     pub fn new(text: &str, param_text: &str, description: &str, runner: CommandRunner<P>) -> Self {
-        let psplit = java_split_space(param_text);
+        let psplit = crate::rt::java::split_char(param_text, ' ');
         let params = if param_text.is_empty() {
             Vec::new()
         } else {

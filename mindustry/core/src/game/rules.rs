@@ -628,6 +628,14 @@ impl TeamRules {
     pub fn get(&mut self, team: &'static Team) -> &mut TeamRule {
         self.values[team.id as usize].get_or_insert_with(|| TeamRule::new(team))
     }
+
+    /// The rules of a team, to read them (nothing is created).
+    pub fn of(&self, team: &'static Team) -> std::borrow::Cow<'_, TeamRule> {
+        match &self.values[team.id as usize] {
+            Some(rule) => std::borrow::Cow::Borrowed(rule),
+            None => std::borrow::Cow::Owned(TeamRule::new(team)),
+        }
+    }
 }
 
 impl JsonSerializable for TeamRules {

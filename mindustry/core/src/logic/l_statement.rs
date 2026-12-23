@@ -787,8 +787,13 @@ pub fn icon_grid(i: &Table, entries: &[(arc_core::graphics::g2d::texture_region:
 /// `(ui icon, name)` of the unlocked (and visible) content of the given list
 pub fn unlocked_entries<T: ?Sized + crate::ctype::unlockable_content::UnlockableT>(list: Vec<&'static T>, extra: impl Fn(&T) -> bool) -> Vec<(arc_core::graphics::g2d::texture_region::TextureRegion, String)> {
     use crate::ctype::unlockable_content::UnlockableExt;
+    content_entries(list, |u| u.unlocked_now() && !u.is_hidden() && extra(u))
+}
+
+/// `(ui icon, name)` of the content of the given list accepted by `filter`
+pub fn content_entries<T: ?Sized + crate::ctype::unlockable_content::UnlockableT>(list: Vec<&'static T>, filter: impl Fn(&T) -> bool) -> Vec<(arc_core::graphics::g2d::texture_region::TextureRegion, String)> {
     list.into_iter()
-        .filter(|u| u.unlocked_now() && !u.is_hidden() && extra(u))
+        .filter(|u| filter(u))
         .filter_map(|u| {
             let icon = crate::ctype::unlockable_content::UnlockableT::unlockable(u).ui_icon.borrow().clone()?;
             Some((icon, u.as_mappable()?.name.clone()))
@@ -867,15 +872,4 @@ pub fn status_buttons(i: &Table, only_shown: bool, pick: Rc<dyn Fn(String)>, hid
         .margin_left(5.0)
         .row();
     }
-}
-
-/// like [`unlocked_entries`] without the `unlockedNow` test (only `hidden` is skipped)
-pub fn unlocked_entries_all<T: ?Sized + crate::ctype::unlockable_content::UnlockableT>(list: Vec<&'static T>) -> Vec<(arc_core::graphics::g2d::texture_region::TextureRegion, String)> {
-    list.into_iter()
-        .filter(|u| !crate::ctype::unlockable_content::UnlockableExt::is_hidden(*u))
-        .filter_map(|u| {
-            let icon = crate::ctype::unlockable_content::UnlockableT::unlockable(u).ui_icon.borrow().clone()?;
-            Some((icon, u.as_mappable()?.name.clone()))
-        })
-        .collect()
 }

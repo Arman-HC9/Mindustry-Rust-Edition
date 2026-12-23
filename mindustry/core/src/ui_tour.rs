@@ -7,10 +7,10 @@
 //! One step per line: `name = action; action; …`. Before a step the game goes back to the main menu, without dialog, unless the name starts with
 //! `+` (only the dialogs are closed); a name that starts with `*` is replaced by one step for each clickable element of the screen (`name/0`, `name/1`…). Actions:
 //! `show:<field of UI>`, `click:<text|@key|#name|~drawable>`, `nth:<n>` (the n-th clickable element), `type:<n>=<text>` (n-th text field),
-//! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `contents:<type>` (one step for each
+//! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard, with `\n`), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `planet:<planet>-<id>` (the planet map, that sector selected), `sectors:<planet>` (one step for each sector with a base, a save or a preset), `contents:<type>` (one step for each
 //! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `menu:<seed>` (another background of the main menu), `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
 //! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `rules` (the rules and the markers), `name:<player>`, `fragment:<console|chat|players|minimap>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `ai`, `paths`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
-//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `bytes:true|false` (the buildings and the units are also written as in a save), `frames:true|paths|items|false` (writes the camera, the last id and the random numbers at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
+//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `logic:<name>[,world]` (the logic dialog with the program of a file of `scenes`), `top:true|false` (only the last dialog of each screen is written), `bytes:true|false` (the buildings and the units are also written as in a save), `frames:true|paths|items|false` (writes the camera, the last id and the random numbers at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
 //! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`, `input:move,<x>,<y>|down,<button>|up,<button>|scroll,<n>|keydown,<key>|keyup,<key>` (what the mouse and the keyboard send, for the game itself), `effects:<from>,<n>` (see `test_bench`),
 //! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock), `view:[core,]<x>,<y>,<scale>` (the camera stays there, without the interface: to compare the drawing),
 //! `slow:<ms>` (pause between two frames of the game, so that the pathfinding of the original, which runs in a thread, keeps up).
@@ -80,6 +80,8 @@ struct Tour {
     frame_paths: bool,
     /// and what the units carry
     frame_items: bool,
+    /// only the last dialog of the screen is written
+    top_only: bool,
 }
 
 thread_local! {
@@ -107,6 +109,9 @@ fn start() -> Option<Tour> {
     let steps = std::fs::read_to_string(&steps).expect("steps").lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
     let _ = std::fs::remove_file(format!("{out}/dump.txt"));
     scene_dump::start_recording();
+    // (the background of the menu is made at random)
+    Mathf::rand().set_seed(7);
+    Vars::ui().menufrag.borrow().as_ref().unwrap().new_background();
     let parent = Log::logger();
     Log::set_logger(move |level: LogLevel, text: &str| {
         parent.log(level, text);
@@ -115,7 +120,7 @@ fn start() -> Option<Tour> {
             scene_dump::record(|| format!("log {level} {}", text.split('\n').next().unwrap_or("")));
         }
     });
-    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None, extra: Vec::new(), each_frame: false, frame_paths: false, frame_items: false })
+    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None, extra: Vec::new(), each_frame: false, frame_paths: false, frame_items: false, top_only: false })
 }
 
 /// The clock that the pathfinding must use.
@@ -135,6 +140,7 @@ impl Tour {
         // `Time.millis()` follows the frames instead of the real time
         self.frames += 1;
         arc_core::util::time::Time::set_fixed_millis(1_700_000_000_000 + self.frames * 1000 / 60);
+        arc_core::util::timer::Timer::step();
         // (the pathfinding of the original runs between two frames, after the clock has moved; that of the port at the end of the update, before)
         NEXT_CLOCK.set(1_700_000_000_000 + (self.frames + 1) * 1000 / 60);
         if self.slow > 0 && (Vars::state().is_game() || Vars::net().active()) {
@@ -147,7 +153,7 @@ impl Tour {
         if self.each_frame {
             use arc_core::rt::scene_dump::num;
             let p = Core::camera().position;
-            event(format!("frame tick={} bullets={} shooting={} camera={},{},{} id={} rand={:x}", num(Vars::state().tick as f32), Groups::bullet().size(), Vars::player().shooting(), num(p.x), num(p.y), num(Core::camera().width), crate::entities::entity_group::last_id(), Mathf::rand().get_state(0)));
+            event(format!("frame tick={} time={} bullets={} shooting={} camera={},{},{} id={} rand={:x}", num(Vars::state().tick as f32), arc_core::rt::scene_dump::num3(arc_core::util::time::Time::get().time), Groups::bullet().size(), Vars::player().shooting(), num(p.x), num(p.y), num(Core::camera().width), crate::entities::entity_group::last_id(), Mathf::rand().get_state(0)));
         }
         if self.frame_paths {
             Vars::control_path().describe().into_iter().for_each(event);
@@ -156,6 +162,10 @@ impl Tour {
             use arc_core::rt::scene_dump::num3;
             let units: String = Groups::unit().iter().filter(|u| u.stack().amount > 0 || u.item_time() > 0.001).map(|u| format!("{}:{}:{}|", u.id(), u.stack().amount, num3(u.item_time()))).collect();
             event(format!("items {units}"));
+        }
+        // (the preview of the generation dialog is made by a thread in the original)
+        if crate::editor::map_generate_dialog::MapGenerateDialog::is_generating(&*self.top()) {
+            return;
         }
         self.wait -= 1;
         if self.wait >= 0 {
@@ -222,7 +232,10 @@ impl Tour {
         self.wait = 0;
         if let Some(base) = self.name.strip_prefix('*') {
             // the same screen again for each clickable element of its top dialog
-            let more: Vec<String> = (0..self.clickable().len()).map(|i| format!("{base}/{i} = {}; nth:{i}", actions.join("; "))).collect();
+            // (`*name:from-to`: only some of them)
+            let (base, range) = base.split_once(':').unwrap_or((base, ""));
+            let (from, to) = range.split_once('-').map_or((0, usize::MAX), |(a, b)| (a.parse().unwrap(), b.parse::<usize>().unwrap() + 1));
+            let more: Vec<String> = (from..self.clickable().len().min(to)).map(|i| format!("{base}/{i} = {}; nth:{i}", actions.join("; "))).collect();
             self.index -= 1;
             self.steps.splice(self.index..=self.index, more);
             return;
@@ -317,7 +330,10 @@ impl Tour {
                 e.fire_click();
             }
             "nth" => {
-                let e = self.clickable()[arg.parse::<usize>().unwrap()].clone();
+                let Some(e) = self.clickable().get(arg.parse::<usize>().unwrap()).cloned() else {
+                    event(format!("nothing to click {arg}"));
+                    return;
+                };
                 event(format!("clicked {}", describe(&e)));
                 e.fire_click();
             }
@@ -511,6 +527,17 @@ impl Tour {
                 self.wait = 0;
             }
             "clock" => self.clock = true,
+            "logic" => {
+                let (name, world) = arg.split_once(',').map_or((arg, false), |(name, _)| (name, true));
+                let steps = std::env::var("MINDUSTRY_UI_TOUR").unwrap();
+                let code = std::fs::read_to_string(std::path::Path::new(&steps).with_file_name("scenes").join(format!("{name}.txt"))).unwrap_or_default();
+                let dialog = ui.logic.borrow().clone().unwrap();
+                dialog.show(&code, Vec::new(), None, world, Rc::new(|text| event(format!("program {} {}", text.encode_utf16().count(), arc_core::rt::java::string_hash(&text)))));
+            }
+            "top" => {
+                self.top_only = arg == "true";
+                self.wait = 0;
+            }
             "bytes" => {
                 WRITE_BYTES.set(arg == "true");
                 self.wait = 0;
@@ -525,7 +552,7 @@ impl Tour {
                 self.world = Some(if arg.is_empty() { 1 } else { arg.parse().unwrap() });
                 self.wait = 0;
             }
-            "clip" => scene_dump::set_clipboard(Some(arg.to_string())),
+            "clip" => scene_dump::set_clipboard(Some(arg.replace("\\n", "\n"))),
             "set" => {
                 let (k, v) = arg.split_once('=').unwrap();
                 match (v, v.parse::<i32>()) {
@@ -550,6 +577,27 @@ impl Tour {
                 let (t, n) = arg.split_once('/').unwrap();
                 let c = Vars::content().get_by_name(ContentType::value_of(t).unwrap(), Some(n)).expect("NullPointerException: content");
                 ui.content.borrow().clone().unwrap().show(c.as_unlockable().unwrap());
+            }
+            "planet" => {
+                let (planet, id) = arg.split_once('-').unwrap();
+                let planet = Vars::content().planets().into_iter().find(|p| p.name == planet).unwrap();
+                let sector = planet.sectors.borrow()[id.parse::<usize>().unwrap()].clone();
+                let dialog = ui.planet.borrow().clone().unwrap();
+                dialog.show();
+                dialog.view_planet(planet, false);
+                dialog.look_at(&sector);
+                dialog.select_sector(Some(sector));
+            }
+            "sectors" => {
+                let planet = Vars::content().planets().into_iter().find(|p| p.name == arg).unwrap();
+                let list: Vec<String> = planet
+                    .sectors
+                    .borrow()
+                    .iter()
+                    .filter(|s| s.has_base() || s.has_save() || s.preset.get().is_some())
+                    .map(|s| format!("sector/{arg}/{0} = planet:{arg}-{0}; wait:40", s.id))
+                    .collect();
+                self.steps.splice(self.index..self.index, list);
             }
             "contents" => {
                 let list: Vec<String> =
@@ -773,7 +821,10 @@ impl Tour {
 
     fn write(&mut self) {
         let root = Core::scene().root();
-        let popups: Vec<ElementRef> = root.get_children().into_iter().filter(|e| e.visible() && !self.is_base(e)).collect();
+        let mut popups: Vec<ElementRef> = root.get_children().into_iter().filter(|e| e.visible() && !self.is_base(e)).collect();
+        if self.top_only && popups.len() > 1 {
+            popups.drain(..popups.len() - 1);
+        }
         let tree = with_dump(|s| {
             for e in if popups.is_empty() { std::slice::from_ref(&root) } else { &popups } {
                 s.element(e, 0, None, "");

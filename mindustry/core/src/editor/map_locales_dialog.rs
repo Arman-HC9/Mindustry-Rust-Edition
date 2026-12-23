@@ -3,6 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use arc_core::rt::locale::Locale;
 use arc_core::core::Core;
 use arc_core::graphics::color::Color;
 use arc_core::scene::element::{Element, ElementExt, ElementRef};
@@ -23,7 +24,6 @@ use crate::gen_::{Icon, Iconc, Tex};
 use crate::graphics::pal::Pal;
 use crate::type_::map_locales::MapLocales;
 use crate::ui::dialogs::base_dialog::BaseDialog;
-use crate::ui::dialogs::language_dialog::LanguageDialog;
 use crate::ui::fonts::Fonts;
 use crate::ui::styles::Styles;
 use crate::vars::Vars;
@@ -70,6 +70,15 @@ struct State {
     show_correct: Cell<bool>,
     show_missing: Cell<bool>,
     show_same: Cell<bool>,
+}
+
+/// `loc.getDisplayName(Core.bundle.getLocale())`
+fn display_name(name: &str) -> String {
+    let locale = match name.split_once('_') {
+        Some((language, country)) => Locale::with_country(language, country),
+        None => Locale::new(name),
+    };
+    locale.get_display_name(&Core::bundle().get_locale())
 }
 
 /// `MapLocalesDialog`
@@ -338,7 +347,7 @@ impl MapLocalesDialog {
                     if s2.locales.borrow().map.contains_key(&name) {
                         let (s3, n3, s4, n4) = (s2.clone(), name.clone(), s2.clone(), name.clone());
                         p.button_style(
-                            &LanguageDialog::get_display_name(&name),
+                            &display_name(&name),
                             Styles::flat_togglet(),
                             Some(Rc::new(move || {
                                 if *s3.selected_locale.borrow() == n3 {
@@ -394,7 +403,7 @@ impl MapLocalesDialog {
         let props: StringMap = s.locales.borrow().map.get(&sel).cloned().unwrap_or_default();
         // `props` is a live reference in Java: edits go through `locales`, so cards re-read it through `with_props`
 
-        main.image(Some(Tex::whiteui())).color(&Pal::gray).height(3.0).grow_x().expand_y().top().row();
+        main.image_empty().color(&Pal::gray).height(3.0).grow_x().expand_y().top().row();
         let (s2, main2) = (s.clone(), main.clone());
         main.pane_cons(move |p| {
             let cols = (((Core::graphics().get_width() as f32 / Scl::scl(1.0) - 410.0) / CARD_WIDTH) as i32 - 1).max(1);
@@ -449,7 +458,7 @@ impl MapLocalesDialog {
         })
         .grow_x()
         .row();
-        main.image(Some(Tex::whiteui())).color(&Pal::gray).height(3.0).grow_x().expand_y().bottom().row();
+        main.image_empty().color(&Pal::gray).height(3.0).grow_x().expand_y().bottom().row();
     }
 
     /// the card of one property in `buildMain()`
@@ -649,7 +658,7 @@ impl MapLocalesDialog {
                 if !s2.locales.borrow().map.contains_key(&name) {
                     let (s3, d3, n3, s4, n4) = (s2.clone(), d2.clone(), name.clone(), s2.clone(), name.clone());
                     t.button_style(
-                        &LanguageDialog::get_display_name(&name),
+                        &display_name(&name),
                         Styles::flat_togglet(),
                         Some(Rc::new(move || {
                             if *s3.selected_locale.borrow() == n3 {
@@ -966,7 +975,7 @@ impl MapLocalesDialog {
         let pv = s.prop_view.clone();
         pv.clear();
 
-        pv.image(Some(Tex::whiteui())).color(&Pal::gray).height(3.0).fill_x().top().row();
+        pv.image_empty().color(&Pal::gray).height(3.0).fill_x().top().row();
         let (s2, key, pv2) = (s.clone(), key.to_string(), pv.clone());
         pv.pane_cons(move |p| {
             let cols = (((Core::graphics().get_width() as f32 / Scl::scl(1.0) - 100.0) / CARD_WIDTH) as i32).max(1);
@@ -993,7 +1002,7 @@ impl MapLocalesDialog {
                 }
 
                 if status != PropertyStatus::Missing {
-                    let comparison = if s2.search_by_value.get() { value.clone().unwrap_or_default().to_lowercase() } else { LanguageDialog::get_display_name(&name).to_lowercase() };
+                    let comparison = if s2.search_by_value.get() { value.clone().unwrap_or_default().to_lowercase() } else { display_name(&name).to_lowercase() };
                     let search = s2.search_string.borrow().clone();
                     if !search.is_empty() && !comparison.contains(&search.to_lowercase()) {
                         continue;
@@ -1003,8 +1012,8 @@ impl MapLocalesDialog {
                 let (s3, key3, name3, s4, key4, name4) = (s2.clone(), key.clone(), name.clone(), s2.clone(), key.clone(), name.clone());
                 col_tables[i]
                     .table_background_cons(Some(Tex::whitePane()), move |t| {
-                        t.add_str(&LanguageDialog::get_display_name(&name3)).left().color(&Pal::accent).row();
-                        t.image(Some(Tex::whiteui())).color(&Pal::accent).fill_x().row();
+                        t.add_str(&display_name(&name3)).left().color(&Pal::accent).row();
+                        t.image_empty().color(&Pal::accent).fill_x().row();
 
                         let make_area = {
                             let (s5, key5, name5) = (s3.clone(), key3.clone(), name3.clone());
@@ -1083,7 +1092,7 @@ impl MapLocalesDialog {
         })
         .grow()
         .row();
-        pv.image(Some(Tex::whiteui())).color(&Pal::gray).height(3.0).fill_x().bottom().row();
+        pv.image_empty().color(&Pal::gray).height(3.0).fill_x().bottom().row();
     }
 
     /// `filterDialog(Runnable hidden)`
@@ -1193,7 +1202,7 @@ impl MapLocalesDialog {
             })
             .row();
 
-        dialog.cont.add(icons.clone()).scroll_x(false);
+        dialog.cont.pane(icons.clone()).scroll_x(false);
         {
             let (s2, i3, d3, c3) = (search, icons, dialog.clone(), cons);
             dialog.dialog.resized_invoke(true, Rc::new(move || Self::icons_table(&i3, &s2.get_text().replace(' ', "").to_lowercase(), &d3, &c3)));
@@ -1221,7 +1230,7 @@ impl MapLocalesDialog {
         codes.retain(|(name, _)| name.to_lowercase().contains(search));
 
         if !codes.is_empty() {
-            table.image(Some(Tex::whiteui())).colspan(cols).grow_x().width(-1.0).height(3.0).color(&Pal::accent).row();
+            table.image_empty().colspan(cols).grow_x().width(-1.0).height(3.0).color(&Pal::accent).row();
         }
 
         for (name, code) in codes {
@@ -1259,7 +1268,7 @@ impl MapLocalesDialog {
 
             table.row();
             if !all.is_empty() {
-                table.image(Some(Tex::whiteui())).colspan(cols).grow_x().width(-1.0).height(3.0).color(&Pal::accent).row();
+                table.image_empty().colspan(cols).grow_x().width(-1.0).height(3.0).color(&Pal::accent).row();
             }
 
             i = 0;
@@ -1289,7 +1298,7 @@ impl MapLocalesDialog {
 
         table.row();
         if !teams.is_empty() {
-            table.image(Some(Tex::whiteui())).colspan(cols).grow_x().width(-1.0).height(3.0).color(&Pal::accent).row();
+            table.image_empty().colspan(cols).grow_x().width(-1.0).height(3.0).color(&Pal::accent).row();
         }
 
         for team in teams {

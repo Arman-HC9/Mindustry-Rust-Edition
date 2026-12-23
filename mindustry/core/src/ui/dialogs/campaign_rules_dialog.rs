@@ -134,7 +134,8 @@ impl CampaignRulesDialog {
     fn check(s: &Rc<State>, text: &str, cons: Rc<dyn Fn(bool)>, prov: Rc<dyn Fn() -> bool>) {
         let info_text = format!("{}.info", &text[1..]);
         let current = s.current.borrow().clone().expect("current");
-        let cell = current.check(text, Some(cons)).checked(prov());
+        // (`condition` is always true)
+        let cell = current.check(text, Some(cons)).checked(prov()).update(|a| a.set_disabled(false));
         if Core::bundle().has(&info_text) {
             cell.tooltip(&format!("{text}.info"));
         }

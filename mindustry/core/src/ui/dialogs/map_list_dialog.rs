@@ -482,7 +482,7 @@ impl MapListDialog {
                             let icon = Vars::ui().get_icon(&format!("mode{}", Strings::capitalize(mode.name())));
                             let found = icon.as_texture_region_drawable().and_then(|d| d.get_region()).is_some_and(|r| Core::atlas().is_found(&r));
                             if found {
-                                let (s6, s7) = (s5.clone(), s5.clone());
+                                let s6 = s5.clone();
                                 left.button_icon_style(
                                     icon,
                                     Styles::empty_togglei(),
@@ -501,7 +501,6 @@ impl MapListDialog {
                                 .left()
                                 .size(60.0)
                                 .checked(s5.modes.borrow().contains(&mode))
-                                .checked_by(move |_| s7.modes.borrow().contains(&mode))
                                 .tooltip(&format!("@mode.{}.name", mode.name()));
                             }
                         }

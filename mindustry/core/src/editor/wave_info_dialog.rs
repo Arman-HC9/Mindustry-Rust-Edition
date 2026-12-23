@@ -16,6 +16,7 @@ use arc_core::scene::ui::label::Label;
 use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::text_field::{digits_only, floats_only};
 use arc_core::util::align::Align;
+use arc_core::util::log::Log;
 use arc_core::util::scaling::Scaling;
 use arc_core::util::strings::Strings;
 
@@ -156,9 +157,9 @@ impl WaveInfoDialog {
                                         dlg.hide();
                                     }),
                                 )
-                                .update({
+                                .disabled_by({
                                     let s = s1.clone();
-                                    move |b| b.set_disabled(s.groups.borrow().is_empty())
+                                    move |_| s.groups.borrow().is_empty()
                                 })
                                 .margin_left(12.0)
                                 .row();
@@ -173,18 +174,20 @@ impl WaveInfoDialog {
                                     style.clone(),
                                     Rc::new(move || {
                                         let text = Core::app().get_clipboard_text();
-                                        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Vars::maps().read_waves(text.as_deref())));
-                                        match res {
-                                            Ok(Some(g)) => {
-                                                *s.groups.borrow_mut() = g;
-                                                Self::build_groups(&s);
-                                            }
-                                            _ => Vars::ui().show_error_message("@waves.invalid"),
+                                        let res = arc_core::rt::throwable::try_catch(|| {
+                                            // (new groups: none of them is the expanded one)
+                                            *s.groups.borrow_mut() = Vars::maps().read_waves(text.as_deref()).expect("NullPointerException: groups");
+                                            s.expanded.set(None);
+                                            Self::build_groups(&s);
+                                        });
+                                        if let Err(e) = res {
+                                            Log::err_throwable(&e);
+                                            Vars::ui().show_error_message("@waves.invalid");
                                         }
                                         dlg.hide();
                                     }),
                                 )
-                                .update(move |b| b.set_disabled(clip.as_deref().is_none_or(|c| !c.starts_with('['))))
+                                .disabled(clip.as_deref().is_none_or(|c| !c.starts_with('[')))
                                 .margin_left(12.0)
                                 .row();
                             }
@@ -202,6 +205,7 @@ impl WaveInfoDialog {
                                             "@settings.clear.confirm",
                                             Rc::new(move || {
                                                 s.groups.borrow_mut().clear();
+                                                s.expanded.set(None);
                                                 Self::build_groups(&s);
                                                 dlg.hide();
                                             }),
@@ -225,6 +229,7 @@ impl WaveInfoDialog {
                                             "@settings.clear.confirm",
                                             Rc::new(move || {
                                                 *s.groups.borrow_mut() = Vars::waves().get().iter().cloned().collect();
+                                                s.expanded.set(None);
                                                 Self::build_groups(&s);
                                                 dlg.hide();
                                             }),
@@ -251,6 +256,7 @@ impl WaveInfoDialog {
                     Rc::new(move || {
                         s.groups.borrow_mut().clear();
                         *s.groups.borrow_mut() = Waves::generate(1.0 / 10.0).iter().cloned().collect();
+                        s.expanded.set(None);
                         Self::build_groups(&s);
                     }),
                 )
@@ -271,6 +277,8 @@ impl WaveInfoDialog {
             let rules_spawns = Vars::state().rules.spawns.clone();
             let src = if rules_spawns.is_empty() { Vars::waves().get().clone() } else { rules_spawns };
             *s.groups.borrow_mut() = src.iter().cloned().collect();
+            // (the groups are copies: none of them is the expanded one)
+            s.expanded.set(None);
         }
 
         dialog.cont.clear();
@@ -373,15 +381,15 @@ impl WaveInfoDialog {
                             .row();
                         let s8 = s5.clone();
                         dlg.cont
-                            .check_checked(
+                            .check(
                                 "@waves.sort.reverse",
-                                s5.reverse_sort.get(),
                                 Some(Rc::new(move |b| {
                                     s8.reverse_sort.set(b);
                                     Self::build_groups(&s8);
                                 })),
                             )
                             .pad_top(4.0)
+                            .checked(s5.reverse_sort.get())
                             .pad_bottom(8.0);
                         dlg.add_close_button();
                         dlg.show();
@@ -406,7 +414,7 @@ impl WaveInfoDialog {
 
         let graph = WaveGraph::new();
         *s.graph.borrow_mut() = Some(graph.clone());
-        dialog.cont.add(graph.table.clone()).grow();
+        dialog.cont.add(graph).grow();
 
         Self::build_groups(s);
     }
@@ -881,10 +889,12 @@ impl WaveInfoDialog {
                 )
                 .width(160.0)
                 .height(36.0)
-                .update(move |b| {
+                .get()
+                .get_label()
+                .set_text_prov(Rc::new(move || {
                     let sp = s3.groups.borrow().get(gi).map_or(-1, |g| g.spawn);
-                    b.get_label().set_text(&if sp == -1 { "@waves.spawn.all".to_string() } else { format!("{}, {}", Point2::x_of(sp), Point2::y_of(sp)) });
-                });
+                    if sp == -1 { "@waves.spawn.all".to_string() } else { format!("{}, {}", Point2::x_of(sp), Point2::y_of(sp)) }
+                }));
             })
             .pad_bottom(8.0)
             .row();
