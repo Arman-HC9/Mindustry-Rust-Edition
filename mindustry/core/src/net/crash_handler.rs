@@ -49,6 +49,9 @@ impl CrashHandler {
             os.os_arch
         );
         report += &line(&|| Core::has_graphics().then(|| format!("GL Version: {}\n", Core::graphics().get_gl_version())));
+        if os.is_android || os.is_ios {
+            report += &line(&|| Core::has_app().then(|| format!("Android API level: {}\n", Core::app().get_version())));
+        }
         report += &line(&|| Self::available_memory().map(|mb| format!("Available Memory: {mb}mb\n")));
         report += &format!("Cores: {}\n", os.cores);
         if let Some(cause) = &cause {
@@ -76,7 +79,7 @@ impl CrashHandler {
     }
 
     /// `Runtime.getRuntime().maxMemory()`: there is no limit here, so this is the memory that the system can still give (Linux only).
-    fn available_memory() -> Option<i64> {
+    pub fn available_memory() -> Option<i64> {
         let info = std::fs::read_to_string("/proc/meminfo").ok()?;
         let line = info.lines().find(|l| l.starts_with("MemAvailable:"))?;
         Some(line.split_whitespace().nth(1)?.parse::<i64>().ok()? / 1024)

@@ -278,7 +278,8 @@ impl ConstructBuild {
                 }
                 let tile = this.tile();
                 if let Some(u) = player.unit() {
-                    u.add_build(std::rc::Rc::new(crate::entities::units::build_plan::BuildPlan::new_config(tile.x.get() as i32, tile.y.get() as i32, this.rotation(), Some(current), me.last_config.borrow().clone())));
+                    let plan = crate::entities::units::build_plan::BuildPlan::new_config(tile.x.get() as i32, tile.y.get() as i32, this.rotation(), Some(current), me.last_config.borrow().clone());
+                    u.add_build_tail(std::rc::Rc::new(plan), false);
                 }
             }
         },

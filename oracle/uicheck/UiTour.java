@@ -7,6 +7,7 @@ import arc.graphics.g2d.*;
 import arc.graphics.g2d.TextureAtlas.*;
 import arc.input.*;
 import arc.math.*;
+import arc.math.geom.*;
 import arc.scene.*;
 import arc.scene.event.*;
 import arc.scene.style.*;
@@ -21,6 +22,7 @@ import mindustry.core.*;
 import mindustry.ctype.*;
 import mindustry.desktop.*;
 import mindustry.entities.*;
+import mindustry.entities.units.*;
 import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.input.*;
@@ -72,6 +74,7 @@ public class UiTour{
         dump = new BufferedWriter(new OutputStreamWriter(out.child("dump.txt").write(false), StandardCharsets.UTF_8));
 
         Version.init();
+        Vars.testMobile = !Objects.requireNonNullElse(System.getenv("MOBILE"), "").isEmpty();
         Vars.loadLogger();
         LogHandler parent = Log.logger;
         Log.logger = (level, text) -> {
@@ -82,6 +85,9 @@ public class UiTour{
         new SdlApplication(new DesktopLauncher(new String[0]){
             @Override
             public void update(){
+                // (what the events of the mouse have started: the formation of the commanded units is computed in a thread)
+                if(Vars.clientLoaded && Vars.mainExecutor instanceof java.util.concurrent.ThreadPoolExecutor e)
+                    for(int idle = 0, k = 0; idle < 3 && k < 4000; k++) if(e.getActiveCount() == 0 && e.getQueue().isEmpty()) idle++; else{ idle = 0; Threads.sleep(0, 100000); }
                 super.update();
                 if(Vars.clientLoaded) frame();
             }
@@ -243,11 +249,14 @@ public class UiTour{
             for(int k = 0; k < 2000 && state.isPlaying() && !(idle(controlPath, "fields") && idle(pathfinder, "threadList")); k++) Threads.sleep(2);
         }
         if(eachFrame) event("frame tick=" + num((float)state.tick) + " time=" + num3(Time.time) + " bullets=" + Groups.bullet.size() + " shooting=" + player.shooting + " camera=" + num(Core.camera.position.x) + "," + num(Core.camera.position.y) + "," + num(Core.camera.width) + " id=" + Reflect.<Integer>get(EntityGroup.class, "lastId") + " rand=" + Long.toHexString(Mathf.rand.getState(0)));
-        if(framePaths) paths();
-        if(frameItems){
-            StringBuilder s = new StringBuilder("items ");
-            for(Unit u : Groups.unit) if(u.stack.amount > 0 || u.itemTime() > 0.001f) s.append(u.id).append(':').append(u.stack.amount).append(':').append(num3(u.itemTime())).append('|');
-            event(s.toString());
+        for(String a : frameActions){
+            int before = wait;
+            try{
+                run(a);
+            }catch(Throwable e){
+                throw new RuntimeException(e);
+            }
+            wait = before;
         }
         // (the preview of the generation dialog is made by a thread)
         if(top() instanceof mindustry.editor.MapGenerateDialog d && (boolean)get(d, "generating")){
@@ -598,10 +607,19 @@ public class UiTour{
                 writeBytes = arg.equals("true");
                 wait = 0;
             }
+            case "controls" -> {
+                event(controls());
+                wait = 0;
+            }
             case "frames" -> {
                 eachFrame = !arg.equals("false");
-                framePaths = arg.equals("paths");
-                frameItems = arg.equals("items");
+                frameActions = Seq.with(arg.split("\\+")).removeAll(x -> x.equals("true") || x.equals("false"));
+                wait = 0;
+            }
+            case "items" -> {
+                StringBuilder s = new StringBuilder("items ");
+                for(Unit u : Groups.unit) if(u.stack.amount > 0 || u.itemTime() > 0.001f) s.append(u.id).append(':').append(u.stack.amount).append(':').append(num3(u.itemTime())).append('|');
+                event(s.toString());
                 wait = 0;
             }
             case "world" -> {
@@ -745,6 +763,42 @@ public class UiTour{
         }
     }
 
+    static String config(Object o){
+        if(o == null) return "null";
+        if(o instanceof mindustry.ctype.MappableContent c) return c.name;
+        if(o instanceof Point2 p) return p.x + ":" + p.y;
+        if(o instanceof Point2[] a) return Seq.with(a).toString("/", UiTour::config);
+        if(o instanceof byte[] b) return "bytes" + b.length + ":" + Arrays.hashCode(b);
+        if(o instanceof Building b) return b.tile.x + ":" + b.tile.y;
+        return o.toString().replace(' ', '_').replace('\n', '/');
+    }
+
+    static String plans(Iterable<BuildPlan> plans){
+        StringBuilder s = new StringBuilder("[");
+        for(BuildPlan p : plans) s.append(p.x).append(',').append(p.y).append(',').append(p.rotation).append(',').append(p.block == null ? "null" : p.block.name).append(p.breaking ? ",break" : "").append(',').append(config(p.config)).append(',').append(num3(p.animScale)).append('|');
+        return s.append(']').toString();
+    }
+
+
+    /** What the player does with the mouse, the keyboard or the fingers. */
+    static String controls(){
+        InputHandler in = control.input;
+        Unit u = player.unit();
+        String s = "control block=" + (in.block == null ? "null" : in.block.name) + " rot=" + in.rotation + " build=" + in.isBuilding + " auto=" + in.buildWasAutoPaused + " drop=" + in.droppingItem + " command=" + in.commandMode + " rect=" + (in.commandRect ? num(in.commandRectX) + "," + num(in.commandRectY) : "-")
+            + " units=" + in.selectedUnits.toString(",", x -> x.id + "") + " buildings=" + in.commandBuildings.toString("|", x -> x.tile.x + "," + x.tile.y) + " shooting=" + player.shooting + " boosting=" + player.boosting + " typing=" + player.typing + " mouse=" + num3(player.mouseX) + "," + num3(player.mouseY)
+            + " move=" + (u == null ? "-" : hexf(u.vel.x) + "," + hexf(u.vel.y) + "," + hexf(u.rotation)) + " aim=" + (u == null ? "-" : num3(u.aimX) + "," + num3(u.aimY) + " mine=" + (u.mineTile == null ? "-" : u.mineTile.x + "," + u.mineTile.y)) + " select=" + plans(in.selectPlans) + " line=" + plans(in.linePlans) + " queue=" + (u == null ? "-" : plans(u.plans))
+            + " schem=" + (in.lastSchematic == null ? "-" : in.lastSchematic.width + "x" + in.lastSchematic.height + ":" + in.lastSchematic.tiles.size) + " config=" + (in.config.isShown() ? target(in.config.getSelected()) : "-") + " inv=" + target(get(in.inv, "build")) + " plan=" + (((Element)get(in.planConfig, "table")).visible) + " spectate=" + target(in.spectating)
+            + " camera=" + num3(Core.camera.position.x) + "," + num3(Core.camera.position.y) + "," + num3(Core.camera.width) + " scale=" + num3((float)get(renderer, "targetscale"));
+        if(in instanceof DesktopInput d){
+            s += " mode=" + d.mode + " sel=" + d.selectX + "," + d.selectY + " schematic=" + d.schemX + "," + d.schemY + "," + d.schematicX + "," + d.schematicY + " last=" + d.lastLineX + "," + d.lastLineY + " splan=" + (d.splan == null ? "-" : d.splan.x + "," + d.splan.y)
+                + " deleting=" + d.deleting + " shoot=" + d.shouldShoot + " panning=" + d.panning + " moved=" + d.movedPlan + " group=" + d.lastCtrlGroup;
+        }else if(in instanceof MobileInput m){
+            s += " mode=" + m.mode + " line=" + m.lineStartX + "," + m.lineStartY + "," + m.lastLineX + "," + m.lastLineY + "," + num3(m.lineScale) + " selecting=" + m.selecting + " lines=" + m.lineMode + " schematics=" + m.schematicMode + " rebuild=" + m.rebuildMode + " next=" + m.queueCommandMode + " down=" + m.down
+                + " manual=" + m.manualShooting + " shift=" + num3(m.shiftDeltaX) + "," + num3(m.shiftDeltaY) + " target=" + target(m.target) + " payload=" + target(m.payloadTarget) + " tapped=" + target(m.unitTapped) + "," + target(m.buildingTapped) + " removals=" + plans(m.removals) + " placed=" + (m.lastPlaced == null ? "-" : m.lastPlaced.x + "," + m.lastPlaced.y);
+        }
+        return s;
+    }
+
     static void paths(){
         // the pathfinding of the commanded units: the fields (with the sum of the weights of each cluster) and the requests
         Seq<String> lines = new Seq<>();
@@ -774,6 +828,10 @@ public class UiTour{
         int[] event = new int[64];
         switch(p[0]){
             case "move" -> { event[0] = 2; event[1] = Integer.parseInt(p[1]); event[2] = h - Integer.parseInt(p[2]); }
+            case "tile" -> {
+                Vec2 v = Core.camera.project(new Vec2(Float.parseFloat(p[1]) * tilesize, Float.parseFloat(p[2]) * tilesize));
+                event[0] = 2; event[1] = (int)v.x; event[2] = h - (int)v.y;
+            }
             case "down", "up" -> { event[0] = 3; event[1] = p[0].equals("down") ? 1 : 0; event[2] = x; event[3] = y; event[4] = p[1].equals("right") ? 3 : p[1].equals("middle") ? 2 : 1; }
             case "scroll" -> { event[0] = 4; event[2] = Integer.parseInt(p[1]); }
             case "keydown", "keyup" -> {
@@ -866,7 +924,8 @@ public class UiTour{
 
     // ---- the state of the game
 
-    static boolean writeWorld, clock, recording, eachFrame, framePaths, frameItems;
+    static boolean writeWorld, clock, recording, eachFrame;
+    static Seq<String> frameActions = new Seq<>();
     /** the position of the camera, chosen by `view` */
     static float[] view;
     /** decimals of the positions, speeds and angles of `world` */

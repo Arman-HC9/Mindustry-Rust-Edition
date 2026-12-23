@@ -83,7 +83,7 @@ fn check_play(run: Rc<dyn Fn()>) -> Rc<dyn Fn()> {
         if !Vars::mods().has_content_errors() {
             run();
         } else {
-            Vars::ui().show_error_message("@mod.noerrorplay");
+            Vars::ui().show_info("@mod.noerrorplay");
         }
     })
 }
@@ -196,7 +196,7 @@ impl MenuFragment {
 
             Table::fill_group_table(parent, None, |c| {
                 c.bottom().left();
-                c.button_icon_style_size(Some(Icon::terminal()), Styles::flati(), 0.0, Rc::new(|| Vars::ui().consolefrag.borrow().as_ref().unwrap().toggle_mobile()))
+                c.button_icon(Some(Icon::terminal()), Some(Rc::new(|| Vars::ui().consolefrag.borrow().as_ref().unwrap().toggle_mobile())))
                     .visible_by(Rc::new(|| !Vars::ui().console_shown() && Core::settings().get_bool("console")))
                     .pad(4.0)
                     .size(60.0)
@@ -275,10 +275,10 @@ impl MenuFragment {
         let size = 120.0;
         container.defaults().size(size).pad(5.0).pad_top(4.0);
 
-        let play = MobileButton::new(Icon::play(), "@campaign", Rc::new(|| { let p = Vars::ui().planet.borrow().clone(); if let Some(p) = p { p.show(); } }));
+        let play = MobileButton::new(Icon::play(), "@campaign", check_play(Rc::new(|| Vars::ui().planet.borrow().clone().unwrap().show())));
         let custom = MobileButton::new(Icon::rightOpenOut(), "@customgame", check_play(Rc::new(|| Vars::ui().custom.borrow().as_ref().unwrap().show())));
-        let maps = MobileButton::new(Icon::download(), "@loadgame", Rc::new(|| check_play(Rc::new(|| Vars::ui().load.borrow().as_ref().unwrap().show()))()));
-        let join = MobileButton::new(Icon::add(), "@joingame", Rc::new(|| Vars::ui().join.borrow().as_ref().unwrap().show()));
+        let maps = MobileButton::new(Icon::download(), "@loadgame", check_play(Rc::new(|| Vars::ui().load.borrow().as_ref().unwrap().show())));
+        let join = MobileButton::new(Icon::add(), "@joingame", check_play(Rc::new(|| Vars::ui().join.borrow().as_ref().unwrap().show())));
         let editor = MobileButton::new(Icon::terrain(), "@editor", check_play(Rc::new(|| Vars::ui().maps.borrow().as_ref().unwrap().show())));
         let tools = MobileButton::new(Icon::settings(), "@settings", Rc::new(|| Vars::ui().settings.borrow().as_ref().unwrap().show()));
         let mods = MobileButton::new(Icon::book(), "@mods", Rc::new(|| Vars::ui().mods.borrow().as_ref().unwrap().show()));
@@ -354,8 +354,8 @@ impl MenuFragment {
                             "@play",
                             play.clone(),
                             vec![
-                                MenuButton::new("@campaign", Icon::play(), Rc::new(|| { let p = Vars::ui().planet.borrow().clone(); if let Some(p) = p { p.show(); } })),
-                                MenuButton::new("@joingame", Icon::add(), Rc::new(|| Vars::ui().join.borrow().as_ref().unwrap().show())),
+                                MenuButton::new("@campaign", Icon::play(), check_play(Rc::new(|| Vars::ui().planet.borrow().clone().unwrap().show()))),
+                                MenuButton::new("@joingame", Icon::add(), check_play(Rc::new(|| Vars::ui().join.borrow().as_ref().unwrap().show()))),
                                 MenuButton::new("@customgame", Icon::terrain(), check_play(Rc::new(|| Vars::ui().custom.borrow().as_ref().unwrap().show()))),
                                 MenuButton::new("@loadgame", Icon::download(), check_play(Rc::new(|| Vars::ui().load.borrow().as_ref().unwrap().show()))),
                             ],

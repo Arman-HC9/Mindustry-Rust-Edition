@@ -217,10 +217,25 @@ impl MessageBuild {
         let Some(b) = this.rc_buildingc() else { return };
         table
             .button_icon_style(crate::gen_::Icon::pencil(), crate::ui::styles::Styles::cleari(), Rc::new(move || {
-                // (`if(mobile)`: the text dialog of Android/iOS, deferred)
                 let me = Self::of(&*b);
                 let (max_text_length, max_newlines) = (me.outer.max_text_length.get(), me.outer.max_newlines.get());
                 let message = String::from_utf16_lossy(&me.message.borrow());
+                if Vars::mobile() {
+                    let b2 = b.clone();
+                    arc_core::core::Core::input().get_text_input(arc_core::input_class::TextInput {
+                        text: message,
+                        multiline: true,
+                        max_length: max_text_length,
+                        accepted: Rc::new(move |text: String| {
+                            if text.encode_utf16().collect::<Vec<_>>() != *Self::of(&*b2).message.borrow() {
+                                b2.configure(Some(JObj::Str(text)));
+                            }
+                        }),
+                        ..Default::default()
+                    });
+                    b.deselect();
+                    return;
+                }
                 let dialog = crate::ui::dialogs::base_dialog::BaseDialog::new("@editmessage");
                 dialog.set_fill_parent(false);
                 let a = arc_core::scene::ui::text_area::TextArea::new(Some(&message.replace('\r', "\n")));

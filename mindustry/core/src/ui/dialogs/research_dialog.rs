@@ -1156,7 +1156,7 @@ impl View {
 
                 if Vars::mobile() && ResearchDialog::locked(node) && !Vars::net().client() {
                     b.row();
-                    let mut style = (*Styles::cleart()).clone();
+                    let mut style = arc_core::scene::ui::text_button::TextButtonStyle::default();
                     style.button.disabled = Some(Tex::button());
                     style.font = Some(crate::ui::fonts::Fonts::def());
                     style.font_color = Some(Color::white);

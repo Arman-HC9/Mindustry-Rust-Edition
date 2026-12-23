@@ -175,6 +175,11 @@ impl ApplicationCoreImpl for ClientLauncher {
             Log::info("[iOS] OS version: @", &[&Core::app().get_version()]);
         }
 
+        // (Java: the maximum size of the heap)
+        if let Some(mb) = (!OS::get().is_ios).then(crate::net::crash_handler::CrashHandler::available_memory).flatten() {
+            Log::info("[RAM] Available: @", &[&Strings::format_byte_count(mb * 1024 * 1024)]);
+        }
+
         Time::set_delta_provider(|| {
             let result = Core::graphics().get_delta_time() * 60.0;
             if result.is_nan() || result.is_infinite() { 1.0 } else { Mathf::clamp(result, 0.0001, Vars::maxDeltaClient) }

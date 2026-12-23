@@ -4,7 +4,7 @@
     tools/ui-fuzz.py <Mindustry.jar> <output folder> [-k <kind>...] [-s <first seed>] [-n <scenes of each kind>] [-p <processes>] [-t <ticks>...]
 
 Fills an area with random blocks of a kind (items, ducts, liquids, power, payloads, units, crafting, defense), random rotations and random configurations,
-with sources and voids in between; the kind `player` plays random actions of the player in a base (builds, mines, carries, commands units…), `world` changes the weather, the rules and the status of the units, `logic` runs random programs in processors and `wlogic` in world processors. Then runs `tools/ui-compare.sh` on the scenes: every unit, building and bullet is compared after each number of ticks.
+with sources and voids in between; the kind `player` plays random actions of the player in a base (builds, mines, carries, commands units…), `mouse` does it with the mouse and the keyboard and `touch` with the fingers (the interface of the phones; alone: `-k touch`), `world` changes the weather, the rules and the status of the units, `logic` runs random programs in processors and `wlogic` in world processors. Then runs `tools/ui-compare.sh` on the scenes: every unit, building and bullet is compared after each number of ticks.
 A scene that differs can be run again with its kind and its seed. `--write-only` only writes the files, `--shots` also compares the pictures (`tools/shot-diff.py`).
 """
 import argparse, os, pathlib, random, re, subprocess, sys
@@ -140,6 +140,110 @@ def player(seed):
             elif k in ("pickunit", "unload", "leave"): do.append(k)
         steps.append(do)
     return f"# player, seed {seed}\n" + "\n".join(lines) + "\n", steps
+
+
+# places of the base of `player`: containers, turrets, factories, crafters, power, belts, walls, ore
+SPOTS = [(20, 24), (26, 25), (30, 24), (32, 24), (36, 26), (42, 26), (36, 32), (33, 30), (30, 34), (32, 34), (24, 30), (27, 30), (24, 36), (50, 22), (40, 26), (20, 16), (28, 16), (36, 16), (42, 24)]
+
+
+def controls(seed, touch):
+    """the base of `player`, played with the mouse and the keyboard (or with the fingers): (the scene, the actions of each step)"""
+    rnd = random.Random(f"{'touch' if touch else 'mouse'}-{seed}")
+    text, _ = player(seed)
+    r, out = rnd.randint, rnd.choice
+    text += "\n".join(["bridge-conveyor 38 20 0 point:3,0", "bridge-conveyor 41 20", "sorter 24 33 0 item:lead", "unloader 22 24 0 item:copper", "door 48 24", "power-node 38 34", "mender 34 34", "conveyor 28 33 1", "conveyor 28 34 1", "conveyor 28 35 0", "message 44 30", "constructor 46 36 0", "logic-processor 18 30 0"]) + "\n"
+    last = [28, 24]
+
+    def spot(): return out(SPOTS)
+    def free(): return r(12, 44), r(14, 38)
+    def at(p, dx=0.0): return f"input:tile,{p[0] + dx},{p[1]}"
+    def drag(a, b, n=4): return [at((round(a[0] + (b[0] - a[0]) * i / n, 2), round(a[1] + (b[1] - a[1]) * i / n, 2))) + f"; wait:{r(1, 3)}" for i in range(1, n + 1)]
+    def near(p, d=9): return p[0] + r(-d, d), p[1] + r(-d, d)
+    def key(k, n=2): return [f"input:keydown,{k}", f"wait:{n}", f"input:keyup,{k}", "wait:2"]
+    def click(p, b="left", n=2): return [at(p), "wait:2", f"input:down,{b}", f"wait:{n}", f"input:up,{b}", f"wait:{r(1, 6)}"]
+    def tap(p, n=2): return [at(p), f"input:down,left", f"wait:{n}", f"input:up,left", f"wait:{r(1, 5)}"]
+
+    def mouse():
+        k = out("place place place place place diagonal erase erase pick click click click ctrl shoot shoot mine schematic schematic rebuild units units units groups respawn pause clear rotate zoom move move move payload keys ui space deselect drop ping plans shift shift be be".split())
+        p, q = free(), free()
+        if k in ("place", "diagonal"):
+            a = [f"select:{out(BUILD)}", "wait:2"] + [f"input:scroll,{out([1, -1])}; wait:1" for _ in range(r(0, 2))]
+            if k == "diagonal": a += ["input:keydown,controlLeft"]
+            for _ in range(r(1, 2)): a += [at(p), "wait:2", "input:down,left", "wait:2"] + (drag(p, near(p)) if rnd.random() < 0.7 else []) + ["input:up,left", "wait:2"]; p = near(p)
+            if k == "diagonal": a += ["input:keyup,controlLeft"]
+            return a + (["select:", "wait:2"] if rnd.random() < 0.7 else [])
+        if k == "erase": return [at(p), "wait:2", "input:down,right", "wait:3"] + drag(p, near(p)) + ["input:up,right", "wait:2"]
+        if k == "pick": return click(spot(), "middle") + click(q) + ["select:"]
+        if k == "click": return click(spot(), out(["left", "left", "left", "right"]))
+        if k == "ctrl": return ["input:keydown,controlLeft"] + click(spot()) + ["input:keyup,controlLeft"]
+        if k == "shoot": return [at(out([(70, 24), (66, 30), p])), "wait:2", "input:down,left", f"wait:{r(5, 50)}"] + drag(p, q) + ["input:up,left", "wait:2"]
+        if k == "mine": return click((out([r(18, 23), r(26, 30), r(34, 38)]), r(14, 18)))
+        if k == "schematic":
+            s = spot()
+            a = [at(near(s, 4)), "wait:2", "input:keydown,f", "wait:2"] + drag(s, near(s, 8)) + ["input:keyup,f", "wait:3"]
+            a += sum((out([key("z"), key("x"), ["input:scroll,1", "wait:2"], ["input:scroll,-1", "wait:2"]]) for _ in range(r(0, 3))), [])
+            return a + [at(q), "wait:2"] + (click(q) if rnd.random() < 0.7 else []) + (click(q, "right") if rnd.random() < 0.6 else [])
+        if k == "rebuild": return [at(p), "wait:2", "input:keydown,b", "wait:2"] + drag(p, near(p, 12)) + ["input:keyup,b", "wait:3"]
+        if k in ("units", "groups"):
+            a = ["input:keydown,shiftLeft", "wait:2"]
+            a += key("g") if rnd.random() < 0.3 else key("h") if rnd.random() < 0.1 else [at((12, 18)), "wait:2", "input:down,left", "wait:2"] + drag((12, 18), (r(30, 46), r(24, 36))) + ["input:up,left", "wait:2"]
+            if k == "groups": a += ["input:keydown,controlLeft", "wait:1"] + key("num1") + ["input:keyup,controlLeft", "wait:1"] + click(q) + key("num1", 2) + (key("num1", 2) if rnd.random() < 0.5 else [])
+            for _ in range(r(1, 3)): a += click(out([spot(), free(), (70, 24)]), out(["right", "right", "middle", "left"]))
+            return a + ["input:keyup,shiftLeft", "wait:2"]
+        if k == "respawn": return key("v")
+        if k == "pause": return key("e")
+        if k == "clear": return key("q")
+        if k == "rotate": return [at((r(20, 32), 30)), "wait:2", "input:keydown,r", "wait:2", f"input:scroll,{out([1, -1])}", "wait:2", "input:keyup,r", "wait:2"]
+        if k == "zoom": return [at(p), "wait:2", f"input:scroll,{out([1, -1])}", "wait:20"]
+        if k == "move": keys = rnd.sample("wasd", r(1, 2)); return [f"input:keydown,{c}" for c in keys] + [f"wait:{r(10, 50)}"] + [f"input:keyup,{c}" for c in keys] + ["wait:2"]
+        if k == "payload": return ["do:be mega 24 24", "wait:4"] + key("leftBracket", r(2, 60)) + [f"do:move {r(16, 40)} {r(16, 34)}", "wait:4"] + key("rightBracket", r(2, 60))
+        if k == "keys": return sum((key(out("num1 num2 num3 num4 left right up down comma period".split())) for _ in range(r(1, 4))), []) + click(p) + ["select:"]
+        if k == "ui": return [f"input:move,{r(1010, 1270)},{r(10, 330)}", "wait:3", "input:down,left", "wait:2", "input:up,left", "wait:3"]
+        if k == "space": return key("space") + click(p) + key("space")
+        if k == "deselect": return click(p, "right")
+        if k == "drop": return ["do:request 20 24 copper 20", "wait:30"] + [at((28, 24)), "wait:2", "input:down,left", "wait:4"] + drag((28, 24), spot()) + ["input:up,left", "wait:3"]
+        if k == "ping": return [at(p), "wait:2"] + key("p")
+        if k == "plans": return [f"do:plan duo {p[0]} {p[1]} 0", at(p), "wait:3", "input:down,left", "wait:3"] + drag(p, near(p)) + ["input:up,left", "wait:2"]
+        if k == "be": return [f"do:be {out('dagger nova pulsar mace crawler atrax flare horizon zenith poly mega mono stell elude merui alpha beta evoke'.split())} {r(14, 44)} {r(14, 34)}", "wait:4"]
+        return ["input:keydown,shiftLeft", f"wait:{r(3, 30)}", "input:keyup,shiftLeft"]
+
+    def fingers():
+        k = out("place place place place line line line erase erase tap tap tap tap twice twice twice mine pan pan pan hold hold command command command schematic schematic rebuild shift cancel pause build payload ui thrice be be".split())
+        p, q, s = free(), free(), spot()
+        ok = ["click:#confirmplace", "wait:3"]
+        if k == "place": return [f"select:{out(BUILD)}", "wait:2"] + sum((tap(near(p, 6)) for _ in range(r(1, 4))), []) + (ok if rnd.random() < 0.8 else []) + (["select:"] if rnd.random() < 0.6 else [])
+        if k == "line": return [f"select:{out(BUILD)}", "wait:2", at(p), "input:down,left", f"wait:{r(24, 34)}"] + drag(p, near(p, 11), 5) + ["input:up,left", "wait:2"] + (ok if rnd.random() < 0.8 else []) + (["select:"] if rnd.random() < 0.6 else [])
+        if k == "erase": return ["click:#breakmode", "wait:2"] + (tap(s) if rnd.random() < 0.5 else [at(s), "input:down,left", "wait:28"] + drag(s, near(s)) + ["input:up,left", "wait:2"]) + (ok if rnd.random() < 0.8 else []) + ["click:#breakmode", "wait:2"]
+        if k == "tap": return tap(s)
+        if k in ("twice", "thrice"): t = out([s, p, (out([r(18, 23), r(26, 30)]), r(14, 18))]); return tap(t) + tap(t) + (tap(t) if k == "thrice" else [])
+        if k == "mine": return tap((out([r(18, 23), r(26, 30), r(34, 38)]), r(14, 18)))
+        if k == "pan": x, y = r(200, 900), r(150, 600); return [f"input:move,{x},{y}", "input:down,left", "wait:1"] + [f"input:move,{x + i * out([-20, 20, 35])},{y + i * out([-15, 15, 25])}; wait:1" for i in range(1, r(3, 8))] + ["input:up,left", f"wait:{r(2, 40)}"]
+        if k == "hold": return [at(out([s, (70, 24), p])), "input:down,left", f"wait:{r(24, 60)}"] + drag(p, q) + ["input:up,left", "wait:2"]
+        if k == "command":
+            a = ["click:@command", "wait:3"] + (["click:@command.queue", "wait:2"] if rnd.random() < 0.3 else [])
+            a += [at((12, 18)), "input:down,left", "wait:28"] + drag((12, 18), (r(30, 46), r(24, 36))) + ["input:up,left", "wait:2"] if rnd.random() < 0.7 else tap(s)
+            for _ in range(r(1, 3)): a += tap(out([spot(), free(), (70, 24)]))
+            return a + (["click:@command", "wait:2"] if rnd.random() < 0.8 else [])
+        if k in ("schematic", "rebuild"):
+            a = ["select:", "wait:2", "click:~copy", "wait:2"] + (["click:#confirmplace", "wait:2"] if k == "rebuild" else [])
+            a += [at(s), "input:down,left", "wait:2"] + drag(s, near(s, 8)) + ["input:up,left", "wait:4"]
+            if k == "schematic": a += sum(([f"click:~{out(['flipX', 'flipY', 'rotate'])}", "wait:2"] for _ in range(r(0, 3))), []) + (ok if rnd.random() < 0.7 else ["click:~cancel", "wait:2"])
+            return a
+        if k == "shift": return [f"select:{out(BUILD)}", "wait:2"] + tap(p) + tap(near(p, 5)) + ["select:", at(p), "input:down,left", "wait:1"] + drag(p, near(p)) + ["input:up,left", "wait:2"] + ok
+        if k == "cancel": return ["click:~cancel", "wait:2"]
+        if k == "pause": return [out(["click:~pause", "click:~play"]), "wait:2"]
+        if k == "build": return [f"do:plan {out(BUILD)} {p[0]} {p[1]} 0", "wait:30"]
+        if k == "be": return [f"do:be {out('dagger nova pulsar mace crawler atrax flare horizon zenith poly mega mono stell elude merui alpha beta evoke'.split())} {r(14, 44)} {r(14, 34)}", "wait:4"]
+        if k == "payload": return ["do:be mega 24 24", "wait:4", at(out([s, (28, 24)])), "input:down,left", "wait:30", "input:up,left", "wait:40", at(p), "input:down,left", "wait:30", "input:up,left", "wait:40"]
+        return [f"input:move,{r(1010, 1270)},{r(10, 330)}", "wait:3", "input:down,left", "wait:2", "input:up,left", "wait:3"]
+
+    # the settings and the rules that change what the mouse does
+    options = {"doubletapmine": 0.2, "buildautopause": 0.2, "commandmodehold": 0.8, "detach-camera": 0.15, "autotarget": 0.8, "conveyorpathfinding": 0.8, "blockreplace": 0.8, "swapdiagonal": 0.3, "distinctcontrolgroups": 0.8}
+    options = [f"set:{k}={'true' if rnd.random() < p else 'false'}" for k, p in options.items()]
+    options += [f"do:rule {k} true" for k, p in {"infiniteResources": 0.2, "instantBuild": 0.1, "ghostBlocks": 0.5, "placeRangeCheck": 0.1, "derelictRepair": 0.5, "coreIncinerates": 0.3, "onlyDepositCore": 0.1, "disableUnitCap": 0.3}.items() if rnd.random() < p]
+    if rnd.random() < 0.4: options += [f"do:be {out('dagger nova pulsar quasar mace fortress crawler atrax spiroct flare horizon zenith poly quad mono stell locus elude merui obviate alpha emanate'.split())} 28 24", "wait:4"]
+    steps = [["wait:80", "do:move 28 24", *options, "wait:30"]] + [sum(((fingers if touch else mouse)() for _ in range(r(1, 3))), []) for _ in range(10)]
+    return text.replace("# player", "# touch" if touch else "# mouse"), steps
 
 
 STATUS = "burning freezing unmoving slow fast wet muddy melting sapped electrified spore-slowed tarred overdrive overclock shielded boss shocked blasted corroded disarmed invincible".split()
@@ -317,13 +421,14 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("jar")
     p.add_argument("out", type=pathlib.Path)
-    p.add_argument("-k", nargs="+", default=[*KINDS, "player", "world", "logic", "wlogic"])
+    p.add_argument("-k", nargs="+", default=[*KINDS, "player", "mouse", "world", "logic", "wlogic"])
     p.add_argument("-s", type=int, default=1)
     p.add_argument("-n", type=int, default=2)
     p.add_argument("-p", type=int, default=6)
     p.add_argument("-t", type=int, nargs="+", default=[30, 270])
     p.add_argument("--write-only", action="store_true")
     p.add_argument("--bytes", action="store_true", help="also compare every building and unit as written in a save")
+    p.add_argument("--frames", action="store_true", help="`mouse` and `touch`: also compare what the player does at each frame")
     p.add_argument("--shots", action="store_true", help="also compare the pictures of the scenes")
     a = p.parse_args()
     steps = a.out / "fuzz"
@@ -334,12 +439,14 @@ if __name__ == "__main__":
             name = f"{kind}-{seed}"
             if kind in ("player", "world"):
                 text, actions[name] = (player if kind == "player" else world)(seed)
+            elif kind in ("mouse", "touch"): text, actions[name] = controls(seed, kind == "touch")
             elif kind in ("logic", "wlogic"): text = logic(seed, steps / "scenes", name, kind == "wlogic")
             else: text = scene(kind, seed)
             (steps / "scenes" / f"{name}.txt").write_text(text)
             names.append(name)
     files = []
     bytes_ = "bytes:true; " if a.bytes else ""
+    frames = "frames:controls; " if a.frames else ""
     for i in range(min(a.p, len(names))):
         f = steps / f"sim-fuzz{i}.txt"
         mine = names[i :: a.p]
@@ -348,12 +455,13 @@ if __name__ == "__main__":
         for n in mine:
             text += f"{n} = slow:40; {bytes_}empty:110,60; scene:{n}; world:5\n"
             view = "view:46,27,3; " if a.shots else ""
-            if n in actions: text += "".join(f"+{n}.{k} = " + "".join(f"do:{x}; " for x in do) + f"tick:+45; {view}world:5; rules\n" for k, do in enumerate(actions[n]))
+            if n.startswith(("mouse", "touch")): text += "".join(f"+{n}.{k} = {frames}" + "; ".join(do) + f"; wait:12; controls; {view}world:5; rules\n" for k, do in enumerate(actions[n]))
+            elif n in actions: text += "".join(f"+{n}.{k} = " + "".join(f"do:{x}; " for x in do) + f"tick:+45; {view}world:5; rules\n" for k, do in enumerate(actions[n]))
             else: text += "".join(f"+{n}.{t} = tick:+{t}; {view}world:5; rules\n" for t in a.t)
         f.write_text(text)
         files.append(str(f))
     if not a.write_only:
-        env = {**os.environ, "SHOTS": "1", "WIDTH": "1152", "HEIGHT": "816"} if a.shots else None
+        env = {"LIMIT": "560", **os.environ, **({"SHOTS": "1", "WIDTH": "1152", "HEIGHT": "816"} if a.shots else {}), **({"MOBILE": "1"} if "touch" in a.k else {})}
         code = subprocess.call([str(root / "tools/ui-compare.sh"), a.jar, str(a.out), *files], env=env)
         if a.shots: code |= subprocess.call([str(root / "tools/shot-diff.py"), *(str(a.out / pathlib.Path(f).stem) for f in files), "-t", "12", "-o", str(a.out / "shots.png")])
         sys.exit(code)

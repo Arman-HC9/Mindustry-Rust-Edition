@@ -302,7 +302,12 @@ impl Control {
                                             if !b2.tile().build().is_some_and(|x| Rc::ptr_eq(&x, &b2)) {
                                                 Vars::control().place_land_build(&b2);
 
-                                                Vars::control().to_be_placed.borrow_mut().retain(|x| !Rc::ptr_eq(x, &b2));
+                                                let control = Vars::control();
+                                                let mut placed = control.to_be_placed.borrow_mut();
+                                                if let Some(i) = placed.iter().position(|x| Rc::ptr_eq(x, &b2)) {
+                                                    // (an unordered list)
+                                                    placed.swap_remove(i);
+                                                }
                                             }
                                         });
                                     } else {

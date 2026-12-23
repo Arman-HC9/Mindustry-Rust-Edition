@@ -1445,7 +1445,7 @@ impl InputHandler {
 
         {
             let pt = player.team();
-            this.command_buildings.borrow_mut().retain(|b| !(!b.is_valid() || !b.is_commandable() || !std::ptr::eq(b.team(), pt)));
+            arc_core::rt::java::remove_all_unordered(&mut this.command_buildings.borrow_mut(), |b| !b.is_valid() || !b.is_commandable() || !std::ptr::eq(b.team(), pt));
         }
 
         if !this.command_mode.get() {
@@ -2014,7 +2014,9 @@ impl InputHandler {
         r.normalize();
         let mut found: arc_core::struct_::seq::Seq<Rc<dyn Unitc>> = arc_core::struct_::seq::Seq::new();
         data.tree().intersect_rect(&r, &mut found);
-        found.iter().filter(|u| u.is_commandable() && predicate(u)).cloned().collect()
+        let mut found = found.items;
+        arc_core::rt::java::remove_all_unordered(&mut found, |u| !u.is_commandable() || !predicate(u));
+        found
     }
 
     /// `selectedCommandUnits(float x, float y, float w, float h)`
@@ -2038,9 +2040,8 @@ impl InputHandler {
                 }
                 self.command_buildings.borrow_mut().clear();
 
-                let empty = units.is_empty();
                 self.selected_units.borrow_mut().extend(units);
-                if empty {
+                if self.selected_units.borrow().is_empty() {
                     let b = self.selected_command_buildings(cx, cy, i.mouse_world_x() - cx, i.mouse_world_y() - cy);
                     self.command_buildings.borrow_mut().extend(b);
                 }
@@ -2089,7 +2090,8 @@ impl InputHandler {
                     Some(build) if std::ptr::eq(build.team(), player.team()) && build.is_commandable() => {
                         let mut cb = self.command_buildings.borrow_mut();
                         if let Some(pos) = cb.iter().position(|b| Rc::ptr_eq(b, &build)) {
-                            cb.remove(pos);
+                            // (an unordered list)
+                            cb.swap_remove(pos);
                         } else {
                             cb.push(build);
                         }

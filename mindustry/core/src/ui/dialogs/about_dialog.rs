@@ -79,7 +79,7 @@ impl AboutDialog {
         let pane = ScrollPane::new(Some(in_.clone()));
 
         for link in Links::get_links() {
-            if Vars::steam() && Self::BANNED_ITEMS.contains(&link.name.as_str()) {
+            if (Vars::ios() || Vars::steam()) && Self::BANNED_ITEMS.contains(&link.name.as_str()) {
                 continue;
             }
 

@@ -4,9 +4,10 @@
 - the texts (bundle keys, settings, names of sprites…): `"@mods.initfailed"`;
 - the constants of the big registries: `Sounds.x`, `Fx.x`, `Icon.x`, `Tex.x`, `Styles.x`, `Pal.x`, `Layer.x`, `Stat.x`, `StatusEffects.x`, `Binding.x`, `KeyCode.x`…;
 - the events that are fired and heard, and the remote calls;
+- how many times it asks about the state of the game (`flag`): `mobile`, `headless`, `net.client()`, `state.isCampaign()`, `state.rules.x`…: a condition that is missing;
 - the methods that are called (`call`, longer list: the collections of Java have other names in Rust).
 
-Usage: python3 tools/literal-audit.py [path prefix of the Java files] [-c text const event call]   (run from mindustry-rs/)
+Usage: python3 tools/literal-audit.py [path prefix of the Java files] [-c text const event flag call]   (run from mindustry-rs/)
 The output is a list to review: a text can be built in another way, or live in another file.
 """
 import argparse, os, re, sys
@@ -58,7 +59,7 @@ def norm(name):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("prefix", nargs="?", default="")
-    p.add_argument("-c", nargs="+", default=["text", "const", "event"], choices=["text", "const", "event", "call"])
+    p.add_argument("-c", nargs="+", default=["text", "const", "event"], choices=["text", "const", "event", "flag", "call"])
     args = p.parse_args()
     ported = {}
     for path in RS.rglob("*.rs"):
@@ -95,6 +96,17 @@ def main():
             a, b = count(java, True), count(rust, False)
             missing = [f"{k[0]} {k[1]} {a[k]}/{b[k]}" for k in a if a[k] > b[k]]
             if missing: lines.append(("event", missing))
+        if "flag" in args.c:
+            code, names = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', java), re.sub(r'"(?:\\.|[^"\\])*"', '""', rust)
+            a = Counter(norm(n) for n in re.findall(r"\b(mobile|ios|android|steam|headless|isAndroid|isIos|isMac|isWindows|isLinux)\b", code))
+            a.update("net." + n for n in re.findall(r"\bnet\.(client|server|active)\(\)", code))
+            a.update(norm(n) for n in re.findall(r"\bstate\.(is\w+)\(|\b(?:state\.)?rules\.(\w+)|\bstate\.(?!rules|is)(\w+)", code) for n in n if n)
+            a.update("player." + norm(n) for n in re.findall(r"\bplayer\.(dead|isBuilder|isLocal|admin|shooting|boosting)\b", code))
+            b = Counter(norm(n) for n in re.findall(r"[A-Za-z_]\w*", names))
+            b.update("net." + n for n in re.findall(r"\bnet(?:\(\))?\s*\.(client|server|active)\(\)|\bnet\w*\.(client|server|active)\(\)", names) for n in n if n)
+            b.update("player." + norm(n) for n in re.findall(r"\.(dead|is_builder|is_local|admin|shooting|boosting)\b", names))
+            missing = [f"{k} {a[k]}/{b[k]}" for k in a if a[k] > b[k]]
+            if missing: lines.append(("flag", missing))
         if "call" in args.c:
             called = set(re.findall(r"(?<![\w])\.?([a-z]\w*)\(", re.sub(r'"(?:\\.|[^"\\\n])*"', '""', java)))
             names = {norm(n) for n in re.findall(r"[A-Za-z_]\w*", re.sub(r'"(?:\\.|[^"\\])*"', '""', rust))}

@@ -1644,6 +1644,13 @@ impl LInstruction for UnitControlI {
 }
 
 /// `obj instanceof Block`
+/// `ui.hudfrag.blockfrag.rebuild()`
+fn rebuild_placement() {
+    if let Some(hud) = Vars::ui_opt().and_then(|u| u.hudfrag.borrow().clone()) {
+        hud.blockfrag.rebuild_blocks();
+    }
+}
+
 fn obj_block(o: Option<&LObj>) -> Option<&'static dyn crate::world::block::BlockT> {
     match o {
         Some(LObj::Content(c)) => c.find_class::<crate::world::block::Block>().map(|b| b.this()),
@@ -2607,10 +2614,10 @@ impl LInstruction for SetRuleI {
             R::dragMultiplier => state.rules.drag_multiplier = value.numf().max(0.0),
             R::ban => match value.obj() {
                 Some(LObj::Content(c)) if c.find_class::<crate::world::block::Block>().is_some() => {
-                    if let Some(h) = Vars::ui_opt().and_then(|u| u.hudfrag.borrow().clone()) {
-                        h.blockfrag.rebuild_blocks();
+                    // Rebuild PlacementFragment if anything has changed
+                    if state.rules.banned_blocks.add(c.find_class::<crate::ctype::content::Content>().unwrap().id.get() as i32) && !Vars::headless() {
+                        rebuild_placement();
                     }
-                    state.rules.banned_blocks.add(c.find_class::<crate::ctype::content::Content>().unwrap().id.get() as i32);
                 }
                 Some(LObj::Content(c)) if c.find_class::<crate::type_::unit_type::UnitType>().is_some() => {
                     state.rules.banned_units.add(c.find_class::<crate::ctype::content::Content>().unwrap().id.get() as i32);
@@ -2619,7 +2626,9 @@ impl LInstruction for SetRuleI {
             },
             R::unban => match value.obj() {
                 Some(LObj::Content(c)) if c.find_class::<crate::world::block::Block>().is_some() => {
-                    state.rules.banned_blocks.remove(c.find_class::<crate::ctype::content::Content>().unwrap().id.get() as i32);
+                    if state.rules.banned_blocks.remove(c.find_class::<crate::ctype::content::Content>().unwrap().id.get() as i32) && !Vars::headless() {
+                        rebuild_placement();
+                    }
                 }
                 Some(LObj::Content(c)) if c.find_class::<crate::type_::unit_type::UnitType>().is_some() => {
                     state.rules.banned_units.remove(c.find_class::<crate::ctype::content::Content>().unwrap().id.get() as i32);

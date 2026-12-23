@@ -265,7 +265,7 @@ impl BuilderComp {
                 Some(cbuild) => {
                     let cb = cbuild.find_class::<ConstructBuild>().expect("ConstructBuild");
                     if (!std::ptr::eq(tile.team(), team) && !std::ptr::eq(tile.team(), Team::derelict()))
-                        || (!current.breaking.get() && (!current.block.get().is_some_and(|b| same(cb.current.get(), b)) || !tile.build().is_some_and(|b| std::ptr::addr_eq(Rc::as_ptr(&b), Rc::as_ptr(cbuild)))))
+                        || (!current.breaking.get() && (!current.block.get().is_some_and(|b| same(cb.current.get(), b)) || !Rc::ptr_eq(&cbuild.tile(), &tile)))
                     {
                         this.plans().pop_front();
                         continue;

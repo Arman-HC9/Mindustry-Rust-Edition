@@ -8,7 +8,6 @@ use std::rc::Rc;
 use arc_core::core::Core;
 use arc_core::events::Events;
 use arc_core::files::fi::Fi;
-use arc_core::graphics::color::Color;
 use arc_core::graphics::g2d::texture_region::TextureRegion;
 use arc_core::graphics::texture::TextureFilter;
 use arc_core::input::key_code::KeyCode;
@@ -30,8 +29,10 @@ use crate::content::planets::Planets;
 use crate::content::tech_tree::TechTree;
 use crate::ctype::unlockable_content::{UnlockableContent, UnlockableExt};
 use crate::game::event_type::Trigger;
-use crate::type_::planet::Planet;
 use crate::gen_::{Icon, Tex};
+use crate::input::desktop_input::DesktopInput;
+use crate::input::mobile_input::MobileInput;
+use crate::type_::planet::Planet;
 use crate::ui::dialogs::base_dialog::BaseDialog;
 use crate::ui::elems::Elems;
 use crate::ui::file_chooser::FileChooser;
@@ -788,7 +789,6 @@ impl SettingsMenuDialog {
     fn add_settings(s: &Rc<State>) {
         let pct: StringProcessor = Rc::new(|i| format!("{i}%"));
         let (sound, game, graphics, dev) = (&s.sound, &s.game, &s.graphics, &s.dev);
-        let bundle = Core::bundle();
         let mobile = Vars::mobile();
 
         sound.check_pref("alwaysmusic", false);
@@ -800,8 +800,22 @@ impl SettingsMenuDialog {
 
         if mobile {
             game.check_pref("autotarget", true);
-            // (`keyboard`: the DesktopInput/MobileInput switch, deferred)
+            game.check_pref_changed(
+                "keyboard",
+                false,
+                Some(Rc::new(|val| {
+                    Vars::control().set_input(if val { DesktopInput::new() } else { MobileInput::new() });
+                    Core::input().set_use_keyboard(val);
+                })),
+            );
+            if Core::settings().get_bool("keyboard") {
+                Vars::control().set_input(DesktopInput::new());
+                Core::input().set_use_keyboard(true);
+            }
         }
+        // the issue with touchscreen support on desktop is that:
+        // 1) I can't test it
+        // 2) the SDL backend doesn't support multitouch
 
         game.check_pref_changed(
             "communityservers",
@@ -827,6 +841,21 @@ impl SettingsMenuDialog {
 
         game.check_pref("doubletapmine", false);
         game.check_pref("commandmodehold", true);
+
+        if Vars::steam() {
+            game.slider_pref_step(
+                "playerlimit",
+                16,
+                2,
+                32,
+                1,
+                Rc::new(|i| {
+                    Vars::platform().update_lobby();
+                    i.to_string()
+                }),
+                None,
+            );
+        }
 
         graphics.slider_pref_step(
             "uiEdgePadding",
@@ -871,6 +900,9 @@ impl SettingsMenuDialog {
             245,
             5,
             Rc::new(|s| {
+                if Vars::ios() {
+                    Core::graphics().set_preferred_fps(if s > 240 { 0 } else { s });
+                }
                 if s > 240 {
                     Core::bundle().get("setting.fpscap.none")
                 } else {
@@ -879,6 +911,11 @@ impl SettingsMenuDialog {
             }),
             None,
         );
+
+        if Vars::ios() {
+            let value = Core::settings().get_int_or("fpscap", 240);
+            Core::graphics().set_preferred_fps(if value > 240 { 0 } else { value });
+        }
 
         graphics.slider_pref_step("chatopacity", 100, 0, 100, 5, pct.clone(), None);
         graphics.slider_pref_step(
@@ -945,6 +982,22 @@ impl SettingsMenuDialog {
                 arc_core::rt::main_post::post(|| {
                     Core::graphics().set_fullscreen(true);
                 });
+            }
+        } else if !Vars::ios() {
+            graphics.check_pref_changed(
+                "landscape",
+                false,
+                Some(Rc::new(|b| {
+                    if b {
+                        Vars::platform().begin_force_landscape();
+                    } else {
+                        Vars::platform().end_force_landscape();
+                    }
+                })),
+            );
+
+            if Core::settings().get_bool("landscape") {
+                Vars::platform().begin_force_landscape();
             }
         }
 
@@ -1030,8 +1083,9 @@ impl SettingsMenuDialog {
         dev.check_pref("drawhitboxes", false);
         dev.check_pref("showperformance", false);
 
-        dev.check_pref("modcrashdisable", true);
-        let _ = (&bundle, Color::white, Image::new, Label::new, KeyCode::escape, Touchable::enabled);
+        if !Vars::ios() {
+            dev.check_pref("modcrashdisable", true);
+        }
     }
 
     /// `exportData(Fi file)`

@@ -10,8 +10,8 @@
 //! `choose:<path>` (the answer of the next file chooser), `clip:<text>` (clipboard, with `\n`), `set:<setting>=<value>`, `unlock:<content|all>`, `content:<type>/<name>`, `planet:<planet>-<id>` (the planet map, that sector selected), `sectors:<planet>` (one step for each sector with a base, a save or a preset), `contents:<type>` (one step for each
 //! content), `play:<map>`, `save:<file.msav>`, `wave:<n>`, `sector:<planet>-<id>`, `preset:<name>`, `skipland`, `pause`, `menu:<seed>` (another background of the main menu), `give:<n>`, `build:<block>,<dx>,<dy>` (from the core),
 //! `empty:<w>,<h>` (an empty map), `benches:<from>,<n>`, `turrets:<from>,<n>`, `fights:<from>,<n>`, `scene:<name>`, `do:<line of a scene>`, `rules` (the rules and the markers), `name:<player>`, `fragment:<console|chat|players|minimap>`, `host:<port>`, `join:<ip>:<port>`, `chat:<text>`, `signal:<name>`, `await:<name>` (see `tools/net-compare.sh`), `gen:<planet>,<from>,<step>` (see `test_bench`), `weather`, `ai`, `paths`, `order`, `physics`, `graph:<x>,<y>` (write the AI of the units, the
-//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `logic:<name>[,world]` (the logic dialog with the program of a file of `scenes`), `top:true|false` (only the last dialog of each screen is written), `bytes:true|false` (the buildings and the units are also written as in a save), `frames:true|paths|items|false` (writes the camera, the last id and the random numbers at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
-//! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`, `input:move,<x>,<y>|down,<button>|up,<button>|scroll,<n>|keydown,<key>|keyup,<key>` (what the mouse and the keyboard send, for the game itself), `effects:<from>,<n>` (see `test_bench`),
+//! update order of the buildings, the bodies of the physics, a power graph), `clock` (the next steps write the clock), `logic:<name>[,world]` (the logic dialog with the program of a file of `scenes`), `top:true|false` (only the last dialog of each screen is written), `bytes:true|false` (the buildings and the units are also written as in a save), `controls` (what the player does with the mouse or the fingers), `items` (what the units carry), `frames:true|false|<action>+<action>…` (writes the camera, the last id, the random numbers and the results of these actions at each frame), `random:true|false` (writes where the random numbers are drawn), `world` (the step also writes every unit, building and bullet), `config:<block>,<dx>,<dy>`, `display:<dx>,<dy>` (the panel of a hovered building), `displays:<dx>,<dy>` and `configs:<dx>,<dy>` (one step for each
+//! block), `unit:<name>` (spawns it and shows its panel), `units:` (one step for each unit), `spawn:<unit>,<dx>,<dy>[,<team>]`, `select:<block>`, `key:<key>`, `mouse:<x>,<y>`, `input:move,<x>,<y>|tile,<x>,<y>|down,<button>|up,<button>|scroll,<n>|keydown,<key>|keyup,<key>` (what the mouse and the keyboard send, for the game itself), `effects:<from>,<n>` (see `test_bench`),
 //! `wait:<frames>`, `tick:<n>` or `tick:+<n>` (waits for that tick of the game), `seed:<n>` (of `Mathf.rand`; also sets the clock), `view:[core,]<x>,<y>,<scale>` (the camera stays there, without the interface: to compare the drawing),
 //! `slow:<ms>` (pause between two frames of the game, so that the pathfinding of the original, which runs in a thread, keeps up).
 
@@ -76,10 +76,8 @@ struct Tour {
     extra: Vec<String>,
     /// writes the camera, the last id and the random numbers at each frame
     each_frame: bool,
-    /// and the pathfinding
-    frame_paths: bool,
-    /// and what the units carry
-    frame_items: bool,
+    /// and the results of these actions
+    frame_actions: Vec<String>,
     /// only the last dialog of the screen is written
     top_only: bool,
 }
@@ -120,7 +118,7 @@ fn start() -> Option<Tour> {
             scene_dump::record(|| format!("log {level} {}", text.split('\n').next().unwrap_or("")));
         }
     });
-    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None, extra: Vec::new(), each_frame: false, frame_paths: false, frame_items: false, top_only: false })
+    Some(Tour { steps, out, index: 0, actions: None, action: 0, name: String::new(), wait: 30, base: Core::scene().root().get_children(), finished: false, world: None, clock: false, wait_tick: None, slow: 0, frames: 0, wait_join: None, wait_signal: None, extra: Vec::new(), each_frame: false, frame_actions: Vec::new(), top_only: false })
 }
 
 /// The clock that the pathfinding must use.
@@ -146,23 +144,25 @@ impl Tour {
         if self.slow > 0 && (Vars::state().is_game() || Vars::net().active()) {
             std::thread::sleep(std::time::Duration::from_millis(self.slow));
         }
+        self.trace();
         self.advance();
     }
 
-    fn advance(&mut self) {
+    /// What `frames` asks for, written at each frame.
+    fn trace(&mut self) {
         if self.each_frame {
             use arc_core::rt::scene_dump::num;
             let p = Core::camera().position;
             event(format!("frame tick={} time={} bullets={} shooting={} camera={},{},{} id={} rand={:x}", num(Vars::state().tick as f32), arc_core::rt::scene_dump::num3(arc_core::util::time::Time::get().time), Groups::bullet().size(), Vars::player().shooting(), num(p.x), num(p.y), num(Core::camera().width), crate::entities::entity_group::last_id(), Mathf::rand().get_state(0)));
         }
-        if self.frame_paths {
-            Vars::control_path().describe().into_iter().for_each(event);
+        for a in self.frame_actions.clone() {
+            let wait = self.wait;
+            self.run(&a);
+            self.wait = wait;
         }
-        if self.frame_items {
-            use arc_core::rt::scene_dump::num3;
-            let units: String = Groups::unit().iter().filter(|u| u.stack().amount > 0 || u.item_time() > 0.001).map(|u| format!("{}:{}:{}|", u.id(), u.stack().amount, num3(u.item_time()))).collect();
-            event(format!("items {units}"));
-        }
+    }
+
+    fn advance(&mut self) {
         // (the preview of the generation dialog is made by a thread in the original)
         if crate::editor::map_generate_dialog::MapGenerateDialog::is_generating(&*self.top()) {
             return;
@@ -558,10 +558,19 @@ impl Tour {
                 WRITE_BYTES.set(arg == "true");
                 self.wait = 0;
             }
+            "controls" => {
+                event(controls());
+                self.wait = 0;
+            }
             "frames" => {
                 self.each_frame = arg != "false";
-                self.frame_paths = arg == "paths";
-                self.frame_items = arg == "items";
+                self.frame_actions = arg.split('+').filter(|a| !matches!(*a, "true" | "false")).map(|a| a.to_string()).collect();
+                self.wait = 0;
+            }
+            "items" => {
+                use arc_core::rt::scene_dump::num3;
+                let units: String = Groups::unit().iter().filter(|u| u.stack().amount > 0 || u.item_time() > 0.001).map(|u| format!("{}:{}:{}|", u.id(), u.stack().amount, num3(u.item_time()))).collect();
+                event(format!("items {units}"));
                 self.wait = 0;
             }
             "world" => {
@@ -752,6 +761,12 @@ impl Tour {
         let num = |i: usize| p[i].parse::<i32>().unwrap();
         scene_dump::push_input(match p[0] {
             "move" => vec![2, num(1), h - num(2)],
+            "tile" => {
+                let tile = |i: usize| p[i].parse::<f32>().unwrap() * Vars::tilesize as f32;
+                let mut v = arc_core::math::geom::vec2::Vec2::new(tile(1), tile(2));
+                Core::camera().project(&mut v);
+                vec![2, v.x as i32, h - v.y as i32]
+            }
             "down" | "up" => vec![3, (p[0] == "down") as i32, x, y, if p[1] == "right" { 3 } else if p[1] == "middle" { 2 } else { 1 }],
             "scroll" => vec![4, 0, num(1)],
             "keydown" | "keyup" => vec![5, (p[0] == "keydown") as i32, 0, 0, -1 - KeyCode::value_of(p[1]).unwrap().ordinal()],
@@ -769,10 +784,11 @@ impl Tour {
         let build = |b: &std::cell::RefCell<Option<Rc<dyn Buildingc>>>| target(&b.borrow().clone().map(|b| b as Rc<dyn Teamc>));
         for (k, u) in Groups::unit().iter().enumerate() {
             let vel = *u.vel();
-            let mut s = format!("ai {k} id={} {} {} {:.5},{:.5} rot={:.5} vel={:.5},{:.5}", u.id(), u.type_().mappable.name, u.team().id, u.x(), u.y(), u.rotation(), vel.x, vel.y);
+            let f = |f: f32| half_up(f, 5);
+            let mut s = format!("ai {k} id={} {} {} {},{} rot={} vel={},{}", u.id(), u.type_().mappable.name, u.team().id, f(u.x()), f(u.y()), f(u.rotation()), f(vel.x), f(vel.y));
             let ctrl = u.controller_opt();
             if let Some(c) = ctrl.as_ref().and_then(|c| (**c).controller_any().downcast_ref::<CommandAI>()) {
-                let pos = c.target_pos.borrow().map_or("null".into(), |p| format!("{:.5},{:.5}", p.x, p.y));
+                let pos = c.target_pos.borrow().map_or("null".into(), |p| format!("{},{}", f(p.x), f(p.y)));
                 let _ = write!(
                     s,
                     " command={} pos={pos} queue={} attack={} target={} group={}",
@@ -782,7 +798,7 @@ impl Tour {
                     target(&c.base.target.borrow()),
                     c.group.borrow().as_ref().map_or("-1".to_string(), |g| {
                         let (i, p) = (c.group_index.get() as usize, g.positions.borrow());
-                        format!("{i}:{:.5},{:.5}:{}", p.as_ref().unwrap()[i * 2], p.as_ref().unwrap()[i * 2 + 1], g.valid.get())
+                        format!("{i}:{},{}:{}", f(p.as_ref().unwrap()[i * 2]), f(p.as_ref().unwrap()[i * 2 + 1]), g.valid.get())
                     })
                 );
                 if let Some(sub) = c.command_controller.borrow().as_ref() {
@@ -902,6 +918,13 @@ fn game() -> String {
     )
 }
 
+/// Rounded half up, like `String.format`.
+fn half_up(f: f32, digits: usize) -> String {
+    let scale = 10f64.powi(digits as i32);
+    let r = ((f as f64).abs() * scale + 0.5).floor() / scale;
+    format!("{}{r:.digits$}", if f.is_sign_negative() { "-" } else { "" })
+}
+
 /// A target of an AI, for the events of `ai`.
 fn target(t: &Option<Rc<dyn crate::gen_::Teamc>>) -> String {
     let Some(t) = t else { return "null".into() };
@@ -912,6 +935,132 @@ fn target(t: &Option<Rc<dyn crate::gen_::Teamc>>) -> String {
     } else {
         "other".into()
     }
+}
+
+/// The value of a configuration.
+fn config(o: &Option<crate::io::type_io::JObj>) -> String {
+    use crate::io::type_io::JObj;
+    match o {
+        None => "null".into(),
+        Some(JObj::Content(c)) => c.find_class::<crate::ctype::mappable_content::MappableContent>().map_or("?".into(), |m| m.name.clone()),
+        Some(JObj::UnitCommand(c)) => c.mappable.name.clone(),
+        Some(JObj::Point2(p)) => format!("{}:{}", p.x, p.y),
+        Some(JObj::Point2Array(a)) => a.iter().map(|p| format!("{}:{}", p.x, p.y)).collect::<Vec<_>>().join("/"),
+        Some(JObj::Bytes(b)) => format!("bytes{}:{}", b.len(), b.iter().fold(1i32, |h, &x| h.wrapping_mul(31).wrapping_add(x as i8 as i32))),
+        Some(JObj::Building(b)) => format!("{}:{}", b.tile().x.get(), b.tile().y.get()),
+        Some(JObj::Str(s)) => s.replace(' ', "_").replace('\n', "/"),
+        Some(JObj::Int(i)) => i.to_string(),
+        Some(JObj::Bool(b)) => b.to_string(),
+        Some(JObj::Float(f)) => arc_core::rt::java::float_to_string(*f),
+        Some(JObj::Double(d)) => arc_core::rt::java::double_to_string(*d),
+        Some(_) => "?".into(),
+    }
+}
+
+fn plans<'a>(plans: impl Iterator<Item = &'a Rc<crate::entities::units::build_plan::BuildPlan>>) -> String {
+    let each = |p: &Rc<crate::entities::units::build_plan::BuildPlan>| {
+        format!("{},{},{},{}{},{},{}|", p.x.get(), p.y.get(), p.rotation.get(), p.block.get().map_or("null".into(), |b| b.block().mappable.name.clone()), if p.breaking.get() { ",break" } else { "" }, config(&p.config.borrow()), arc_core::rt::scene_dump::num3(p.anim_scale.get()))
+    };
+    format!("[{}]", plans.map(each).collect::<String>())
+}
+
+/// What the player does with the mouse, the keyboard or the fingers.
+fn controls() -> String {
+    use crate::input::{desktop_input::DesktopInput, mobile_input::{MobileInput, PayloadTarget}};
+    use arc_core::rt::scene_dump::{num, num3};
+    use std::fmt::Write;
+    let input = Vars::control().input();
+    let player = Vars::player();
+    let unit = player.unit();
+    let build = |b: &Option<Rc<dyn crate::gen_::Buildingc>>| target(&b.clone().map(|b| b as Rc<dyn crate::gen_::Teamc>));
+    let of = |u: &Option<Rc<dyn crate::gen_::Unitc>>| target(&u.clone().map(|u| u as Rc<dyn crate::gen_::Teamc>));
+    let c = Core::camera();
+    let mut s = format!(
+        "control block={} rot={} build={} auto={} drop={} command={} rect={} units={} buildings={} shooting={} boosting={} typing={} mouse={},{} move={} aim={} select={} line={} queue={} schem={} config={} inv={} plan={} spectate={} camera={},{},{} scale={}",
+        InputHandler::block().map_or("null".into(), |b| b.block().mappable.name.clone()),
+        input.rotation.get(),
+        input.is_building.get(),
+        input.build_was_auto_paused.get(),
+        input.dropping_item.get(),
+        input.command_mode.get(),
+        if input.command_rect.get() { format!("{},{}", num(input.command_rect_x.get()), num(input.command_rect_y.get())) } else { "-".into() },
+        input.selected_units.borrow().iter().map(|u| u.id().to_string()).collect::<Vec<_>>().join(","),
+        input.command_buildings.borrow().iter().map(|b| format!("{},{}", b.tile().x.get(), b.tile().y.get())).collect::<Vec<_>>().join("|"),
+        player.shooting(),
+        player.boosting(),
+        player.typing(),
+        num3(player.mouse_x()),
+        num3(player.mouse_y()),
+        unit.as_ref().map_or("-".into(), |u| format!("{:x},{:x},{:x}", u.vel().x.to_bits(), u.vel().y.to_bits(), u.rotation().to_bits())),
+        unit.as_ref().map_or("-".into(), |u| format!("{},{} mine={}", num3(u.aim_x()), num3(u.aim_y()), u.mine_tile().as_ref().map_or("-".into(), |t| format!("{},{}", t.x.get(), t.y.get())))),
+        plans(input.select_plans.borrow().iter()),
+        plans(input.line_plans.borrow().iter()),
+        unit.as_ref().map_or("-".into(), |u| plans(u.plans().iter())),
+        input.last_schematic.borrow().as_ref().map_or("-".into(), |s| format!("{}x{}:{}", s.width, s.height, s.tiles.len())),
+        if input.config.is_shown() { build(&input.config.get_selected()) } else { "-".into() },
+        build(&input.inv.current()),
+        input.plan_config.is_visible(),
+        of(&input.spectating.borrow()),
+        num3(c.position.x),
+        num3(c.position.y),
+        num3(c.width),
+        num3(Vars::renderer().targetscale.get()),
+    );
+    if MobileInput::is(&input) {
+        let m = MobileInput::of(&input);
+        let _ = write!(
+            s,
+            " mode={:?} line={},{},{},{},{} selecting={} lines={} schematics={} rebuild={} next={} down={} manual={} shift={},{} target={} payload={} tapped={},{} removals={} placed={}",
+            m.mode.get(),
+            m.line_start_x.get(),
+            m.line_start_y.get(),
+            m.last_line_x.get(),
+            m.last_line_y.get(),
+            num3(m.line_scale.get()),
+            m.selecting.get(),
+            m.line_mode.get(),
+            m.schematic_mode.get(),
+            m.rebuild_mode.get(),
+            m.queue_command_mode.get(),
+            m.down.get(),
+            m.manual_shooting.get(),
+            num3(m.shift_delta_x.get()),
+            num3(m.shift_delta_y.get()),
+            target(&m.target.borrow()),
+            match &*m.payload_target.borrow() {
+                None => "null".into(),
+                Some(PayloadTarget::Pos(v)) => format!("{},{}", num3(v.x), num3(v.y)),
+                Some(PayloadTarget::Unit(u)) => of(&Some(u.clone())),
+                Some(PayloadTarget::Building(b)) => build(&Some(b.clone())),
+            },
+            of(&m.unit_tapped.borrow()),
+            build(&m.building_tapped.borrow()),
+            plans(m.removals.borrow().iter()),
+            m.last_placed.borrow().as_ref().map_or("-".into(), |p| format!("{},{}", p.x.get(), p.y.get())),
+        );
+    } else {
+        let d = DesktopInput::of(&input);
+        let _ = write!(
+            s,
+            " mode={:?} sel={},{} schematic={},{},{},{} last={},{} splan={} deleting={} shoot={} panning={} moved={} group={}",
+            d.mode.get(),
+            d.select_x.get(),
+            d.select_y.get(),
+            d.schem_x.get(),
+            d.schem_y.get(),
+            d.schematic_x.get(),
+            d.schematic_y.get(),
+            d.last_line_x.get(),
+            d.last_line_y.get(),
+            d.splan.borrow().as_ref().map_or("-".into(), |p| format!("{},{}", p.x.get(), p.y.get())),
+            d.deleting.get(),
+            d.should_shoot.get(),
+            d.panning.get(),
+            d.moved_plan.get(),
+            d.last_ctrl_group.get(),
+        );
+    }
+    s
 }
 
 /// the variables of a processor
@@ -931,12 +1080,7 @@ pub fn logic_vars(l: &crate::world::blocks::logic::logic_block::LogicBuild) -> S
 fn world_state(digits: usize) -> String {
     use arc_core::rt::scene_dump::{num, num3};
     use std::fmt::Write;
-    // (rounded half up, like `String.format`)
-    let prec = |f: f32| {
-        let scale = 10f64.powi(digits as i32);
-        let r = ((f as f64).abs() * scale + 0.5).floor() / scale;
-        format!("{}{r:.digits$}", if f.is_sign_negative() { "-" } else { "" })
-    };
+    let prec = |f: f32| half_up(f, digits);
     let mut lines: Vec<String> = Vec::new();
     for u in Groups::unit().iter() {
         let (stack, vel) = (u.stack().clone(), *u.vel());

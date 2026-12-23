@@ -379,9 +379,10 @@ impl LandingPadBuild {
             WAITING.with(|w| {
                 let mut w = w.borrow_mut();
                 for (item, pads) in w.iter_mut() {
-                    pads.retain(|l| Self::of(&**l).config.get().is_some_and(|c| std::ptr::eq(c, *item)));
+                    arc_core::rt::java::remove_all_unordered(pads, |l| !Self::of(&**l).config.get().is_some_and(|c| std::ptr::eq(c, *item)));
                     if !pads.is_empty() {
-                        pads.sort_by_key(|p| Self::of(&**p).priority.get());
+                        // (the numbers are compared as floats)
+                        pads.sort_by(|a, b| (Self::of(&**a).priority.get() as f32).total_cmp(&(Self::of(&**b).priority.get() as f32)));
 
                         let first = pads.first().unwrap().clone();
                         let head = pads.last().unwrap().clone();

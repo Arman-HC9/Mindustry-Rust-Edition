@@ -13,6 +13,7 @@ use arc_core::scene::ui::layout::table::Table;
 use arc_core::scene::ui::text_field::TextField;
 use arc_core::util::align::Align;
 use arc_core::util::log::Log;
+use arc_core::util::os::OS;
 use arc_core::util::strings::Strings;
 
 use crate::ctype::content_type::ContentType;
@@ -233,6 +234,15 @@ impl MapAssetsDialog {
                     Rc::new(move || {
                         let (d3, t3) = (d2.clone(), t2.clone());
                         FileChooser::open(&["zip"]).submit(Rc::new(move |file: Fi| {
+                            // Android doesn't allow accessing the file contents outside the callback; other platforms either copy it already, or don't have dumb permission issues
+                            let file = if OS::get().is_android {
+                                let target = Vars::tmp_directory().child(&file.name());
+                                file.copy_to(&target);
+                                target
+                            } else {
+                                file
+                            };
+
                             d3.hide();
                             let t4 = t3.clone();
                             Vars::ui().load_and(move || Self::import_zip(&t4, &file));

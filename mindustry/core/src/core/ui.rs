@@ -395,7 +395,22 @@ impl UI {
 
     /// `showTextInput(String title, String text, int textLength, String def, boolean numbers, boolean allowEmpty, Cons<String> confirmed, Runnable closed)`
     pub fn show_text_input_full(&self, title_text: &str, text: &str, text_length: i32, def: &str, numbers: bool, allow_empty: bool, confirmed: Rc<dyn Fn(String)>, closed: Rc<dyn Fn()>) {
-        // (`if(mobile)`: the text dialog of Android/iOS, deferred)
+        if Vars::mobile() {
+            let translate = |s: &str| s.strip_prefix('@').map_or_else(|| s.to_string(), |key| Core::bundle().get(key));
+            Core::input().get_text_input(arc_core::input_class::TextInput {
+                title: translate(title_text),
+                text: def.to_string(),
+                numeric: numbers,
+                max_length: text_length,
+                accepted: confirmed,
+                canceled: closed,
+                allow_empty,
+                message: translate(text),
+                ..Default::default()
+            });
+            return;
+        }
+
         let dialog = Dialog::new(title_text);
         dialog.cont.image_color(Some(crate::gen_::Tex::whiteui()), Pal::accent).width(400.0).pad(2.0).height(4.0);
         dialog.cont.row();

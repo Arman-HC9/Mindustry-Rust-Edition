@@ -628,11 +628,19 @@ impl HudFragment {
                     let ping = IntFormat::new("ping");
                     let tps = IntFormat::new("tps");
                     let mem = IntFormat::new("memory");
+                    let memnative = IntFormat::new("memory2");
 
                     info.label(Rc::new(move || fps.get(Core::graphics().get_frames_per_second()))).left().style_label(&Styles::outline_label()).name("fps");
                     info.row();
 
-                    info.label(Rc::new(move || mem.get((Core::app().get_java_heap() / 1024 / 1024) as i32))).left().style_label(&Styles::outline_label()).name("memory");
+                    if Vars::android() {
+                        info.label(Rc::new(move || memnative.get2((Core::app().get_java_heap() / 1024 / 1024) as i32, (Core::app().get_native_heap() / 1024 / 1024) as i32)))
+                            .left()
+                            .style_label(&Styles::outline_label())
+                            .name("memory2");
+                    } else {
+                        info.label(Rc::new(move || mem.get((Core::app().get_java_heap() / 1024 / 1024) as i32))).left().style_label(&Styles::outline_label()).name("memory");
+                    }
                     info.row();
 
                     info.label(Rc::new(move || ping.get(Vars::net_client().get_ping()))).visible_by(Rc::new(|| Vars::net().client())).left().style_label(&Styles::outline_label()).name("ping").row();

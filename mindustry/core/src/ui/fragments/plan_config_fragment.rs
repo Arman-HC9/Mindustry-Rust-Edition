@@ -107,6 +107,11 @@ impl PlanConfigFragment {
         }));
     }
 
+    /// Whether the panel is on the screen.
+    pub fn is_visible(&self) -> bool {
+        self.table.visible()
+    }
+
     /// `forceHide()`
     pub fn force_hide(&self) {
         self.table.set_visible(false);

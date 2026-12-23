@@ -1338,7 +1338,17 @@ impl MobileInput {
         }
 
         // remove place plans that have disappeared
-        m.removals.borrow_mut().retain(|p| p.anim_scale.get() > 0.0001);
+        // (the one before a removed plan waits for the next frame, like in the original)
+        let mut removals = m.removals.borrow_mut();
+        let mut i = removals.len() as i32 - 1;
+        while i >= 0 {
+            if removals[i as usize].anim_scale.get() <= 0.0001 {
+                removals.remove(i as usize);
+                i -= 1;
+            }
+            i -= 1;
+        }
+        drop(removals);
 
         if player.shooting() && !player.dead() && player.unit().is_some_and(|u| u.actively_building() || u.mining()) {
             player.set_shooting(false);

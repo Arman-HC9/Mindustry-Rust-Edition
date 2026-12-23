@@ -288,6 +288,18 @@ pub fn str_len(s: &str) -> i32 {
     s.encode_utf16().count() as i32
 }
 
+/// `Seq.removeAll(Boolf)` for the `Vec` of an unordered `Seq` (`new Seq<>(false)`): the last element takes the place of a removed one.
+pub fn remove_all_unordered<T>(list: &mut Vec<T>, mut remove: impl FnMut(&T) -> bool) {
+    let mut i = 0;
+    while i < list.len() {
+        if remove(&list[i]) {
+            list.swap_remove(i);
+        } else {
+            i += 1;
+        }
+    }
+}
+
 /// `System.nanoTime()` equivalent (monotonic).
 pub fn nano_time() -> i64 {
     use std::sync::OnceLock;

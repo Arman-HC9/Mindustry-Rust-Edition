@@ -152,11 +152,17 @@ impl ImageButton {
 
     /// `new ImageButton(Drawable imageUp)`
     pub fn new_icon(image_up: Option<DrawableRef>) -> Rc<ImageButton> {
-        let b = Self::new_style(Rc::new(ImageButtonStyle::new_drawables(None, None, None, image_up.clone(), None, None)));
+        let b = new_element(Self::new_part());
+        Self::init_icon(&*b, image_up);
+        b
+    }
+
+    /// The body of the constructor `ImageButton(Drawable imageUp)`, also for the subclasses.
+    pub fn init_icon(this: &dyn Element, image_up: Option<DrawableRef>) {
+        Self::init(this, Rc::new(ImageButtonStyle::new_drawables(None, None, None, image_up.clone(), None, None)));
         let mut style = ImageButtonStyle::copy(&Core::scene().get_style::<ImageButtonStyle>());
         style.image_up = image_up;
-        b.set_style(Rc::new(style));
-        b
+        this.find_class::<ImageButton>().expect("ImageButton").set_style(Rc::new(style));
     }
 
     /// `new ImageButton(Drawable imageUp, Drawable imageDown)`

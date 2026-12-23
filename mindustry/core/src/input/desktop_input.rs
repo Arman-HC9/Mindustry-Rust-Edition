@@ -775,7 +775,7 @@ impl DesktopInput {
                 let mut r = arc_core::math::geom::rect::Rect::new(0.0, 0.0, 0.0, 0.0);
                 Core::camera().bounds(&mut r);
                 let mut units = this.selected_command_units(r.x, r.y, r.width, r.height);
-                units.retain(|u| u.type_().control_select_global.get());
+                arc_core::rt::java::remove_all_unordered(&mut units, |u| !u.type_().control_select_global.get());
                 *this.selected_units.borrow_mut() = units;
             } else {
                 for unit in player.team().data().units.borrow().clone() {
@@ -814,7 +814,7 @@ impl DesktopInput {
             if input.key_down_bind(&Binding::select_across_screen()) {
                 let mut r = arc_core::math::geom::rect::Rect::new(0.0, 0.0, 0.0, 0.0);
                 Core::camera().bounds(&mut r);
-                this.command_buildings.borrow_mut().retain(|b| r.overlaps_xywh(b.x() - (b.hit_size() / 2.0), b.y() - (b.hit_size() / 2.0), b.hit_size(), b.hit_size()));
+                arc_core::rt::java::remove_all_unordered(&mut this.command_buildings.borrow_mut(), |b| !r.overlaps_xywh(b.x() - (b.hit_size() / 2.0), b.y() - (b.hit_size() / 2.0), b.hit_size(), b.hit_size()));
             }
         }
 
@@ -1376,7 +1376,7 @@ impl DesktopInput {
         }
         *d.movement.borrow_mut() = movement;
 
-        let mouse_angle = this.mouse_angle(unit.x(), unit.y());
+        let mouse_angle = arc_core::math::angles::Angles::mouse_angle(unit.x(), unit.y());
         let aim_cursor = omni && player.shooting() && unit.type_().has_weapons() && unit.type_().face_target.get() && !boosted;
 
         if aim_cursor {

@@ -119,6 +119,11 @@ impl BlockInventoryFragment {
         Self::rebuild(this, true);
     }
 
+    /// The building whose items are shown.
+    pub fn current(&self) -> Option<Rc<dyn Buildingc>> {
+        self.build.borrow().clone()
+    }
+
     /// `hide()`
     pub fn hide(&self) {
         let t = self.table.clone();

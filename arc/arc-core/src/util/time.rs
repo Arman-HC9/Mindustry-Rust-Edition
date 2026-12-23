@@ -200,6 +200,10 @@ impl Time {
 
     /// The current value of the system timer, in nanoseconds.
     pub fn nanos() -> i64 {
+        #[cfg(debug_assertions)]
+        if let Some(fixed) = Self::fixed_millis() {
+            return fixed * 1_000_000;
+        }
         crate::rt::java::nano_time()
     }
 
@@ -223,7 +227,7 @@ impl Time {
         None
     }
 
-    /// `millis()` returns this value from now on, so that a scripted run does not depend on the speed of the computer
+    /// `millis()` and `nanos()` return this value from now on, so that a scripted run does not depend on the speed of the computer
     /// (debug builds, no Java equivalent).
     pub fn set_fixed_millis(_millis: i64) {
         #[cfg(debug_assertions)]
